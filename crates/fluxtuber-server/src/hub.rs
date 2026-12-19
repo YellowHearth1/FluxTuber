@@ -1,0 +1,213 @@
+//! Who is speaking right now, and the stream of changes the overlays listen to.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use fluxtuber_redeems::EffectId;
+
+use crate::presence::Presence;
+
+use serde::Serialize;
+use tokio::sync::broadcast;
+
+/// Events kept for a slow overlay before it has to start over from a snapshot. A busy voice
+/// channel produces a few events per second, so 256 covers about a minute of a stalled browser.
+const EVENT_BUFFER: usize = 256;
+
+/// One change pushed to every overlay.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "t", rename_all = "snake_case")]
+pub enum Event {
+    /// A participant started or stopped speaking.
+    Speaking {
+        /// Fluxer user ID.
+        fluxer_user_id: String,
+        /// `true` while the person talks.
+        speaking: bool,
+    },
+    /// Participants or avatars changed; the overlay should fetch the state again.
+    Roster,
+    /// Play an effect on one avatar. Effects on the same avatar wait for each other.
+    Effect {
+        /// Number of this effect, unique while the server runs.
+        id: u64,
+        /// Fluxer user ID of the avatar.
+        fluxer_user_id: String,
+        /// What plays and how.
+        #[serde(flatten)]
+        play: Play,
+    },
+    /// Stop every effect now and drop the waiting ones.
+    StopEffects,
+    /// Who is in the streamer's voice channel changed.
+    Presence(Presence),
+}
+
+/// One play of an effect, decided by the server before any overlay draws it, so every OBS
+/// scene that shows the same friend shows the same result (docs/effects/SPEC.md §6.1).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Play {
+    /// What plays.
+    pub effect: EffectId,
+    /// Viewer who redeemed it; empty for test buttons.
+    pub viewer: String,
+    /// Random numbers of this play.
+    pub seed: u32,
+    /// Which thrown things hit, by the index of their layer.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub hits: BTreeMap<String, Vec<bool>>,
+    /// Every knob of the effect with its value for this play.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub params: BTreeMap<String, f64>,
+    /// What the viewer typed with the reward, for texts with `{input}`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub input: String,
+}
+
+/// Speaking state shared by the whole server.
+#[derive(Debug)]
+pub struct Hub {
+    speaking: Mutex<BTreeSet<String>>,
+    presence: Mutex<Presence>,
+    sender: broadcast::Sender<Event>,
+    next_effect: AtomicU64,
+}
+
+impl Default for Hub {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Hub {
+    /// Creates an empty hub.
+    pub fn new() -> Self {
+        let (sender, _) = broadcast::channel(EVENT_BUFFER);
+        Self {
+            speaking: Mutex::new(BTreeSet::new()),
+            presence: Mutex::new(Presence::default()),
+            sender,
+            next_effect: AtomicU64::new(1),
+        }
+    }
+
+    /// Records a speaking change and tells the overlays. Repeats of the same state are dropped,
+    /// so a noisy source cannot flood the browsers.
+    pub fn set_speaking(&self, fluxer_user_id: &str, speaking: bool) {
+        let changed = {
+            let mut set = self.speaking.lock().unwrap_or_else(|p| p.into_inner());
+            if speaking {
+                set.insert(fluxer_user_id.to_owned())
+            } else {
+                set.remove(fluxer_user_id)
+            }
+        };
+        if changed {
+            // An error only means nobody listens right now, which is fine.
+            let _ = self.sender.send(Event::Speaking {
+                fluxer_user_id: fluxer_user_id.to_owned(),
+                speaking,
+            });
+        }
+    }
+
+    /// Records who is in voice and tells the overlays when that changed.
+    pub fn set_presence(&self, presence: Presence) {
+        {
+            let mut current = self.presence.lock().unwrap_or_else(|p| p.into_inner());
+            if *current == presence {
+                return;
+            }
+            *current = presence.clone();
+        }
+        let _ = self.sender.send(Event::Presence(presence));
+    }
+
+    /// Who is in voice now.
+    pub fn presence(&self) -> Presence {
+        self.presence
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
+    }
+
+    /// Tells the overlays to reload participants and avatars.
+    pub fn roster_changed(&self) {
+        let _ = self.sender.send(Event::Roster);
+    }
+
+    /// Plays an effect on one avatar.
+    pub fn play_effect(&self, fluxer_user_id: &str, play: Play) {
+        let _ = self.sender.send(Event::Effect {
+            id: self.next_effect.fetch_add(1, Ordering::Relaxed),
+            fluxer_user_id: fluxer_user_id.to_owned(),
+            play,
+        });
+    }
+
+    /// Stops every effect on every overlay.
+    pub fn stop_effects(&self) {
+        let _ = self.sender.send(Event::StopEffects);
+    }
+
+    /// Everyone who speaks right now.
+    pub fn speaking_now(&self) -> Vec<String> {
+        let set = self.speaking.lock().unwrap_or_else(|p| p.into_inner());
+        set.iter().cloned().collect()
+    }
+
+    /// A new listener for changes.
+    pub fn subscribe(&self) -> broadcast::Receiver<Event> {
+        self.sender.subscribe()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn repeats_are_not_broadcast() {
+        let hub = Hub::new();
+        let mut rx = hub.subscribe();
+        hub.set_speaking("42", true);
+        hub.set_speaking("42", true);
+        hub.set_speaking("42", false);
+        assert_eq!(
+            rx.try_recv().ok(),
+            Some(Event::Speaking {
+                fluxer_user_id: "42".into(),
+                speaking: true
+            })
+        );
+        assert_eq!(
+            rx.try_recv().ok(),
+            Some(Event::Speaking {
+                fluxer_user_id: "42".into(),
+                speaking: false
+            })
+        );
+        assert!(rx.try_recv().is_err());
+        assert!(hub.speaking_now().is_empty());
+    }
+
+    #[test]
+    fn same_presence_is_sent_once() {
+        let hub = Hub::new();
+        let mut rx = hub.subscribe();
+        hub.set_presence(Presence::default());
+        assert!(rx.try_recv().is_err(), "nothing changed");
+        let presence = Presence {
+            active: true,
+            ..Presence::default()
+        };
+        hub.set_presence(presence.clone());
+        hub.set_presence(presence.clone());
+        assert_eq!(rx.try_recv().ok(), Some(Event::Presence(presence)));
+        assert!(rx.try_recv().is_err());
+        let json = serde_json::to_value(Event::Presence(hub.presence())).expect("json");
+        assert_eq!(json["t"], "presence");
+        assert_eq!(json["active"], true);
+    }
+}

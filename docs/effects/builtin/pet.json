@@ -1,0 +1,123 @@
+{
+  "format": "fluxtuber-effect",
+  "format_version": 1,
+  "id": "pet",
+  "name": {
+    "uk": "Погладити",
+    "en": "Pet"
+  },
+  "author": "FluxTuber",
+  "icon": "builtin:hand",
+  "caption": true,
+  "stacking": {
+    "mode": "queue",
+    "max_waiting": 5
+  },
+  "params": [],
+  "layers": [
+    {
+      "kind": "sprite",
+      "label": "Рука гладить",
+      "image": "builtin:hand",
+      "size": {
+        "of": "width",
+        "value": 0.45,
+        "min_px": 24
+      },
+      "at": {
+        "x": 0.5,
+        "y": 0,
+        "dy_self": 0.12
+      },
+      "attach": "avatar",
+      "z": "front",
+      "units": "self",
+      "duration_ms": 1500,
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "y": -0.4,
+          "opacity": 0
+        },
+        {
+          "offset": 0.15,
+          "y": -0.2,
+          "opacity": 1
+        },
+        {
+          "offset": 0.275,
+          "y": 0.1
+        },
+        {
+          "offset": 0.4,
+          "y": -0.2,
+          "opacity": 1
+        },
+        {
+          "offset": 0.525,
+          "y": 0.1
+        },
+        {
+          "offset": 0.65,
+          "y": -0.2,
+          "opacity": 1
+        },
+        {
+          "offset": 0.775,
+          "y": 0.1
+        },
+        {
+          "y": -0.4,
+          "opacity": 0
+        }
+      ]
+    },
+    {
+      "kind": "motion",
+      "duration_ms": 1500,
+      "easing": "ease-in-out",
+      "origin": "bottom",
+      "keyframes": [
+        {
+          "sx": 1,
+          "sy": 1
+        },
+        {
+          "offset": 0.15,
+          "sx": 1,
+          "sy": 1
+        },
+        {
+          "offset": 0.275,
+          "sx": 1.06,
+          "sy": 0.92
+        },
+        {
+          "offset": 0.4,
+          "sx": 1,
+          "sy": 1
+        },
+        {
+          "offset": 0.525,
+          "sx": 1.06,
+          "sy": 0.92
+        },
+        {
+          "offset": 0.65,
+          "sx": 1,
+          "sy": 1
+        },
+        {
+          "offset": 0.775,
+          "sx": 1.06,
+          "sy": 0.92
+        },
+        {
+          "sx": 1,
+          "sy": 1
+        }
+      ],
+      "label": "Притискається"
+    }
+  ]
+}

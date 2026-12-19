@@ -1,0 +1,22 @@
+# Docker Compose or podman-compose, from this folder:
+#   docker compose up -d --build        (or: podman-compose up -d --build)
+# Then open http://127.0.0.1:7878/ ; OBS browser source: http://127.0.0.1:7878/overlay
+name: fluxtuber
+
+services:
+  fluxtuber:
+    build:
+      context: ../..
+      dockerfile: packaging/container/Containerfile
+    image: localhost/fluxtuber:local
+    container_name: fluxtuber
+    # 127.0.0.1 keeps the control page on this computer. Do not remove it: there is no
+    # password yet, so anyone who can open the page can change every avatar.
+    ports:
+      - "127.0.0.1:7878:7878"
+    volumes:
+      - fluxtuber-data:/data
+    restart: unless-stopped
+
+volumes:
+  fluxtuber-data:

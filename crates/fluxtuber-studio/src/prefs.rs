@@ -1,0 +1,118 @@
+//! Window settings kept between runs in `$XDG_CONFIG_HOME/fluxtuber/studio.json`. No secrets
+//! live here: the bot token goes straight to the server.
+
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+/// Address of a `fluxtuber` program started with its default options.
+pub const DEFAULT_SERVER: &str = "http://127.0.0.1:7878";
+
+/// Colours of the window.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ThemeChoice {
+    /// Dark, the default.
+    #[default]
+    Dark,
+    /// Light.
+    Light,
+}
+
+/// "Просто" shows guided steps; "Вручну" shows every setting.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Mode {
+    /// Guided steps for beginners.
+    #[default]
+    Simple,
+    /// Every setting.
+    Manual,
+}
+
+/// What the window remembers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Prefs {
+    /// "uk" or "en"; `None` follows the system.
+    #[serde(default)]
+    pub language: Option<String>,
+    /// Window colours.
+    #[serde(default)]
+    pub theme: ThemeChoice,
+    /// Simple or manual.
+    #[serde(default)]
+    pub mode: Mode,
+    /// Where the `fluxtuber` program answers.
+    #[serde(default = "default_server")]
+    pub server: String,
+    /// The streamer copied the OBS link at least once.
+    #[serde(default)]
+    pub obs_link_copied: bool,
+    /// Choices that go into the OBS link.
+    #[serde(default)]
+    pub obs: ObsOptions,
+}
+
+/// Choices that go into the OBS link.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObsOptions {
+    /// Show everyone on the list, also people outside the voice channel (`all=1`).
+    #[serde(default)]
+    pub everyone: bool,
+    /// Mark people who muted their microphone or turned sound off (`marks=1`).
+    #[serde(default)]
+    pub marks: bool,
+    /// Leave out the Fluxer profile picture of people who are not on the list (`pictures=0`).
+    #[serde(default)]
+    pub no_pictures: bool,
+}
+
+fn default_server() -> String {
+    DEFAULT_SERVER.to_owned()
+}
+
+impl Default for Prefs {
+    fn default() -> Self {
+        Self {
+            language: None,
+            theme: ThemeChoice::default(),
+            mode: Mode::default(),
+            server: default_server(),
+            obs_link_copied: false,
+            obs: ObsOptions::default(),
+        }
+    }
+}
+
+fn path() -> Option<PathBuf> {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
+    Some(base.join("fluxtuber").join("studio.json"))
+}
+
+impl Prefs {
+    /// Reads the saved settings; anything unreadable gives the defaults.
+    pub fn load() -> Self {
+        path()
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    /// Saves the settings; a failure only loses them for the next run.
+    pub fn save(&self) {
+        let Some(path) = path() else { return };
+        let Ok(text) = serde_json::to_vec_pretty(self) else {
+            return;
+        };
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let tmp = path.with_extension("json.tmp");
+        if std::fs::write(&tmp, text).is_ok() {
+            let _ = std::fs::rename(&tmp, &path);
+        }
+    }
+}

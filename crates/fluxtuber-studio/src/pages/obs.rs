@@ -1,0 +1,76 @@
+//! OBS page: copy the overlay link and put it in a browser source.
+
+use iced::Element;
+use iced::widget::{checkbox, column, text_input};
+
+use crate::app::{App, Message};
+use crate::i18n::t;
+use crate::prefs::{Mode, ObsOptions};
+use crate::theme::size;
+use crate::widgets::{self, Tone};
+
+pub fn view(app: &App) -> Element<'_, Message> {
+    let c = app.colors();
+    let Some(data) = &app.data else {
+        return widgets::status(t!("loading"), Tone::Wait, c);
+    };
+    let options = app.prefs.obs;
+    let link = app.client.obs_url(&data.fluxer.voice_key, options);
+    let listening = data.fluxer.listening;
+    let mut copy = column![
+        widgets::muted(t!("obs-secret"), c),
+        checkbox(options.everyone)
+            .label(t!("obs-everyone"))
+            .on_toggle(move |everyone| Message::ObsOptions(ObsOptions {
+                everyone,
+                ..options
+            })),
+        checkbox(options.marks)
+            .label(t!("obs-marks"))
+            .on_toggle(move |marks| Message::ObsOptions(ObsOptions { marks, ..options })),
+        checkbox(!options.no_pictures)
+            .label(t!("obs-pictures"))
+            .on_toggle(move |on| Message::ObsOptions(ObsOptions {
+                no_pictures: !on,
+                ..options
+            })),
+        widgets::primary(t!("obs-copy"), Some(Message::CopyObs), c),
+    ]
+    .spacing(size::S);
+    if app.prefs.obs_link_copied {
+        copy = copy.push(widgets::muted(t!("obs-after"), c));
+    }
+    if app.prefs.mode == Mode::Manual {
+        // Shown read-only (no on_input) so it can be selected but not edited.
+        copy = copy.push(text_input("", &link).padding(size::S).size(size::TEXT_S));
+        copy = copy.push(widgets::muted(t!("obs-options"), c));
+    }
+    let status = if listening {
+        widgets::status(t!("obs-listening"), Tone::Good, c)
+    } else if data.fluxer.has_token {
+        widgets::status(t!("obs-waiting"), Tone::Wait, c)
+    } else {
+        widgets::muted(t!("obs-no-bot"), c)
+    };
+    column![
+        widgets::title(t!("obs-title")),
+        widgets::muted(t!("obs-intro"), c),
+        widgets::step(
+            1,
+            app.prefs.obs_link_copied,
+            t!("obs-step-copy"),
+            copy.into(),
+            c
+        ),
+        widgets::step(
+            2,
+            listening,
+            t!("obs-step-add"),
+            widgets::body(t!("obs-step-add-hint")),
+            c
+        ),
+        widgets::step(3, listening, t!("obs-step-check"), status, c),
+    ]
+    .spacing(size::M)
+    .into()
+}

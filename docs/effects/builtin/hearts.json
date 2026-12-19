@@ -1,0 +1,75 @@
+{
+  "format": "fluxtuber-effect",
+  "format_version": 1,
+  "id": "hearts",
+  "name": {
+    "uk": "Сердечка",
+    "en": "Hearts"
+  },
+  "author": "FluxTuber",
+  "icon": "builtin:heart",
+  "caption": true,
+  "stacking": {
+    "mode": "queue",
+    "max_waiting": 5
+  },
+  "params": [],
+  "layers": [
+    {
+      "kind": "sprite",
+      "label": "Сердечка злітають",
+      "image": "builtin:heart",
+      "count": 7,
+      "every_ms": 120,
+      "size": {
+        "of": "height",
+        "value": 0.16,
+        "min_px": 16
+      },
+      "at": {
+        "x": {
+          "rand": [
+            0.15,
+            0.85
+          ]
+        },
+        "y": 0.6,
+        "dy_self": 0.5
+      },
+      "attach": "avatar",
+      "z": "front",
+      "duration_ms": 1800,
+      "easing": "ease-out",
+      "keyframes": [
+        {
+          "x": 0,
+          "y": 0,
+          "scale": 0.4,
+          "opacity": 0
+        },
+        {
+          "offset": 0.3,
+          "x": {
+            "rand": [
+              -0.075,
+              0.075
+            ],
+            "as": "half_drift"
+          },
+          "y": -0.3,
+          "scale": 1,
+          "opacity": 1
+        },
+        {
+          "x": {
+            "use": "half_drift",
+            "mul": 2
+          },
+          "y": -0.9,
+          "scale": 0.8,
+          "opacity": 0
+        }
+      ]
+    }
+  ]
+}

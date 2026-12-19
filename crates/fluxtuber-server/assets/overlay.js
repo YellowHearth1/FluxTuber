@@ -1,0 +1,404 @@
+// OBS overlay: draws every visible participant and animates them while they talk.
+//
+// Address options (all optional):
+//   ?size=240     height of each avatar in pixels
+//   ?gap=24       space between avatars in pixels
+//   ?only=1,2,3   show only these Fluxer IDs (handy for one OBS scene per friend)
+//   ?names=0      hide the viewer's name during redeem effects
+//   ?all=1        show everyone on the list, also people who are not in the voice channel
+//   ?marks=1      put a small mark on people who muted their microphone or turned sound off
+//   ?pictures=0   do not show the Fluxer profile picture of people in voice who are not on the list
+"use strict";
+
+const params = new URLSearchParams(location.search);
+const SIZE = clampNumber(params.get("size"), 240, 32, 2160);
+const GAP = clampNumber(params.get("gap"), 24, 0, 1000);
+const ONLY = params.get("only") ? new Set(params.get("only").split(",").map((s) => s.trim())) : null;
+const SHOW_NAMES = params.get("names") !== "0";
+const SHOW_ALL = params.get("all") === "1";
+const MARKS = params.get("marks") === "1";
+const PICTURES = params.get("pictures") !== "0";
+// Language of effect texts: ?lang=uk or ?lang=en, else the browser's own.
+const LANG = (params.get("lang") || navigator.language || "en").toLowerCase().startsWith("uk") ? "uk" : "en";
+ftEffects.configure({ lang: LANG });
+// A profile picture stands in for an avatar: a round picture that bounces and lights up on talk.
+const PICTURE_MANIFEST = {
+  canvas: { width: 320, height: 400 },
+  avatar: { kind: "frames", idle: "picture", talk: "picture" },
+  effects: { dim_when_silent: 0.55, bounce_on_talk: { height_px: 40, duration_ms: 300 } },
+};
+// How often the eyes blink varies by up to this share of the interval, so friends do not blink
+// in sync like robots.
+const BLINK_JITTER = 0.5;
+
+const stage = document.getElementById("stage");
+stage.style.gap = `${GAP}px`;
+const manifests = new Map(); // avatar id -> manifest
+let people = new Map(); // fluxer id -> view, everyone on the list in list order
+let shown = new Map(); // the part of `people` on stage now
+let speaking = new Set();
+// Who is in the streamer's voice channel. While the bot is not connected it is not active and
+// everyone on the list is shown.
+let presence = { active: false, inVoice: new Set(), muted: new Set(), deafened: new Set(), pictures: new Map() };
+let known = new Set(); // every Fluxer ID on the list, hidden ones too
+let strangers = new Map(); // fluxer id -> { url, view } for people in voice who are not on the list
+
+function clampNumber(text, fallback, min, max) {
+  const n = Number(text);
+  return Number.isFinite(n) && text !== null ? Math.min(max, Math.max(min, n)) : fallback;
+}
+
+function imageUrl(avatarId, path) {
+  return `/api/avatars/${encodeURIComponent(avatarId)}/image?path=${encodeURIComponent(path)}`;
+}
+
+async function manifestFor(avatarId) {
+  if (!manifests.has(avatarId)) {
+    const r = await fetch(`/api/avatars/${encodeURIComponent(avatarId)}/manifest`);
+    if (!r.ok) throw new Error(`avatar ${avatarId}: ${r.status}`);
+    manifests.set(avatarId, await r.json());
+  }
+  return manifests.get(avatarId);
+}
+
+// Pictures with the background removed, by picture address and settings. Rebuilt on every
+// roster change so changed settings take effect; old object URLs are freed after the swap.
+let keyedPictures = new Map();
+let previousKeyedPictures = new Map();
+
+function showPicture(img, url, chromaKey) {
+  // A loaded picture may change the layout (mirrored parts need its size), so draw once more.
+  img.addEventListener("load", wake);
+  if (!chromaKey) {
+    img.src = url;
+    return;
+  }
+  const cacheKey = `${url}|${JSON.stringify(chromaKey)}`;
+  let keyed = keyedPictures.get(cacheKey) || previousKeyedPictures.get(cacheKey);
+  if (!keyed) keyed = ftKeyedImageUrl(url, chromaKey);
+  previousKeyedPictures.delete(cacheKey);
+  keyedPictures.set(cacheKey, keyed);
+  // If keying fails (for example an old browser), the original picture is better than nothing.
+  keyed.then((keyedUrl) => { img.src = keyedUrl; }, () => { img.src = url; });
+}
+
+function freeUnusedPictures() {
+  for (const keyed of previousKeyedPictures.values()) {
+    keyed.then((keyedUrl) => URL.revokeObjectURL(keyedUrl), () => {});
+  }
+  previousKeyedPictures = new Map();
+}
+
+// Builds the DOM for one participant and returns an object the animation loop updates.
+function buildView(participant, manifest) {
+  const scale = SIZE / manifest.canvas.height;
+  const root = document.createElement("div");
+  root.className = participant.picture ? "avatar picture" : "avatar";
+  root.style.width = `${manifest.canvas.width * scale}px`;
+  root.style.height = `${SIZE}px`;
+  const canvas = document.createElement("div");
+  canvas.className = "canvas";
+  canvas.style.width = `${manifest.canvas.width}px`;
+  canvas.style.height = `${manifest.canvas.height}px`;
+  root.append(canvas);
+
+  const view = {
+    root, canvas, scale, manifest,
+    // For effect texts that name whom they play on.
+    name: participant.display_name || "",
+    talkStartedAt: -Infinity,
+    nextBlinkAt: performance.now() + randomBlinkDelay(manifest),
+    blinkUntil: 0,
+    parts: [],
+    // Wobbling parts move all the time; everything else changes only on blinks and talk.
+    moving: false,
+  };
+  const body = manifest.avatar;
+  if (body.kind === "frames") {
+    view.frames = {};
+    for (const key of ["idle", "talk", "blink", "talk_blink", "muted", "deafened"]) {
+      if (!body[key]) continue;
+      const img = new Image();
+      if (participant.picture) {
+        img.addEventListener("load", wake);
+        img.src = participant.picture;
+      } else {
+        showPicture(img, imageUrl(participant.avatar, body[key]), manifest.chroma_key);
+      }
+      img.style.display = "none";
+      canvas.append(img);
+      view.frames[key] = img;
+    }
+  } else {
+    const byId = new Map(body.parts.map((p) => [p.id, p]));
+    for (const part of [...body.parts].sort((a, b) => (a.z || 0) - (b.z || 0))) {
+      let img = null;
+      if (part.image) {
+        img = new Image();
+        showPicture(img, imageUrl(participant.avatar, part.image), manifest.chroma_key);
+        img.style.transformOrigin = `${part.pivot_x || 0}px ${part.pivot_y || 0}px`;
+        canvas.append(img);
+      }
+      const chain = ancestors(part, byId);
+      if (chain.some((p) => p.wobble)) view.moving = true;
+      view.parts.push({ part, img, chain });
+    }
+  }
+  ftCostumes.attach(
+    view,
+    {
+      avatar: (path) => imageUrl(participant.avatar, path),
+      effect: (effectId, path) => `/api/effects/${encodeURIComponent(effectId)}/media?path=${encodeURIComponent(path)}`,
+    },
+    (img, url, keyed) => {
+      if (keyed) return showPicture(img, url, manifest.chroma_key);
+      img.addEventListener("load", wake);
+      img.src = url;
+    },
+    wake,
+  );
+  return view;
+}
+
+// Parent chain from the root down to the part itself.
+function ancestors(part, byId) {
+  const chain = [];
+  let current = part;
+  while (current && chain.length <= byId.size) {
+    chain.unshift(current);
+    current = current.parent ? byId.get(current.parent) : null;
+  }
+  return chain;
+}
+
+function randomBlinkDelay(manifest) {
+  const blink = manifest.effects && manifest.effects.blink;
+  if (!blink) return Infinity;
+  return blink.interval_ms * (1 - BLINK_JITTER / 2 + Math.random() * BLINK_JITTER);
+}
+
+function shows(visibility, isOpen) {
+  return !visibility || visibility === "any" || (visibility === "open") === isOpen;
+}
+
+// Style values written last, per element. The animation loop runs every frame, so it writes a
+// style only when the value changes: a still avatar then costs the browser almost nothing.
+const written = new WeakMap();
+
+function put(el, prop, value) {
+  let last = written.get(el);
+  if (!last) { last = {}; written.set(el, last); }
+  if (last[prop] === value) return;
+  last[prop] = value;
+  el.style[prop] = value;
+}
+
+// One animation step for one participant. Returns when this avatar next needs a frame: `now`
+// while something moves, the next blink otherwise.
+function animate(view, id, now) {
+  const fx = view.manifest.effects || {};
+  // Sound off counts as microphone off. A muted person cannot be heard, so the avatar does not
+  // talk even if a stray report says so.
+  const deafened = presence.deafened.has(id);
+  const muted = deafened || presence.muted.has(id);
+  const talking = speaking.has(id) && !muted;
+  if (now >= view.nextBlinkAt) {
+    view.blinkUntil = now + (fx.blink ? fx.blink.duration_ms : 0);
+    view.nextBlinkAt = now + randomBlinkDelay(view.manifest);
+  }
+  const eyesOpen = now >= view.blinkUntil;
+
+  let jump = 0;
+  let bouncing = false;
+  if (fx.bounce_on_talk) {
+    const t = (now - view.talkStartedAt) / fx.bounce_on_talk.duration_ms;
+    bouncing = t >= 0 && t < 1;
+    if (bouncing) jump = Math.sin(Math.PI * t) * fx.bounce_on_talk.height_px;
+  }
+  const next = view.moving || bouncing
+    ? now
+    : Math.min(view.nextBlinkAt, view.blinkUntil > now ? view.blinkUntil : Infinity);
+  put(view.canvas, "transform", `translateY(${-jump * view.scale}px) scale(${view.scale})`);
+  const brightness = talking ? (fx.brighten_on_talk ?? 1) : (fx.dim_when_silent ?? 1);
+  const costume = view.costume;
+  const filters = [brightness === 1 ? "" : `brightness(${brightness})`, costume ? costume.filter : ""];
+  put(view.root, "filter", filters.filter(Boolean).join(" "));
+
+  // A costume with whole pictures hides the avatar's own and follows talk and blinks.
+  if (costume && costume.frames) {
+    const wanted = ftCostumes.frameFor(costume.frames, talking, eyesOpen);
+    for (const img of Object.values(costume.frames)) put(img, "display", img === wanted ? "" : "none");
+    for (const img of Object.values(view.frames || {})) put(img, "display", "none");
+    for (const { img } of view.parts) if (img) put(img, "display", "none");
+    return next;
+  }
+
+  if (view.frames) {
+    const f = view.frames;
+    // The avatar's own muted or deafened picture wins over every other frame.
+    const wanted = (deafened && (f.deafened || f.muted))
+      || (muted && f.muted)
+      || (talking ? (!eyesOpen && f.talk_blink) || f.talk : (!eyesOpen && f.blink) || f.idle);
+    for (const img of Object.values(f)) put(img, "display", img === wanted ? "" : "none");
+    return next;
+  }
+  const seconds = now / 1000;
+  for (const { part, img, chain } of view.parts) {
+    if (!img) continue;
+    let visible = true;
+    let x = 0, y = 0, angle = 0, scale = 1;
+    for (const p of chain) {
+      visible = visible && shows(p.mouth, talking) && shows(p.eyes, eyesOpen)
+        && shows(p.mic, !muted) && shows(p.sound, !deafened);
+      let lx = p.x || 0, ly = p.y || 0;
+      if (p.wobble) {
+        lx += p.wobble.x_amp * Math.sin(2 * Math.PI * p.wobble.x_freq * seconds);
+        ly += p.wobble.y_amp * Math.sin(2 * Math.PI * p.wobble.y_freq * seconds);
+      }
+      const rad = (angle * Math.PI) / 180;
+      x += scale * (lx * Math.cos(rad) - ly * Math.sin(rad));
+      y += scale * (lx * Math.sin(rad) + ly * Math.cos(rad));
+      angle += p.rotation_deg || 0;
+      scale *= p.scale ?? 1;
+    }
+    put(img, "display", visible ? "" : "none");
+    if (!visible) continue;
+    put(img, "left", `${x - (part.pivot_x || 0)}px`);
+    put(img, "top", `${y - (part.pivot_y || 0)}px`);
+    put(img, "transform", `rotate(${angle}deg) scale(${scale})${mirror(part, img)}`);
+  }
+  return next;
+}
+
+// Mirrors a picture around its own centre. The transform origin is the pivot, so the mirror line
+// is moved from the pivot to the centre, flipped and moved back.
+function mirror(part, img) {
+  if (!part.flip_x && !part.flip_y) return "";
+  const dx = img.naturalWidth / 2 - (part.pivot_x || 0);
+  const dy = img.naturalHeight / 2 - (part.pivot_y || 0);
+  const sx = part.flip_x ? -1 : 1;
+  const sy = part.flip_y ? -1 : 1;
+  return ` translate(${dx}px, ${dy}px) scale(${sx}, ${sy}) translate(${-dx}px, ${-dy}px)`;
+}
+
+// The browser draws a frame only when an avatar changes. A still avatar between blinks asks
+// for none, so an OBS scene with resting friends costs next to nothing.
+let frameRequested = false;
+let wakeTimer = null;
+
+function wake() {
+  if (wakeTimer !== null) { clearTimeout(wakeTimer); wakeTimer = null; }
+  if (!frameRequested) { frameRequested = true; requestAnimationFrame(frame); }
+}
+
+function frame(now) {
+  frameRequested = false;
+  let next = Infinity;
+  for (const [id, view] of shown) next = Math.min(next, animate(view, id, now));
+  // A frame is about 16 ms; anything sooner than two frames away just takes the next one.
+  if (next - now < 32) wake();
+  else if (next !== Infinity) wakeTimer = setTimeout(wake, next - now - 16);
+}
+
+async function reloadRoster() {
+  const state = await (await fetch("/api/state")).json();
+  speaking = new Set(state.speaking);
+  readPresence(state.presence);
+  for (const [k, v] of keyedPictures) previousKeyedPictures.set(k, v);
+  keyedPictures = new Map();
+  const next = new Map();
+  known = new Set(state.participants.map((p) => p.fluxer_user_id));
+  for (const p of state.participants) {
+    if (!p.visible || (ONLY && !ONLY.has(p.fluxer_user_id))) continue;
+    try {
+      next.set(p.fluxer_user_id, buildView(p, await manifestFor(p.avatar)));
+    } catch (e) {
+      console.warn("FluxTuber: skipping", p.fluxer_user_id, e);
+    }
+  }
+  people = next;
+  showPresent();
+  freeUnusedPictures();
+}
+
+function readPresence(p) {
+  if (!p) return;
+  presence = {
+    active: Boolean(p.active),
+    inVoice: new Set(p.in_voice || []),
+    muted: new Set(p.muted || []),
+    deafened: new Set(p.deafened || []),
+    pictures: new Map(Object.entries(p.pictures || {})),
+  };
+}
+
+// Views for people in voice who are not on the list, kept while their picture stays the same.
+function strangerViews() {
+  const next = new Map();
+  if (!presence.active || !PICTURES) { strangers = next; return next; }
+  for (const id of presence.inVoice) {
+    const url = presence.pictures.get(id);
+    if (known.has(id) || !url || (ONLY && !ONLY.has(id))) continue;
+    const old = strangers.get(id);
+    next.set(id, old && old.url === url ? old : { url, view: buildView({ picture: url }, PICTURE_MANIFEST) });
+  }
+  strangers = next;
+  return next;
+}
+
+function setMark(id, view) {
+  const mark = presence.deafened.has(id) ? "deafened" : presence.muted.has(id) ? "muted" : "";
+  if (mark === (view.root.dataset.mark || "")) return;
+  if (mark) view.root.dataset.mark = mark;
+  else delete view.root.dataset.mark;
+}
+
+// Puts on stage the people who are in voice (or everyone), in list order, with their marks.
+function showPresent() {
+  const next = new Map();
+  for (const [id, view] of people) {
+    if (SHOW_ALL || !presence.active || presence.inVoice.has(id)) next.set(id, view);
+  }
+  for (const [id, stranger] of strangerViews()) next.set(id, stranger.view);
+  for (const [id, view] of next) setMark(id, view);
+  const before = [...shown.values()];
+  const after = [...next.values()];
+  const same = before.length === after.length && after.every((view, i) => view === before[i]);
+  shown = next;
+  if (!same || stage.childElementCount !== after.length) {
+    stage.replaceChildren(...after.map((v) => v.root));
+  }
+  wake();
+}
+
+function connect() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const socket = new WebSocket(`${proto}://${location.host}/ws`);
+  socket.onmessage = (msg) => {
+    const ev = JSON.parse(msg.data);
+    if (ev.t === "snapshot") { speaking = new Set(ev.speaking); readPresence(ev.presence); showPresent(); }
+    if (ev.t === "presence") { readPresence(ev); showPresent(); }
+    if (ev.t === "roster") { manifests.clear(); reloadRoster().catch(console.warn); }
+    if (ev.t === "effect") {
+      const view = shown.get(ev.fluxer_user_id);
+      if (view) ftEffects.play(view.root, ev.effect, ev.viewer, SHOW_NAMES, { seed: ev.seed, hits: ev.hits, params: ev.params, target: view.name, input: ev.input || "" }).catch(console.warn);
+    }
+    if (ev.t === "stop_effects") ftEffects.stopAll();
+    if (ev.t === "speaking") {
+      if (ev.speaking) {
+        speaking.add(ev.fluxer_user_id);
+        const view = people.get(ev.fluxer_user_id);
+        if (view) view.talkStartedAt = performance.now();
+      } else {
+        speaking.delete(ev.fluxer_user_id);
+      }
+      wake();
+    }
+  };
+  // OBS keeps the page open for hours; reconnect quietly after a restart of the server.
+  socket.onclose = () => setTimeout(connect, 2000);
+}
+
+if (MARKS) document.body.classList.add("marks");
+connect();
+wake();

@@ -1,0 +1,25 @@
+[package]
+name = "fluxtuber-fluxer"
+description = "FluxTuber's Fluxer bot: follows the streamer into voice and hands the voice grant to the overlay"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+fluxtuber-link = { path = "../fluxtuber-link" }
+futures-util.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+
+[lints]
+workspace = true

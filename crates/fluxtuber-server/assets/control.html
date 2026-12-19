@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FluxTuber</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1 data-t="title">FluxTuber</h1>
+    <span class="muted" data-t="tagline"></span>
+    <select id="lang" class="lang" aria-label="Мова / Language">
+      <option value="uk">Українська</option>
+      <option value="en">English</option>
+    </select>
+  </header>
+
+  <section aria-labelledby="obs-title">
+    <h2 id="obs-title" data-t="obsLink"></h2>
+    <div class="row">
+      <input id="obs-url" type="text" readonly aria-labelledby="obs-title">
+      <button id="copy-obs" class="primary" data-t="copy"></button>
+    </div>
+    <p class="muted" data-t="obsHint"></p>
+  </section>
+
+  <section aria-labelledby="autostart-title" id="autostart-section" hidden>
+    <h2 id="autostart-title" data-t="autostart"></h2>
+    <label class="row"><input id="autostart-on" type="checkbox"> <span data-t="autostartOn"></span></label>
+    <p id="autostart-note" class="muted" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="people-title">
+    <div class="row">
+      <h2 id="people-title" data-t="participants"></h2>
+      <button id="add-example" data-t="addExample"></button>
+    </div>
+    <p id="empty" class="muted" data-t="noParticipants" hidden></p>
+    <div id="people"></div>
+    <form id="add-form" class="row" autocomplete="off">
+      <input id="new-name" type="text" data-t-placeholder="name" maxlength="64">
+      <input id="new-id" type="text" data-t-placeholder="fluxerId" maxlength="300" autocapitalize="off" spellcheck="false">
+      <select id="new-avatar" aria-label="avatar"></select>
+      <button class="primary" type="submit" data-t="add"></button>
+    </form>
+    <p class="muted" data-t="fluxerIdHint"></p>
+    <p id="error" class="error" role="alert"></p>
+  </section>
+
+  <section aria-labelledby="avatars-title">
+    <h2 id="avatars-title" data-t="avatars"></h2>
+    <ul id="avatars"></ul>
+    <label class="button primary"><span data-t="importAvatar"></span>
+      <input id="upload" type="file" accept=".fluxtuber,.pngRemix,.pngremix,.xml,.png" multiple hidden>
+    </label>
+    <p class="muted" data-t="importHint"></p>
+    <p><a class="button" href="/editor" data-t="openEditor"></a></p>
+    <div id="import-result" role="status"></div>
+  </section>
+
+  <section aria-labelledby="redeems-title">
+    <div class="row">
+      <h2 id="redeems-title" data-t="redeems"></h2>
+      <button id="rd-stop" class="danger" data-t="rdStop"></button>
+    </div>
+    <p class="muted" data-t="rdHint"></p>
+    <p id="rd-no-rules" class="muted" data-t="rdNoRules"></p>
+    <div id="rd-rules"></div>
+    <div class="row">
+      <button id="rd-add" data-t="rdAdd"></button>
+      <button id="rd-save" class="primary" data-t="rdSave"></button>
+    </div>
+    <div class="row">
+      <span data-t="rdTry"></span>
+      <select id="rd-try-effect" aria-label="effect"></select>
+      <select id="rd-try-who" aria-label="who"></select>
+      <button id="rd-try" data-t="rdPlay"></button>
+    </div>
+    <p id="rd-status" class="muted" role="status"></p>
+
+    <h3 data-t="scTitle"></h3>
+    <p class="muted" data-t="scHint"></p>
+    <div class="row">
+      <input id="sc-url" type="text" placeholder="https://" aria-labelledby="sc-url-label" maxlength="200">
+      <span id="sc-url-label" hidden data-t="scUrl"></span>
+      <button id="sc-connect" class="primary" data-t="rdConnect"></button>
+      <button id="sc-disconnect" data-t="rdDisconnect"></button>
+    </div>
+    <p id="sc-link" role="status"></p>
+
+    <h3 data-t="twTitle"></h3>
+    <p class="muted"><span data-t="twHint"></span> <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener noreferrer">dev.twitch.tv/console/apps</a></p>
+    <div class="row">
+      <input id="tw-client" type="text" data-t-placeholder="twClientId" aria-labelledby="tw-client-label" maxlength="64">
+      <span id="tw-client-label" hidden data-t="twClientId"></span>
+      <button id="tw-connect" class="primary" data-t="rdConnect"></button>
+      <button id="tw-disconnect" data-t="rdDisconnect"></button>
+    </div>
+    <p id="tw-link" role="status"></p>
+
+    <h3 data-t="rdRecent"></h3>
+    <p id="rd-no-log" class="muted" data-t="rdNoLog"></p>
+    <ul id="rd-log"></ul>
+  </section>
+
+  <section>
+    <button id="copy-ai" data-t="copyForAi"></button>
+  </section>
+</main>
+<script src="/assets/i18n.js"></script>
+<script src="/assets/zip.js"></script>
+<script src="/assets/chroma.js"></script>
+<script src="/assets/chroma-panel.js"></script>
+<script src="/assets/redeems.js"></script>
+<script src="/assets/control.js"></script>
+</body>
+</html>

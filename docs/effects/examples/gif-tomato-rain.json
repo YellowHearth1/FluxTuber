@@ -1,0 +1,92 @@
+{
+  "format": "fluxtuber-effect",
+  "format_version": 1,
+  "id": "gif-tomato-rain",
+  "name": { "uk": "Злива помідорів", "en": "Tomato rain" },
+  "author": "Приклад",
+  "icon": "images/tomato.gif",
+  "caption": true,
+  "stacking": { "mode": "together", "max_together": 2, "max_waiting": 3 },
+  "params": [
+    { "key": "hit_chance", "kind": "percent", "default": 60,
+      "label": { "uk": "Як часто влучає", "en": "How often it hits" } },
+    { "key": "count", "kind": "integer", "min": 1, "max": 6, "default": 3,
+      "label": { "uk": "Скільки помідорів", "en": "How many tomatoes" } }
+  ],
+  "layers": [
+    {
+      "kind": "text",
+      "label": "Хто кидає",
+      "text": { "uk": "{viewer} кидає помідори в {target}!", "en": "{viewer} throws tomatoes at {target}!" },
+      "style": "bubble",
+      "at": { "anchor": "head", "dy": -0.2 },
+      "duration_ms": 1800
+    },
+    {
+      "kind": "throw",
+      "label": "Помідори летять",
+      "image": "images/tomato.gif",
+      "size": { "of": "height", "value": 0.2, "min_px": 24, "max_px": 160 },
+      "count": "$count",
+      "every_ms": 350,
+      "from": { "kind": "screen_edge", "edges": ["left", "right", "top"] },
+      "aim": { "anchor": "face", "spread": 0.2 },
+      "flight_ms": { "rand": [450, 700] },
+      "arc": { "rand": [0.1, 0.5] },
+      "spin_deg": { "rand": [240, 540] },
+      "easing": "ease-in",
+      "hit_chance": "$hit_chance",
+      "projectile_on_hit": { "kind": "squash", "ms": 90 },
+      "projectile_on_miss": { "kind": "fly_past" },
+      "on_hit": [
+        {
+          "kind": "sprite",
+          "label": "Пляма лишається",
+          "image": "images/splat.png",
+          "size": { "of": "height", "value": 0.32 },
+          "at": { "anchor": "impact" },
+          "attach": "avatar",
+          "z": "front",
+          "flip": "random",
+          "duration_ms": 4000,
+          "fade_in_ms": 60,
+          "fade_out_ms": 800,
+          "keyframes": [ { "scale": 0.4 }, { "offset": 0.03, "scale": 1 }, { "scale": 1 } ]
+        },
+        {
+          "kind": "motion",
+          "label": "Відлітає від удару",
+          "duration_ms": 520,
+          "easing": "ease-out",
+          "origin": "bottom",
+          "mirror": "flight",
+          "keyframes": [
+            { "x": 0, "rotate": 0 },
+            { "offset": 0.25, "x": 0.05, "rotate": 9 },
+            { "x": 0, "rotate": 0 }
+          ]
+        },
+        { "kind": "sound", "label": "Шльоп", "file": "sounds/splat.ogg", "volume": 0.7 }
+      ],
+      "on_miss": [
+        {
+          "kind": "motion",
+          "label": "Ухиляється",
+          "duration_ms": 420,
+          "easing": "ease-out",
+          "origin": "bottom",
+          "mirror": "flight",
+          "keyframes": [ { "x": 0 }, { "offset": 0.35, "x": -0.08 }, { "x": 0 } ]
+        },
+        {
+          "kind": "text",
+          "label": "Промах",
+          "text": { "uk": "Промах!", "en": "Missed!" },
+          "style": "caption",
+          "at": { "anchor": "head", "dy": -0.1 },
+          "duration_ms": 900
+        }
+      ]
+    }
+  ]
+}

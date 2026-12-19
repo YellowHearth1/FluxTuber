@@ -1,0 +1,126 @@
+//! FluxTuber server.
+
+use std::sync::Arc;
+
+use clap::Parser;
+use fluxtuber_redeems::twitch::Endpoints;
+use fluxtuber_server::autostart::{Autostart, Unavailable};
+use fluxtuber_server::config::{AccessMode, Args, AutostartAction, Command};
+use fluxtuber_server::http::{AppState, router};
+use fluxtuber_server::hub::Hub;
+use fluxtuber_server::library::Library;
+use fluxtuber_server::redeems::Redeems;
+use tokio::sync::RwLock;
+use tracing::{error, info, warn};
+
+#[tokio::main]
+async fn main() -> std::process::ExitCode {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+        )
+        .init();
+    match run(Args::parse()).await {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(message) => {
+            error!("{message}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run(args: Args) -> Result<(), String> {
+    match args.command {
+        None => serve(args).await,
+        Some(Command::Health) => {
+            let body = fluxtuber_server::health::check(args.listen)?;
+            println!("{body}");
+            Ok(())
+        }
+        Some(Command::Autostart { action }) => autostart(&args, action),
+    }
+}
+
+/// `fluxtuber autostart on|off|status`.
+fn autostart(args: &Args, action: AutostartAction) -> Result<(), String> {
+    let auto = Autostart::for_this_program(args).map_err(|reason| match reason {
+        Unavailable::Container => "autostart does not work inside a container; let the container \
+                                   engine restart FluxTuber instead"
+            .to_owned(),
+        Unavailable::NoHome => "neither XDG_CONFIG_HOME nor HOME is set".to_owned(),
+        Unavailable::Path => {
+            "the program or data folder path can not be written into an autostart file".to_owned()
+        }
+    })?;
+    let file = auto.file().display();
+    let status = match action {
+        AutostartAction::On => auto.enable().map_err(|e| e.to_string())?,
+        AutostartAction::Off => auto.disable().map_err(|e| e.to_string())?,
+        AutostartAction::Status => auto.status(),
+    };
+    match (status.on, status.ours, status.current) {
+        (false, _, _) => println!("FluxTuber does not start at login ({file} is absent)."),
+        (true, false, _) => println!("{file} exists but was not written by FluxTuber."),
+        (true, true, true) => println!("FluxTuber starts at login: {file}"),
+        (true, true, false) => println!(
+            "FluxTuber starts at login, but with other options or from another place: {file}\n\
+             Run `fluxtuber autostart on` with the options you want to update it."
+        ),
+    }
+    Ok(())
+}
+
+async fn serve(args: Args) -> Result<(), String> {
+    if args.access != AccessMode::Private {
+        // Sign-in with Fluxer is not built yet; refusing is safer than an open server where
+        // anyone could change anyone's avatar.
+        return Err(
+            "only --access private works in this version; open and moderated come later".into(),
+        );
+    }
+    let data_dir = args.resolved_data_dir();
+    let library =
+        Library::open(&data_dir).map_err(|e| format!("cannot open {}: {e}", data_dir.display()))?;
+    if std::env::var_os(fluxtuber_server::autostart::CONTAINER_ENV).is_some() {
+        info!(
+            "running in a container on {}; publish the port to 127.0.0.1 only",
+            args.listen
+        );
+    } else if !args.listen.ip().is_loopback() {
+        warn!(
+            "listening on {}: anyone on your network can open the control page",
+            args.listen
+        );
+    }
+    let redeems = Redeems::open(&data_dir, Endpoints::default())
+        .map_err(|e| format!("cannot read redeem settings: {e}"))?;
+    let fluxer = fluxtuber_server::fluxer::Fluxer::open(&data_dir)
+        .map_err(|e| format!("cannot read Fluxer settings: {e}"))?;
+    let state = Arc::new(AppState {
+        library: RwLock::new(library),
+        hub: Hub::new(),
+        access: args.access,
+        public_host: args.public_host.clone(),
+        redeems,
+        fluxer,
+        autostart: Autostart::for_this_program(&args),
+    });
+    fluxtuber_server::redeems::start(&state);
+    state.fluxer.start();
+    fluxtuber_server::presence::start(&state);
+    let listener = tokio::net::TcpListener::bind(args.listen)
+        .await
+        .map_err(|e| format!("cannot listen on {}: {e}", args.listen))?;
+    info!(
+        "FluxTuber {} is ready: open http://{}/",
+        env!("CARGO_PKG_VERSION"),
+        fluxtuber_server::health::target(args.listen)
+    );
+    info!("data folder: {}", data_dir.display());
+    axum::serve(listener, router(state))
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await
+        .map_err(|e| format!("server stopped: {e}"))
+}

@@ -1,0 +1,149 @@
+<p align="center">
+  <a href="https://standforukraine.com/"><img src="docs/img/support-ukraine.jpeg" alt="Support Ukraine" width="520"></a>
+</p>
+
+<p align="center">
+  <b>Ukraine is defending itself against Russia's full-scale invasion.</b><br>
+  Support the Armed Forces of Ukraine and humanitarian aid through vetted funds and charities:<br>
+  <a href="https://standforukraine.com/"><b>standforukraine.com</b></a>
+</p>
+
+---
+
+<div align="center">
+
+# FluxTuber
+
+**English** · [Українська](README.uk.md)
+
+**A self-hosted PNGTuber overlay for OBS that shows your friends' avatars while they talk in Fluxer voice chat.**
+
+<img alt="Rust 1.88+" src="https://img.shields.io/badge/Rust-1.88%2B-B7410E?style=for-the-badge&logo=rust&logoColor=white">
+<img alt="axum web server" src="https://img.shields.io/badge/axum-web%20server-3645FF?style=for-the-badge">
+<img alt="Artix | Arch Linux" src="https://img.shields.io/badge/Artix%20%7C%20Arch-Linux-10A0CC?style=for-the-badge&logo=artixlinux&logoColor=white">
+
+
+<a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-1E5AA8?style=for-the-badge"></a>
+<a href="README.uk.md"><img alt="UI: English, Українська" src="https://img.shields.io/badge/UI-English%20%C2%B7%20%D0%A3%D0%BA%D1%80%D0%B0%D1%97%D0%BD%D1%81%D1%8C%D0%BA%D0%B0-0057B7?style=for-the-badge"></a>
+<img alt="Written by Claude (AI)" src="https://img.shields.io/badge/written%20by-Claude%20(AI)-D97757?style=for-the-badge&logo=claude&logoColor=white">
+<img alt="Vibecoded from scratch" src="https://img.shields.io/badge/vibecoded-from%20scratch-8A2BE2?style=for-the-badge">
+<a href="https://github.com/YellowHearth1/fluxtuber/pulls"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-2EA44F?style=for-the-badge"></a>
+
+<img alt="Downloads" src="https://img.shields.io/github/downloads/YellowHearth1/fluxtuber/total?style=flat-square&label=downloads">
+<img alt="Last commit" src="https://img.shields.io/github/last-commit/YellowHearth1/fluxtuber?style=flat-square&label=last%20commit">
+<img alt="Stars" src="https://img.shields.io/github/stars/YellowHearth1/fluxtuber?style=flat-square&label=stars">
+<img alt="Issues" src="https://img.shields.io/github/issues/YellowHearth1/fluxtuber?style=flat-square">
+<img alt="Repository size" src="https://img.shields.io/github/repo-size/YellowHearth1/fluxtuber?style=flat-square&label=size">
+
+</div>
+
+> [!WARNING]
+> **This software was written entirely by artificial intelligence.**
+> All of its code and documentation were written by [Claude](https://claude.com/product/claude-code),
+> a large language model made by [Anthropic](https://www.anthropic.com), at the request of the
+> repository owner. Models used: **Claude Opus 5.5 (claude-opus-5-5)**.
+> Nobody has independently reviewed the code or audited it for security. Use it at your own risk
+> and expect mistakes.
+
+> [!NOTE]
+> **Who made what.** The code is Claude's work: the owner did not write it and does not claim to
+> have. The idea, the decisions about how everything should look and behave, and the testing
+> belong to the owner, [YellowHearth1](https://github.com/YellowHearth1).
+> The idea also stands on other people's work: [Discord Reactive Images](https://reactive.fugi.tech/) by Fugi, [PNGTuber Remix](https://github.com/MudkipWorld/PNGTuber-Remix) by MudkipWorld and [RahiTuber](https://github.com/ThomasR95/rahituber) by Rahisaurus. Thank you!
+
+> [!CAUTION]
+> **This is an experimental project.** It is run by a person who is not a programmer and cannot
+> check the code by reading it — only by trying the program out. Things may break, change or
+> disappear between versions (the current one is 0.0.1). There is no warranty of any kind;
+> see [LICENSE](LICENSE).
+> The stage is **alpha**. It stays alpha until the owner has learned the languages of the code or
+> a community of developers reviews and improves it.
+
+FluxTuber is a decentralised, self-hosted service for shared PNGTubing in [Fluxer](https://fluxer.app/)
+that also works completely on its own. Add a browser source to OBS, and the people in your voice
+channel appear on stream and bounce while they talk.
+
+> [!IMPORTANT]
+> Version 0.0.1 is alpha. It works against test imitations of Fluxer, Twitch and SyrnykCast and
+> has not been tried with the real services yet. What is tested and what is not:
+> [docs/STATUS.md](docs/STATUS.md).
+
+## What works now
+
+- Your own avatar file format, `.fluxtuber`: two or four pictures, or a rig of many parts
+  ([format description](docs/FORMAT.md)).
+- A control page in Ukrainian and English: add friends by Fluxer ID, give them an avatar, show or
+  hide them, upload avatar files, try everything with "hold to talk" test buttons.
+- Import avatars from PNGTuber Remix (`.pngRemix`) and RahiTuber (the `.xml` file together with
+  its pictures) with the **Import an avatar** button. The page tells you what could not be
+  carried over.
+- **Remove background** (chroma key) for any avatar, in the window or on the control page (which
+  also lets you click the background on a preview): pick the colour, move the sliders, save.
+  Works for green screens with shadows and for white paper.
+- **Viewer rewards** from Twitch and SyrnykCast: a rule says "reward → effect → on whom" (one
+  person, everyone, or whoever the viewer names). Effects: shake, spin, jump, grow, hearts,
+  tomato, hammer bonk and pat. Each rule has a pause, the overall pace is limited, and there is a
+  "Stop all effects" button and a list of recent rewards. Twitch connects with a code typed on
+  any phone; SyrnykCast is approved in its creator panel. Tested against imitations of both
+  services; not yet tried live.
+- An OBS overlay with bounce, dimming, blinking and wobbling.
+- An **avatar editor** for beginners: choose 2–6 whole pictures or full-canvas layers (body, mouth,
+  eyes, swaying hair), watch a preview, save it to FluxTuber or download one file for friends.
+- **Fluxer voice**: a bot follows you into a voice channel and the overlay shows who is talking.
+- A **settings window** (`fluxtuber-studio`, Rust + iced) in Ukrainian and English, with a simple
+  step-by-step mode for beginners and a manual mode: the Fluxer bot, friends and avatars, the OBS
+  link, rewards and a drawing guide. The rule editor and the avatar editor still open in the
+  browser for now.
+- Two example avatars, so you see it working before you draw anything.
+- Installing as an Arch or Artix package, in Docker or Podman, services for dinit, OpenRC and
+  systemd, and a "Start FluxTuber when I log in" switch on the control page.
+
+## Try it
+
+Simple step-by-step guides for drawing an avatar, OBS and viewer rewards: [guides](docs/guide/README.md).
+
+Installing as an Arch or Artix package, in Docker or Podman: [guide](docs/INSTALL.md). Quickest
+from the source code:
+
+```sh
+cargo run --release -p fluxtuber-server
+```
+
+Open <http://127.0.0.1:7878/>, press **Add example**, copy the OBS link into a Browser source
+(1920 × 1080), and hold the test button.
+
+## How light it is
+
+Measured on 2026-12-17 on a 4-core 2.3 GHz processor, release builds:
+
+| What | Memory | CPU |
+|---|---|---|
+| `fluxtuber` server, idle | 8–10 MB | 0 % |
+| `fluxtuber` server, two people talking on and off twice a second | 10 MB | 0.3 % of one core |
+| Settings window, open and checking the server every 3 s | 21 MB | 0.1 % |
+| The window with the avatar editor and 1080 × 1080 pictures | 23 MB | 0 % while idle |
+| Overlay page, two-or-four-picture avatar resting | 2 MB of JavaScript | 0.1 % of the page's thread |
+| Overlay page, rig avatar with swaying parts | 2 MB of JavaScript | 3–5 % of the page's thread |
+
+The overlay draws a new frame only when an avatar changes, so resting friends cost almost
+nothing. Swaying parts move every frame; OBS limits that to your stream's frame rate.
+
+## Plans
+
+Open and moderated servers for groups, several Fluxer servers at once, a native avatar editor and
+an AppImage. Details:
+[requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md).
+
+## Credits
+
+- [PNGTuber Remix](https://github.com/MudkipWorld/PNGTuber-Remix) by MudkipWorld and
+  [RahiTuber](https://rahisaurus.itch.io/rahituber) by Tom Rule (Rahisaurus): FluxTuber reads their
+  avatar files. The readers were written from scratch; no code, pictures or sample files of these
+  programs are included, and FluxTuber is not affiliated with or endorsed by them.
+- [Discord Reactive Images](https://reactive.fugi.tech/) by Fugi, thanked in the note above.
+- The OBS overlay ships the [LiveKit](https://github.com/livekit/client-sdk-js) browser client
+  (Apache-2.0) with the libraries built into it; the settings window uses a patched copy of
+  [iced](https://github.com/iced-rs/iced)'s software renderer (MIT).
+
+Licences of all of these: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). FluxTuber's own
+licence: [Apache-2.0](LICENSE).

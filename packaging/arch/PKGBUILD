@@ -1,0 +1,79 @@
+# Maintainer: YellowHearth1
+# Builds the checkout this file belongs to (the repository is private, so there is no download):
+#   cd packaging/arch && makepkg -si
+pkgbase=fluxtuber
+pkgname=('fluxtuber' 'fluxtuber-studio')
+pkgver=0.0.1
+pkgrel=1
+pkgdesc='Self-hosted PNGTuber overlay for Fluxer voice chats'
+arch=('x86_64' 'aarch64')
+url='https://github.com/YellowHearth1/fluxtuber'
+license=('Apache-2.0')
+makedepends=('cargo')
+# !lto: makepkg's LTO flags reach the C part of aws-lc (TLS) and are not needed for a server.
+options=('!lto' '!debug')
+
+_root() { realpath "$startdir/../.."; }
+
+prepare() {
+  cd "$(_root)"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+}
+
+build() {
+  cd "$(_root)"
+  export RUSTUP_TOOLCHAIN=stable
+  CARGO_TARGET_DIR="$srcdir/target" cargo build --frozen --release \
+    -p fluxtuber-server -p fluxtuber-studio
+}
+
+check() {
+  cd "$(_root)"
+  export RUSTUP_TOOLCHAIN=stable
+  CARGO_TARGET_DIR="$srcdir/target" cargo test --frozen --release --workspace
+}
+
+package_fluxtuber() {
+  pkgdesc='Self-hosted PNGTuber overlay for Fluxer voice chats (server and overlay)'
+  depends=('gcc-libs' 'glibc' 'ca-certificates')
+  local root
+  root="$(_root)"
+  install -Dm755 "$srcdir/target/release/fluxtuber" "$pkgdir/usr/bin/fluxtuber"
+  install -Dm644 "$root/packaging/services/dinit/fluxtuber" "$pkgdir/etc/dinit.d/fluxtuber"
+  install -Dm755 "$root/packaging/services/openrc/fluxtuber" "$pkgdir/etc/init.d/fluxtuber"
+  install -Dm644 "$root/packaging/services/systemd/fluxtuber.service" \
+    "$pkgdir/usr/lib/systemd/system/fluxtuber.service"
+  install -Dm644 "$startdir/fluxtuber.sysusers" "$pkgdir/usr/lib/sysusers.d/fluxtuber.conf"
+  install -Dm644 "$startdir/fluxtuber.tmpfiles" "$pkgdir/usr/lib/tmpfiles.d/fluxtuber.conf"
+  install -Dm644 "$root/README.md" "$root/README.uk.md" "$root/docs/INSTALL.uk.md" \
+    "$root/docs/INSTALL.md" -t "$pkgdir/usr/share/doc/$pkgname"
+  install -Dm644 "$root/THIRD-PARTY-NOTICES.md" "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.md"
+  install -Dm644 "$root/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+
+# The settings window. It starts `fluxtuber` itself when it is not running, so it depends on it.
+# Libraries it opens at run time (strings in the binary): libxkbcommon for the keyboard,
+# wayland-client and wayland-cursor on Wayland (the main target, Smithay-based compositors
+# included), and libX11, libX11-xcb, libxcb, libXcursor, libXi and libxkbcommon-x11 on X11.
+package_fluxtuber-studio() {
+  pkgdesc='Settings window for FluxTuber: avatars, voice bot, rewards and guide'
+  depends=('fluxtuber' 'gcc-libs' 'glibc' 'libxkbcommon' 'wayland' 'hicolor-icon-theme')
+  optdepends=('libx11: X11 sessions'
+              'libxcb: X11 sessions'
+              'libxcursor: X11 sessions'
+              'libxi: X11 sessions'
+              'libxkbcommon-x11: X11 sessions'
+              'zenity: file chooser buttons (on Wayland files can not be dropped on the window)'
+              'kdialog: file chooser buttons on KDE')
+  local root id
+  root="$(_root)"
+  id=io.github.yellowhearth1.FluxTuber
+  install -Dm755 "$srcdir/target/release/fluxtuber-studio" "$pkgdir/usr/bin/fluxtuber-studio"
+  install -Dm644 "$root/packaging/desktop/$id.desktop" "$pkgdir/usr/share/applications/$id.desktop"
+  install -Dm644 "$root/packaging/desktop/$id.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/$id.svg"
+  install -Dm644 "$root/packaging/desktop/$id.metainfo.xml" \
+    "$pkgdir/usr/share/metainfo/$id.metainfo.xml"
+  install -Dm644 "$root/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

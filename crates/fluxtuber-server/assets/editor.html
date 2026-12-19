@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FluxTuber</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1 data-t="edTitle"></h1>
+    <a href="/" data-t="edBack"></a>
+    <select id="lang" class="lang" aria-label="Мова / Language">
+      <option value="uk">Українська</option>
+      <option value="en">English</option>
+    </select>
+  </header>
+  <p class="muted" data-t="edIntro"></p>
+
+  <section aria-labelledby="ed-basics">
+    <h2 id="ed-basics" data-t="edBasics"></h2>
+    <label class="field"><span data-t="edName"></span><input id="ed-name" type="text" maxlength="100"></label>
+    <label class="field"><span data-t="edAuthor"></span><input id="ed-author" type="text" maxlength="100"></label>
+    <label class="field"><span data-t="edCanvas"></span><select id="ed-canvas"></select></label>
+    <p class="muted" data-t="edCanvasHint"></p>
+    <fieldset class="choice">
+      <legend data-t="edKind"></legend>
+      <label><input type="radio" name="ed-kind" value="frames" checked> <span data-t="edKindFrames"></span></label>
+      <label><input type="radio" name="ed-kind" value="rig"> <span data-t="edKindRig"></span></label>
+    </fieldset>
+  </section>
+
+  <section aria-labelledby="ed-pictures" id="ed-frames-section">
+    <h2 id="ed-pictures" data-t="edPictures"></h2>
+    <p class="muted" data-t="edPicturesHint"></p>
+    <div id="ed-frames"></div>
+  </section>
+
+  <section aria-labelledby="ed-layers-title" id="ed-layers-section" hidden>
+    <h2 id="ed-layers-title" data-t="edLayers"></h2>
+    <p class="muted" data-t="edLayersHint"></p>
+    <ol id="ed-layers" class="layers"></ol>
+    <label class="button"><span data-t="edAddLayers"></span>
+      <input id="ed-add-layers" type="file" accept="image/png,image/gif,image/webp" multiple hidden></label>
+  </section>
+
+  <section aria-labelledby="ed-moves">
+    <h2 id="ed-moves" data-t="edMoves"></h2>
+    <label class="row"><input id="ed-bounce" type="checkbox" checked> <span data-t="edBounce"></span></label>
+    <label class="row"><input id="ed-dim" type="checkbox" checked> <span data-t="edDim"></span></label>
+    <label class="field"><span data-t="edBlink"></span><select id="ed-blink"></select></label>
+  </section>
+
+  <section aria-labelledby="ed-preview-title">
+    <h2 id="ed-preview-title" data-t="edPreview"></h2>
+    <div id="ed-stage" class="stage checker" aria-hidden="true"><div id="ed-avatar" class="stage-avatar"></div></div>
+    <div class="row">
+      <button id="ed-talk" data-t="edTalk"></button>
+      <button id="ed-blink-now" data-t="edBlinkNow"></button>
+      <button id="ed-voice" data-t="edVoiceOn"></button>
+    </div>
+  </section>
+
+  <section aria-labelledby="ed-save-title">
+    <h2 id="ed-save-title" data-t="edSave"></h2>
+    <div class="row">
+      <button id="ed-save" class="primary" data-t="edSaveToLibrary"></button>
+      <button id="ed-download" data-t="edDownload"></button>
+    </div>
+    <ul id="ed-warnings" class="muted"></ul>
+    <p id="ed-status" aria-live="polite"></p>
+    <p id="error" class="error" role="alert"></p>
+  </section>
+</main>
+<script src="/assets/i18n.js"></script>
+<script src="/assets/editor-texts.js"></script>
+<script src="/assets/zip.js"></script>
+<script src="/assets/editor-core.js"></script>
+<script src="/assets/editor.js"></script>
+</body>
+</html>

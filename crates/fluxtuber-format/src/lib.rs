@@ -1,0 +1,21 @@
+//! The portable FluxTuber avatar file (`.fluxtuber`).
+//!
+//! One file holds a whole avatar, so a friend can draw a character once and send it to any
+//! streamer. The file is an ordinary zip archive with a JSON manifest and pictures; the full
+//! description is in `docs/FORMAT.md`. The `effect` module reads effect files, which say what a
+//! viewer's reward does on stream (`docs/effects/SPEC.md`).
+
+pub mod archive;
+pub mod builder;
+pub mod costume;
+pub mod effect;
+pub mod error;
+pub mod manifest;
+
+pub use archive::{AvatarArchive, ImageKind, check_image_name};
+pub use costume::{Anchors, Costume, CostumeFrames, Point, Rect};
+pub use error::{FormatError, Result};
+pub use manifest::{
+    AvatarBody, Blink, Bounce, Canvas, ChromaKey, Effects, FORMAT_ID, FORMAT_VERSION, Frames,
+    Manifest, Part, Rig, Visibility, Wobble,
+};

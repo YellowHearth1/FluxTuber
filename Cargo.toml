@@ -1,0 +1,51 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/fluxtuber-format",
+    "crates/fluxtuber-fluxer",
+    "crates/fluxtuber-import",
+    "crates/fluxtuber-link",
+    "crates/fluxtuber-redeems",
+    "crates/fluxtuber-server",
+    "crates/fluxtuber-studio",
+]
+exclude = ["third_party"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+repository = "https://github.com/YellowHearth1/fluxtuber"
+authors = ["YellowHearth1"]
+
+[workspace.dependencies]
+# Versions are pinned on purpose: dependencies are updated only on purpose, never as a side
+# effect. Cargo.lock is committed as well.
+axum = { version = "=0.8.9", features = ["ws"] }
+clap = { version = "=4.6.10", features = ["derive"] }
+futures-util = "=0.3.34"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+thiserror = "=2.0.21"
+tokio = { version = "=1.54.2", features = ["macros", "rt-multi-thread", "net", "sync", "signal", "time", "fs"] }
+tracing = "=0.1.45"
+tracing-subscriber = { version = "=0.3.24", features = ["env-filter"] }
+roxmltree = "=0.21.3"
+zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
+# Redeems: HTTPS and WebSocket clients for Twitch and SyrnykCast. Same TLS choice as SyrnykCast.
+tokio-tungstenite = { version = "=0.30.0", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+reqwest = { version = "=0.13.5", default-features = false, features = ["rustls", "json", "form", "query"] }
+# Test-only.
+tempfile = "=3.27.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+
+# The settings window's renderer, with one change: it repaints the whole window on every frame,
+# so no old pixels stay on screen. Same version as before; see third_party/iced_tiny_skia/PATCH.md.
+[patch.crates-io]
+iced_tiny_skia = { path = "third_party/iced_tiny_skia" }

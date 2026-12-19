@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Config XMLRelative="false">
+    <layers>
+        <layer id="hat" name="Hat" visible="true" posX="-10" posY="-80" rot="15" scaleX="1" scaleY="1" pivotX="0.5" pivotY="1">
+            <IdleSprite path="C:\Users\Someone\Pictures\Hat.PNG"/>
+        </layer>
+        <layer id="head" name="Head" visible="true" posX="0" posY="0" rot="0" scaleX="1" scaleY="1" pivotX="0.25" pivotY="0.5" talking="true" useBlink="true" talkBlink="false" blinkTime="3" blinkDur="0.1" bounceType="1" bounceHeight="30" bounceTime="0.25">
+            <IdleSprite path="/home/someone/head_idle.png"/>
+            <TalkSprite path="/home/someone/head_talk.png" idleOffsetX="0" idleOffsetY="4"/>
+            <BlinkSprite path="head_blink.png"/>
+            <ScreamSprite path="head_scream.png"/>
+        </layer>
+        <layer id="group" name="Group" isFolder="true" visible="true" posX="50" posY="10" rot="0" scaleX="2" scaleY="2"/>
+        <layer id="arm" name="Arm" inFolder="group" motionParent="head" visible="true" posX="5" posY="5" rot="0" scaleX="1" scaleY="1" pivotX="0" pivotY="0">
+            <IdleSprite path="arm.png"/>
+        </layer>
+        <layer id="ghost" name="Ghost" visible="false" posX="0" posY="0">
+            <IdleSprite path="missing.png"/>
+        </layer>
+    </layers>
+</Config>

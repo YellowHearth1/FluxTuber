@@ -1,0 +1,155 @@
+//! Avatars page: who is on stream with which avatar, and importing avatar files.
+
+use std::path::PathBuf;
+
+use iced::Task;
+
+use super::{App, Message};
+use crate::api::{ApiError, MAX_IMPORT_BYTES, Participant};
+use crate::i18n::t;
+
+/// Longest Fluxer ID with its server address: 20 digits, `@` and a host name.
+const MAX_ID_LEN: usize = 300;
+
+/// Fields typed on the avatars page.
+#[derive(Debug, Default)]
+pub struct Form {
+    /// Path to an avatar file, typed in "Вручну" (where dropping a file does not work).
+    pub path: String,
+    /// New person: Fluxer ID.
+    pub new_id: String,
+    /// New person: name.
+    pub new_name: String,
+}
+
+/// Avatars page messages.
+#[derive(Debug, Clone)]
+pub enum RosterMsg {
+    /// Give a person another avatar.
+    SetAvatar(String, String),
+    /// Show or hide a person on stream.
+    ToggleVisible(String),
+    /// Take a person off the roster.
+    Remove(String),
+    /// Path field changed.
+    Path(String),
+    /// Import the file at the typed path.
+    ImportPath,
+    /// Ask the desktop's file window for an avatar file.
+    ChooseFile,
+    /// The file window closed: the chosen file, if any.
+    Chosen(Option<PathBuf>),
+    /// New person fields changed.
+    NewId(String),
+    /// New person name changed.
+    NewName(String),
+    /// Add the typed person.
+    Add,
+}
+
+fn find(app: &App, id: &str) -> Option<Participant> {
+    app.data
+        .as_ref()?
+        .participants
+        .iter()
+        .find(|p| p.fluxer_user_id == id)
+        .cloned()
+}
+
+impl App {
+    pub(super) fn update_roster(&mut self, message: RosterMsg) -> Task<Message> {
+        let client = self.client.clone();
+        match message {
+            RosterMsg::SetAvatar(id, avatar) => match find(self, &id) {
+                Some(p) => self.act(client.put_participant(Participant { avatar, ..p })),
+                None => Task::none(),
+            },
+            RosterMsg::ToggleVisible(id) => match find(self, &id) {
+                Some(p) => self.act(client.put_participant(Participant {
+                    visible: !p.visible,
+                    ..p
+                })),
+                None => Task::none(),
+            },
+            RosterMsg::Remove(id) => self.act(client.delete_participant(id)),
+            RosterMsg::Path(value) => {
+                self.roster.path = value;
+                Task::none()
+            }
+            RosterMsg::ImportPath => {
+                let path = PathBuf::from(self.roster.path.trim());
+                self.import_file(path)
+            }
+            RosterMsg::ChooseFile => {
+                let Some(picker) = crate::picker::Picker::installed() else {
+                    return Task::none();
+                };
+                let title = t!("library-choose-title");
+                Task::perform(
+                    async move {
+                        tokio::task::spawn_blocking(move || picker.open_avatar_file(&title))
+                            .await
+                            .ok()
+                            .flatten()
+                    },
+                    |path| Message::Roster(RosterMsg::Chosen(path)),
+                )
+            }
+            RosterMsg::Chosen(Some(path)) => self.import_file(path),
+            RosterMsg::Chosen(None) => Task::none(),
+            RosterMsg::NewId(value) => {
+                // A number, or number@server for someone on another Fluxer server.
+                self.roster.new_id = value
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '@' | '.' | '-' | ':'))
+                    .map(|c| c.to_ascii_lowercase())
+                    .take(MAX_ID_LEN)
+                    .collect();
+                Task::none()
+            }
+            RosterMsg::NewName(value) => {
+                self.roster.new_name = value;
+                Task::none()
+            }
+            RosterMsg::Add => {
+                let person = Participant {
+                    fluxer_user_id: std::mem::take(&mut self.roster.new_id),
+                    display_name: std::mem::take(&mut self.roster.new_name).trim().to_owned(),
+                    avatar: super::fluxer::first_avatar(self),
+                    visible: true,
+                };
+                self.act(client.put_participant(person))
+            }
+        }
+    }
+
+    /// Reads a file off the UI thread and sends it to the server's importer.
+    pub(crate) fn import_file(&mut self, path: PathBuf) -> Task<Message> {
+        let client = self.client.clone();
+        self.act(async move {
+            let bytes = tokio::task::spawn_blocking(move || read_limited(&path, MAX_IMPORT_BYTES))
+                .await
+                .map_err(|e| ApiError {
+                    code: "read_failed".into(),
+                    detail: e.to_string(),
+                })??;
+            client.import(bytes).await
+        })
+    }
+}
+
+/// Reads a whole file of at most `limit` bytes.
+pub(super) fn read_limited(path: &std::path::Path, limit: u64) -> Result<Vec<u8>, ApiError> {
+    let fail = |code: &str, detail: String| ApiError {
+        code: code.into(),
+        detail,
+    };
+    let meta = std::fs::metadata(path).map_err(|e| fail("read_failed", e.to_string()))?;
+    if !meta.is_file() {
+        return Err(fail("read_failed", path.display().to_string()));
+    }
+    if meta.len() > limit {
+        return Err(fail("too_big", meta.len().to_string()));
+    }
+    std::fs::read(path).map_err(|e| fail("read_failed", e.to_string()))
+}

@@ -1,0 +1,18 @@
+//! FluxTuber server library: everything the `fluxtuber` binary is made of, exposed so the
+//! integration tests can start a real server.
+
+pub mod autostart;
+pub mod autostart_http;
+pub mod config;
+pub mod effects_http;
+pub mod effects_lib;
+pub mod fluxer;
+pub mod fluxer_http;
+pub mod health;
+pub mod http;
+pub mod hub;
+pub mod library;
+pub mod presence;
+pub mod redeems;
+pub mod redeems_http;
+pub mod store;

@@ -1,0 +1,163 @@
+# The `.fluxtuber` avatar file, version 1
+
+One file holds a whole avatar, so a friend can draw a character once and send it to any
+streamer. The reference reader and writer is the `fluxtuber-format` crate; an independent
+encoder and checker live in `tools/format/`.
+
+## Container
+
+A standard **zip** archive. Entries:
+
+| Entry | Content |
+|---|---|
+| `fluxtuber.json` | The manifest, UTF-8 JSON. Writers put it first. |
+| `images/<name>` | Pictures: PNG (also APNG), GIF or WebP, recognised by their first bytes. |
+
+Nothing else is allowed. Picture names: `images/` followed by ASCII letters, digits, `-`, `_`,
+`.` and `/`; no empty or dot-starting segment, at most 200 bytes.
+
+Limits (readers enforce them on the real decompressed size): file ≤ 64 MiB, manifest ≤ 1 MiB,
+each picture ≤ 32 MiB, all entries together ≤ 256 MiB, ≤ 1024 entries.
+
+Writers should store pictures without compression (they are compressed already), deflate the
+manifest, write pictures in name order and use a fixed timestamp, so the same avatar always gives
+the same bytes.
+
+## Manifest
+
+```json
+{
+  "format": "fluxtuber-avatar",
+  "format_version": 1,
+  "name": "Сирник",
+  "author": "optional",
+  "owner_fluxer_id": "optional decimal Fluxer user ID",
+  "canvas": { "width": 1080, "height": 1080 },
+  "avatar": { "kind": "frames", "...": "..." },
+  "effects": { "...": "..." },
+  "costumes": [ "optional, see below" ],
+  "anchors": { "...": "optional, see below" }
+}
+```
+
+- `format` must be `fluxtuber-avatar`; `format_version` must be 1. A reader that sees a bigger
+  version reports "made by a newer FluxTuber" before looking at anything else.
+- Unknown fields are ignored inside version 1. A change that old readers would misread needs
+  version 2. While FluxTuber is in alpha (before 0.1.0) version 1 may still gain optional fields
+  such as `flip_x` and `chroma_key`; from 0.1.0 on it is frozen.
+- `name`: 1–100 characters. `canvas`: 1–8192 pixels per side.
+
+### `avatar.kind = "frames"`
+
+`idle` and `talk` are required picture paths; `blink` and `talk_blink` are optional. Every frame
+is drawn over the whole canvas.
+
+`muted` and `deafened` are optional too. While the owner's microphone is off in voice, `muted` is
+drawn instead of every other frame; while their sound is off, `deafened` is drawn, or `muted`
+when there is no `deafened`. Without them the normal frames are shown. Older readers ignore both.
+
+### `avatar.kind = "rig"`
+
+`parts`: 1–512 parts. Each part:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `id` | required | Unique, 1–64 characters. |
+| `name` | `""` | Shown in the editor. |
+| `parent` | none | Id of the parent part; none = root. No loops. |
+| `image` | none | Picture path; none makes a folder. |
+| `x`, `y` | 0 | Pivot position relative to the parent's pivot, canvas pixels. |
+| `pivot_x`, `pivot_y` | 0 | Pivot inside the picture, pixels from its top-left. |
+| `rotation_deg` | 0 | Clockwise; children rotate with the parent. |
+| `scale` | 1 | > 0; children scale with the parent. |
+| `z` | 0 | Bigger is drawn on top. |
+| `mouth` | `any` | `open` = only while talking, `closed` = only while silent. |
+| `eyes` | `any` | `open` = only while not blinking, `closed` = only while blinking. |
+| `mic` | `any` | `open` = only while the microphone is on, `closed` = only while it is off. Sound off counts as microphone off. |
+| `sound` | `any` | `open` = only while the owner hears the call, `closed` = only while their sound is off. |
+| `wobble` | none | `x_amp`, `x_freq`, `y_amp`, `y_freq` (pixels, cycles per second). |
+| `flip_x`, `flip_y` | `false` | Mirror the picture around its own centre; children are not mirrored. |
+
+A hidden parent hides its children. `mic` and `sound` are left out of files when they are `any`,
+and older readers ignore them, so such parts are then always shown.
+
+### `effects`
+
+All optional; a missing `effects` object gives the defaults shown.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `bounce_on_talk` | `{"height_px": 12, "duration_ms": 250}` | Jump when speech starts. `null` = off. |
+| `brighten_on_talk` | `null` | Brightness while talking, 0–4. |
+| `dim_when_silent` | `0.6` | Brightness while silent, 0–4. `null` = off. |
+| `blink` | `{"interval_ms": 4000, "duration_ms": 150}` | Average gap and length of a blink. |
+
+### `chroma_key`
+
+Optional. Removes a solid background from every picture while drawing; the pictures in the file
+stay untouched, so the setting can be changed or switched off at any time.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `color` | required | Background colour, `#rrggbb`. |
+| `similarity` | `0.4` | Colours closer than this to the key disappear, 0–1. |
+| `smoothness` | `0.08` | Width of the soft edge after `similarity`, 0–1. |
+| `spill` | `0.1` | Width of the band after `similarity` where leftover background tint is greyed out, 0–1. |
+
+How a pixel's distance `d` from the key is measured:
+
+1. Turn both colours into BT.709 chroma: `Cb = (B − Y) / 1.8556`, `Cr = (R − Y) / 1.5748`,
+   with `Y = 0.2126 R + 0.7152 G + 0.0722 B` and R, G, B in 0–1. Let `k` be the key's (Cb, Cr)
+   and `s = |k|` its colour strength.
+2. If `s < 0.05` (white, grey or black key): `d = 10 × |RGB − keyRGB| / √3`. Spill is not used.
+3. Otherwise background in shadow counts as the key: `d` is the distance from the pixel's
+   (Cb, Cr) to the ray that starts at `0.6 k` and runs outwards along `k`, divided by `s`.
+
+Then, with `e = d − similarity`: alpha is multiplied by `smoothstep(e / smoothness)`
+(`smoothstep(t) = t²(3 − 2t)` on t clamped to 0–1), and the colour is moved towards its own
+brightness `Y` by `1 − clamp(e / spill, 0, 1)`. A zero `smoothness` or `spill` counts as 0.0001.
+Reference implementations: `crates/fluxtuber-server/assets/chroma.js` and
+`tools/chroma/reference.py`.
+
+### `costumes`
+
+Optional, at most 16. Other looks of the avatar that redeem effects put on by name
+(`docs/effects/SPEC.md` §3.3, `costume` layer with `source.from = "avatar"`), so every friend
+can wear their own drawn version of the same costume.
+
+```json
+"costumes": [
+  { "name": "frog", "label": "Жабка",
+    "frames": { "idle": "images/frog.png", "talk": "images/frog-talk.png" } },
+  { "name": "crown", "parts": { "hat": "images/crown.png" } }
+]
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | What effects call it: 1–32 of `a-z`, `0-9`, `-`, `_`; unique in the file. |
+| `label` | Optional name shown in the program, 1–60 characters. |
+| `frames` | Whole pictures that replace the avatar while the costume is on: `idle` required; `talk`, `blink`, `talk_blink` optional and fall back to `idle`/`talk` like avatar frames. Required for `frames` avatars. |
+| `parts` | Rigs only: part id → picture that replaces that part's picture; other parts stay. A rig costume needs `frames` or `parts`. |
+
+Every picture they name must be in `images/`, like the avatar's own.
+
+### `anchors`
+
+Optional. Where effects aim, in canvas pixels. Every field is optional; the overlay guesses a
+missing one from the part of the canvas that has pixels.
+
+```json
+"anchors": { "head": { "x": 540, "y": 210 }, "face": { "x": 540, "y": 330 },
+             "body": { "x": 540, "y": 650 }, "feet": { "x": 540, "y": 1040 },
+             "hit_box": { "x": 260, "y": 120, "w": 560, "h": 940 } }
+```
+
+Points must lie on the canvas; `hit_box` must have a positive size and fit on the canvas.
+Throws aim at a point and miss outside the hit box.
+
+## Planned for later versions
+
+Expressions switched by hotkeys or redeems, mouth shapes (phonemes), scream pictures,
+physics (drag, spring), per-part tint and blend modes. They will be added as optional fields
+while old readers can still draw the avatar, or as version 2 if not.

@@ -1,0 +1,358 @@
+//! RahiTuber layer sets (`.xml` plus picture files) to FluxTuber.
+//!
+//! A clean-room importer written from the file's observable structure; no RahiTuber code is
+//! used. The file is `<Config><layers><layer …>` with one `<layer>` per layer. Each layer has
+//! `posX`/`posY` (pixels from the window centre), `rot` (degrees, clockwise), `scaleX`/`scaleY`,
+//! `pivotX`/`pivotY` (fractions of the idle picture), and child elements such as `<IdleSprite
+//! path=…>`, `<TalkSprite>`, `<BlinkSprite>` and `<TalkBlinkSprite>`. A non-idle picture may sit
+//! `idleOffsetX`/`idleOffsetY` pixels away from the idle one. The first layer in the file is
+//! drawn on top. Folders (`isFolder`) add their position, turn and size to the layers inside
+//! them (`inFolder`). `motionParent` only links physics, not placement, so every layer becomes a
+//! top-level FluxTuber part.
+//!
+//! Picture paths in the file point to the author's own computer, so pictures are matched by
+//! file name only, ignoring letter case.
+
+use std::collections::{BTreeMap, HashMap};
+
+use fluxtuber_format::{Blink, Bounce, Effects, Part, Visibility};
+use roxmltree::{Document, Node};
+
+use crate::Imported;
+use crate::error::{ImportError, WarningCode, Warnings};
+use crate::png;
+use crate::rig::{Draft, StoredPicture, finish, round2};
+
+/// RahiTuber's own defaults for attributes a file leaves out.
+mod defaults {
+    pub const BLINK_DELAY_S: f64 = 6.0;
+    pub const BLINK_DURATION_S: f64 = 0.2;
+    pub const BOUNCE_HEIGHT_PX: f64 = 80.0;
+    pub const BOUNCE_TIME_S: f64 = 0.333;
+}
+
+/// RahiTuber bounce types that jump while talking: loudness, regular and once.
+const TALK_BOUNCE_TYPES: [i64; 3] = [1, 2, 3];
+
+/// Mouth pictures FluxTuber does not use, listed so the user hears they were skipped.
+const EXTRA_MOUTH_SPRITES: [&str; 11] = [
+    "ScreamSprite",
+    "OpenSprite",
+    "WideSprite",
+    "SibilanceSprite",
+    "PlosiveSprite",
+    "NarrowSprite",
+    "OpenScreamSprite",
+    "WideScreamSprite",
+    "SibilanceScreamSprite",
+    "PlosiveScreamSprite",
+    "NarrowScreamSprite",
+];
+
+/// True when the text looks like a RahiTuber layer set.
+pub fn looks_like_rahituber(xml: &[u8]) -> bool {
+    let head = &xml[..xml.len().min(4096)];
+    let text = String::from_utf8_lossy(head);
+    text.contains("<Config") && (text.contains("<layers") || xml.len() > head.len())
+}
+
+/// The file name part of a path written on Windows or Unix, in lower case.
+pub fn picture_key(path: &str) -> String {
+    path.rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(path)
+        .to_lowercase()
+}
+
+/// One picture of a layer and how far it sits from the idle picture.
+#[derive(Clone)]
+struct LayerPicture {
+    stored: StoredPicture,
+    offset: (f64, f64),
+}
+
+/// A layer's placement, after adding its folder's.
+#[derive(Clone, Copy)]
+struct Place {
+    x: f64,
+    y: f64,
+    rot: f64,
+    sx: f64,
+    sy: f64,
+}
+
+/// Converts a layer set. `pictures` maps [`picture_key`] names to file bytes.
+pub fn import(
+    xml: &[u8],
+    pictures: &HashMap<String, Vec<u8>>,
+    name: &str,
+) -> Result<Imported, ImportError> {
+    let text = std::str::from_utf8(xml).map_err(|_| bad("the file is not UTF-8 text"))?;
+    let doc = Document::parse(text).map_err(|e| ImportError::BadRahiTuber(e.to_string()))?;
+    let root = doc.root_element();
+    if !root.has_tag_name("Config") {
+        return Err(bad("the file has no <Config> element"));
+    }
+    let layers_node =
+        child(root, "layers").ok_or_else(|| bad("the file has no <layers> element"))?;
+    let layers: Vec<Node> = layers_node
+        .children()
+        .filter(|n| n.has_tag_name("layer"))
+        .collect();
+
+    let folders: HashMap<&str, Node> = layers
+        .iter()
+        .filter(|l| flag(**l, "isFolder", false))
+        .filter_map(|l| l.attribute("id").map(|id| (id, *l)))
+        .collect();
+
+    let mut warnings = Warnings::default();
+    let mut drafts = Vec::new();
+    let mut store = PictureStore {
+        pictures,
+        images: BTreeMap::new(),
+        stored: HashMap::new(),
+    };
+    let mut effects = Effects {
+        bounce_on_talk: None,
+        brighten_on_talk: None,
+        dim_when_silent: None,
+        blink: None,
+    };
+
+    let count = layers.len();
+    for (index, layer) in layers.iter().enumerate() {
+        if flag(*layer, "isFolder", false) || !flag(*layer, "visible", true) {
+            continue;
+        }
+        let label = layer.attribute("name").unwrap_or("").to_owned();
+        let folder = layer.attribute("inFolder").and_then(|id| folders.get(id));
+        if folder.is_some_and(|f| !flag(*f, "visible", true)) {
+            continue;
+        }
+        let place = placement(*layer, folder.copied());
+        note_quirks(*layer, &label, place, &mut warnings);
+
+        let idle = store.load(*layer, "IdleSprite", &mut warnings)?;
+        let Some(idle_size) = idle.as_ref().map(|p| p.stored.size) else {
+            continue;
+        };
+        let talk = store.load(*layer, "TalkSprite", &mut warnings)?;
+        let blink = store.load(*layer, "BlinkSprite", &mut warnings)?;
+        let talk_blink = store.load(*layer, "TalkBlinkSprite", &mut warnings)?;
+
+        let swaps = flag(*layer, "talking", false) && talk.is_some();
+        let blinks = flag(*layer, "useBlink", false) && blink.is_some();
+        let talk_blinks = blinks && flag(*layer, "talkBlink", false) && talk_blink.is_some();
+        let (mouth_idle, mouth_talk) = if swaps {
+            (Visibility::Closed, Visibility::Open)
+        } else {
+            (Visibility::Any, Visibility::Any)
+        };
+        let eyes_open = if blinks {
+            Visibility::Open
+        } else {
+            Visibility::Any
+        };
+
+        let mut variants = vec![(idle, mouth_idle, eyes_open, "")];
+        if swaps {
+            let eyes = if talk_blinks {
+                Visibility::Open
+            } else {
+                Visibility::Any
+            };
+            variants.push((talk, mouth_talk, eyes, " (talk)"));
+        }
+        if blinks {
+            variants.push((blink, mouth_idle, Visibility::Closed, " (blink)"));
+        }
+        if talk_blinks {
+            variants.push((talk_blink, mouth_talk, Visibility::Closed, " (talk blink)"));
+        }
+
+        // The first layer is drawn on top; every picture of one layer shares its draw order.
+        let z = i32::try_from(count - index).unwrap_or(i32::MAX);
+        let pivot = (number(*layer, "pivotX", 0.5), number(*layer, "pivotY", 0.5));
+        for (picture, mouth, eyes, suffix) in variants {
+            let Some(LayerPicture {
+                stored: StoredPicture { path, size: (w, h) },
+                offset,
+            }) = picture
+            else {
+                continue;
+            };
+            // The pivot is a point on the idle picture; other pictures are centred on the idle
+            // picture's centre moved by their idle offset.
+            let pivot_x = f64::from(w) / 2.0 + offset.0 + (pivot.0 - 0.5) * f64::from(idle_size.0);
+            let pivot_y = f64::from(h) / 2.0 + offset.1 + (pivot.1 - 0.5) * f64::from(idle_size.1);
+            let part = Part {
+                id: format!("p{}", drafts.len() + 1),
+                name: format!("{label}{suffix}").chars().take(100).collect(),
+                parent: None,
+                image: Some(path),
+                x: round2(place.x) as f32,
+                y: round2(place.y) as f32,
+                pivot_x: round2(pivot_x) as f32,
+                pivot_y: round2(pivot_y) as f32,
+                rotation_deg: round2(place.rot) as f32,
+                scale: round2(((place.sx.abs() + place.sy.abs()) / 2.0).max(0.01)) as f32,
+                z,
+                mouth,
+                eyes,
+                wobble: None,
+                flip_x: false,
+                flip_y: false,
+                mic: Visibility::Any,
+                sound: Visibility::Any,
+            };
+            drafts.push(Draft {
+                part,
+                size: Some((w, h)),
+            });
+        }
+        take_effects(*layer, &mut effects);
+    }
+    let archive = finish(name, drafts, store.images, effects)?;
+    Ok(Imported {
+        archive,
+        warnings: warnings.into_vec(),
+    })
+}
+
+/// Puts each picture file into the archive once, however many layers use it.
+struct PictureStore<'p> {
+    pictures: &'p HashMap<String, Vec<u8>>,
+    images: BTreeMap<String, Vec<u8>>,
+    stored: HashMap<String, StoredPicture>,
+}
+
+impl PictureStore<'_> {
+    /// The picture named by the layer's `element` child, or `None` when the layer has none.
+    fn load(
+        &mut self,
+        layer: Node,
+        element: &str,
+        warnings: &mut Warnings,
+    ) -> Result<Option<LayerPicture>, ImportError> {
+        let Some(node) = child(layer, element) else {
+            return Ok(None);
+        };
+        let Some(path) = node.attribute("path").filter(|p| !p.is_empty()) else {
+            return Ok(None);
+        };
+        let offset = (
+            number(node, "idleOffsetX", 0.0),
+            number(node, "idleOffsetY", 0.0),
+        );
+        let key = picture_key(path);
+        if let Some(stored) = self.stored.get(&key) {
+            return Ok(Some(LayerPicture {
+                stored: stored.clone(),
+                offset,
+            }));
+        }
+        let bytes = self
+            .pictures
+            .get(&key)
+            .ok_or_else(|| ImportError::MissingPicture(key.clone()))?;
+        let Some(size) = png::size(bytes) else {
+            warnings.add(WarningCode::PictureNotPng, &key);
+            return Ok(None);
+        };
+        let path = format!("images/rahi-{}.png", self.stored.len() + 1);
+        self.images.insert(path.clone(), bytes.clone());
+        let stored = StoredPicture { path, size };
+        self.stored.insert(key, stored.clone());
+        Ok(Some(LayerPicture { stored, offset }))
+    }
+}
+
+fn bad(reason: &str) -> ImportError {
+    ImportError::BadRahiTuber(reason.to_owned())
+}
+
+fn child<'a, 'input>(node: Node<'a, 'input>, tag: &str) -> Option<Node<'a, 'input>> {
+    node.children().find(|n| n.has_tag_name(tag))
+}
+
+fn number(node: Node, attribute: &str, default: f64) -> f64 {
+    node.attribute(attribute)
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite())
+        .unwrap_or(default)
+}
+
+fn flag(node: Node, attribute: &str, default: bool) -> bool {
+    match node.attribute(attribute).map(str::trim) {
+        Some("true" | "1") => true,
+        Some("false" | "0") => false,
+        _ => default,
+    }
+}
+
+fn placement(layer: Node, folder: Option<Node>) -> Place {
+    let own = Place {
+        x: number(layer, "posX", 0.0),
+        y: number(layer, "posY", 0.0),
+        rot: number(layer, "rot", 0.0),
+        sx: number(layer, "scaleX", 1.0),
+        sy: number(layer, "scaleY", 1.0),
+    };
+    let Some(f) = folder else { return own };
+    Place {
+        x: own.x + number(f, "posX", 0.0),
+        y: own.y + number(f, "posY", 0.0),
+        rot: own.rot + number(f, "rot", 0.0),
+        sx: own.sx * number(f, "scaleX", 1.0),
+        sy: own.sy * number(f, "scaleY", 1.0),
+    }
+}
+
+fn note_quirks(layer: Node, label: &str, place: Place, warnings: &mut Warnings) {
+    if layer
+        .attribute("motionParent")
+        .is_some_and(|p| !p.is_empty() && p != "-1")
+    {
+        warnings.add(WarningCode::MotionLinksIgnored, label);
+    }
+    if place.sx < 0.0 || place.sy < 0.0 {
+        warnings.add(WarningCode::MirroredChildrenIgnored, label);
+    }
+    if (place.sx.abs() - place.sy.abs()).abs() > 0.01 {
+        warnings.add(WarningCode::StretchAveraged, label);
+    }
+    let extra_mouth = EXTRA_MOUTH_SPRITES.iter().any(|tag| {
+        child(layer, tag)
+            .and_then(|n| n.attribute("path"))
+            .is_some_and(|p| !p.is_empty())
+    });
+    if extra_mouth {
+        warnings.add(WarningCode::ExtraMouthShapesIgnored, label);
+    }
+}
+
+/// The first layer that bounces or blinks sets the avatar's jump and blink timing.
+fn take_effects(layer: Node, effects: &mut Effects) {
+    let bounce_type = number(layer, "bounceType", 0.0) as i64;
+    if effects.bounce_on_talk.is_none() && TALK_BOUNCE_TYPES.contains(&bounce_type) {
+        let height = number(layer, "bounceHeight", defaults::BOUNCE_HEIGHT_PX)
+            .abs()
+            .min(1000.0);
+        let seconds = number(layer, "bounceTime", defaults::BOUNCE_TIME_S).clamp(0.05, 10.0);
+        effects.bounce_on_talk = Some(Bounce {
+            height_px: round2(height) as f32,
+            duration_ms: (seconds * 1000.0) as u32,
+        });
+    }
+    if effects.blink.is_none() && flag(layer, "useBlink", false) {
+        let every =
+            (number(layer, "blinkTime", defaults::BLINK_DELAY_S) * 1000.0).clamp(500.0, 60_000.0);
+        let lasts = (number(layer, "blinkDur", defaults::BLINK_DURATION_S) * 1000.0)
+            .clamp(20.0, every - 1.0);
+        effects.blink = Some(Blink {
+            interval_ms: every as u32,
+            duration_ms: lasts as u32,
+        });
+    }
+}

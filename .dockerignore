@@ -1,0 +1,6 @@
+# Only Cargo.toml, Cargo.lock, crates/, third_party/, LICENSE and THIRD-PARTY-NOTICES.md are needed.
+target
+.git
+dist
+tools
+docs

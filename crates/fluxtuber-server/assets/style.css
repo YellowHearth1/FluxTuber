@@ -1,0 +1,66 @@
+/* Control page styles. The overlay has its own tiny inline style so OBS stays transparent. */
+:root {
+  --bg: #fbf7ec;
+  --panel: #ffffff;
+  --text: #2b2216;
+  --muted: #6d5f4b;
+  --accent: #e0a100;
+  --accent-text: #2b2216;
+  --danger: #b3261e;
+  --border: #e6dcc4;
+  font-family: system-ui, "Noto Sans", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1c1812; --panel: #262017; --text: #f3ead8; --muted: #bfae90; --border: #3d3426; }
+}
+body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.45; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 1.8rem; }
+h2 { font-size: 1.25rem; margin: 0 0 8px; }
+.muted { color: var(--muted); }
+section { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 16px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+input[type="text"] { flex: 1 1 180px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+select { padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+button, .button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+button.danger { color: var(--danger); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.participant { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
+.participant:first-of-type { border-top: none; }
+.participant .who { font-weight: 600; }
+.participant.talking .who::after { content: " 🔊"; }
+.error { color: var(--danger); min-height: 1.4em; }
+.lang { margin-left: auto; }
+#avatars li { padding: 6px 0; }
+.chroma-panel { margin: 8px 0 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.preview { max-width: min(320px, 100%); height: auto; border: 1px solid var(--border); border-radius: 8px; }
+.preview.pick { cursor: crosshair; }
+/* Grey and white squares show which parts of the preview became transparent. */
+.preview.checker { background: repeating-conic-gradient(#c8c8c8 0 25%, #ffffff 0 50%) 0 0 / 16px 16px; }
+h3 { font-size: 1.05rem; margin: 16px 0 6px; }
+.rule { padding: 8px 0; border-top: 1px solid var(--border); }
+.rule:first-of-type { border-top: none; }
+input[type="number"].short { width: 5em; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+#rd-log li { padding: 2px 0; }
+/* Avatar editor */
+a.button { display: inline-block; text-decoration: none; }
+fieldset.choice { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.frame-row, .layer { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
+.frame-row:first-child, .layer:first-child { border-top: none; }
+.layers { list-style: none; padding: 0; margin: 8px 0; }
+.layer-fields { display: flex; flex-direction: column; gap: 6px; }
+.thumb { width: 64px; height: 64px; object-fit: contain; border: 1px solid var(--border); border-radius: 6px; background: repeating-conic-gradient(#c8c8c8 0 25%, #ffffff 0 50%) 0 0 / 12px 12px; }
+.thumb.empty { display: block; }
+.stage { position: relative; width: min(360px, 100%); aspect-ratio: 1; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; }
+.stage.checker { background: repeating-conic-gradient(#c8c8c8 0 25%, #ffffff 0 50%) 0 0 / 16px 16px; }
+.stage-avatar, .stage-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (max-width: 520px) { .frame-row, .layer { grid-template-columns: 48px 1fr; } .frame-row > :last-child, .layer > :last-child { grid-column: 1 / -1; } .thumb { width: 48px; height: 48px; } }
+/* In a column the text box must not grow tall; it only grows wide in a row. */
+.field input[type="text"], .layer-fields input[type="text"] { flex: none; }
+.layer-fields { min-width: 0; }
+.layer-fields select, .layer-fields input[type="text"], .field select { width: 100%; box-sizing: border-box; min-width: 0; }
+/* A tick box keeps its words beside it on a narrow screen. */
+label.row { flex-wrap: nowrap; align-items: flex-start; }

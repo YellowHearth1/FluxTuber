@@ -1,0 +1,290 @@
+//! Rules and the dispatcher: which reward plays what, on whom, and how often.
+
+use std::time::{Duration, Instant};
+
+use fluxtuber_redeems::dispatch::{EFFECT_WINDOW, MAX_EFFECTS_PER_WINDOW, person_named};
+use fluxtuber_redeems::{
+    Dispatcher, OnStream, Outcome, Redemption, Rule, Skipped, Source, SourceFilter, Target,
+};
+
+fn people() -> Vec<OnStream> {
+    [
+        ("101", "Olya"),
+        ("202", "Oleh"),
+        ("303", "Mykyta"),
+        ("404", "Ната"),
+    ]
+    .into_iter()
+    .map(|(id, name)| OnStream {
+        fluxer_user_id: id.into(),
+        display_name: name.into(),
+    })
+    .collect()
+}
+
+fn rule(id: &str, reward: &str, effect: &str, target: Target) -> Rule {
+    Rule {
+        params: Default::default(),
+        id: id.into(),
+        enabled: true,
+        source: SourceFilter::Any,
+        reward: reward.into(),
+        effect: effect.into(),
+        target,
+        cooldown_seconds: 0,
+        mark_done: false,
+    }
+}
+
+fn redemption(id: &str, source: Source, title: &str, input: &str) -> Redemption {
+    Redemption {
+        source,
+        id: id.into(),
+        reward_id: format!("reward-{title}"),
+        reward_title: title.into(),
+        viewer: "viewer".into(),
+        input: input.into(),
+    }
+}
+
+fn targets(outcome: &Outcome) -> Vec<String> {
+    match outcome {
+        Outcome::Fired(f) => f.targets.clone(),
+        Outcome::Skipped { reason } => panic!("skipped: {reason:?}"),
+    }
+}
+
+fn reason(outcome: &Outcome) -> Skipped {
+    match outcome {
+        Outcome::Skipped { reason } => *reason,
+        Outcome::Fired(f) => panic!("fired: {f:?}"),
+    }
+}
+
+#[test]
+fn text_finds_people_by_id_name_and_unique_start() {
+    let p = people();
+    assert_eq!(person_named("303", &p).as_deref(), Some("303"));
+    assert_eq!(person_named("  @olya ", &p).as_deref(), Some("101"));
+    assert_eq!(
+        person_named("Olya you are great", &p).as_deref(),
+        Some("101")
+    );
+    assert_eq!(person_named("myk!", &p).as_deref(), Some("303"));
+    assert_eq!(
+        person_named("нат", &p).as_deref(),
+        Some("404"),
+        "Cyrillic names"
+    );
+    // "ol" starts both Olya and Oleh, "o" is too short, and nobody is called Petro.
+    for nobody in ["ol", "o", "Petro", "", "   @ "] {
+        assert_eq!(person_named(nobody, &p), None, "{nobody:?}");
+    }
+}
+
+#[test]
+fn rules_match_title_in_any_case_or_id_and_respect_platform() {
+    let mut twitch_only = rule("a", "BONK", "bonk", Target::Everyone);
+    twitch_only.source = SourceFilter::Twitch;
+    let by_id = rule("b", "reward-Tomato", "tomato", Target::Everyone);
+    let rules = [twitch_only, by_id];
+    let mut d = Dispatcher::new();
+    let now = Instant::now();
+    let p = people();
+
+    let out = d.handle(
+        &rules,
+        &redemption("1", Source::Twitch, "bonk", ""),
+        &p,
+        now,
+    );
+    assert_eq!(targets(&out).len(), 4);
+    let out = d.handle(
+        &rules,
+        &redemption("2", Source::Syrnykcast, "Bonk", ""),
+        &p,
+        now,
+    );
+    assert_eq!(reason(&out), Skipped::NoRule, "rule is for Twitch only");
+    let out = d.handle(
+        &rules,
+        &redemption("3", Source::Syrnykcast, "Tomato", ""),
+        &p,
+        now,
+    );
+    assert!(matches!(out, Outcome::Fired(ref f) if f.effect.as_str() == "tomato"));
+}
+
+#[test]
+fn targets_fixed_person_text_and_fallback() {
+    let rules = [
+        rule(
+            "fixed",
+            "pet",
+            "pet",
+            Target::Person {
+                fluxer_user_id: "202".into(),
+            },
+        ),
+        rule(
+            "gone",
+            "hug",
+            "hearts",
+            Target::Person {
+                fluxer_user_id: "999".into(),
+            },
+        ),
+        rule(
+            "text",
+            "bonk",
+            "bonk",
+            Target::FromText {
+                fallback: Some("303".into()),
+            },
+        ),
+        rule(
+            "strict",
+            "tomato",
+            "tomato",
+            Target::FromText { fallback: None },
+        ),
+    ];
+    let mut d = Dispatcher::new();
+    let now = Instant::now();
+    let p = people();
+    let mut n = 0;
+    let mut run = |title: &str, input: &str| {
+        n += 1;
+        d.handle(
+            &rules,
+            &redemption(&n.to_string(), Source::Twitch, title, input),
+            &p,
+            now,
+        )
+    };
+    assert_eq!(targets(&run("pet", "anything")), ["202"]);
+    assert_eq!(
+        reason(&run("hug", "")),
+        Skipped::NoTarget,
+        "person not on stream"
+    );
+    assert_eq!(targets(&run("bonk", "Olya")), ["101"]);
+    assert_eq!(targets(&run("bonk", "nobody here")), ["303"], "fallback");
+    assert_eq!(reason(&run("tomato", "nobody here")), Skipped::NoTarget);
+}
+
+#[test]
+fn repeats_cooldown_and_pace_are_enforced() {
+    let mut slow = rule("slow", "spin", "spin", Target::Everyone);
+    slow.cooldown_seconds = 30;
+    let fast = rule("fast", "shake", "shake", Target::Everyone);
+    let rules = [slow, fast];
+    let mut d = Dispatcher::new();
+    let start = Instant::now();
+    let p = people();
+
+    let r1 = redemption("1", Source::Twitch, "spin", "");
+    assert!(matches!(
+        d.handle(&rules, &r1, &p, start),
+        Outcome::Fired(_)
+    ));
+    assert_eq!(
+        reason(&d.handle(&rules, &r1, &p, start)),
+        Skipped::Duplicate
+    );
+    // Same id from the other platform is a different redemption.
+    let other = redemption("1", Source::Syrnykcast, "spin", "");
+    assert_eq!(
+        reason(&d.handle(&rules, &other, &p, start)),
+        Skipped::Cooldown
+    );
+    let later = start + Duration::from_secs(30);
+    let r2 = redemption("2", Source::Twitch, "spin", "");
+    assert!(matches!(
+        d.handle(&rules, &r2, &p, later),
+        Outcome::Fired(_)
+    ));
+
+    // The global pace: only MAX_EFFECTS_PER_WINDOW start inside one window.
+    let mut d = Dispatcher::new();
+    let mut fired = 0;
+    for i in 0..MAX_EFFECTS_PER_WINDOW + 5 {
+        let r = redemption(&format!("s{i}"), Source::Twitch, "shake", "");
+        if matches!(d.handle(&rules, &r, &p, start), Outcome::Fired(_)) {
+            fired += 1;
+        }
+    }
+    assert_eq!(fired, MAX_EFFECTS_PER_WINDOW);
+    let r = redemption("after", Source::Twitch, "shake", "");
+    assert!(matches!(
+        d.handle(&rules, &r, &p, start + EFFECT_WINDOW),
+        Outcome::Fired(_)
+    ));
+}
+
+#[test]
+fn disabled_rules_and_bad_rules() {
+    let mut off = rule("off", "spin", "spin", Target::Everyone);
+    off.enabled = false;
+    let mut d = Dispatcher::new();
+    let out = d.handle(
+        &[off],
+        &redemption("1", Source::Twitch, "spin", ""),
+        &people(),
+        Instant::now(),
+    );
+    assert_eq!(reason(&out), Skipped::NoRule);
+
+    let numeric = |id: &str| !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit());
+    assert!(
+        rule("x", "  ", "spin", Target::Everyone)
+            .validate(numeric)
+            .is_err()
+    );
+    assert!(
+        rule(
+            "x",
+            "a",
+            "spin",
+            Target::Person {
+                fluxer_user_id: "abc".into()
+            }
+        )
+        .validate(numeric)
+        .is_err()
+    );
+    let mut long = rule("x", "a", "spin", Target::Everyone);
+    long.cooldown_seconds = 3601;
+    assert!(long.validate(numeric).is_err());
+    assert!(
+        rule("x", "Bonk!", "bonk", Target::FromText { fallback: None })
+            .validate(numeric)
+            .is_ok()
+    );
+}
+
+#[test]
+fn rule_json_is_stable() {
+    let json = r#"{"id":"r1","reward":"Bonk","effect":"bonk","target":{"kind":"from_text","fallback":"101"}}"#;
+    let parsed: Rule = serde_json::from_str(json).expect("parses");
+    assert!(parsed.enabled, "rules are on by default");
+    assert_eq!(parsed.source, SourceFilter::Any);
+    let back = serde_json::to_value(&parsed).expect("serializes");
+    assert_eq!(back["target"]["kind"], "from_text");
+    assert_eq!(back["effect"], "bonk");
+}
+
+#[test]
+fn rules_saved_before_effect_files_still_load() {
+    // A redeems.json rule as the eight-effect version wrote it.
+    let old = r#"{"id":"r1","enabled":true,"source":"any","reward":"Помідор",
+        "effect":"tomato","target":{"kind":"everyone"},"cooldown_seconds":0,"mark_done":false}"#;
+    let rule: Rule = serde_json::from_str(old).expect("old rule loads");
+    assert_eq!(rule.effect.as_str(), "tomato");
+    let again = serde_json::to_value(&rule).expect("json");
+    assert_eq!(again["effect"], "tomato", "written back the same way");
+    let numeric = |id: &str| !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit());
+    let mut odd = rule.clone();
+    odd.effect = "Tomato!".into();
+    assert!(odd.validate(numeric).is_err());
+}

@@ -1,0 +1,104 @@
+# Drawing an avatar and putting it together in the editor
+
+The editor in the FluxTuber window builds an avatar from your drawings. You need nothing but a
+drawing program. The avatar is saved in FluxTuber, and you can also save it as one `.fluxtuber`
+file to send to friends.
+
+## 1. Choose the canvas size
+
+Draw on a square canvas. Every picture of one avatar has the same size.
+
+| Size | When to take it |
+| --- | --- |
+| 720 × 720 | a slow computer or a small avatar in a corner |
+| 1080 × 1080 | the usual choice when you are not sure |
+| 1440 × 1440 (2K) | a 2K stream or a large avatar |
+| 2160 × 2160 (4K) | a 4K stream; the file is heavy and the OBS browser works harder |
+
+Save every picture as **PNG with a transparent background**. GIF and WebP work too. A green or
+white background is fine as well: remove it later in the FluxTuber window, page "Avatars",
+button "Remove background" next to the avatar. Pick the background colour, move the sliders and
+press "Save"; OBS shows the result straight away. To pick the colour by clicking the picture
+itself, use the control page in the browser (<http://127.0.0.1:7878/>).
+
+## 2. Choose how to draw
+
+**A few whole pictures (2–6).** The simplest way. Each picture is the whole
+character:
+
+- "Silent" (required);
+- "Talking" (required), for example with the mouth open;
+- "Silent with eyes closed" (optional; without it the avatar does not blink);
+- "Talking with eyes closed" (optional);
+- "Microphone off" (optional): shown instead of all others while the microphone is off in the
+  Fluxer voice channel;
+- "Sound off" (optional): shown while the sound is off. Without it, "Microphone off" is shown
+  then.
+
+Without the last two, an avatar with the microphone off simply stays silent.
+
+**Layers.** The character is split into parts: body, eyes, mouth, hair. The mouth and eyes then
+change on their own, and hair or ears can sway. One rule: **every layer is the size of the whole
+canvas**, with its part drawn exactly where it sits on the character and the rest transparent.
+The layers then line up by themselves; nothing has to be moved.
+
+A usual set of layers:
+
+| Layer | Choose in "When to show it" |
+| --- | --- |
+| body, clothes, face without eyes and mouth | "Always" |
+| mouth closed | "Mouth closed: while silent" |
+| mouth open | "Mouth open: while talking" |
+| eyes open | "Eyes open" |
+| eyes closed | "Eyes closed: while blinking" |
+| hair, ears, tail | "Always" and tick "Sways" |
+| crossed-out microphone, tape over the mouth (optional) | "Microphone off" |
+| headphones or covered ears (optional) | "Sound off" |
+
+Name the files like "mouth open.png" or "eyes closed.png" and the editor picks the right
+"When to show it" by itself. It also knows "mic off", "muted" and "headphones".
+
+## 3. Put it together in the editor
+
+1. Open **FluxTuber** from the applications menu. On the Avatars page, in the "Avatar files"
+   card, press "Make one from pictures".
+2. Type the "Avatar name". "Who drew it" can stay empty.
+3. Choose the "Canvas size", the same as your drawings.
+4. Under "How the avatar is drawn", choose whole pictures or layers.
+5. Add pictures in one of three ways:
+   - press "Choose a picture" or "Add layers" (these buttons appear when `zenity` or `kdialog` is
+     installed);
+   - on X11, drop the files onto the window: whole pictures go to the first empty place, layers
+     become new layers on top (dropping onto the window does not work on Wayland yet);
+   - type the "Path to a picture" and press "Add the picture" (the field is there in "Manual"
+     mode, and whenever there is neither dropping nor a file chooser button).
+6. With layers, the top one in the list is drawn over the others. "Up" and "Down" change the
+   order. Check "When to show it" next to each layer.
+7. In the "Movements" card you can turn off bouncing and dimming and pick how often to blink.
+8. Under "Movements" the editor says whether everything is ready. At "All set, ready to save.",
+   press "Save to FluxTuber". The avatar appears in the list at once and can be given to someone.
+9. To share it, press "Save a file for friends". A friend adds that file on the Avatars page
+   with "Open an avatar file" (or drops it onto the window on X11).
+
+Escape closes the editor. Once pictures are added, press Escape twice, so nothing is lost by
+accident.
+
+## If something is wrong
+
+- **"The picture … is … but the canvas is …".** The picture was drawn on another canvas size. The
+  avatar still saves, but a part may sit in the wrong place. Save the picture again at the right
+  canvas size.
+- **"No "Mouth open" layer".** The avatar will not move its mouth. Add such a layer or pick that
+  role for the right layer.
+- **The avatar does not blink.** It needs a "Silent with eyes closed" picture or an "Eyes closed" layer.
+- **"Skipped, not a PNG, GIF or WebP picture".** Save the file as PNG and add it again.
+
+## What the editor does not do
+
+The editor does not draw or crop pictures, does not move layers with the mouse, and does not open a
+saved avatar for changes. In the program's window it shows small copies of the pictures and a
+"How it will look" card where the avatar can talk, close its eyes or have its microphone or sound
+turned off.
+Draw in any drawing program (Krita, GIMP, Procreate and so on); the editor only puts finished
+pictures together. Avatars from PNGTuber Remix and RahiTuber need no editor: open them with "Open an avatar file"
+on the Avatars page.

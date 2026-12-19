@@ -1,0 +1,75 @@
+// Checks which frame or rig part the overlay shows for muted and deafened people. Runs
+// overlay.js in node with a stubbed page; no browser needed.
+//
+// Usage: node tools/overlay/voice_check.js crates/fluxtuber-server/assets
+const vm = require("vm");
+const fs = require("fs");
+function el(tag) {
+  return { tag, style: {}, dataset: {}, children: [], className: "", append(...c) { this.children.push(...c); },
+    addEventListener() {}, replaceChildren(...c) { this.children = c; }, get childElementCount() { return this.children.length; },
+    classList: { list: [], add(x) { this.list.push(x); } } };
+}
+const ctx = {
+  location: { search: "", protocol: "http:", host: "x" }, URLSearchParams,
+  document: { getElementById: () => el("div"), createElement: el, body: el("body") },
+  Image: function () { return el("img"); }, performance: { now: () => 0 }, requestAnimationFrame: () => {},
+  setTimeout: () => 0, clearTimeout() {}, console, fetch: async () => ({ ok: true, json: async () => ({}) }),
+  WebSocket: function () {}, ftEffects: { play: async () => {}, stopAll() {}, configure() {} }, ftKeyedImageUrl: async (u) => u,
+  navigator: { language: "en" },
+  Math, Number, Set, Map, Object, JSON, Promise, Infinity, Boolean,
+};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "costumes.js"), "utf8"), ctx);
+vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "overlay.js"), "utf8") +
+  "\n;globalThis.__t = { animate, setPresence: (p) => readPresence(p), setSpeaking: (s) => { speaking = new Set(s); } };", ctx);
+const t = ctx.__t;
+function framesView(keys) {
+  const frames = {};
+  for (const k of keys) { frames[k] = el("img"); frames[k].name = k; }
+  return { manifest: { effects: {} }, canvas: el("div"), root: el("div"), scale: 1, nextBlinkAt: 1e9, blinkUntil: 0, talkStartedAt: -1e9, frames, moving: false };
+}
+const shown = (v) => Object.values(v.frames).filter((i) => i.style.display === "").map((i) => i.name).join(",");
+const say = (label, got, want) => { console.log((got === want ? "ok  " : "FAIL") + " " + label + ": " + got); if (got !== want) process.exitCode = 1; };
+function frameCase(label, keys, presence, speaking, want) {
+  t.setPresence({ active: true, in_voice: ["1"], ...presence }); t.setSpeaking(speaking);
+  const v = framesView(keys); t.animate(v, "1", 10); say(label, shown(v), want);
+}
+const all = ["idle", "talk", "muted", "deafened"];
+frameCase("talking", all, {}, ["1"], "talk");
+frameCase("muted while a report says talking", all, { muted: ["1"] }, ["1"], "muted");
+frameCase("deafened", all, { deafened: ["1"] }, [], "deafened");
+frameCase("deafened without own picture uses muted", ["idle", "talk", "muted"], { deafened: ["1"] }, [], "muted");
+frameCase("muted without own picture stays idle", ["idle", "talk"], { muted: ["1"] }, ["1"], "idle");
+frameCase("muted ignores deafened picture", ["idle", "talk", "deafened"], { muted: ["1"] }, [], "idle");
+
+function rigView() {
+  const parts = [["body", {}], ["mic_off", { mic: "closed" }], ["mic_on", { mic: "open" }], ["deaf", { sound: "closed" }]]
+    .map(([id, extra]) => { const part = { id, ...extra }; const img = el("img"); img.name = id; return { part, img, chain: [part] }; });
+  return { manifest: { effects: {} }, canvas: el("div"), root: el("div"), scale: 1, nextBlinkAt: 1e9, blinkUntil: 0, talkStartedAt: -1e9, parts, moving: false };
+}
+function rigCase(label, presence, want) {
+  t.setPresence({ active: true, in_voice: ["1"], ...presence }); t.setSpeaking([]);
+  const v = rigView(); t.animate(v, "1", 10);
+  say(label, v.parts.filter((p) => p.img.style.display === "").map((p) => p.img.name).join(","), want);
+}
+rigCase("rig mic on", {}, "body,mic_on");
+rigCase("rig muted", { muted: ["1"] }, "body,mic_off");
+rigCase("rig deafened counts as muted", { deafened: ["1"] }, "body,mic_off,deaf");
+
+// A costume with whole pictures hides the avatar's own frames, follows talking, and adds its
+// colour filter after the brightness.
+{
+  t.setPresence({ active: true, in_voice: ["1"] }); t.setSpeaking(["1"]);
+  const v = framesView(["idle", "talk"]);
+  v.manifest.effects = { brighten_on_talk: 1.2 };
+  const idle = el("img"), talk = el("img");
+  idle.name = "frog idle"; talk.name = "frog talk";
+  v.costume = { frames: { idle, talk }, filter: "hue-rotate(90deg)" };
+  v.parts = [];
+  t.animate(v, "1", 10);
+  say("costume hides own frames", shown(v), "");
+  say("costume talks", [idle, talk].filter((i) => i.style.display === "").map((i) => i.name).join(","), "frog talk");
+  say("costume filter", v.root.style.filter, "brightness(1.2) hue-rotate(90deg)");
+}
+
+if (!process.exitCode) console.log("overlay voice: all checks passed");

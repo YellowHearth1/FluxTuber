@@ -1,0 +1,228 @@
+//! Avatars page: who is on stream with which avatar, adding avatar files, and removing a
+//! picture's background ("Прибрати тло", in `chroma`).
+
+use std::fmt;
+
+use iced::widget::{checkbox, column, container, pick_list, row};
+use iced::{Element, Length};
+
+use crate::api::{Avatar, Participant};
+use crate::app::{App, ChromaMsg, EditorMsg, Message, PointsMsg, RosterMsg};
+use crate::i18n::t;
+use crate::prefs::Mode;
+use crate::theme::size;
+use crate::widgets::{self, Tone};
+
+fn msg(m: RosterMsg) -> Message {
+    Message::Roster(m)
+}
+
+/// An avatar as a choice in a list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Choice {
+    id: String,
+    name: String,
+}
+
+impl fmt::Display for Choice {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&widgets::short(&self.name, widgets::NAME_CHARS))
+    }
+}
+
+fn choices(avatars: &[Avatar]) -> Vec<Choice> {
+    avatars
+        .iter()
+        .map(|a| Choice {
+            id: a.id.clone(),
+            name: a.name.clone(),
+        })
+        .collect()
+}
+
+fn person<'a>(p: &'a Participant, options: &[Choice], app: &'a App) -> Element<'a, Message> {
+    let c = app.colors();
+    let selected = options.iter().find(|o| o.id == p.avatar).cloned();
+    let id = p.fluxer_user_id.clone();
+    let (toggle_id, remove_id) = (id.clone(), id.clone());
+    widgets::card(
+        column![
+            widgets::heading(widgets::short(&p.display_name, widgets::NAME_CHARS)),
+            widgets::muted(t!("fluxer-id", id = p.fluxer_user_id.clone()), c),
+            row![
+                pick_list(options.to_vec(), selected, move |choice: Choice| {
+                    msg(RosterMsg::SetAvatar(id.clone(), choice.id))
+                })
+                .padding(size::S)
+                .width(Length::Fill),
+                checkbox(p.visible)
+                    .label(t!("on-stream"))
+                    .on_toggle(move |_| msg(RosterMsg::ToggleVisible(toggle_id.clone()))),
+            ]
+            .spacing(size::M)
+            .align_y(iced::Alignment::Center),
+            // On its own line, so it never gets squeezed next to a long name.
+            widgets::danger(t!("remove"), Some(msg(RosterMsg::Remove(remove_id))), c),
+        ]
+        .spacing(size::S),
+        c,
+    )
+}
+
+fn add_person(app: &App) -> Element<'_, Message> {
+    let c = app.colors();
+    let ready = !app.roster.new_id.is_empty() && !app.roster.new_name.trim().is_empty();
+    let add = ready.then_some(msg(RosterMsg::Add));
+    widgets::card(
+        column![
+            widgets::heading(t!("add-person")),
+            widgets::muted(t!("add-person-hint"), c),
+            widgets::field(
+                t!("add-person-id"),
+                &app.roster.new_id,
+                |v| msg(RosterMsg::NewId(v)),
+                add.clone(),
+                false,
+            ),
+            widgets::field(
+                t!("add-person-name"),
+                &app.roster.new_name,
+                |v| msg(RosterMsg::NewName(v)),
+                add.clone(),
+                false,
+            ),
+            widgets::primary(t!("add"), add, c),
+        ]
+        .spacing(size::S),
+        c,
+    )
+}
+
+fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
+    let c = app.colors();
+    let mut list = column![widgets::heading(t!("library-title"))].spacing(size::S);
+    for a in avatars {
+        let kind = match a.kind.as_str() {
+            "rig" => t!("kind-rig"),
+            _ => t!("kind-frames"),
+        };
+        let mut line = format!("{} · {kind}", widgets::short(&a.name, widgets::NAME_CHARS));
+        if a.builtin {
+            line = format!("{line} · {}", t!("kind-example"));
+        }
+        if a.chroma_key.is_some() {
+            line = format!("{line} · {}", t!("chroma-on"));
+        }
+        let open = app.chroma.as_ref().filter(|d| d.avatar == a.id);
+        let aiming = app.points.as_ref().filter(|p| p.avatar == a.id);
+        let mut entry = row![container(widgets::body(line)).width(Length::Fill)]
+            .spacing(size::M)
+            .align_y(iced::Alignment::Center);
+        // Built-in avatars can not be changed, so they get no buttons.
+        if !a.builtin {
+            let label = if aiming.is_some() {
+                t!("points-close")
+            } else {
+                t!("points-button")
+            };
+            entry = entry.push(widgets::secondary(
+                label,
+                Some(Message::Points(PointsMsg::Toggle(a.id.clone()))),
+                c,
+            ));
+            let label = if open.is_some() {
+                t!("chroma-close")
+            } else {
+                t!("chroma-button")
+            };
+            entry = entry.push(widgets::secondary(
+                label,
+                Some(Message::Chroma(ChromaMsg::Toggle(a.id.clone()))),
+                c,
+            ));
+        }
+        list = list.push(entry);
+        if let Some(draft) = open {
+            list = list.push(super::chroma::view(draft, app));
+        }
+        if let Some(points) = aiming {
+            list = list.push(super::points::view(points, app));
+        }
+    }
+    let picker = crate::picker::Picker::installed();
+    let drop = crate::picker::drop_works();
+    let hint = match (drop, picker.is_some()) {
+        (true, _) => t!("library-drop"),
+        (false, true) => t!("library-choose-hint"),
+        (false, false) => t!("library-path-hint"),
+    };
+    list = list.push(widgets::muted(hint, c));
+    let mut buttons = vec![
+        widgets::primary(
+            t!("library-editor"),
+            Some(Message::Editor(EditorMsg::Open)),
+            c,
+        ),
+        widgets::secondary(t!("library-draw"), Some(Message::Go(super::Page::Guide)), c),
+    ];
+    if picker.is_some() {
+        buttons.insert(
+            1,
+            widgets::secondary(t!("library-choose"), Some(msg(RosterMsg::ChooseFile)), c),
+        );
+    }
+    list = list.push(widgets::actions(buttons));
+    // The path field is the way in when nothing else is: no drop and no file window.
+    if app.prefs.mode == Mode::Manual || (!drop && picker.is_none()) {
+        let ready = !app.roster.path.trim().is_empty();
+        list = list.push(widgets::field(
+            t!("library-path"),
+            &app.roster.path,
+            |v| msg(RosterMsg::Path(v)),
+            ready.then_some(msg(RosterMsg::ImportPath)),
+            false,
+        ));
+        list = list.push(widgets::secondary(
+            t!("library-import"),
+            ready.then_some(msg(RosterMsg::ImportPath)),
+            c,
+        ));
+    }
+    widgets::card(list, c)
+}
+
+pub fn view(app: &App) -> Element<'_, Message> {
+    if app.editor.is_some() {
+        return super::avatar_editor::view(app);
+    }
+    let c = app.colors();
+    let Some(data) = &app.data else {
+        return widgets::status(t!("loading"), Tone::Wait, c);
+    };
+    let options = choices(&data.avatars);
+    let mut page = column![
+        widgets::title(t!("avatars-title")),
+        widgets::muted(t!("avatars-intro"), c),
+    ]
+    .spacing(size::M);
+    if data.participants.is_empty() {
+        page = page.push(widgets::card(
+            column![
+                widgets::body(t!("roster-empty")),
+                widgets::primary(
+                    t!("roster-from-voice"),
+                    Some(Message::Go(super::Page::Voice)),
+                    c
+                ),
+            ]
+            .spacing(size::S),
+            c,
+        ));
+    }
+    for p in &data.participants {
+        page = page.push(person(p, &options, app));
+    }
+    page.push(add_person(app))
+        .push(library(&data.avatars, app))
+        .into()
+}

@@ -1,0 +1,52 @@
+{
+  "format": "fluxtuber-effect",
+  "format_version": 1,
+  "id": "shake",
+  "name": {
+    "uk": "Трусити",
+    "en": "Shake"
+  },
+  "author": "FluxTuber",
+  "icon": "builtin:star",
+  "caption": true,
+  "stacking": {
+    "mode": "queue",
+    "max_waiting": 5
+  },
+  "params": [],
+  "layers": [
+    {
+      "kind": "motion",
+      "duration_ms": 700,
+      "easing": "ease-in-out",
+      "origin": "bottom",
+      "keyframes": [
+        {
+          "x": 0
+        },
+        {
+          "x": -0.06
+        },
+        {
+          "x": 0.06
+        },
+        {
+          "x": -0.05
+        },
+        {
+          "x": 0.05
+        },
+        {
+          "x": -0.03
+        },
+        {
+          "x": 0.03
+        },
+        {
+          "x": 0
+        }
+      ],
+      "label": "Трусить"
+    }
+  ]
+}

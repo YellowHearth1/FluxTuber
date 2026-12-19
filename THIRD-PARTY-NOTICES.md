@@ -1,0 +1,53 @@
+# Third-party notices
+
+FluxTuber includes or links the third-party code listed below. Each keeps its own licence.
+
+## Included copies
+
+- **iced_tiny_skia** 0.14.1 by Héctor Ramón and the iced contributors (MIT), the software
+  renderer of the settings window. A copy with one change (full repaint on every frame) is in
+  `third_party/iced_tiny_skia`, with its licence in `LICENSE` and the change in `PATCH.md`.
+- **livekit-client** 2.26.3 by LiveKit, Inc. (Apache-2.0), the browser client the OBS overlay
+  uses for voice activity. It is copied unchanged into `crates/fluxtuber-server/assets/vendor/`,
+  with its licence in `LICENSE-livekit-client` and its source and checksums in `README.md`.
+  The minified file also contains code from `@livekit/protocol`, `@livekit/mutex` and
+  `@bufbuild/protobuf` (Apache-2.0; parts of `@bufbuild/protobuf` BSD-3-Clause, Copyright 2008
+  Google Inc.), `events`, `loglevel`, `machina`, `sdp-transform`, `sdp` and `jose` (MIT),
+  `webrtc-adapter` (BSD-3-Clause) and `tslib` (0BSD). LiveKit's NOTICE and the full licence text
+  of each of them are in `crates/fluxtuber-server/assets/vendor/LICENSES-bundled.md`.
+
+## Rust dependencies
+
+Rust dependencies are listed in `Cargo.lock`. All are under permissive licences (MIT,
+Apache-2.0, ISC, BSD, Zlib, Unicode-3.0, BSL-1.0, Unlicense, CC0, MIT-0 or
+CDLA-Permissive-2.0, mostly as a choice), checked with `cargo deny check licenses` on 2026-12-19.
+FluxTuber has no binary releases yet; a release that ships binaries will carry the full licence
+text of every Rust dependency it links.
+**aws-lc-rs** carries ISC, Apache-2.0, MIT and BSD-3-Clause notices, and the trusted
+certificate list comes from **webpki-roots** (CDLA-Permissive-2.0, from Mozilla's CA list).
+
+## File format compatibility
+
+FluxTuber reads the avatar files of other programs so that a streamer can bring an avatar over.
+The readers were written from scratch from the files' observable structure and the programs'
+documented behaviour. No code, pictures or sample files of these programs are part of FluxTuber,
+so their licences, which cover their own software, place no conditions on it. FluxTuber is not
+affiliated with or endorsed by these projects; their names are used only to say which files it
+reads. No code, pictures or sample files of these programs are part of FluxTuber:
+the test files in `crates/fluxtuber-import/tests/fixtures/` are made by FluxTuber's own
+`tools/import/make_import_fixtures.py`, and the pictures in them are plain generated shapes.
+
+- **PNGTuber Remix** by MudkipWorld (<https://github.com/MudkipWorld/PNGTuber-Remix>), custom
+  licence, Copyright (c) 2026 MudkipWorld. FluxTuber imports its `.pngRemix` files
+  (`crates/fluxtuber-import/src/remix.rs`).
+- **RahiTuber** by Rahisaurus (Tom Rule) (<https://github.com/ThomasR95/rahituber>), BSD-style
+  licence, Copyright (c) 2025 Rahisaurus. FluxTuber imports its `.xml` layer sets together with
+  their pictures (`crates/fluxtuber-import/src/rahituber.rs`).
+- **Godot Engine** (<https://godotengine.org>), MIT licence, Copyright (c) 2014-present Godot Engine
+  contributors, Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. `.pngRemix` files are stored
+  in Godot 4's binary `Variant` encoding; `crates/fluxtuber-import/src/godot.rs` reads it by the
+  encoding rules, without Godot code.
+
+The README thanks these projects and Discord Reactive Images by Fugi
+(<https://reactive.fugi.tech/>). Discord Reactive Images is a hosted service with no published
+source code; nothing of it is part of FluxTuber.

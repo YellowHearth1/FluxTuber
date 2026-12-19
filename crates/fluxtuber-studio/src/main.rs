@@ -1,0 +1,56 @@
+//! FluxTuber Studio: the settings window. It talks to the `fluxtuber` program over its local API
+//! and starts it when it is not running, so closing this window never stops the overlay.
+
+mod api;
+mod app;
+mod avatar_pose;
+mod checklist;
+mod effect_template;
+mod fx_layers;
+mod i18n;
+mod pages;
+mod picker;
+mod prefs;
+mod server;
+mod shot;
+mod theme;
+mod widgets;
+
+/// Reverse-DNS id shared by the desktop file, the icon and the Wayland window.
+pub const APP_ID: &str = "io.github.yellowhearth1.FluxTuber";
+
+fn main() -> iced::Result {
+    let options = app::Options::from_env_and_args();
+    i18n::init(options.prefs.language.as_deref());
+    let window = iced::window::Settings {
+        size: start_size(),
+        min_size: Some(iced::Size::new(380.0, 480.0)),
+        platform_specific: iced::window::settings::PlatformSpecific {
+            application_id: APP_ID.to_owned(),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    iced::application(
+        move || app::App::boot(options.clone()),
+        app::App::update,
+        app::App::view,
+    )
+    .title(app::App::title)
+    .theme(app::App::theme)
+    .subscription(app::App::subscription)
+    .window(window)
+    .antialiasing(false)
+    .run()
+}
+
+/// Window size: 1080 × 720, or `APP_SIZE=420x760` for checks of the narrow layout.
+fn start_size() -> iced::Size {
+    std::env::var("APP_SIZE")
+        .ok()
+        .and_then(|v| {
+            let (w, h) = v.split_once('x')?;
+            Some(iced::Size::new(w.parse().ok()?, h.parse().ok()?))
+        })
+        .unwrap_or(iced::Size::new(1080.0, 720.0))
+}

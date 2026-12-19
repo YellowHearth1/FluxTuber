@@ -1,0 +1,317 @@
+# FluxTuber as a standalone PNGTuber app: research and staged plan
+
+_Written 2026-12-18. A study and a staged plan; the code follows it stage by stage._
+
+## Коротко українською
+
+FluxTuber стає окремою програмою для PNGTubing — і самому, і з друзями — а Fluxer лише одне з
+джерел голосу. Чого FluxTuber ще не вміє: власний мікрофон, вирази/костюми з гарячими клавішами, фонеми (форми рота), крик,
+анімовані спрайт-листи, фізика й хвости, стеження за мишкою чи геймпадом, кидання предметів
+у аватар, API для Stream Deck. План — вісім етапів, від «стрімлю сам без Fluxer» до складних
+моделей з фізикою. Глядачі зможуть впливати і на аватар стрімера, і на аватари друзів
+(з дозволу друга, якщо ефект іде на його власний стрім).
+
+## 1. Sources
+
+| Source | How studied | Licence (what we may do) |
+|---|---|---|
+| RahiTuber files, `github.com/ThomasR95/rahituber`, HEAD of 2026-12-18 | its source, read only to learn the layer file format FluxTuber imports | BSD with an advertising clause: read, credit, never copy |
+| PNGTuber Remix files, `github.com/MudkipWorld/PNGTuber-Remix`, HEAD of 2026-12-18 | its source and `OnlineDoc/*.md`, read only to learn the `.pngRemix` format FluxTuber imports | custom licence that restricts commercial use and use "as part of a service": read only, never copy, never ship its models |
+| FluxTuber at the time of writing | `docs/REQUIREMENTS.md`, `docs/RESEARCH.md`, `docs/FORMAT.md`, `docs/ARCHITECTURE.md`, `fluxtuber-redeems/src/{rules,effect}.rs`, `assets/overlay.js` | ours |
+
+General knowledge (marked **[gk]** below) was not re-checked.
+
+## 2. What FluxTuber still needs
+
+✔ have, ◐ partly, ✘ missing.
+
+| Feature | FluxTuber |
+|---|---|
+| Own microphone for one's own avatar | ✘ (R11 planned) |
+| Push-to-talk, close delay, noise gate | ✘ |
+| 2–4 frame avatars | ✔ |
+| Layered rigs: parent tree, pivot, z, wobble, blink, mouth | ✔ |
+| Several **expressions / states** with hotkeys | ✘ |
+| Part **toggles / assets / costumes** (hat on, cycles, held) | ✘ |
+| Scream picture by loudness | ✘ |
+| **Phoneme mouths** | ✘ |
+| Bounce types (loudness, rhythm, once, on state change) | ◐ (jump on talk start) |
+| Idle breathing, constant spin, squish on blink | ✘ |
+| GIF/APNG/WebP play modes, sprite sheets, frozen frame | ◐ (pictures play as the browser plays them) |
+| Tint, blend modes, rainbow, fade in/out | ✘ |
+| Clip masks | ✘ |
+| Drag / spring / stretch physics, motion parent | ✘ |
+| Appendages (tails, hair, ropes) | ✘ (imported as plain pictures) |
+| Follow mouse / keyboard / gamepad | ✘ |
+| Face tracking (OpenSeeFace) | ✘ |
+| Normal-map light, meshes | ✘ |
+| Thrown objects hitting the avatar with physics | ◐ (tomato, bonk as drawn effects) |
+| Move/scale/shake one **part** from outside | ✘ |
+| Local API for Stream Deck / bots | ◐ (`POST /api/speaking`) |
+| MIDI / gamepad triggers | ✘ |
+| PSD import, auto-crop, file manager | ✘ |
+| Import Remix / RahiTuber | ✔ (first state only) |
+
+## 3. Product shape (decisions this plan makes)
+
+### 3.1 People, not Fluxer IDs
+
+Today a person **is** a Fluxer ID (`123` or `123@host`). A standalone app needs people without
+Fluxer. Introduce a **person**:
+
+```text
+Person { id: "me" | "p_<random>", name, avatar_set, speaking_sources: [...], aliases: [fluxer:123, fluxer:123@host, twitch:login, room:<peer key>] }
+```
+
+- `me` is the streamer, always exists, cannot be deleted.
+- Fluxer IDs become **aliases**; existing `roster.json` entries migrate to persons with one
+  `fluxer:` alias each. Redeem `Target::Person { fluxer_user_id }` gets a `person_id` form; old
+  rules keep loading (serde alias).
+- "From text" targeting matches names and every alias (Fluxer ID, Twitch login of a friend who
+  streams, room nick).
+
+### 3.2 Speaking sources (one hub, many inputs)
+
+The hub already takes speaking from test buttons, Fluxer voice and `POST /api/speaking`. Make
+the source explicit and add **level** (0–1) and optional **mouth shape**:
+
+| Source | Gives | Where it runs |
+|---|---|---|
+| Local microphone (new) | level, phoneme, scream | server, Rust (`cpal` capture + FFT) |
+| Fluxer voice (have) | speaking, level (`Participant.audioLevel` **[gk]**) | OBS page, livekit-client |
+| Room peer (new, §3.4) | level, phoneme from the friend's own mic | friend's FluxTuber → host |
+| Browser mic page (new) | level, phoneme computed in the friend's browser | friend opens a link, allows the mic |
+| API / test buttons (have) | speaking | anything |
+| Later, research: Discord bot (voice SPEAKING events **[gk]**), Mumble | speaking | server |
+
+Only levels and shape codes travel, never audio. Phonemes exist only for sources that see the
+audio (local mic, room peer, browser mic); Fluxer voice friends get loudness only, and the
+overlay falls back to open/closed mouths for them.
+
+### 3.3 Three model levels, one file format
+
+The maintainer wants simple and detailed models side by side. Keep **one** `.fluxtuber` format with
+optional blocks; the editor shows only what the chosen level needs.
+
+| Level | Format pieces |
+|---|---|
+| Simple | `frames` (have) + `expressions` of frame sets + play modes |
+| Medium | `rig` (have) + `expressions` + `toggles` + bounce/breath/squish + tint |
+| Detailed | + phoneme and scream pictures, sprite sheets, physics, appendages, clip, blend, follow |
+
+New optional manifest fields (alpha: format v1 may still gain optional fields, FORMAT.md):
+
+- `expressions[]`: `{ id, name, overrides }` where `overrides` is per-part `visible` / `image`
+  / transform deltas for rigs, or a full frame set for `frames` avatars. First entry is the
+  default. Remix and RahiTuber states import into this.
+- `toggles[]`: `{ id, name, parts[], mode: toggle | held | cycle, group }` (Remix assets and
+  RahiTuber tag states on import). Independent of expressions.
+- Part fields: `mouth` gains `a|e|s|p|w|scream` (old readers treat unknown as `any`, so this one
+  needs a check: an old reader would draw every mouth at once; gate behind `format_version` 2 or
+  a `requires` list, decided when it is built), `tint`, `blend`, `fade_ms`, `sheet {cols,
+  rows, fps, loop, frozen_frame}`, `play: loop | sync | restart | once`, `bounce_ignore`,
+  `breath {...}`, `physics {drag, spring, stretch, limit}`, `appendage {...}`, `clip_to`.
+- `effects` gains `bounce.kind: start | loudness | rhythm | once`, `squish_on_blink`,
+  `scream_threshold`.
+- **No hotkeys in the avatar file.** Keys, MIDI and redeems belong to the streamer's settings,
+  so a friend's file stays portable and safe.
+
+### 3.4 Shared PNGTubing without Fluxer: rooms
+
+A **room** is a set of persons whose avatars and speaking states are shared live.
+
+- One FluxTuber is the **room host** (any member's, or a VPS one in open/moderated mode).
+  Others connect **out** to it over WebSocket with an **invite code** (random, revocable,
+  printed as a link + QR in the studio).
+- A member's own FluxTuber sends: its avatar file (once, by hash), speaking level/phoneme,
+  expression/toggle changes, and redeem effects it wants others to show.
+- Every member's overlay shows the whole room, so friends who stream all show each other.
+- A friend without FluxTuber opens the host's **mic page** in a browser (phone works), picks an
+  avatar from the host's library or uploads one, allows the mic. Needs the host reachable
+  (same network, VPS, or a tunnel the maintainer already uses).
+- Avatar records are signed by the member's key (Ed25519, ARCHITECTURE §10 "later") so a
+  friend's update shows on every stream.
+- Fluxer voice stays a first-class way into a room: the bot's speakers map to persons by
+  `fluxer:` alias.
+
+### 3.5 Viewers acting on the streamer **and** friends
+
+Today: rule "reward → effect → target", target by Fluxer ID / typed text / everyone, drawn in
+the streamer's own overlay. Extend in four directions:
+
+1. **Actions, not only effects.** `Action` = `Effect(...)` (have) | `Expression { id, seconds }`
+   | `Toggle { id, on | off | flip, seconds }` | `Throw { item, count }` | `PartMotion { part,
+   shake | bounce | move | scale | spin, seconds }` | `Bounce`.
+   Timed actions return to the previous expression/toggle when the time ends (RahiTuber's
+   state timeout).
+2. **Targets**: `person`, `from_text` (names + aliases), `everyone`, plus `speaking_now`,
+   `random_in_room`, `me`.
+3. **Triggers**: channel points (have), SyrnykCast (have), then Twitch follow / subscribe /
+   cheer bits ≥ N / raid (EventSub, same socket, scopes listed per trigger), then chat commands
+   (`!hat`, scope `user:read:chat`, later). Per-viewer limits (later).
+4. **Across streams, with consent.** On the streamer's own overlay a redeem may touch any
+   friend's avatar (it is their stream; first brief: redeems are set by the streamer). To also
+   show it **on the friend's stream**, the action is forwarded to the room and the friend's
+   FluxTuber plays it only if the friend switched on "show effects from friends' viewers" (off
+   by default, per friend, with a pace limit). Expressions/toggles of a friend's avatar can be
+   changed by another stream's viewers only if the friend marks them `viewer_ok` in their own
+   settings.
+
+### 3.6 Rendering: keep one renderer
+
+The overlay (DOM + CSS transforms, `assets/overlay.js`, 293 lines) stays the only on-stream
+renderer: it is light (0.13 % idle) and OBS has it. Two needs push beyond DOM:
+
+- **Appendages and meshes** need triangle strips: add a WebGL2 canvas path for avatars that use
+  them, DOM for the rest (measure both).
+- **The native editor preview** in the studio must show the same pose. Recommendation: move the
+  pose maths (transforms, wobble, bounce, breath, physics, appendage chain) into a small Rust
+  crate `fluxtuber-rig` with no I/O, build it native for the studio and as WebAssembly for the
+  overlay, and keep the JS drawing code. One maths, two drawers, a property test that both agree.
+  Trade-off: a wasm32 target in `check.sh` and the PKGBUILD; worth it before physics lands,
+  because physics written twice drifts. The stage that needs it decides (latest: Stage F).
+
+### 3.7 Inputs on Linux (Wayland first, including Smithay-based compositors)
+
+- **Hotkeys**: global keys under Wayland go through the xdg-desktop-portal **GlobalShortcuts**
+  interface **[gk]**; compositors that lack the portal (several Smithay-based ones) need a
+  fallback. Fallbacks: studio buttons, local API (Stream Deck / Touch Portal /
+  OpenDeck), MIDI (ALSA sequencer), gamepad (evdev, user in `input` group; opt-in, explained).
+- **Mouse follow** on Wayland has no global pointer position for normal clients **[gk]**: offer
+  gamepad/MIDI/keyboard follow first, mouse only on X11 or via the compositor.
+- **Microphone**: `cpal` over ALSA; PipeWire users need `pipewire-alsa` (Arch `extra` **[gk]**;
+  **not verified against Artix repos**: the sandbox cannot reach them, check on a real Artix system).
+
+## 4. Stages
+
+Each stage ends in something the maintainer can try. Sizes: S is small, M medium, L large. Every stage: requirements rows, RESEARCH facts, Ukrainian + English texts, guide
+update, `check.sh`, window check, docs/STATUS.md. New dependencies only after a licence and
+supply-chain check
+and the maintainer's go-ahead (no dependency changes without asking).
+
+This plan starts **after** the editors item (redeem and avatar editors into the
+studio); Stage A can run in parallel because it touches the server and a new studio page only.
+
+### Stage A — Solo streaming without Fluxer (M)
+
+Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
+
+- `Person` model with `me` and aliases; roster migration with a test on an old `roster.json`.
+- Local microphone in the server: device list, level meter, threshold, close delay, noise gate,
+  push-to-talk key (studio button first, global key when Stage B lands), mute after N s.
+- Hub carries level; overlay bounce-by-loudness uses it.
+- Studio first run asks: «Сам», «З друзями у Fluxer», «З друзями без Fluxer (кімната)»; each
+  answer opens its checklist. «Вручну» panel shows device, sample rate, levels.
+- Checks: fake audio device in tests (feed samples into the analyser, not cpal); CPU and RSS
+  while talking (target: under 1 % of one core, under 15 MB server).
+- New deps (ask): `cpal`; FFT can wait for Stage D.
+
+### Stage B — Expressions, toggles and triggers (M)
+
+- Format: `expressions`, `toggles` (§3.3); FORMAT.md, Python encoder, fixtures together.
+- Overlay: switch expression with optional cross-fade; toggles with toggle / held / cycle.
+- Triggers: studio buttons, local API, global keys via portal (where the compositor has it; else MIDI or
+  API), schedule ("every 30 ± 10 s"), "only while talking / silent".
+- **Local API**: `POST /api/people/{id}/expression`, `/toggle`; a ready URL per
+  expression for Stream Deck; a small WebSocket command set: `expression`, `toggle`, `list`, `shake/bounce/move` (part actions land in Stage D).
+- Redeem actions `Expression` / `Toggle` with seconds (§3.5 step 1).
+- Importers: Remix states → expressions, Remix assets → toggles; RahiTuber states → expressions
+  /toggles (tags too). Fixtures from `tools/import/make_import_fixtures.py`.
+
+### Stage C — Animation for simple and medium models (M)
+
+- Picture play modes (loop / sync with mouth / restart on show / once and hold), sprite sheets
+  with frozen frame, pixel-art rendering switch.
+- Bounce kinds (start, loudness, rhythm, once, on expression change), idle breathing, constant
+  spin, squish on blink, darken/brighten (have), tint, rainbow, fade in/out, blend modes
+  (CSS `mix-blend-mode`), scream picture + vibrate (from mic level).
+- Memory: load only the active expression's pictures when the avatar is large;
+  warn at > 2048 px parts (Remix atlas advice), offer auto-crop of transparent edges.
+- Checks: overlay CPU per feature in headless Chromium (like the 2026-12-17 measurements).
+
+### Stage D — Viewers on everyone's avatar (M)
+
+- Part actions (shake / bounce / move / scale / spin a named part, with reset) from redeems and
+  the API.
+- **Throwables**: thrown pictures with gravity and spread that hit the avatar (Remix idea);
+  parts marked "can be hit" react (impulse into the Stage F physics later, a simple recoil now).
+  Streamer uploads item pictures; built-in tomato/bonk stay.
+- Targets `speaking_now`, `random_in_room`, `me`; Twitch follow / sub / cheer / raid triggers;
+  per-viewer limits; "stop all" covers new actions.
+- Phonemes A/E/S/P/W from the local mic: own band analysis written from the idea (not RahiTuber's
+  code), with a calibration screen («скажи "а"») instead of hidden tolerances. New dep (ask):
+  `realfft` or `rustfft`.
+
+### Stage E — Rooms: shared PNGTubing without Fluxer (L)
+
+> Replaced (2026-12-18) by stages E1–E5 of `docs/instance-voice/DESIGN.md` §11. Kept here
+> for context.
+
+- Room host, invite codes (revocable, expiring), member list in the studio, QR.
+- Member link: avatar by hash, speaking level/phoneme, expression/toggle changes, forwarded
+  actions with consent (§3.5 step 4). Rate limits and size limits on every message; files go
+  through the `fluxtuber-format` hostile-input reader.
+- Browser **mic page** for friends without FluxTuber (phone width checked).
+- Overlay layout options still missing (docs/STATUS.md): only people in voice/room, alignment, names,
+  cross-fade, `except=me`.
+- Signed avatar records (Ed25519) so a friend's update reaches every stream.
+- Security review before the maintainer exposes a
+  host to the internet; open/moderated modes reuse this.
+
+### Stage F — Detailed rigs: physics and appendages (L)
+
+- `fluxtuber-rig` crate (§3.6) if not done earlier; property tests native vs wasm.
+- Motion parent with drag, spring, distance limit, stretch (linear / keep volume); "ignore
+  bounce"; physics from parent motion; hit reactions for throwables.
+- Appendages (chain of segments, stiffness, damping, gravity, curvature, auto wag, anchor),
+  drawn on a WebGL2 canvas; Remix `WiggleApp` import stops being a warning.
+- Clip to parent / clip masks; follow gamepad / MIDI / keyboard (mouse on X11 only, §3.7).
+
+### Stage G — Full editor in the studio (L)
+
+Split into stages A1 to A5 and moved earlier in [editor/ASSEMBLY-EDITOR.md](editor/ASSEMBLY-EDITOR.md)
+(2026-12-19: assembling and rigging drawn parts, as polished as the ArtCraft apps; no painting).
+
+
+- Native editor for all three levels: layer tree with drag, pivot handle, z order, role
+  checkboxes, expressions and toggles panels, physics panel under «Додатково», live preview
+  with a «говорю / мовчу / кричу / кліп» simulator and the mic.
+- PSD import (layers → parts, names → roles), auto-crop, file manager reusing pictures.
+- Templates per level («просто 2 картинки», «шари з ротом і очима», «з хвостом»), «Вставити
+  приклад», guides for each level with canvas presets (have) and the AI description (have).
+
+### Stage H — Optional extras (pick by demand)
+
+- Native avatar window (transparent, for people without OBS browser source or for a virtual
+  camera through OBS) drawing with the same rig crate.
+- Face tracking from OpenSeeFace over UDP (BSD-2 **[gk]**), eye gaze and blink.
+- Normal-map light, colour-blind helper, trained phoneme profiles.
+- Other voice sources for rooms: Discord bot, Mumble (research first).
+
+## 5. Requirement rows to add (for `docs/REQUIREMENTS.md`)
+
+Request: FluxTuber should be a PNGTuber program
+for both shared and solo PNGTubing, supporting simpler and more detailed models, a separate program beyond
+the Fluxer use case, where viewers can affect both the streamer's and their friends' avatars.
+
+| # | Requirement |
+|---|---|
+| R34 | FluxTuber works as a standalone PNGTuber program: solo (own microphone) and shared, with Fluxer as one of several voice sources. |
+| R35 | The features in §2, staged (this plan §4). |
+| R36 | Simple, medium and detailed avatar models in one file format and one editor. |
+| R37 | Viewers can affect the streamer's avatar and friends' avatars (expressions, toggles, throws, part motion, effects); effects on a friend's own stream need the friend's consent. |
+
+## 6. Open questions for the maintainer (one at a time, when the stage needs it)
+
+1. Stage A: are Stream Deck / MIDI / studio buttons enough at first where the compositor has no
+   GlobalShortcuts portal?
+2. Stage E: will rooms usually run on someone's home PC (same network or tunnel) or on a VPS?
+3. Stage H: is Discord support for friends wanted at all, given the Fluxer-first goal?
+
+## 7. Not checked
+
+- Nothing here was built or run; claims about the imported file formats come from their source at
+  the commits cloned on 2026-12-18; **[gk]** items are general knowledge.
+- Artix package names (`pipewire-alsa`, build deps of `cpal`) not checked against Artix repos.
+- Whether LiveKit's `audioLevel` arrives for remote participants often enough for
+  bounce-by-loudness: check in the first real Fluxer run.

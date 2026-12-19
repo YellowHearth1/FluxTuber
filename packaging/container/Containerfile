@@ -1,0 +1,28 @@
+# FluxTuber for Docker and Podman. Build from the repository root:
+#   docker build -f packaging/container/Containerfile -t localhost/fluxtuber:local .
+#   podman build -f packaging/container/Containerfile -t localhost/fluxtuber:local .
+# Run (the control page and the OBS link stay on this computer only):
+#   docker run -d --name fluxtuber -p 127.0.0.1:7878:7878 -v fluxtuber-data:/data localhost/fluxtuber:local
+FROM docker.io/library/rust:1-slim-trixie AS build
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY crates crates
+# The settings window's patched renderer: Cargo reads every [patch] path, even for the server.
+COPY third_party third_party
+RUN cargo build --release --locked -p fluxtuber-server
+
+FROM docker.io/library/debian:trixie-slim
+RUN useradd --system --uid 10001 --home-dir /data --shell /usr/sbin/nologin fluxtuber \
+ && install -d -o fluxtuber -g fluxtuber -m 0700 /data
+# HTTPS to Twitch and SyrnykCast checks certificates against the system list. The build image
+# already has it, so the final image needs no package manager run; rebuild to refresh it.
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /src/target/release/fluxtuber /usr/local/bin/fluxtuber
+COPY LICENSE THIRD-PARTY-NOTICES.md /usr/share/doc/fluxtuber/
+ENV FLUXTUBER_IN_CONTAINER=1
+USER 10001:10001
+VOLUME /data
+EXPOSE 7878/tcp
+HEALTHCHECK --interval=30s --timeout=6s --start-period=10s --retries=3 CMD ["fluxtuber", "health"]
+ENTRYPOINT ["fluxtuber"]
+CMD ["--listen", "0.0.0.0:7878", "--data-dir", "/data"]

@@ -1,0 +1,49 @@
+{
+  "format": "fluxtuber-effect",
+  "format_version": 1,
+  "id": "frog-costume",
+  "name": { "uk": "Стань жабкою", "en": "Become a frog" },
+  "author": "Приклад",
+  "icon": "images/frog-idle.png",
+  "caption": true,
+  "stacking": { "mode": "restart", "max_waiting": 0 },
+  "params": [
+    { "key": "seconds", "kind": "seconds", "min": 10, "max": 900, "default": 60,
+      "label": { "uk": "Скільки бути жабкою", "en": "How long to stay a frog" } }
+  ],
+  "layers": [
+    {
+      "kind": "costume",
+      "label": "Костюм жабки",
+      "duration_ms": "$seconds",
+      "source": { "from": "avatar", "costume": "frog" },
+      "fallback": "effect_frames",
+      "frames": {
+        "idle": "images/frog-idle.png",
+        "talk": "images/frog-talk.png",
+        "blink": "images/frog-blink.png"
+      },
+      "fit": "avatar_box",
+      "transition": { "kind": "puff", "ms": 350 }
+    },
+    {
+      "kind": "sprite",
+      "label": "Іскорки",
+      "image": "builtin:sparkle",
+      "count": 6,
+      "every_ms": 60,
+      "size": { "of": "height", "value": 0.1, "min_px": 12 },
+      "at": { "anchor": "hit_box" },
+      "attach": "avatar",
+      "z": "front",
+      "duration_ms": 700,
+      "easing": "ease-out",
+      "keyframes": [
+        { "scale": 0.2, "opacity": 0 },
+        { "offset": 0.3, "scale": 1, "opacity": 1 },
+        { "scale": 0.6, "opacity": 0, "rotate": { "rand": [-90, 90] } }
+      ]
+    },
+    { "kind": "sound", "label": "Ква", "at_ms": 150, "file": "sounds/croak.ogg", "volume": 0.6 }
+  ]
+}

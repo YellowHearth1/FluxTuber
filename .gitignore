@@ -1,0 +1,7 @@
+/target
+*.swp
+/dist
+# Personal working notes stay local; AGENTS.md and CLAUDE.md are shared (see AGENTS.md).
+/CLAUDE.local.md
+/HANDOFF.md
+/.claude/

@@ -1,0 +1,93 @@
+# Assembly editor in the studio: plan
+
+## Коротко українською
+
+FluxTuber не малює модельку з нуля. Митець малює частини в Krita (чи деінде), а FluxTuber
+допомагає їх скласти: підказує, куди й як вставляти частини, які рухи й ефекти можна на них
+накласти, і дає ці ефекти редагувати. Мета: як у RahiTuber і PNGTuber Remix за можливостями,
+але так просто, щоб будь-який митець вставив 2, 4, 6, 10, 20 чи скільки завгодно частин і
+одразу мав готового PNG-тюбера. З PhotoCraft (ArtCraft) беремо лише рівень охайності й
+зручності інтерфейсу, а не інструменти малювання.
+
+## 1. The artist's path this editor serves
+
+1. Draw the parts in Krita, GIMP, Photoshop or any program, on one canvas, one part per layer.
+2. Bring them in: the whole layered file (Krita `.kra`, OpenRaster `.ora`, PSD) or a handful of
+   PNGs dropped at once.
+3. FluxTuber puts every layer where it was drawn, guesses its role from its name (mouth open,
+   mouth closed, eyes, hair, tail, body…), and shows what it guessed in plain words.
+4. The artist fixes what it got wrong by clicking parts on a canvas, sets pivots by dragging,
+   picks movements and effects from lists, watches the live preview talk and blink, saves.
+
+## 2. What RahiTuber and PNGTuber Remix offer that matters here
+
+From PLAN-PNGTUBER.md §2: parts on a tree with pivots; z order; talk and blink roles; per-part
+movement (wobble, bounce, rotation follow, squish), physics and appendages for hair and tails;
+states and costumes switched by keys; mouth shapes; scream pictures; sprite sheets. FluxTuber's
+format covers parts, pivots, roles, wobble, bounce, blink and now costumes and hit points;
+the rest is in PLAN-PNGTUBER stages B, C and F.
+
+## 3. What PhotoCraft (ArtCraft) shows about polish (checked 2026-12-19)
+
+PhotoCraft (github.com/storytold/photocraft, MIT or Apache-2.0, egui on wgpu, early alpha) is a
+full image editor; its drawing tools are out of scope here. What carries over is how it feels:
+a real canvas with zoom and pan, a layer panel with drag to reorder, groups, show and lock
+toggles, handles to move, rotate and scale, a history list, opening layered PSD, Krita and
+OpenRaster files with names and positions kept. No PhotoCraft code is copied; only the list of
+features was compared.
+
+## 4. Stages
+
+### A1. Canvas and placement (iced `canvas` feature, part of iced, no new crate)
+
+- Canvas view with zoom, pan and a checkerboard, the avatar drawn in its pose.
+- Click a part to select it; drag to move, handles to rotate and scale, drag the pivot.
+- «Куди влучати»: drag the head, face, body and feet points and the hit box.
+- Layer panel: drag to reorder, show/hide while editing, rename, roles as plain checkboxes.
+- Undo and redo for every change, Ctrl+Z / Ctrl+Shift+Z by physical key.
+- The effect editor's timeline gets draggable bars on the same widget.
+
+### A2. Bringing parts in
+
+- Open Krita `.kra` and OpenRaster `.ora` (zip + PNG + XML; read with the zip reader we have):
+  every layer becomes a part at its drawn place, groups become parents, hidden layers come in
+  hidden, names kept.
+- Open PSD the same way (needs a reader crate, chosen with a licence and supply-chain check;
+  candidate `psd`, MIT).
+- Drop many PNGs at once: same-sized pictures stack on one canvas; roles guessed from file
+  names in Ukrainian and English (the web editor's guesses move into Rust and are shared).
+- Trim empty edges of each part on import, so files stay small and pivots land on the drawing.
+- A clear report after import: «18 частин: 2 роти, 2 пари очей, волосся (гойдатиметься), …».
+
+### A3. Guidance
+
+- A first-time path in «Просто»: «Намалюй у Krita так: одне полотно, кожна частина на своєму
+  шарі, назви шарів такі…», with a picture and a ready Krita template file.
+- Per-part hints: what each role does, which movements suit hair, ears, tails, accessories.
+- Checks in plain words: a talking avatar with no open mouth, blink pictures that do not line
+  up, parts far outside the canvas, very large pictures, a pivot outside its part.
+
+### A4. Movements and effects on parts
+
+- Movements as a list per part: sway, bounce on talk, squish, follow, with sliders and a live
+  preview; physics and appendages (PLAN-PNGTUBER Stage F) in the same panel under «Додатково».
+- Costumes and expressions: show the avatar in each costume, swap part pictures by clicking a
+  part and choosing a file; preview with the effect that puts it on.
+- Effects on the avatar (throws, sprites, texts, costumes) previewed on this canvas, aiming at
+  the points from A1.
+
+### A5. Talk, blink and scream preview
+
+- A simulator bar: «мовчу / говорю / кричу / моргнув» and the microphone, as in PLAN-PNGTUBER
+  Stage G, so the artist sees every state before saving.
+
+### Not planned
+
+Painting, selections, filters, colour management and the other drawing-program tools. Parts are
+drawn elsewhere; FluxTuber puts them together.
+
+## 5. Dependencies
+
+- iced `canvas` feature: part of iced 0.14; draws through tiny-skia on the CPU like the rest of
+  the window, so Wayland and GPU-free use stay as they are.
+- PSD reader: chosen at A2, named in that stage's report.

@@ -1,0 +1,20 @@
+#!/sbin/openrc-run
+# FluxTuber as a system service (a home server or a VPS). For your own desktop, use "Start
+# FluxTuber when I log in" on the control page instead. Enable: rc-update add fluxtuber default
+description="FluxTuber: PNGTuber overlay for Fluxer"
+command="/usr/bin/fluxtuber"
+command_args="--listen 127.0.0.1:7878 --data-dir /var/lib/fluxtuber"
+command_user="fluxtuber:fluxtuber"
+command_background=true
+pidfile="/run/fluxtuber.pid"
+output_log="/var/log/fluxtuber.log"
+error_log="/var/log/fluxtuber.log"
+
+depend() {
+	use net
+}
+
+start_pre() {
+	checkpath --directory --mode 0700 --owner fluxtuber:fluxtuber /var/lib/fluxtuber
+	checkpath --file --mode 0640 --owner fluxtuber:fluxtuber /var/log/fluxtuber.log
+}

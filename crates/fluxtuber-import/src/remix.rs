@@ -1,0 +1,445 @@
+//! PNGTuber Remix (`.pngRemix`) to FluxTuber.
+//!
+//! Written from observing the file format and the program's documented behaviour; no Remix code
+//! is used. A `.pngRemix` file is a 32-bit length followed by one Godot `Dictionary` (see
+//! [`crate::godot`]). Its `sprites_array` lists parts with `sprite_id`, `parent_id` (0 = top
+//! level), `image_id` and `states`; `image_manager_data` holds the PNG of each image id.
+//!
+//! How Remix places a part, in its parent's frame: the part's origin sits at `position`, it is
+//! rotated (radians, clockwise) and scaled around that origin, and its picture is drawn centred
+//! at `offset` from the origin. Children hang from `parent.offset + child.position`. FluxTuber
+//! puts the pivot exactly on that origin, so the pivot inside the picture is
+//! `(width / 2 - offset.x, height / 2 - offset.y)`. Draw order is the sum of `z_index` values
+//! down the tree; ties keep tree order, as in Godot.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::f64::consts::TAU;
+
+use fluxtuber_format::{Blink, Bounce, Effects, Part, Visibility, Wobble};
+
+use crate::Imported;
+use crate::error::{ImportError, WarningCode, Warnings};
+use crate::godot::{self, Variant};
+use crate::png;
+use crate::rig::{Draft, StoredPicture, finish, round2};
+
+/// Frames per second Remix assumes when `should_delta` is off and movement counts frames.
+const REMIX_FRAMES_PER_SECOND: f64 = 60.0;
+
+/// Upper limit for an imported jump, so a wild physics setting cannot throw the avatar off screen.
+const MAX_IMPORTED_JUMP_PX: f64 = 200.0;
+
+/// Longest imported jump in milliseconds.
+const MAX_IMPORTED_JUMP_MS: f64 = 2000.0;
+
+/// True when the bytes look like a `.pngRemix` file: a length that fits and a dictionary header.
+pub fn looks_like_remix(bytes: &[u8]) -> bool {
+    let Some(len) = bytes
+        .get(..4)
+        .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    else {
+        return false;
+    };
+    let header = bytes
+        .get(4..8)
+        .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+    (len as usize).saturating_add(4) <= bytes.len() && header.is_some_and(|h| h & 0xFF == 27)
+}
+
+/// One Remix sprite with the values the importer uses.
+struct Sprite<'a> {
+    id: i64,
+    parent: i64,
+    name: String,
+    image_id: i64,
+    kind: &'a str,
+    flip_h: bool,
+    flip_v: bool,
+    quarter_turns: i64,
+    state: &'a Variant,
+}
+
+/// Converts a `.pngRemix` file. `name` becomes the avatar name, usually the file name.
+pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
+    if !looks_like_remix(bytes) {
+        return Err(ImportError::BadRemix(
+            "the file does not start like a .pngRemix".into(),
+        ));
+    }
+    let len = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) as usize;
+    let (root, _) = godot::decode(&bytes[4..4 + len])?;
+    let mut warnings = Warnings::default();
+    let sprites = read_sprites(&root, &mut warnings)?;
+    let pictures = read_pictures(&root);
+    let delta_time = root
+        .get("settings_dict")
+        .and_then(|s| s.get("should_delta"))
+        .and_then(Variant::as_bool)
+        .unwrap_or(true);
+
+    let mut builder = Builder {
+        sprites: &sprites,
+        pictures: &pictures,
+        delta_time,
+        warnings: &mut warnings,
+        drafts: Vec::new(),
+        images: BTreeMap::new(),
+        image_paths: HashMap::new(),
+        done: HashSet::new(),
+        first_index: HashMap::new(),
+    };
+    for (index, sprite) in sprites.iter().enumerate() {
+        builder.first_index.entry(sprite.id).or_insert(index);
+    }
+    let known: HashSet<i64> = sprites.iter().map(|s| s.id).collect();
+    for (index, sprite) in sprites.iter().enumerate() {
+        let top = sprite.parent == 0 || !known.contains(&sprite.parent);
+        if top {
+            if sprite.parent != 0 {
+                builder.warnings.add(WarningCode::OrphanMoved, &sprite.name);
+            }
+            builder.add(index, None, 0)?;
+        }
+    }
+    let (drafts, images) = (builder.drafts, builder.images);
+    let effects = read_effects(&root);
+    let archive = finish(name, drafts, images, effects)?;
+    Ok(Imported {
+        archive,
+        warnings: warnings.into_vec(),
+    })
+}
+
+fn read_sprites<'a>(
+    root: &'a Variant,
+    warnings: &mut Warnings,
+) -> Result<Vec<Sprite<'a>>, ImportError> {
+    let Some(Variant::Array(list)) = root.get("sprites_array") else {
+        return Err(ImportError::BadRemix("sprites_array is missing".into()));
+    };
+    let mut out = Vec::with_capacity(list.len());
+    for item in list {
+        let Some(Variant::Array(states)) = item.get("states") else {
+            return Err(ImportError::BadRemix("a sprite has no states".into()));
+        };
+        let Some(state) = states.first() else {
+            return Err(ImportError::BadRemix(
+                "a sprite has an empty state list".into(),
+            ));
+        };
+        let name = item
+            .get("sprite_name")
+            .and_then(Variant::as_str)
+            .unwrap_or("")
+            .to_owned();
+        if states.len() > 1 {
+            warnings.add(WarningCode::ExtraStatesIgnored, "");
+        }
+        let id = item.get("sprite_id").and_then(Variant::as_i64);
+        let Some(id) = id else {
+            return Err(ImportError::BadRemix("a sprite has no sprite_id".into()));
+        };
+        out.push(Sprite {
+            id,
+            parent: item.get("parent_id").and_then(Variant::as_i64).unwrap_or(0),
+            name,
+            image_id: item.get("image_id").and_then(Variant::as_i64).unwrap_or(0),
+            kind: item
+                .get("sprite_type")
+                .and_then(Variant::as_str)
+                .unwrap_or("Sprite2D"),
+            flip_h: item
+                .get("flipped_h")
+                .and_then(Variant::as_bool)
+                .unwrap_or(false),
+            flip_v: item
+                .get("flipped_v")
+                .and_then(Variant::as_bool)
+                .unwrap_or(false),
+            quarter_turns: item.get("rotated").and_then(Variant::as_i64).unwrap_or(0),
+            state,
+        });
+    }
+    Ok(out)
+}
+
+/// A picture from `image_manager_data`.
+struct Picture<'a> {
+    png: &'a [u8],
+    name: &'a str,
+    animated: bool,
+}
+
+fn read_pictures(root: &Variant) -> HashMap<i64, Picture<'_>> {
+    let mut out = HashMap::new();
+    let Some(Variant::Array(list)) = root.get("image_manager_data") else {
+        return out;
+    };
+    for item in list {
+        let (Some(id), Some(Variant::Bytes(png))) = (
+            item.get("id").and_then(Variant::as_i64),
+            item.get("runtime_texture"),
+        ) else {
+            continue;
+        };
+        let flag = |key| item.get(key).and_then(Variant::as_bool).unwrap_or(false);
+        out.insert(
+            id,
+            Picture {
+                png,
+                name: item
+                    .get("image_name")
+                    .and_then(Variant::as_str)
+                    .unwrap_or(""),
+                animated: flag("is_apng") || flag("img_animated"),
+            },
+        );
+    }
+    out
+}
+
+struct Builder<'s, 'w> {
+    sprites: &'s [Sprite<'s>],
+    pictures: &'s HashMap<i64, Picture<'s>>,
+    delta_time: bool,
+    warnings: &'w mut Warnings,
+    drafts: Vec<Draft>,
+    images: BTreeMap<String, Vec<u8>>,
+    image_paths: HashMap<i64, StoredPicture>,
+    /// Sprites already added, by position in the file. Remix files can repeat a `sprite_id`
+    /// when a part was copied, so the position, not the id, tells sprites apart.
+    done: HashSet<usize>,
+    /// First sprite with each id; children hang from that one.
+    first_index: HashMap<i64, usize>,
+}
+
+/// Where a child hangs in its parent's frame and the parent's draw order.
+#[derive(Clone)]
+struct ParentInfo {
+    id: String,
+    offset: (f64, f64),
+    z: i32,
+}
+
+impl Builder<'_, '_> {
+    /// Adds the sprite at `index` and everything under it, parents first.
+    fn add(
+        &mut self,
+        index: usize,
+        parent: Option<ParentInfo>,
+        depth: usize,
+    ) -> Result<(), ImportError> {
+        let sprite = &self.sprites[index];
+        // A sprite seen twice means the parent links loop; Remix itself would never save that.
+        if depth > godot::MAX_DEPTH || !self.done.insert(index) {
+            return Err(ImportError::BadRemix(
+                "the parts are linked in a loop".into(),
+            ));
+        }
+        let st = sprite.state;
+        if !st.get("visible").and_then(Variant::as_bool).unwrap_or(true) {
+            return Ok(()); // Hidden in Remix: the part and its children are not shown.
+        }
+        let num = |key: &str| st.get(key).and_then(Variant::as_f64).unwrap_or(0.0);
+        let pair = |key: &str| st.get(key).and_then(Variant::as_vec2).unwrap_or((0.0, 0.0));
+        let position = pair("position");
+        let offset = pair("offset");
+        let (sx, sy) = st
+            .get("scale")
+            .and_then(Variant::as_vec2)
+            .unwrap_or((1.0, 1.0));
+        let z = parent
+            .as_ref()
+            .map_or(0, |p| p.z)
+            .saturating_add(num("z_index") as i32);
+
+        self.note_quirks(sprite, sx, sy);
+        let picture = self.picture(sprite)?;
+        let (x, y) = match &parent {
+            Some(p) => (p.offset.0 + position.0, p.offset.1 + position.1),
+            None => position,
+        };
+        let id = format!("p{}", self.drafts.len() + 1);
+        let (image, size, pivot) = match picture {
+            Some(StoredPicture { path, size: (w, h) }) => {
+                let pivot = (f64::from(w) / 2.0 - offset.0, f64::from(h) / 2.0 - offset.1);
+                (Some(path), Some((w, h)), pivot)
+            }
+            None => (None, None, (0.0, 0.0)),
+        };
+        let part = Part {
+            id: id.clone(),
+            name: sprite.name.chars().take(100).collect(),
+            parent: parent.as_ref().map(|p| p.id.clone()),
+            image,
+            x: round2(x) as f32,
+            y: round2(y) as f32,
+            pivot_x: round2(pivot.0) as f32,
+            pivot_y: round2(pivot.1) as f32,
+            rotation_deg: round2(num("rotation").to_degrees()) as f32,
+            scale: round2(((sx.abs() + sy.abs()) / 2.0).max(0.01)) as f32,
+            z,
+            mouth: visibility(st, "should_talk", "open_mouth"),
+            eyes: visibility(st, "should_blink", "open_eyes"),
+            wobble: self.wobble(st),
+            flip_x: sprite.flip_h,
+            flip_y: sprite.flip_v,
+            mic: Visibility::Any,
+            sound: Visibility::Any,
+        };
+        self.drafts.push(Draft { part, size });
+        let me = ParentInfo { id, offset, z };
+        let parent_of_children = self.first_index.get(&sprite.id) == Some(&index);
+        let children: Vec<usize> = if parent_of_children {
+            self.sprites
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| s.parent == sprite.id)
+                .map(|(i, _)| i)
+                .collect()
+        } else {
+            Vec::new()
+        };
+        for child in children {
+            self.add(child, Some(me.clone()), depth + 1)?;
+        }
+        Ok(())
+    }
+
+    fn note_quirks(&mut self, sprite: &Sprite<'_>, sx: f64, sy: f64) {
+        let st = sprite.state;
+        let flag = |key| st.get(key).and_then(Variant::as_bool).unwrap_or(false);
+        if flag("flip_sprite_h") || flag("flip_sprite_v") || sx < 0.0 || sy < 0.0 {
+            self.warnings
+                .add(WarningCode::MirroredChildrenIgnored, &sprite.name);
+        }
+        if (sx.abs() - sy.abs()).abs() > 0.01 {
+            self.warnings
+                .add(WarningCode::StretchAveraged, &sprite.name);
+        }
+        if sprite.quarter_turns.rem_euclid(4) != 0 {
+            self.warnings
+                .add(WarningCode::QuarterTurnIgnored, &sprite.name);
+        }
+        if sprite.kind != "Sprite2D" {
+            self.warnings
+                .add(WarningCode::SpecialPartSimplified, &sprite.name);
+        }
+    }
+
+    /// The archive path and size of the sprite's picture, or `None` for a folder.
+    fn picture(&mut self, sprite: &Sprite<'_>) -> Result<Option<StoredPicture>, ImportError> {
+        let st = sprite.state;
+        let is_folder = st.get("folder").and_then(Variant::as_bool).unwrap_or(false);
+        if is_folder || sprite.image_id == 0 {
+            return Ok(None);
+        }
+        let frames = |key| st.get(key).and_then(Variant::as_i64).unwrap_or(1);
+        if frames("hframes") > 1 || frames("vframes") > 1 {
+            // A sprite sheet drawn whole would show every frame at once.
+            self.warnings
+                .add(WarningCode::AnimationIgnored, &sprite.name);
+            return Ok(None);
+        }
+        if let Some(known) = self.image_paths.get(&sprite.image_id) {
+            return Ok(Some(known.clone()));
+        }
+        let Some(picture) = self.pictures.get(&sprite.image_id) else {
+            return Err(ImportError::MissingPicture(sprite.name.clone()));
+        };
+        if picture.animated {
+            self.warnings
+                .add(WarningCode::AnimationIgnored, picture.name);
+        }
+        let Some(size) = png::size(picture.png) else {
+            self.warnings.add(WarningCode::PictureNotPng, picture.name);
+            return Ok(None);
+        };
+        let path = format!("images/remix-{}.png", self.image_paths.len() + 1);
+        self.images.insert(path.clone(), picture.png.to_vec());
+        let stored = StoredPicture { path, size };
+        self.image_paths.insert(sprite.image_id, stored.clone());
+        Ok(Some(stored))
+    }
+
+    /// Remix sways a part by `sin(time * frequency) * amplitude` on each axis.
+    fn wobble(&self, st: &Variant) -> Option<Wobble> {
+        let num = |key: &str| st.get(key).and_then(Variant::as_f64).unwrap_or(0.0);
+        let ticks_per_second = if self.delta_time {
+            1.0
+        } else {
+            REMIX_FRAMES_PER_SECOND
+        };
+        let axis = |amp: f64, freq: f64| {
+            let hz = (freq * ticks_per_second / TAU).abs();
+            if amp == 0.0 || hz == 0.0 {
+                (0.0, 0.0)
+            } else {
+                (round2(amp.abs()), (hz * 1000.0).round() / 1000.0)
+            }
+        };
+        let (x_amp, x_freq) = axis(num("xAmp"), num("xFrq"));
+        let (y_amp, y_freq) = axis(num("yAmp"), num("yFrq"));
+        (x_amp > 0.0 || y_amp > 0.0).then_some(Wobble {
+            x_amp: x_amp as f32,
+            x_freq: x_freq as f32,
+            y_amp: y_amp as f32,
+            y_freq: y_freq as f32,
+        })
+    }
+}
+
+fn visibility(st: &Variant, follows: &str, open: &str) -> Visibility {
+    let flag = |key| st.get(key).and_then(Variant::as_bool);
+    match (flag(follows).unwrap_or(false), flag(open).unwrap_or(true)) {
+        (false, _) => Visibility::Any,
+        (true, true) => Visibility::Open,
+        (true, false) => Visibility::Closed,
+    }
+}
+
+/// Whole-avatar movement. Remix's "Bouncy" talking animation throws the avatar up with speed
+/// `bounce_energy` against `bounce_gravity`, so the jump is `energy² / (2 · gravity)` pixels high
+/// and lasts `2 · energy / gravity` seconds.
+fn read_effects(root: &Variant) -> Effects {
+    let settings = root.get("settings_dict");
+    let first_state = match settings.and_then(|s| s.get("states")) {
+        Some(Variant::Array(states)) => states.first(),
+        _ => None,
+    };
+    let bounce = first_state.and_then(|state| {
+        let anim = state.get("current_mo_anim").and_then(Variant::as_str)?;
+        if !anim.contains("Bounc") {
+            return None;
+        }
+        let params = state.get("state_param_mo")?;
+        let energy = params.get("bounce_energy").and_then(Variant::as_f64)?;
+        let gravity = params.get("bounce_gravity").and_then(Variant::as_f64)?;
+        (energy > 0.0 && gravity > 0.0).then(|| Bounce {
+            height_px: round2((energy * energy / (2.0 * gravity)).min(MAX_IMPORTED_JUMP_PX)) as f32,
+            duration_ms: (2000.0 * energy / gravity).clamp(100.0, MAX_IMPORTED_JUMP_MS) as u32,
+        })
+    });
+    let darken = settings
+        .and_then(|s| s.get("darken"))
+        .and_then(Variant::as_bool)
+        .unwrap_or(false);
+    let dim = darken
+        .then(|| settings.and_then(|s| s.get("dim_color")))
+        .flatten()
+        .and_then(|c| match c {
+            Variant::Color([r, g, b, _]) => {
+                Some(round2(f64::from(r + g + b) / 3.0).clamp(0.0, 1.0) as f32)
+            }
+            _ => None,
+        });
+    Effects {
+        bounce_on_talk: bounce,
+        brighten_on_talk: None,
+        dim_when_silent: dim,
+        blink: Some(Blink {
+            interval_ms: 4000,
+            duration_ms: 150,
+        }),
+    }
+}

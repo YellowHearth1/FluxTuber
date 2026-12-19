@@ -1,0 +1,369 @@
+//! «Куди влучати»: the avatar at rest on a canvas with the points effects aim at. Clicking
+//! places the chosen point, dragging moves any point, and with «Межа малюнка» chosen a drag
+//! draws the hit box.
+
+use fluxtuber_format::Point;
+use iced::mouse::{self, Cursor};
+use iced::widget::canvas::{self, Canvas, Frame, Geometry, Path, Stroke, Text};
+use iced::widget::{column, container, row, stack};
+use iced::{Color, Element, Length, Rectangle, Renderer, Size, Theme, Vector};
+
+use crate::app::{App, Message, Points, PointsMsg, Spot};
+use crate::i18n::t;
+use crate::theme::{Colors, size};
+use crate::widgets::{self, Kind};
+
+/// Height of the canvas on the page.
+const CANVAS_HEIGHT: f32 = 420.0;
+/// How close to a point, in screen pixels, a press grabs it.
+const GRAB: f32 = 14.0;
+/// Radius of a drawn point.
+const DOT: f32 = 7.0;
+/// Side of a checkerboard square behind the avatar.
+const CHECK: f32 = 12.0;
+
+fn msg(m: PointsMsg) -> Message {
+    Message::Points(m)
+}
+
+pub fn spot_name(spot: Spot) -> String {
+    match spot {
+        Spot::Head => t!("points-head"),
+        Spot::Face => t!("points-face"),
+        Spot::Body => t!("points-body"),
+        Spot::Feet => t!("points-feet"),
+        Spot::HitBox => t!("points-box"),
+    }
+}
+
+/// Where the canvas puts the avatar: its scale and offset inside the widget.
+#[derive(Debug, Clone, Copy)]
+struct Fit {
+    scale: f32,
+    left: f32,
+    top: f32,
+}
+
+impl Fit {
+    fn new(bounds: Size, canvas: (f32, f32)) -> Self {
+        let scale = (bounds.width / canvas.0).min(bounds.height / canvas.1) * 0.95;
+        Self {
+            scale,
+            left: (bounds.width - canvas.0 * scale) / 2.0,
+            top: (bounds.height - canvas.1 * scale) / 2.0,
+        }
+    }
+
+    fn to_screen(self, p: Point) -> iced::Point {
+        iced::Point::new(self.left + p.x * self.scale, self.top + p.y * self.scale)
+    }
+
+    fn to_canvas(self, p: iced::Point) -> Point {
+        Point {
+            x: (p.x - self.left) / self.scale,
+            y: (p.y - self.top) / self.scale,
+        }
+    }
+}
+
+/// What the mouse is doing on the canvas.
+#[derive(Debug, Default)]
+pub struct Drag {
+    /// A point being moved.
+    point: Option<Spot>,
+    /// The first corner of a hit box being drawn, in canvas pixels.
+    corner: Option<Point>,
+}
+
+struct Board<'a> {
+    points: &'a Points,
+    colors: Colors,
+}
+
+impl canvas::Program<Message> for Board<'_> {
+    type State = Drag;
+
+    fn update(
+        &self,
+        drag: &mut Drag,
+        event: &iced::Event,
+        bounds: Rectangle,
+        cursor: Cursor,
+    ) -> Option<canvas::Action<Message>> {
+        let fit = Fit::new(bounds.size(), self.points.canvas());
+        let at = cursor.position_in(bounds);
+        match event {
+            iced::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
+                let at = at?;
+                let here = fit.to_canvas(at);
+                // A press near a placed or guessed point grabs it; otherwise the chosen spot
+                // goes where the press is (or a hit box starts there).
+                let near = Spot::ALL.into_iter().find(|s| {
+                    self.points
+                        .point(*s)
+                        .is_some_and(|(p, _)| fit.to_screen(p).distance(at) <= GRAB)
+                });
+                let message = match (near, self.points.spot) {
+                    (Some(spot), _) => {
+                        drag.point = Some(spot);
+                        PointsMsg::Grab
+                    }
+                    (None, Spot::HitBox) => {
+                        drag.corner = Some(here);
+                        PointsMsg::Grab
+                    }
+                    (None, spot) => {
+                        drag.point = Some(spot);
+                        PointsMsg::Press(spot, here)
+                    }
+                };
+                Some(canvas::Action::publish(msg(message)).and_capture())
+            }
+            iced::Event::Mouse(mouse::Event::CursorMoved { .. }) => {
+                let here = fit.to_canvas(at?);
+                if let Some(spot) = drag.point {
+                    return Some(
+                        canvas::Action::publish(msg(PointsMsg::Place(spot, here))).and_capture(),
+                    );
+                }
+                let corner = drag.corner?;
+                Some(canvas::Action::publish(msg(PointsMsg::Box(corner, here))).and_capture())
+            }
+            iced::Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)) => {
+                let was = drag.point.take().is_some() || drag.corner.take().is_some();
+                was.then(|| canvas::Action::request_redraw().and_capture())
+            }
+            _ => None,
+        }
+    }
+
+    fn draw(
+        &self,
+        _drag: &Drag,
+        renderer: &Renderer,
+        _theme: &Theme,
+        bounds: Rectangle,
+        _cursor: Cursor,
+    ) -> Vec<Geometry> {
+        let mut frame = Frame::new(renderer, bounds.size());
+        let fit = Fit::new(bounds.size(), self.points.canvas());
+        let box_rect = self.points.hit_box();
+        let top_left = fit.to_screen(Point {
+            x: box_rect.x,
+            y: box_rect.y,
+        });
+        let edge = if self.points.anchors.hit_box.is_some() {
+            self.colors.accent
+        } else {
+            Color {
+                a: 0.5,
+                ..self.colors.muted
+            }
+        };
+        frame.stroke(
+            &Path::rectangle(
+                top_left,
+                Size::new(box_rect.w * fit.scale, box_rect.h * fit.scale),
+            ),
+            Stroke::default().with_color(edge).with_width(2.0),
+        );
+        for spot in Spot::ALL {
+            let Some((p, guessed)) = self.points.point(spot) else {
+                continue;
+            };
+            let at = fit.to_screen(p);
+            let chosen = spot == self.points.spot;
+            let fill = if guessed {
+                Color {
+                    a: 0.45,
+                    ..self.colors.muted
+                }
+            } else if chosen {
+                self.colors.accent
+            } else {
+                self.colors.text
+            };
+            frame.fill(&Path::circle(at, DOT), fill);
+            frame.stroke(
+                &Path::circle(at, DOT),
+                Stroke::default()
+                    .with_color(self.colors.background)
+                    .with_width(2.0),
+            );
+            // A shadow under the label keeps it readable on light and dark pictures.
+            let label = iced::Point::new(at.x + DOT + 4.0, at.y - 8.0);
+            for (offset, color) in [(1.0, self.colors.background), (0.0, fill)] {
+                frame.fill_text(Text {
+                    content: spot_name(spot),
+                    position: label + Vector::new(offset, offset),
+                    color,
+                    size: size::TEXT_S.into(),
+                    ..Text::default()
+                });
+            }
+        }
+        vec![frame.into_geometry()]
+    }
+
+    fn mouse_interaction(
+        &self,
+        _drag: &Drag,
+        bounds: Rectangle,
+        cursor: Cursor,
+    ) -> mouse::Interaction {
+        if cursor.is_over(bounds) {
+            mouse::Interaction::Crosshair
+        } else {
+            mouse::Interaction::default()
+        }
+    }
+}
+
+/// The avatar at rest on a checkerboard. Pictures are drawn above shapes within one canvas,
+/// so the points live on a second canvas stacked on top of this one.
+struct Pictures<'a> {
+    points: &'a Points,
+    colors: Colors,
+}
+
+impl canvas::Program<Message> for Pictures<'_> {
+    type State = ();
+
+    fn draw(
+        &self,
+        _state: &(),
+        renderer: &Renderer,
+        _theme: &Theme,
+        bounds: Rectangle,
+        _cursor: Cursor,
+    ) -> Vec<Geometry> {
+        let mut frame = Frame::new(renderer, bounds.size());
+        let fit = Fit::new(bounds.size(), self.points.canvas());
+        let (cw, ch) = self.points.canvas();
+        let area = Rectangle::new(
+            iced::Point::new(fit.left, fit.top),
+            Size::new(cw * fit.scale, ch * fit.scale),
+        );
+        checkerboard(&mut frame, area, self.colors);
+        frame.with_save(|f| {
+            f.translate(Vector::new(fit.left, fit.top));
+            f.scale(fit.scale);
+            for placed in &self.points.pose {
+                let Some(picture) = self.points.pictures.get(&placed.image) else {
+                    continue;
+                };
+                f.with_save(|f| {
+                    f.translate(Vector::new(placed.x, placed.y));
+                    f.rotate(placed.angle_deg.to_radians());
+                    f.scale(placed.scale);
+                    f.draw_image(
+                        Rectangle::new(
+                            iced::Point::new(-placed.pivot_x, -placed.pivot_y),
+                            Size::new(picture.width, picture.height),
+                        ),
+                        canvas::Image::new(picture.handle.clone()),
+                    );
+                });
+            }
+        });
+        vec![frame.into_geometry()]
+    }
+}
+
+/// Light and dark squares behind the avatar, so see-through parts show as such.
+fn checkerboard(frame: &mut Frame, area: Rectangle, c: Colors) {
+    frame.fill_rectangle(area.position(), area.size(), c.surface_alt);
+    let dark = Color {
+        a: 0.35,
+        ..c.border
+    };
+    let mut y = 0.0;
+    let mut row = 0;
+    while y < area.height {
+        let mut x = if row % 2 == 0 { 0.0 } else { CHECK };
+        while x < area.width {
+            let w = CHECK.min(area.width - x);
+            let h = CHECK.min(area.height - y);
+            frame.fill_rectangle(
+                iced::Point::new(area.x + x, area.y + y),
+                Size::new(w, h),
+                dark,
+            );
+            x += CHECK * 2.0;
+        }
+        y += CHECK;
+        row += 1;
+    }
+}
+
+/// The spot buttons: which point a click places, with «Скинути» for the chosen one.
+fn spots<'a>(points: &Points, app: &App) -> Element<'a, Message> {
+    let c = app.colors();
+    let mut buttons: Vec<Element<'a, Message>> = Spot::ALL
+        .into_iter()
+        .map(|spot| {
+            widgets::button_with(
+                spot_name(spot),
+                Some(msg(PointsMsg::Spot(spot))),
+                Kind::Menu {
+                    selected: spot == points.spot,
+                },
+                c,
+            )
+        })
+        .map(|b| container(b).width(Length::Shrink).into())
+        .collect();
+    let placed = match points.spot {
+        Spot::HitBox => points.anchors.hit_box.is_some(),
+        spot => spot.get(&points.anchors).is_some(),
+    };
+    buttons.push(widgets::secondary(
+        t!("points-clear"),
+        placed.then_some(msg(PointsMsg::Clear(points.spot))),
+        c,
+    ));
+    widgets::actions(buttons)
+}
+
+pub fn view<'a>(points: &'a Points, app: &'a App) -> Element<'a, Message> {
+    let c = app.colors();
+    if points.manifest.is_none() {
+        return widgets::card(widgets::status(t!("loading"), widgets::Tone::Wait, c), c);
+    }
+    let hint = match points.spot {
+        Spot::HitBox => t!("points-hint-box"),
+        _ => t!("points-hint"),
+    };
+    let pictures = Canvas::new(Pictures { points, colors: c })
+        .width(Length::Fill)
+        .height(Length::Fixed(CANVAS_HEIGHT));
+    let marks = Canvas::new(Board { points, colors: c })
+        .width(Length::Fill)
+        .height(Length::Fixed(CANVAS_HEIGHT));
+    let board = stack![pictures, marks];
+    let save = points.changed() && !points.saving;
+    widgets::card(
+        column![
+            widgets::heading(t!("points-title")),
+            widgets::muted(t!("points-intro"), c),
+            spots(points, app),
+            widgets::muted(hint, c),
+            board,
+            row![widgets::actions(vec![
+                widgets::primary(t!("points-save"), save.then_some(msg(PointsMsg::Save)), c),
+                widgets::secondary(
+                    t!("fx-undo"),
+                    points.can_undo().then_some(msg(PointsMsg::Undo)),
+                    c
+                ),
+                widgets::secondary(
+                    t!("fx-redo"),
+                    points.can_redo().then_some(msg(PointsMsg::Redo)),
+                    c
+                ),
+            ])],
+        ]
+        .spacing(size::M),
+        c,
+    )
+}

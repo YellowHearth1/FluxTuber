@@ -1,0 +1,103 @@
+{
+  "format": "fluxtuber-effect",
+  "format_version": 1,
+  "id": "bonk",
+  "name": {
+    "uk": "Бонк",
+    "en": "Bonk"
+  },
+  "author": "FluxTuber",
+  "icon": "builtin:hammer",
+  "caption": true,
+  "stacking": {
+    "mode": "queue",
+    "max_waiting": 5
+  },
+  "params": [],
+  "layers": [
+    {
+      "kind": "sprite",
+      "label": "Молоток",
+      "image": "builtin:hammer",
+      "size": {
+        "of": "height",
+        "value": 0.4,
+        "min_px": 24
+      },
+      "at": {
+        "x": 0.5,
+        "y": 0,
+        "dx_self": 0.4,
+        "dy_self": 0.4,
+        "pivot": [
+          0.5,
+          0.95
+        ]
+      },
+      "attach": "avatar",
+      "z": "front",
+      "duration_ms": 1000,
+      "easing": "ease-in",
+      "keyframes": [
+        {
+          "rotate": -70,
+          "opacity": 0
+        },
+        {
+          "offset": 0.2,
+          "rotate": -80,
+          "opacity": 1
+        },
+        {
+          "offset": 0.4,
+          "rotate": -15
+        },
+        {
+          "offset": 0.55,
+          "rotate": -30
+        },
+        {
+          "offset": 0.85,
+          "rotate": -30,
+          "opacity": 1
+        },
+        {
+          "rotate": -30,
+          "opacity": 0
+        }
+      ]
+    },
+    {
+      "kind": "motion",
+      "duration_ms": 1000,
+      "easing": "ease-out",
+      "origin": "bottom",
+      "keyframes": [
+        {
+          "sx": 1,
+          "sy": 1
+        },
+        {
+          "offset": 0.4,
+          "sx": 1,
+          "sy": 1
+        },
+        {
+          "offset": 0.45,
+          "sx": 1.15,
+          "sy": 0.75
+        },
+        {
+          "offset": 0.7,
+          "sx": 1.15,
+          "sy": 0.75
+        },
+        {
+          "sx": 1,
+          "sy": 1
+        }
+      ],
+      "label": "Сплющується"
+    }
+  ]
+}

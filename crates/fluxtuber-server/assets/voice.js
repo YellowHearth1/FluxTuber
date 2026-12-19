@@ -1,0 +1,128 @@
+// Listens to the Fluxer voice channel and tells the server who is speaking.
+//
+// Runs only when the overlay address has ?voice=<key> (the FluxTuber settings copy it into the
+// OBS address). The server hands this page the LiveKit grant of the FluxTuber bot; the page joins
+// the room with the official LiveKit client, never plays a sound, and reports LiveKit's
+// "active speakers" back. Every overlay then animates from the usual event stream.
+"use strict";
+
+(function () {
+  const key = new URLSearchParams(location.search).get("voice");
+  if (!key) return;
+
+  const LIVEKIT_SCRIPT = "/assets/vendor/livekit-client.umd.js";
+  const SOCKET_RETRY_MS = 3000;
+  const REJOIN_DELAY_MS = 5000;
+
+  let socket = null;
+  let room = null;
+  let botId = null;
+  let speakingNow = new Set();
+  let liveKitLoaded = null;
+
+  function send(message) {
+    if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+  }
+
+  function loadLiveKit() {
+    if (!liveKitLoaded) {
+      liveKitLoaded = new Promise((resolve, reject) => {
+        if (window.LivekitClient) return resolve(window.LivekitClient);
+        const script = document.createElement("script");
+        script.src = LIVEKIT_SCRIPT;
+        script.onload = () => resolve(window.LivekitClient);
+        script.onerror = () => { liveKitLoaded = null; reject(new Error("LiveKit script")); };
+        document.head.append(script);
+      });
+    }
+    return liveKitLoaded;
+  }
+
+  // Fluxer names LiveKit participants user_<id>_<connection>, and stage speakers m:<id>
+  // (Fluxer's voice documentation). The fluxer.user_id attribute wins when present.
+  function fluxerId(participant) {
+    const fromAttribute = participant.attributes && participant.attributes["fluxer.user_id"];
+    if (fromAttribute && /^\d+$/.test(fromAttribute)) return fromAttribute;
+    const match = /^user_(\d+)_/.exec(participant.identity) || /^m:(\d+)$/.exec(participant.identity);
+    return match ? match[1] : null;
+  }
+
+  function report(speakers) {
+    const next = new Set();
+    for (const participant of speakers) {
+      const id = fluxerId(participant);
+      if (id && id !== botId) next.add(id);
+    }
+    for (const id of next) {
+      if (!speakingNow.has(id)) send({ t: "speaking", fluxer_user_id: id, speaking: true });
+    }
+    for (const id of speakingNow) {
+      if (!next.has(id)) send({ t: "speaking", fluxer_user_id: id, speaking: false });
+    }
+    speakingNow = next;
+  }
+
+  async function leave() {
+    const old = room;
+    room = null;
+    report([]);
+    if (old) await old.disconnect();
+  }
+
+  async function join(grant) {
+    await leave();
+    botId = grant.bot_user_id;
+    let LK;
+    try {
+      LK = await loadLiveKit();
+    } catch (e) {
+      console.warn("FluxTuber: the LiveKit client did not load", e);
+      return;
+    }
+    // No adaptive stream or dynacast: the page shows no video and plays no audio. Remote audio
+    // tracks are subscribed (LiveKit only reports speakers one is subscribed to) but never
+    // attached to an element, so nothing reaches OBS's audio mixer.
+    const current = new LK.Room({ adaptiveStream: false, dynacast: false });
+    room = current;
+    current.on(LK.RoomEvent.ActiveSpeakersChanged, (speakers) => {
+      if (room === current) report(speakers);
+    });
+    current.on(LK.RoomEvent.Disconnected, () => {
+      if (room !== current) return;
+      room = null;
+      report([]);
+      setTimeout(() => send({ t: "regrant" }), REJOIN_DELAY_MS);
+    });
+    try {
+      await current.connect(grant.endpoint, grant.token, { autoSubscribe: true });
+    } catch (e) {
+      console.warn("FluxTuber: could not join the voice room", e);
+      if (room === current) {
+        room = null;
+        setTimeout(() => send({ t: "regrant" }), REJOIN_DELAY_MS);
+      }
+    }
+  }
+
+  function connect() {
+    const scheme = location.protocol === "https:" ? "wss" : "ws";
+    socket = new WebSocket(`${scheme}://${location.host}/ws/voice?key=${encodeURIComponent(key)}`);
+    socket.onmessage = (event) => {
+      let message;
+      try {
+        message = JSON.parse(event.data);
+      } catch {
+        return;
+      }
+      if (message.t === "grant") join(message);
+      else if (message.t === "no_grant") leave();
+      // "standby": another overlay listens already; this one takes over when it closes.
+    };
+    socket.onclose = () => {
+      leave();
+      setTimeout(connect, SOCKET_RETRY_MS);
+    };
+  }
+
+  connect();
+})();

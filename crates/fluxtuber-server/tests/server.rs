@@ -1,0 +1,374 @@
+//! Real-path test: a real server on a real port, a real WebSocket client and real HTTP calls.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use fluxtuber_redeems::twitch::Endpoints;
+use fluxtuber_server::autostart::Unavailable;
+use fluxtuber_server::config::AccessMode;
+use fluxtuber_server::http::{AppState, IMPORT_CONTENT_TYPE, UPLOAD_CONTENT_TYPE, router};
+use fluxtuber_server::hub::Hub;
+use fluxtuber_server::library::Library;
+use fluxtuber_server::redeems::Redeems;
+use futures_util::StreamExt;
+use serde_json::{Value, json};
+use tokio::net::TcpListener;
+use tokio::sync::RwLock;
+use tokio_tungstenite::tungstenite::Message;
+
+const RIG: &[u8] = include_bytes!("../../fluxtuber-format/tests/fixtures/rig_basic.fluxtuber");
+
+async fn start() -> (String, tempfile::TempDir) {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (host, _state) = start_in(dir.path()).await;
+    (host, dir)
+}
+
+/// Starts a server on a data folder, as `main` does, and returns its address and state.
+async fn start_in(dir: &std::path::Path) -> (String, Arc<AppState>) {
+    let state = Arc::new(AppState {
+        library: RwLock::new(Library::open(dir).expect("library")),
+        hub: Hub::new(),
+        access: AccessMode::Private,
+        public_host: None,
+        redeems: Redeems::open(dir, Endpoints::default()).expect("redeems"),
+        fluxer: fluxtuber_server::fluxer::Fluxer::open(dir).expect("fluxer"),
+        autostart: Err(Unavailable::Container),
+    });
+    fluxtuber_server::redeems::start(&state);
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let serving = state.clone();
+    tokio::spawn(async move { axum::serve(listener, router(serving)).await.expect("serve") });
+    (format!("127.0.0.1:{}", addr.port()), state)
+}
+
+async fn next_json<S>(ws: &mut S) -> Value
+where
+    S: futures_util::Stream<Item = Result<Message, tokio_tungstenite::tungstenite::Error>> + Unpin,
+{
+    let msg = tokio::time::timeout(Duration::from_secs(5), ws.next())
+        .await
+        .expect("event in time")
+        .expect("stream open")
+        .expect("valid frame");
+    serde_json::from_str(msg.to_text().expect("text frame")).expect("json")
+}
+
+#[tokio::test]
+async fn overlay_sees_participant_talk() {
+    let (host, _dir) = start().await;
+    let http = reqwest::Client::new();
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://{host}/ws"))
+        .await
+        .expect("ws");
+    assert_eq!(next_json(&mut ws).await["t"], "snapshot");
+    assert_eq!(next_json(&mut ws).await["t"], "roster");
+
+    let r = http
+        .put(format!("http://{host}/api/participants/42"))
+        .json(&json!({"display_name": "Друг", "avatar": "example-rig"}))
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(r.status(), 204);
+    assert_eq!(next_json(&mut ws).await, json!({"t": "roster"}));
+
+    let r = http
+        .post(format!("http://{host}/api/speaking"))
+        .json(&json!({"fluxer_user_id": "42", "speaking": true}))
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(r.status(), 204);
+    assert_eq!(
+        next_json(&mut ws).await,
+        json!({"t": "speaking", "fluxer_user_id": "42", "speaking": true})
+    );
+
+    let state: Value = http
+        .get(format!("http://{host}/api/state"))
+        .send()
+        .await
+        .expect("state")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(state["speaking"], json!(["42"]));
+    assert_eq!(state["participants"][0]["display_name"], "Друг");
+}
+
+#[tokio::test]
+async fn serves_manifest_and_pictures() {
+    let (host, _dir) = start().await;
+    let http = reqwest::Client::new();
+    let m: Value = http
+        .get(format!("http://{host}/api/avatars/example-rig/manifest"))
+        .send()
+        .await
+        .expect("get")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(m["avatar"]["kind"], "rig");
+    let r = http
+        .get(format!(
+            "http://{host}/api/avatars/example-rig/image?path=images/body.png"
+        ))
+        .send()
+        .await
+        .expect("image");
+    assert_eq!(r.headers()["content-type"], "image/png");
+    assert!(r.bytes().await.expect("bytes").starts_with(b"\x89PNG"));
+    let r = http
+        .get(format!(
+            "http://{host}/api/avatars/example-rig/image?path=../../etc/passwd"
+        ))
+        .send()
+        .await
+        .expect("bad image");
+    assert_eq!(r.status(), 404);
+}
+
+#[tokio::test]
+async fn upload_needs_the_right_type_and_a_valid_file() {
+    let (host, _dir) = start().await;
+    let http = reqwest::Client::new();
+    let url = format!("http://{host}/api/avatars");
+    let r = http
+        .post(&url)
+        .header("content-type", "application/octet-stream")
+        .body(RIG)
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(r.status(), 415);
+    let r = http
+        .post(&url)
+        .header("content-type", UPLOAD_CONTENT_TYPE)
+        .body("junk")
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(r.status(), 422);
+    let r = http
+        .post(&url)
+        .header("content-type", UPLOAD_CONTENT_TYPE)
+        .body(RIG)
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(r.status(), 201);
+    let body: Value = r.json().await.expect("json");
+    assert_eq!(body["id"], "avatar");
+}
+
+/// A RahiTuber layer file sent without its pictures.
+const RAHI_XML: &[u8] =
+    include_bytes!("../../fluxtuber-import/tests/fixtures/rahi_basic/layers.xml");
+/// A small PNGTuber Remix avatar written by the independent Python fixture writer.
+const REMIX: &[u8] = include_bytes!("../../fluxtuber-import/tests/fixtures/remix_basic.pngRemix");
+
+#[tokio::test]
+async fn imports_a_remix_avatar_and_lists_it() {
+    let (host, _dir) = start().await;
+    let http = reqwest::Client::new();
+    let url = format!("http://{host}/api/import?name=Fox");
+    let post = |ct: &'static str, body: &'static [u8]| {
+        http.post(&url).header("content-type", ct).body(body).send()
+    };
+    assert_eq!(
+        post(UPLOAD_CONTENT_TYPE, REMIX)
+            .await
+            .expect("post")
+            .status(),
+        415
+    );
+    let r = post(IMPORT_CONTENT_TYPE, b"not an avatar")
+        .await
+        .expect("post");
+    assert_eq!(r.status(), 422);
+    let body: Value = r.json().await.expect("json");
+    assert_eq!(body["error"], "not_recognised");
+
+    let r = post(IMPORT_CONTENT_TYPE, RAHI_XML).await.expect("post");
+    assert_eq!(r.status(), 422);
+    let body: Value = r.json().await.expect("json");
+    assert_eq!(body["error"], "missing_picture");
+    assert!(
+        body["picture"].is_string(),
+        "the page needs the picture's name"
+    );
+
+    let r = post(IMPORT_CONTENT_TYPE, REMIX).await.expect("post");
+    assert_eq!(r.status(), 201);
+    let body: Value = r.json().await.expect("json");
+    assert_eq!(body["source"], "remix");
+    assert_eq!(body["id"], "fox");
+    assert_eq!(body["warnings"][0]["code"], "extra_states_ignored");
+
+    let manifest: Value = http
+        .get(format!("http://{host}/api/avatars/fox/manifest"))
+        .send()
+        .await
+        .expect("get")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(manifest["avatar"]["kind"], "rig");
+    assert_eq!(manifest["name"], "Fox");
+}
+
+#[tokio::test]
+async fn chroma_key_can_be_switched_on_and_off() {
+    let (host, _dir) = start().await;
+    let http = reqwest::Client::new();
+    let r = http
+        .post(format!("http://{host}/api/import?name=Fox"))
+        .header("content-type", IMPORT_CONTENT_TYPE)
+        .body(REMIX)
+        .send()
+        .await
+        .expect("import");
+    assert_eq!(r.status(), 201);
+    let put = |id: &str, body: Value| {
+        http.put(format!("http://{host}/api/avatars/{id}/chroma-key"))
+            .json(&body)
+            .send()
+    };
+    let green = serde_json::json!({ "color": "#00ff00", "similarity": 0.3 });
+    assert_eq!(put("fox", green).await.expect("put").status(), 204);
+    let list: Value = http
+        .get(format!("http://{host}/api/avatars"))
+        .send()
+        .await
+        .expect("list")
+        .json()
+        .await
+        .expect("json");
+    let fox = list
+        .as_array()
+        .expect("array")
+        .iter()
+        .find(|a| a["id"] == "fox")
+        .expect("fox listed");
+    assert_eq!(fox["chroma_key"]["similarity"], 0.3);
+    assert!(fox["preview"].is_string());
+
+    let bad = serde_json::json!({ "color": "green" });
+    assert_eq!(put("fox", bad).await.expect("put").status(), 422);
+    let example = serde_json::json!({ "color": "#00ff00" });
+    assert_eq!(
+        put("example-rig", example).await.expect("put").status(),
+        400
+    );
+    assert_eq!(put("fox", Value::Null).await.expect("put").status(), 204);
+}
+
+#[tokio::test]
+async fn hit_points_are_kept_in_the_avatar_file() {
+    let (host, _dir) = start().await;
+    let http = reqwest::Client::new();
+    let r = http
+        .post(format!("http://{host}/api/import?name=Fox"))
+        .header("content-type", IMPORT_CONTENT_TYPE)
+        .body(REMIX)
+        .send()
+        .await
+        .expect("import");
+    assert_eq!(r.status(), 201);
+    let put = |id: &str, body: Value| {
+        http.put(format!("http://{host}/api/avatars/{id}/anchors"))
+            .json(&body)
+            .send()
+    };
+    let face = serde_json::json!({ "face": { "x": 10, "y": 12 } });
+    assert_eq!(put("fox", face).await.expect("put").status(), 204);
+    let manifest: Value = http
+        .get(format!("http://{host}/api/avatars/fox/manifest"))
+        .send()
+        .await
+        .expect("manifest")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(manifest["anchors"]["face"]["y"], 12.0);
+    let off = serde_json::json!({ "head": { "x": -5, "y": 0 } });
+    assert_eq!(put("fox", off).await.expect("put").status(), 422);
+    assert_eq!(
+        put("example-rig", Value::Null).await.expect("put").status(),
+        400
+    );
+    assert_eq!(
+        put("fox", serde_json::json!({}))
+            .await
+            .expect("put")
+            .status(),
+        204
+    );
+    let manifest: Value = http
+        .get(format!("http://{host}/api/avatars/fox/manifest"))
+        .send()
+        .await
+        .expect("manifest")
+        .json()
+        .await
+        .expect("json");
+    assert!(
+        manifest.get("anchors").is_none(),
+        "empty points are dropped"
+    );
+}
+
+#[tokio::test]
+async fn refuses_unknown_host_names() {
+    let (host, _dir) = start().await;
+    let r = reqwest::Client::new()
+        .get(format!("http://{host}/api/state"))
+        .header("host", "evil.example")
+        .send()
+        .await
+        .expect("get");
+    assert_eq!(r.status(), 421);
+}
+
+/// Every page loads, and so does every script and style sheet it links to.
+#[tokio::test]
+async fn pages_and_their_files_are_served() {
+    let (host, _dir) = start().await;
+    let client = reqwest::Client::new();
+    for page in ["/", "/overlay", "/editor"] {
+        let r = client
+            .get(format!("http://{host}{page}"))
+            .send()
+            .await
+            .expect("page");
+        assert_eq!(r.status(), 200, "{page}");
+        let html = r.text().await.expect("html");
+        let links: Vec<&str> = html
+            .split(['"', '\''])
+            .filter(|part| part.starts_with("/assets/"))
+            .collect();
+        assert!(!links.is_empty(), "{page} links no files");
+        for link in links {
+            let r = client
+                .get(format!("http://{host}{link}"))
+                .send()
+                .await
+                .expect("asset");
+            assert_eq!(r.status(), 200, "{page} links {link}");
+        }
+    }
+    let control = client
+        .get(format!("http://{host}/"))
+        .send()
+        .await
+        .expect("control");
+    assert!(
+        control
+            .text()
+            .await
+            .expect("html")
+            .contains("href=\"/editor\"")
+    );
+}

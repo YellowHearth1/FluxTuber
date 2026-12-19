@@ -1,0 +1,337 @@
+//! Format tests against fixtures written by the independent Python encoder
+//! (`tools/format/make_fixtures.py`), plus round-trip, fixed-byte and corruption tests.
+
+use std::io::{Cursor, Write};
+use std::path::PathBuf;
+use std::process::Command;
+
+use fluxtuber_format::{
+    AvatarArchive, AvatarBody, ChromaKey, FORMAT_VERSION, FormatError, ImageKind, Manifest,
+    Visibility,
+};
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipWriter};
+
+const FRAMES: &[u8] = include_bytes!("fixtures/frames_basic.fluxtuber");
+const FRAMES_VOICE: &[u8] = include_bytes!("fixtures/frames_voice.fluxtuber");
+const RIG_VOICE: &[u8] = include_bytes!("fixtures/rig_voice.fluxtuber");
+const RIG: &[u8] = include_bytes!("fixtures/rig_basic.fluxtuber");
+
+/// Builds a zip with the given entries, in order.
+fn build(entries: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+    for (name, data) in entries {
+        zip.start_file(*name, opts).expect("start entry");
+        zip.write_all(data).expect("write entry");
+    }
+    zip.finish().expect("finish zip").into_inner()
+}
+
+/// The frames fixture's manifest as JSON, for building variants of it.
+fn frames_manifest_json() -> serde_json::Value {
+    let archive = AvatarArchive::read(FRAMES).expect("fixture reads");
+    serde_json::to_value(&archive.manifest).expect("manifest to json")
+}
+
+fn tiny_png() -> Vec<u8> {
+    let archive = AvatarArchive::read(FRAMES).expect("fixture reads");
+    archive.images["images/idle.png"].clone()
+}
+
+#[test]
+fn reads_frames_fixture_from_python_encoder() {
+    let a = AvatarArchive::read(FRAMES).expect("frames fixture must read");
+    assert_eq!(a.manifest.name, "Сирник (кадри)");
+    assert_eq!(
+        a.manifest.owner_fluxer_id.as_deref(),
+        Some("1234567890123456789")
+    );
+    assert_eq!(
+        (a.manifest.canvas.width, a.manifest.canvas.height),
+        (256, 256)
+    );
+    let AvatarBody::Frames(f) = &a.manifest.avatar else {
+        panic!("expected frames")
+    };
+    assert_eq!(f.talk, "images/talk.png");
+    assert_eq!(f.talk_blink.as_deref(), Some("images/talk_blink.png"));
+    let bounce = a.manifest.effects.bounce_on_talk.expect("bounce set");
+    assert_eq!((bounce.height_px, bounce.duration_ms), (14.0, 240));
+    assert_eq!(a.manifest.effects.brighten_on_talk, Some(1.1));
+    assert_eq!(a.images.len(), 4);
+    assert!(
+        a.images
+            .values()
+            .all(|d| ImageKind::sniff(d) == Some(ImageKind::Png))
+    );
+}
+
+#[test]
+fn reads_rig_fixture_from_python_encoder() {
+    let a = AvatarArchive::read(RIG).expect("rig fixture must read");
+    let AvatarBody::Rig(rig) = &a.manifest.avatar else {
+        panic!("expected rig")
+    };
+    assert_eq!(rig.parts.len(), 6);
+    let head = &rig.parts[0];
+    assert_eq!(
+        (
+            head.id.as_str(),
+            head.image.as_deref(),
+            head.parent.as_deref()
+        ),
+        ("head", None, None)
+    );
+    assert_eq!(head.wobble.map(|w| w.y_amp), Some(2.0));
+    let mouth = rig
+        .parts
+        .iter()
+        .find(|p| p.id == "mouth_open")
+        .expect("mouth part");
+    assert_eq!(mouth.mouth, Visibility::Open);
+    assert_eq!(mouth.parent.as_deref(), Some("head"));
+    // Effects were left out of this file, so the friendly defaults apply.
+    assert_eq!(a.manifest.effects.dim_when_silent, Some(0.6));
+}
+
+#[test]
+fn round_trip_is_lossless_and_deterministic() {
+    for fixture in [FRAMES, RIG] {
+        let a = AvatarArchive::read(fixture).expect("fixture reads");
+        let first = a.write().expect("write");
+        let second = a.write().expect("write again");
+        assert_eq!(first, second, "writing must be deterministic");
+        assert_eq!(AvatarArchive::read(&first).expect("re-read"), a);
+    }
+}
+
+#[test]
+fn written_manifest_has_fixed_identity_bytes() {
+    let a = AvatarArchive::read(FRAMES).expect("fixture reads");
+    let json = String::from_utf8(a.manifest.to_json().expect("json")).expect("utf8");
+    // These exact bytes are what other programs look for; changing them is a format break.
+    assert!(json.starts_with("{\n  \"format\": \"fluxtuber-avatar\",\n  \"format_version\": 1,\n"));
+    assert_eq!(FORMAT_VERSION, 1);
+}
+
+#[test]
+fn rust_output_passes_independent_python_checker() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let checker = root.join("tools/format/check_archive.py");
+    let dir = tempfile::tempdir().expect("tempdir");
+    for (name, fixture) in [
+        ("frames.fluxtuber", FRAMES),
+        ("rig.fluxtuber", RIG),
+        ("frames_voice.fluxtuber", FRAMES_VOICE),
+        ("rig_voice.fluxtuber", RIG_VOICE),
+    ] {
+        let path = dir.path().join(name);
+        let bytes = AvatarArchive::read(fixture)
+            .expect("read")
+            .write()
+            .expect("write");
+        std::fs::write(&path, bytes).expect("save");
+        let out = match Command::new("python3")
+            .arg("-I")
+            .arg(&checker)
+            .arg(&path)
+            .output()
+        {
+            Ok(out) => out,
+            Err(e) => {
+                eprintln!("python3 is not available, skipping the cross-check: {e}");
+                return;
+            }
+        };
+        assert!(
+            out.status.success(),
+            "python checker said: {}",
+            String::from_utf8_lossy(&out.stdout)
+        );
+    }
+}
+
+#[test]
+fn rejects_truncated_file() {
+    let err = AvatarArchive::read(&FRAMES[..FRAMES.len() / 2]).expect_err("must fail");
+    assert!(matches!(err, FormatError::NotAnArchive(_)), "{err:?}");
+}
+
+#[test]
+fn rejects_newer_format_version_with_clear_error() {
+    let mut m = frames_manifest_json();
+    m["format_version"] = 2.into();
+    m["some_future_field"] = "x".into();
+    let bytes = build(&[("fluxtuber.json", m.to_string().as_bytes())]);
+    match AvatarArchive::read(&bytes) {
+        Err(FormatError::UnsupportedVersion {
+            found: 2,
+            supported: 1,
+        }) => {}
+        other => panic!("unexpected: {other:?}"),
+    }
+}
+
+#[test]
+fn rejects_other_json_files() {
+    let bytes = build(&[(
+        "fluxtuber.json",
+        br#"{"format":"something-else","format_version":1}"#,
+    )]);
+    assert!(matches!(
+        AvatarArchive::read(&bytes),
+        Err(FormatError::WrongFormat(_))
+    ));
+    let bytes = build(&[("fluxtuber.json", b"not json")]);
+    assert!(matches!(
+        AvatarArchive::read(&bytes),
+        Err(FormatError::BadManifest(_))
+    ));
+}
+
+#[test]
+fn rejects_unsafe_entry_names() {
+    let png = tiny_png();
+    for name in [
+        "../evil.png",
+        "/etc/passwd",
+        "images/../x.png",
+        "images/.hidden.png",
+        "readme.txt",
+        "images/a b.png",
+    ] {
+        let bytes = build(&[(name, &png)]);
+        let err = AvatarArchive::read(&bytes).expect_err(name);
+        assert!(
+            matches!(err, FormatError::ForbiddenEntry(_)),
+            "{name}: {err:?}"
+        );
+    }
+}
+
+#[test]
+fn rejects_missing_and_fake_pictures() {
+    let m = frames_manifest_json().to_string();
+    let png = tiny_png();
+    let bytes = build(&[("fluxtuber.json", m.as_bytes()), ("images/idle.png", &png)]);
+    assert!(matches!(
+        AvatarArchive::read(&bytes),
+        Err(FormatError::MissingImage(_))
+    ));
+    let bytes = build(&[
+        ("fluxtuber.json", m.as_bytes()),
+        ("images/idle.png", b"<html>not a picture"),
+    ]);
+    assert!(matches!(
+        AvatarArchive::read(&bytes),
+        Err(FormatError::UnsupportedImage(_))
+    ));
+}
+
+#[test]
+fn rejects_oversized_entry_even_if_header_lies() {
+    let zeros = vec![0u8; fluxtuber_format::archive::MAX_IMAGE_BYTES + 1];
+    let bytes = build(&[("images/big.png", &zeros)]);
+    assert!(matches!(
+        AvatarArchive::read(&bytes),
+        Err(FormatError::TooLarge(_))
+    ));
+}
+
+#[test]
+fn rejects_rig_loops_and_duplicates() {
+    let rig = AvatarArchive::read(RIG).expect("rig reads");
+    let mut m = serde_json::to_value(&rig.manifest).expect("json");
+    m["avatar"]["parts"][0]["parent"] = "body".into();
+    let parsed = Manifest::from_json(m.to_string().as_bytes());
+    assert!(
+        matches!(parsed, Err(FormatError::InvalidValue(_))),
+        "loop: {parsed:?}"
+    );
+
+    let mut m = serde_json::to_value(&rig.manifest).expect("json");
+    m["avatar"]["parts"][2]["id"] = "body".into();
+    let parsed = Manifest::from_json(m.to_string().as_bytes());
+    assert!(
+        matches!(parsed, Err(FormatError::InvalidValue(_))),
+        "duplicate: {parsed:?}"
+    );
+}
+
+#[test]
+fn rejects_bad_numbers() {
+    let mut m = frames_manifest_json();
+    m["canvas"]["width"] = 0.into();
+    assert!(Manifest::from_json(m.to_string().as_bytes()).is_err());
+    let mut m = frames_manifest_json();
+    m["owner_fluxer_id"] = "abc".into();
+    assert!(Manifest::from_json(m.to_string().as_bytes()).is_err());
+    let mut m = frames_manifest_json();
+    m["effects"]["blink"] = serde_json::json!({"interval_ms": 100, "duration_ms": 200});
+    assert!(Manifest::from_json(m.to_string().as_bytes()).is_err());
+}
+
+#[test]
+fn chroma_key_defaults_and_limits() {
+    let mut m = frames_manifest_json();
+    m["chroma_key"] = serde_json::json!({ "color": "#00FF00" });
+    let read = Manifest::from_json(m.to_string().as_bytes()).expect("only the colour is needed");
+    let key = read.chroma_key.expect("chroma key kept");
+    assert_eq!(key.similarity, ChromaKey::green().similarity);
+    assert_eq!(key.spill, ChromaKey::green().spill);
+
+    for bad in [
+        serde_json::json!({ "color": "green" }),
+        serde_json::json!({ "color": "#00ff0" }),
+        serde_json::json!({ "color": "#00ff00", "similarity": 1.5 }),
+        serde_json::json!({ "color": "#00ff00", "spill": -0.1 }),
+    ] {
+        let mut m = frames_manifest_json();
+        m["chroma_key"] = bad.clone();
+        assert!(
+            Manifest::from_json(m.to_string().as_bytes()).is_err(),
+            "accepted {bad}"
+        );
+    }
+
+    // Avatars without a chroma key are written exactly as before.
+    let plain = AvatarArchive::read(FRAMES).expect("fixture reads");
+    let json = plain.manifest.to_json().expect("json");
+    assert!(!String::from_utf8_lossy(&json).contains("chroma_key"));
+}
+
+#[test]
+fn reads_voice_pictures_and_parts_from_python_encoder() {
+    let a = AvatarArchive::read(FRAMES_VOICE).expect("voice frames read");
+    let AvatarBody::Frames(f) = &a.manifest.avatar else {
+        panic!("expected frames")
+    };
+    assert_eq!(f.muted.as_deref(), Some("images/muted.png"));
+    assert_eq!(f.deafened.as_deref(), Some("images/deafened.png"));
+    assert_eq!((f.blink.as_deref(), a.images.len()), (None, 4));
+
+    let a = AvatarArchive::read(RIG_VOICE).expect("voice rig reads");
+    let AvatarBody::Rig(r) = &a.manifest.avatar else {
+        panic!("expected rig")
+    };
+    let shown: Vec<_> = r
+        .parts
+        .iter()
+        .map(|p| (p.id.as_str(), p.mic, p.sound))
+        .collect();
+    use Visibility::{Any, Closed};
+    assert_eq!(
+        shown,
+        [
+            ("head", Any, Any),
+            ("body", Any, Any),
+            ("mic_off", Closed, Any),
+            ("sound_off", Any, Closed)
+        ]
+    );
+    // Written back, `any` stays out of the file so older readers see the same parts.
+    let json = String::from_utf8(a.manifest.to_json().expect("json")).expect("utf8");
+    assert_eq!(json.matches("\"mic\"").count(), 1, "{json}");
+    assert_eq!(json.matches("\"sound\"").count(), 1, "{json}");
+}

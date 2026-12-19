@@ -1,0 +1,38 @@
+[package]
+name = "fluxtuber-studio"
+description = "FluxTuber Studio: the settings window for the FluxTuber PNGTuber overlay"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[[bin]]
+name = "fluxtuber-studio"
+path = "src/main.rs"
+
+[dependencies]
+# CPU drawing only (tiny-skia): the window never competes with the game or OBS for the GPU.
+iced = { version = "=0.14.0", default-features = false, features = ["tiny-skia", "x11", "wayland", "tokio", "image-without-codecs", "canvas"] }
+# Decodes the editor's pictures once and shrinks them for showing.
+# Only the three kinds an avatar may hold; no JPEG, AVIF or the rest.
+image = { version = "=0.25.10", default-features = false, features = ["png", "gif", "webp"] }
+i18n-embed = { version = "=0.16.0", features = ["fluent-system", "desktop-requester"] }
+i18n-embed-fl = "=0.10.1"
+rust-embed = "=8.14.0"
+png = "=0.18.1"
+# Rule types, limits and the "who does this reach" logic, shared with the server.
+fluxtuber-redeems = { path = "../fluxtuber-redeems" }
+# The avatar file and the simple editor's rules, shared with the server.
+fluxtuber-format = { path = "../fluxtuber-format" }
+futures-util.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+
+[lints]
+workspace = true

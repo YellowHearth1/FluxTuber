@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>FluxTuber overlay</title>
+  <style>
+    /* Transparent so OBS shows only the avatars. */
+    html, body { margin: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
+    #stage { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: flex-end; }
+    .avatar { position: relative; flex: none; }
+    .avatar .canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .avatar img { position: absolute; left: 0; top: 0; user-select: none; pointer-events: none; }
+    /* ?marks=1: a small round mark in the top corner, crossed microphone or crossed headphones. */
+    body.marks .avatar[data-mark]::after { content: ""; position: absolute; right: 4%; top: 4%; width: 15%; aspect-ratio: 1;
+      min-width: 20px; border-radius: 50%; background: rgba(20, 20, 24, 0.8) center / 62% no-repeat; }
+    body.marks .avatar[data-mark="muted"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3Cpath d='M4 4l16 16' stroke='%23ff5d5d'/%3E%3C/svg%3E"); }
+    body.marks .avatar[data-mark="deafened"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 15v-3a8 8 0 0 1 16 0v3'/%3E%3Crect x='3' y='14' width='4' height='6' rx='1.5'/%3E%3Crect x='17' y='14' width='4' height='6' rx='1.5'/%3E%3Cpath d='M4 4l16 16' stroke='%23ff5d5d'/%3E%3C/svg%3E"); }
+    /* A Fluxer profile picture standing in for someone who is not on the list. */
+    .avatar.picture img { top: 80px; width: 320px; height: 320px; border-radius: 50%; object-fit: cover; }
+    .fx-viewer { position: absolute; left: 50%; top: -1.6em; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px;
+      background: rgba(0, 0, 0, 0.65); color: #fff; font: 600 18px system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
+    /* Text layers of effects: a point on the avatar is the middle of the text. */
+    .fx-text { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+      color: #fff; font: 700 22px system-ui, sans-serif; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7); }
+    .fx-text-caption { padding: 2px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.65); font-size: 18px; text-shadow: none; }
+    .fx-text-bubble { padding: 6px 14px; border-radius: 16px; background: #fff; color: #1d1d22; text-shadow: none; }
+    .fx-text-big { font-size: 56px; font-weight: 800; }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <script src="/assets/chroma.js"></script>
+  <script src="/assets/effects-core.js"></script>
+  <script src="/assets/effects.js"></script>
+  <script src="/assets/costumes.js"></script>
+  <script src="/assets/overlay.js"></script>
+  <script src="/assets/voice.js"></script>
+</body>
+</html>

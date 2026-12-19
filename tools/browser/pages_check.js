@@ -1,0 +1,84 @@
+// Opens the control page and the OBS overlay in a real Chromium, as a streamer would: press
+// "Add example", open the overlay, hold the test button and check that the avatars change.
+// Needs Playwright and a running FluxTuber with an empty data folder. Not part of check.sh,
+// because most machines have no browser for Playwright; run it by hand after changing the pages.
+//
+// Usage: node tools/browser/pages_check.js <server address> [Chromium DevTools address]
+"use strict";
+const assert = require("assert");
+const { chromium } = require("playwright");
+
+const server = process.argv[2];
+const devtools = process.argv[3];
+if (!server) {
+  console.error("usage: node tools/browser/pages_check.js <server address> [DevTools address]");
+  process.exit(2);
+}
+
+function watchProblems(page, label, problems) {
+  page.on("pageerror", (e) => problems.push(`${label} page error: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") problems.push(`${label} console: ${m.text()}`); });
+}
+
+// What the overlay shows right now: for every avatar, which pictures are visible.
+function overlayLook(page) {
+  return page.$$eval("#stage .avatar", (avatars) => avatars.map((a) =>
+    [...a.querySelectorAll("img")].map((img) => {
+      const style = getComputedStyle(img);
+      return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0;
+    }).join("")));
+}
+
+async function main() {
+  const browser = devtools ? await chromium.connectOverCDP(devtools) : await chromium.launch();
+  const context = await browser.newContext();
+  const problems = [];
+  const control = await context.newPage();
+  watchProblems(control, "control", problems);
+  await control.goto(`${server}/`);
+  await control.selectOption("#lang", "uk");
+  // The OBS link carries the voice key so the overlay can listen to Fluxer voice.
+  await control.waitForFunction(() => document.querySelector("#obs-url").value.includes("?voice="));
+  assert.match(await control.inputValue("#obs-url"), new RegExp(`^${server}/overlay\\?voice=[0-9a-f]{32}$`));
+  assert.ok(await control.isVisible("#empty"), "a fresh data folder shows the empty hint");
+
+  await control.click("#add-example");
+  await control.waitForFunction(() => document.querySelectorAll("#people .participant").length > 0);
+  const people = await control.locator("#people .participant").count();
+
+  const overlay = await context.newPage();
+  watchProblems(overlay, "overlay", problems);
+  await overlay.setViewportSize({ width: 1920, height: 1080 });
+  await overlay.goto(`${server}/overlay`);
+  await overlay.waitForFunction((n) => document.querySelectorAll("#stage .avatar").length === n, people);
+  await overlay.waitForTimeout(500);
+  const silent = await overlayLook(overlay);
+
+  const talk = control.getByRole("button", { name: "Тест: тримайте, ніби говорить" });
+  for (let i = 0; i < people; i++) {
+    await talk.nth(i).dispatchEvent("pointerdown");
+  }
+  await overlay.waitForTimeout(600);
+  const talking = await overlayLook(overlay);
+  for (let i = 0; i < people; i++) {
+    assert.notStrictEqual(talking[i], silent[i], `avatar ${i + 1} changes when it talks`);
+    await talk.nth(i).dispatchEvent("pointerup");
+  }
+  await overlay.waitForTimeout(600);
+
+  // An effect from the rewards panel reaches the overlay without errors.
+  await control.click("#rd-try");
+  await control.waitForFunction(() => document.getElementById("rd-status").textContent.length > 0);
+  await overlay.waitForTimeout(800);
+
+  assert.deepStrictEqual(problems, [], "the pages reported errors");
+  if (process.env.FT_SCREENSHOT) {
+    await control.setViewportSize({ width: 900, height: 2000 });
+    await control.screenshot({ path: process.env.FT_SCREENSHOT });
+    await overlay.screenshot({ path: process.env.FT_SCREENSHOT.replace(/\.png$/, "-overlay.png") });
+  }
+  await browser.close();
+  console.log(`control page and overlay in the browser: all checks passed (${people} example avatars)`);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

@@ -1,0 +1,24 @@
+# FluxTuber as a system service (a home server or a VPS). For your own desktop, use "Start
+# FluxTuber when I log in" on the control page instead. Enable: systemctl enable --now fluxtuber
+[Unit]
+Description=FluxTuber: PNGTuber overlay for Fluxer
+Documentation=https://github.com/YellowHearth1/fluxtuber
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=fluxtuber
+Group=fluxtuber
+ExecStart=/usr/bin/fluxtuber --listen 127.0.0.1:7878 --data-dir /var/lib/fluxtuber
+StateDirectory=fluxtuber
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,67 @@
+# Viewer rewards: Twitch, SyrnykCast and rules
+
+A viewer buys a reward with channel points on Twitch or in SyrnykCast, and an effect plays on a
+friend's avatar: a tomato, a hammer bonk, hearts and so on. Everything is set up in the
+**FluxTuber** window on the "Viewer rewards" page.
+
+> Rewards were tested against stand-ins for Twitch and SyrnykCast. They have not been tried on a
+> live channel yet.
+
+## Twitch
+
+Twitch channel points exist only for Affiliates and Partners. You connect once.
+
+1. Open <https://dev.twitch.tv/console/apps> and sign in with your Twitch account. Twitch may ask
+   you to turn on two-factor sign-in first; without it you cannot create an application.
+2. Press "Register Your Application".
+3. "Name": any name not taken on Twitch yet, for example "FluxTuber" and your nickname.
+4. "OAuth Redirect URLs": `http://localhost`.
+5. "Category": "Broadcaster Suite".
+6. "Client Type": "Public". This matters: FluxTuber then needs no secret key.
+7. Press "Create", then "Manage" next to the new application, and copy the "Client ID".
+8. In the FluxTuber window, on the "Viewer rewards" page, paste it into "Twitch app Client ID" and
+   press "Connect".
+9. A code and "Open the approval page" appear. Open the page on any device, a phone is fine, sign
+   in to Twitch and confirm the same code.
+10. When "Twitch is connected:" and your nickname appear, you are done.
+
+FluxTuber asks Twitch only for permission to read who redeemed a reward. It does not write in chat,
+does not change rewards and never sees your password. The Client ID is not a secret, but there is
+no need to post it anywhere. "Disconnect" undoes the connection.
+
+## SyrnykCast
+
+1. In SyrnykCast, open the creator panel, section Rewards, and allow programs to connect.
+2. In the FluxTuber window, on the "Viewer rewards" page, type the "SyrnykCast site address", for
+   example `https://syrnyk.example`, and press "Connect".
+3. FluxTuber shows a code. In the same SyrnykCast panel, approve FluxTuber with that code.
+4. When "SyrnykCast is connected:" appears, you are done.
+
+## Rules
+
+A rule says which reward, which effect and on whom.
+
+1. Press "Add a rule".
+2. "Reward name": exactly as on Twitch or in SyrnykCast. Upper and lower case do not matter.
+3. "From": Twitch, SyrnykCast or both.
+4. "Effect": shake, spin, jump, grow, hearts, tomato, hammer bonk, pat.
+5. "On whom":
+   - "everyone on stream";
+   - "one person", then pick them in "Who";
+   - "whoever the viewer names". The viewer types a name or Fluxer ID in the reward's text. On
+     Twitch, the reward must ask the viewer to enter text. "If the name is not found" chooses who
+     gets the effect then.
+6. "Pause between effects, seconds": how long the rule rests after it fires.
+7. "Mark the SyrnykCast reward as done": the reward is marked done by itself once the effect has
+   played.
+8. To watch it in OBS without a purchase, press "Try it". For "whoever the viewer names", first
+   type a name into "What the viewer types".
+9. Press "Save". Escape closes the rule without saving.
+
+"Rule is on" switches a rule off without deleting it. "Change" next to a rule opens it again.
+
+When viewers redeem too much at once, FluxTuber shows at most 8 effects in 10 seconds and skips the
+rest. Skipped SyrnykCast rewards stay unfulfilled; on Twitch they stay in the channel's reward
+queue. "Stop all effects" stops everything that is playing and resets the pauses. Below it,
+"Recent rewards" shows who redeemed what and what came of it, for example "no rule for this
+reward" when the name did not match.

@@ -1,0 +1,15 @@
+# FluxTuber guides
+
+Simple step-by-step guides. Button names are written in "quotes" as they appear in the FluxTuber
+window (open it with "FluxTuber" in the applications menu), with the window set to English. A few
+things are still only on the control page in the browser (<http://127.0.0.1:7878/>); the guides
+say so where it matters.
+
+1. [Drawing an avatar and putting it together in the editor](avatar.md)
+2. [Showing the avatars in OBS](obs.md)
+3. [Viewer rewards: Twitch, SyrnykCast and rules](rewards.md)
+4. [The Fluxer bot: creating it and connecting it](fluxer.md)
+
+Installing the program itself: [install guide](../INSTALL.md).
+
+Українською: [інструкції](README.uk.md).

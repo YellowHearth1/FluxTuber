@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=FluxTuber
+GenericName=PNGTuber avatars for Fluxer voice
+GenericName[uk]=PNGTuber-аватари для голосу Fluxer
+Comment=Set up avatars, voice and viewer rewards for your stream overlay
+Comment[uk]=Налаштування аватарів, голосу та нагород глядачів для оверлею стриму
+Exec=fluxtuber-studio
+Icon=io.github.yellowhearth1.FluxTuber
+Terminal=false
+Categories=AudioVideo;Video;Network;
+Keywords=PNGTuber;VTuber;avatar;OBS;stream;Fluxer;Twitch;
+Keywords[uk]=PNGTuber;VTuber;аватар;OBS;стрим;Fluxer;Twitch;
+StartupWMClass=io.github.yellowhearth1.FluxTuber
+StartupNotify=true

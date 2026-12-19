@@ -1,0 +1,56 @@
+{
+  "format": "fluxtuber-effect",
+  "format_version": 1,
+  "id": "jump",
+  "name": {
+    "uk": "Стрибок",
+    "en": "Jump"
+  },
+  "author": "FluxTuber",
+  "icon": "builtin:star",
+  "caption": true,
+  "stacking": {
+    "mode": "queue",
+    "max_waiting": 5
+  },
+  "params": [],
+  "layers": [
+    {
+      "kind": "motion",
+      "duration_ms": 800,
+      "easing": "ease-out",
+      "origin": "bottom",
+      "keyframes": [
+        {
+          "y": 0,
+          "sx": 1,
+          "sy": 1
+        },
+        {
+          "offset": 0.15,
+          "y": 0,
+          "sx": 1.08,
+          "sy": 0.9
+        },
+        {
+          "offset": 0.5,
+          "y": -0.3,
+          "sx": 0.95,
+          "sy": 1.05
+        },
+        {
+          "offset": 0.85,
+          "y": 0,
+          "sx": 1.08,
+          "sy": 0.92
+        },
+        {
+          "y": 0,
+          "sx": 1,
+          "sy": 1
+        }
+      ],
+      "label": "Стрибає"
+    }
+  ]
+}

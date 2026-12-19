@@ -1,0 +1,45 @@
+# Showing the avatars in OBS
+
+1. Open **FluxTuber** from the applications menu. The window starts FluxTuber if it is not
+   running yet.
+2. On the "Avatars" page, add yourself and your friends: "Add from voice" takes the people in your
+   voice channel (it needs the [Fluxer bot](fluxer.md)), and "Add someone by hand" takes a
+   "Fluxer ID" and a "Name on stream". Next to each person, pick an avatar and tick "On stream".
+3. On the "OBS" page, press "Copy the OBS link".
+4. In OBS under "Sources", press "+", pick "Browser", give it a name and press "OK".
+5. Paste the link into "URL", set width 1920 and height 1080, and press "OK".
+6. The "OBS" page in the FluxTuber window shows "The overlay hears your voice channel.". Now the
+   avatar talks when you talk in Fluxer.
+
+While the Fluxer bot is connected, the stream shows only the people on your list who are in your
+voice channel now: a friend appears when they join and goes when they leave. Your own avatar is
+always shown. To show everyone on the list, tick "Show everyone on the list, also people who are
+not in the voice channel" on the "OBS" page. "Put a mark on the avatar when someone turns their
+microphone or sound off" adds a small crossed-out microphone or headphones. Someone who joins
+the channel but is not on your list shows up with their round Fluxer profile picture; OBS loads
+it from Fluxer's picture server. To stop that, untick "Show the Fluxer profile picture of people
+who are not on the list". After changing these boxes, copy the link again and put it in OBS
+instead of the old one.
+
+The link has a key that lets it hear voice. Do not show it to viewers. The overlay background is
+transparent, so the avatars sit right over the game or camera.
+
+## Extra settings in the link
+
+Add settings to the end of the link, each after an `&`. If the link has no `?` yet, put the first
+one after a `?`, for example `/overlay?size=360`.
+
+| What to add | What it does |
+| --- | --- |
+| `&size=360` | height of one avatar in pixels (32 to 2160, 240 by default) |
+| `&gap=40` | space between avatars in pixels (24 by default) |
+| `&only=123,456` | show only the people with these Fluxer IDs, for example one scene per friend |
+| `&names=0` | do not show the viewer's name while a reward effect plays |
+| `&all=1` | show everyone on the list, also people who are not in the voice channel |
+| `&marks=1` | put a mark on the avatar when someone turns their microphone or sound off |
+| `&pictures=0` | do not show the Fluxer profile picture of people who are not on the list |
+
+## When FluxTuber runs on another computer
+
+See the [install guide](../INSTALL.md), the server part. In the FluxTuber window, the server
+address can be changed on the "Settings" page in "Manual" mode.

@@ -1,0 +1,37 @@
+[package]
+name = "fluxtuber-server"
+description = "FluxTuber server: OBS overlay, avatar library and speaking events"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "fluxtuber"
+path = "src/main.rs"
+
+[dependencies]
+fluxtuber-format = { path = "../fluxtuber-format" }
+fluxtuber-import = { path = "../fluxtuber-import" }
+fluxtuber-redeems = { path = "../fluxtuber-redeems" }
+fluxtuber-fluxer = { path = "../fluxtuber-fluxer" }
+axum.workspace = true
+clap.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+fluxtuber-redeems = { path = "../fluxtuber-redeems" }
+reqwest.workspace = true
+tempfile.workspace = true
+tokio-tungstenite.workspace = true
+
+[lints]
+workspace = true

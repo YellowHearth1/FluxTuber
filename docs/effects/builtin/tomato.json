@@ -1,0 +1,143 @@
+{
+  "format": "fluxtuber-effect",
+  "format_version": 1,
+  "id": "tomato",
+  "name": {
+    "uk": "Помідор",
+    "en": "Tomato"
+  },
+  "author": "FluxTuber",
+  "icon": "builtin:tomato",
+  "caption": true,
+  "stacking": {
+    "mode": "queue",
+    "max_waiting": 5
+  },
+  "params": [
+    {
+      "key": "hit_chance",
+      "kind": "percent",
+      "default": 100,
+      "label": {
+        "uk": "Як часто влучає",
+        "en": "How often it hits"
+      }
+    }
+  ],
+  "layers": [
+    {
+      "kind": "throw",
+      "label": "Помідор летить",
+      "image": "builtin:tomato",
+      "size": {
+        "of": "height",
+        "value": 0.22,
+        "min_px": 20
+      },
+      "count": 1,
+      "every_ms": 0,
+      "from": {
+        "kind": "beside",
+        "side": "random",
+        "distance": 0.8,
+        "height": -0.4
+      },
+      "aim": {
+        "x": 0.5,
+        "y": 0.3,
+        "spread": 0
+      },
+      "flight_ms": 480,
+      "arc": 0.3,
+      "spin_deg": 360,
+      "easing": "linear",
+      "hit_chance": "$hit_chance",
+      "projectile_on_hit": {
+        "kind": "squash",
+        "ms": 80
+      },
+      "projectile_on_miss": {
+        "kind": "fly_past"
+      },
+      "on_hit": [
+        {
+          "kind": "sprite",
+          "label": "Пляма",
+          "image": "builtin:splat",
+          "size": {
+            "of": "height",
+            "value": 0.352,
+            "min_px": 32
+          },
+          "at": {
+            "anchor": "impact"
+          },
+          "attach": "avatar",
+          "z": "front",
+          "duration_ms": 1120,
+          "easing": "linear",
+          "keyframes": [
+            {
+              "scale": 0.3,
+              "opacity": 0
+            },
+            {
+              "offset": 0.0714,
+              "scale": 1,
+              "opacity": 1
+            },
+            {
+              "offset": 0.7143,
+              "opacity": 1
+            },
+            {
+              "opacity": 0
+            }
+          ]
+        },
+        {
+          "kind": "motion",
+          "label": "Хитається від удару",
+          "duration_ms": 480,
+          "easing": "linear",
+          "origin": "bottom",
+          "mirror": "flight",
+          "keyframes": [
+            {
+              "rotate": 0
+            },
+            {
+              "offset": 0.2667,
+              "rotate": 6
+            },
+            {
+              "rotate": 0
+            }
+          ]
+        }
+      ],
+      "on_miss": [
+        {
+          "kind": "motion",
+          "label": "Ухиляється",
+          "duration_ms": 400,
+          "easing": "ease-out",
+          "origin": "bottom",
+          "mirror": "flight",
+          "keyframes": [
+            {
+              "rotate": 0
+            },
+            {
+              "offset": 0.4,
+              "rotate": -5
+            },
+            {
+              "rotate": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

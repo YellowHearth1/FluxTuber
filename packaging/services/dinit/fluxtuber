@@ -1,0 +1,12 @@
+# FluxTuber as a system service, for a computer that runs it for everyone at boot (a home
+# server or a VPS). For your own desktop, use "Start FluxTuber when I log in" on the control page
+# instead. Data: /var/lib/fluxtuber. Enable: dinitctl enable fluxtuber
+type = process
+command = /usr/bin/fluxtuber --listen 127.0.0.1:7878 --data-dir /var/lib/fluxtuber
+run-as = fluxtuber
+restart = true
+restart-delay = 5
+smooth-recovery = true
+logfile = /var/log/fluxtuber.log
+logfile-uid = fluxtuber
+logfile-permissions = 640
