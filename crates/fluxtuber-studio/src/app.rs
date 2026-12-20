@@ -1,6 +1,7 @@
 //! The window's state, its messages and the router. Handlers live in `app/<subject>.rs`,
 //! screens in `pages/`.
 
+mod arrange;
 mod chroma;
 mod costumes;
 mod editor;
@@ -9,6 +10,7 @@ mod fluxer;
 mod fx_editor;
 mod links;
 mod options;
+mod picture;
 mod points;
 mod preview;
 mod roster;
@@ -32,6 +34,7 @@ use crate::server::{self, Found};
 use crate::theme::{self, Colors, size};
 use crate::widgets::{self, Kind};
 
+pub use arrange::{Arrange, ArrangeMsg, LookFlag, Tool};
 pub use chroma::{ChromaMsg, Draft as ChromaDraft, SWATCHES};
 pub use costumes::{Chosen, Costumes, CostumesMsg, Target as CostumeTarget};
 pub use editor::{
@@ -43,6 +46,7 @@ pub use fluxer::FluxerMsg;
 pub use fx_editor::{FxEditor, FxMsg, fields as fx_fields, is_text_field as fx_is_text};
 pub use links::LinksMsg;
 pub use options::Options;
+pub use picture::Picture;
 pub use points::{Points, PointsMsg, Spot};
 pub use preview::{Look, Voice, frame as preview_frame, layers as preview_layers};
 pub use roster::RosterMsg;
@@ -104,6 +108,7 @@ pub struct App {
     pub(crate) chroma: Option<chroma::Draft>,
     /// «Куди влучати» for one avatar, while it is open.
     pub(crate) points: Option<points::Points>,
+    pub(crate) arrange: Option<Box<arrange::Arrange>>,
     /// «Костюми» for one avatar, while it is open.
     pub(crate) costumes: Option<costumes::Costumes>,
     pub(crate) settings: settings::Form,
@@ -153,6 +158,7 @@ pub enum Message {
     Chroma(ChromaMsg),
     /// «Куди влучати».
     Points(PointsMsg),
+    Arrange(ArrangeMsg),
     /// «Костюми».
     Costumes(CostumesMsg),
     /// Ctrl+Z (`false`) or Ctrl+Shift+Z (`true`): undo or redo in whatever editor is open.
@@ -198,6 +204,7 @@ impl App {
             editor: None,
             chroma: None,
             points: None,
+            arrange: None,
             costumes: None,
             settings: settings::Form::new(&options.prefs),
             prefs: options.prefs,
@@ -307,11 +314,17 @@ impl App {
             Message::Links(m) => self.update_links(m),
             Message::Chroma(m) => self.update_chroma(m),
             Message::Points(m) => self.update_points(m),
+            Message::Arrange(m) => self.update_arrange(m),
             Message::Costumes(m) => self.update_costumes(m),
             Message::History(redo) => match self.page {
                 Page::Effects if self.fx.is_some() => {
                     self.update_fx(if redo { FxMsg::Redo } else { FxMsg::Undo })
                 }
+                Page::Avatars if self.arrange.is_some() => self.update_arrange(if redo {
+                    ArrangeMsg::Redo
+                } else {
+                    ArrangeMsg::Undo
+                }),
                 Page::Avatars if self.points.is_some() => self.update_points(if redo {
                     PointsMsg::Redo
                 } else {
@@ -339,6 +352,10 @@ impl App {
                     self.chroma = None;
                     self.points = None;
                     self.costumes = None;
+                    // Unsaved placing is not thrown away by a stray Escape.
+                    if !self.arrange.as_ref().is_some_and(|a| a.changed()) {
+                        self.arrange = None;
+                    }
                 }
                 self.editor_scroll(was_open)
             }

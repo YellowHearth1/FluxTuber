@@ -2,13 +2,16 @@
 //! places the chosen point, dragging moves any point, and with «Межа малюнка» chosen a drag
 //! draws the hit box.
 
+use std::collections::HashMap;
+
 use fluxtuber_format::Point;
 use iced::mouse::{self, Cursor};
 use iced::widget::canvas::{self, Canvas, Frame, Geometry, Path, Stroke, Text};
 use iced::widget::{column, container, row, stack};
 use iced::{Color, Element, Length, Rectangle, Renderer, Size, Theme, Vector};
 
-use crate::app::{App, Message, Points, PointsMsg, Spot};
+use crate::app::{App, Message, Picture, Points, PointsMsg, Spot};
+use crate::avatar_pose::Placed;
 use crate::i18n::t;
 use crate::theme::{Colors, size};
 use crate::widgets::{self, Kind};
@@ -38,14 +41,14 @@ pub fn spot_name(spot: Spot) -> String {
 
 /// Where the canvas puts the avatar: its scale and offset inside the widget.
 #[derive(Debug, Clone, Copy)]
-struct Fit {
-    scale: f32,
-    left: f32,
-    top: f32,
+pub(super) struct Fit {
+    pub(super) scale: f32,
+    pub(super) left: f32,
+    pub(super) top: f32,
 }
 
 impl Fit {
-    fn new(bounds: Size, canvas: (f32, f32)) -> Self {
+    pub(super) fn new(bounds: Size, canvas: (f32, f32)) -> Self {
         let scale = (bounds.width / canvas.0).min(bounds.height / canvas.1) * 0.95;
         Self {
             scale,
@@ -54,11 +57,11 @@ impl Fit {
         }
     }
 
-    fn to_screen(self, p: Point) -> iced::Point {
+    pub(super) fn to_screen(self, p: Point) -> iced::Point {
         iced::Point::new(self.left + p.x * self.scale, self.top + p.y * self.scale)
     }
 
-    fn to_canvas(self, p: iced::Point) -> Point {
+    pub(super) fn to_canvas(self, p: iced::Point) -> Point {
         Point {
             x: (p.x - self.left) / self.scale,
             y: (p.y - self.top) / self.scale,
@@ -219,11 +222,13 @@ impl canvas::Program<Message> for Board<'_> {
     }
 }
 
-/// The avatar at rest on a checkerboard. Pictures are drawn above shapes within one canvas,
-/// so the points live on a second canvas stacked on top of this one.
-struct Pictures<'a> {
-    points: &'a Points,
-    colors: Colors,
+/// The avatar's pictures on a checkerboard. Pictures are drawn above shapes within one canvas,
+/// so marks live on a second canvas stacked on top of this one.
+pub(super) struct Pictures<'a> {
+    pub(super) pose: Vec<Placed>,
+    pub(super) pictures: &'a HashMap<String, Picture>,
+    pub(super) canvas: (f32, f32),
+    pub(super) colors: Colors,
 }
 
 impl canvas::Program<Message> for Pictures<'_> {
@@ -238,8 +243,8 @@ impl canvas::Program<Message> for Pictures<'_> {
         _cursor: Cursor,
     ) -> Vec<Geometry> {
         let mut frame = Frame::new(renderer, bounds.size());
-        let fit = Fit::new(bounds.size(), self.points.canvas());
-        let (cw, ch) = self.points.canvas();
+        let fit = Fit::new(bounds.size(), self.canvas);
+        let (cw, ch) = self.canvas;
         let area = Rectangle::new(
             iced::Point::new(fit.left, fit.top),
             Size::new(cw * fit.scale, ch * fit.scale),
@@ -248,8 +253,8 @@ impl canvas::Program<Message> for Pictures<'_> {
         frame.with_save(|f| {
             f.translate(Vector::new(fit.left, fit.top));
             f.scale(fit.scale);
-            for placed in &self.points.pose {
-                let Some(picture) = self.points.pictures.get(&placed.image) else {
+            for placed in &self.pose {
+                let Some(picture) = self.pictures.get(&placed.image) else {
                     continue;
                 };
                 f.with_save(|f| {
@@ -271,7 +276,7 @@ impl canvas::Program<Message> for Pictures<'_> {
 }
 
 /// Light and dark squares behind the avatar, so see-through parts show as such.
-fn checkerboard(frame: &mut Frame, area: Rectangle, c: Colors) {
+pub(super) fn checkerboard(frame: &mut Frame, area: Rectangle, c: Colors) {
     frame.fill_rectangle(area.position(), area.size(), c.surface_alt);
     let dark = Color {
         a: 0.35,
@@ -334,9 +339,14 @@ pub fn view<'a>(points: &'a Points, app: &'a App) -> Element<'a, Message> {
         Spot::HitBox => t!("points-hint-box"),
         _ => t!("points-hint"),
     };
-    let pictures = Canvas::new(Pictures { points, colors: c })
-        .width(Length::Fill)
-        .height(Length::Fixed(CANVAS_HEIGHT));
+    let pictures = Canvas::new(Pictures {
+        pose: points.pose.clone(),
+        pictures: &points.pictures,
+        canvas: points.canvas(),
+        colors: c,
+    })
+    .width(Length::Fill)
+    .height(Length::Fixed(CANVAS_HEIGHT));
     let marks = Canvas::new(Board { points, colors: c })
         .width(Length::Fill)
         .height(Length::Fixed(CANVAS_HEIGHT));

@@ -1,0 +1,90 @@
+use fluxtuber_format::{AvatarBody, Manifest};
+
+use super::*;
+
+fn parts(json: serde_json::Value) -> Vec<Part> {
+    let m = serde_json::json!({
+        "format": "fluxtuber-avatar", "format_version": 1, "name": "Кіт",
+        "canvas": { "width": 400, "height": 400 },
+        "avatar": { "kind": "rig", "parts": json }
+    });
+    let manifest = Manifest::from_json(&serde_json::to_vec(&m).expect("json")).expect("valid");
+    match manifest.avatar {
+        AvatarBody::Rig(rig) => rig.parts,
+        AvatarBody::Frames(_) => Vec::new(),
+    }
+}
+
+fn near(a: f32, b: f32) -> bool {
+    (a - b).abs() < 1e-3
+}
+
+fn turned_group() -> Vec<Part> {
+    parts(serde_json::json!([
+        { "id": "head", "x": 200, "y": 100, "rotation_deg": 90, "scale": 2, "z": 0 },
+        { "id": "ear", "image": "images/ear.png", "parent": "head", "x": 10, "y": 0,
+          "pivot_x": 5, "pivot_y": 5, "z": 1 },
+        { "id": "tail", "image": "images/tail.png", "parent": "ear", "x": 3, "y": 0, "z": 2 }
+    ]))
+}
+
+#[test]
+fn a_part_in_a_turned_group_lands_where_it_is_put() {
+    let mut p = turned_group();
+    move_to(&mut p, "ear", 150.0, 140.0);
+    let (world, _) = frames(&p, "ear").expect("ear");
+    assert!(near(world.x, 150.0) && near(world.y, 140.0), "{world:?}");
+}
+
+#[test]
+fn turning_counts_the_parents_turn() {
+    let mut p = turned_group();
+    turn_to(&mut p, "ear", 100.0);
+    let ear = p.iter().find(|x| x.id == "ear").expect("ear");
+    assert!(near(ear.rotation_deg, 10.0));
+    turn_to(&mut p, "ear", -260.0);
+    let ear = p.iter().find(|x| x.id == "ear").expect("ear");
+    assert!(near(ear.rotation_deg, 10.0), "kept between -180 and 180");
+}
+
+#[test]
+fn moving_the_pivot_leaves_everything_in_place() {
+    let mut p = turned_group();
+    turn_to(&mut p, "ear", 130.0);
+    let before_ear = frames(&p, "ear").expect("ear").0;
+    let before_tail = frames(&p, "tail").expect("tail").0;
+    // The ear's picture corner that is to become the pivot, on the canvas.
+    let corner = before_ear.apply(20.0 - 5.0, 30.0 - 5.0);
+    set_pivot(&mut p, "ear", 20.0, 30.0);
+    let after_ear = frames(&p, "ear").expect("ear").0;
+    assert!(near(after_ear.x, corner.0) && near(after_ear.y, corner.1));
+    // The picture's top left corner did not move.
+    let tl_before = before_ear.apply(-5.0, -5.0);
+    let tl_after = after_ear.apply(-20.0, -30.0);
+    assert!(near(tl_before.0, tl_after.0) && near(tl_before.1, tl_after.1));
+    let after_tail = frames(&p, "tail").expect("tail").0;
+    assert!(near(before_tail.x, after_tail.x) && near(before_tail.y, after_tail.y));
+}
+
+#[test]
+fn restacking_swaps_with_the_next_part_and_renumbers() {
+    let mut p = parts(serde_json::json!([
+        { "id": "a", "image": "images/a.png", "z": 5 },
+        { "id": "b", "image": "images/b.png", "z": 5 },
+        { "id": "c", "image": "images/c.png", "z": 9 }
+    ]));
+    restack(&mut p, "a", true);
+    let names: Vec<&str> = top_down(&p).into_iter().map(|x| x.id.as_str()).collect();
+    assert_eq!(names, ["c", "a", "b"]);
+    restack(&mut p, "c", true);
+    let names: Vec<&str> = top_down(&p).into_iter().map(|x| x.id.as_str()).collect();
+    assert_eq!(names, ["c", "a", "b"], "the top part stays on top");
+}
+
+#[test]
+fn sizes_stay_in_bounds() {
+    let mut p = turned_group();
+    size_to(&mut p, "ear", 0.0);
+    assert!(near(p[1].scale, MIN_SCALE));
+    assert_eq!(depth(&p, &p[2]), 2);
+}

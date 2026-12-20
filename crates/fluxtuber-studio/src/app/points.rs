@@ -6,16 +6,12 @@ use std::collections::HashMap;
 
 use fluxtuber_format::{Anchors, Manifest, Point, Rect};
 use iced::Task;
-use iced::widget::image::Handle;
 
+use super::picture::{Picture, decode};
 use super::{App, Message};
 use crate::api::ApiError;
 use crate::avatar_pose::{self, Placed};
 use crate::i18n::t;
-
-/// Longest side a picture is decoded to. The canvas shows the avatar at a few hundred pixels,
-/// so bigger copies would only cost memory.
-const DECODE_SIDE: u32 = 1024;
 
 /// Undo steps kept.
 const UNDO_STEPS: usize = 100;
@@ -64,14 +60,6 @@ impl Spot {
             Spot::HitBox => None,
         }
     }
-}
-
-/// A decoded picture and the size it has in the avatar file.
-#[derive(Debug, Clone)]
-pub struct Picture {
-    pub handle: Handle,
-    pub width: f32,
-    pub height: f32,
 }
 
 /// The open «Куди влучати».
@@ -259,23 +247,6 @@ async fn load(client: crate::api::Client, id: String) -> Result<Box<Loaded>, Api
     Ok(Box::new((manifest, pictures)))
 }
 
-/// The first frame of a picture, shrunk to [`DECODE_SIDE`], with its size in the file.
-fn decode(bytes: &[u8]) -> Option<Picture> {
-    let picture = image::load_from_memory(bytes).ok()?;
-    let (width, height) = (picture.width() as f32, picture.height() as f32);
-    let small = if picture.width() > DECODE_SIDE || picture.height() > DECODE_SIDE {
-        picture.thumbnail(DECODE_SIDE, DECODE_SIDE)
-    } else {
-        picture
-    };
-    let rgba = small.into_rgba8();
-    Some(Picture {
-        handle: Handle::from_rgba(rgba.width(), rgba.height(), rgba.into_raw()),
-        width,
-        height,
-    })
-}
-
 impl App {
     pub(super) fn update_points(&mut self, message: PointsMsg) -> Task<Message> {
         match message {
@@ -286,6 +257,7 @@ impl App {
                 }
                 self.chroma = None;
                 self.costumes = None;
+                self.arrange = None;
                 self.points = Some(Points::new(id.clone()));
                 return Task::perform(load(self.client.clone(), id), |r| {
                     Message::Points(PointsMsg::Loaded(r))

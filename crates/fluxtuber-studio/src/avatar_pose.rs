@@ -1,14 +1,16 @@
-//! Where every picture of an avatar sits at rest (silent, eyes open, microphone and sound on),
-//! the same way the overlay places them, so the window can draw the avatar on a canvas.
-//! Wobble and bounce are left out: a pose to place points on should stand still.
+//! Where every picture of an avatar sits, the same way the overlay places them, so the window
+//! can draw the avatar on a canvas. Wobble and bounce are left out: a pose to place points or
+//! parts on should stand still.
 
 use std::collections::HashMap;
 
 use fluxtuber_format::{AvatarBody, Manifest, Part, Visibility};
 
-/// One picture of the resting avatar.
+/// One picture of the avatar as shown.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Placed {
+    /// The part's id; empty for a frames avatar's single picture.
+    pub id: String,
     /// Picture path in the avatar file.
     pub image: String,
     /// Where the part's pivot sits on the canvas, in canvas pixels.
@@ -22,10 +24,90 @@ pub struct Placed {
     pub pivot_y: f32,
 }
 
+/// What the avatar is doing: decides which parts show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Look {
+    pub talking: bool,
+    pub eyes_closed: bool,
+    pub mic_off: bool,
+    pub sound_off: bool,
+}
+
+impl Look {
+    /// Silent, eyes open, microphone and sound on.
+    pub const REST: Look = Look {
+        talking: false,
+        eyes_closed: false,
+        mic_off: false,
+        sound_off: false,
+    };
+
+    /// Whether a part with these settings shows now (its parents are checked apart).
+    pub fn shows(self, part: &Part) -> bool {
+        fn fits(v: Visibility, open: bool) -> bool {
+            match v {
+                Visibility::Any => true,
+                Visibility::Open => open,
+                Visibility::Closed => !open,
+            }
+        }
+        fits(part.mouth, self.talking)
+            && fits(part.eyes, !self.eyes_closed)
+            && fits(part.mic, !self.mic_off)
+            && fits(part.sound, !self.sound_off)
+    }
+}
+
+/// Where a part's origin sits on the canvas and how it is turned and sized there.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct World {
+    pub x: f32,
+    pub y: f32,
+    pub angle_deg: f32,
+    pub scale: f32,
+}
+
+impl World {
+    pub const ORIGIN: World = World {
+        x: 0.0,
+        y: 0.0,
+        angle_deg: 0.0,
+        scale: 1.0,
+    };
+
+    /// A point given in this frame (turned and sized like it), on the canvas.
+    pub fn apply(self, x: f32, y: f32) -> (f32, f32) {
+        let (sin, cos) = self.angle_deg.to_radians().sin_cos();
+        (
+            self.x + self.scale * (x * cos - y * sin),
+            self.y + self.scale * (x * sin + y * cos),
+        )
+    }
+
+    /// A canvas point in this frame: the opposite of [`World::apply`].
+    pub fn unapply(self, x: f32, y: f32) -> (f32, f32) {
+        let (sin, cos) = self.angle_deg.to_radians().sin_cos();
+        let (dx, dy) = ((x - self.x) / self.scale, (y - self.y) / self.scale);
+        (dx * cos + dy * sin, -dx * sin + dy * cos)
+    }
+
+    /// The frame of a child part placed in this one.
+    fn child(self, part: &Part) -> World {
+        let (x, y) = self.apply(part.x, part.y);
+        World {
+            x,
+            y,
+            angle_deg: self.angle_deg + part.rotation_deg,
+            scale: self.scale * part.scale,
+        }
+    }
+}
+
 /// The pictures shown at rest, bottom first.
 pub fn rest(manifest: &Manifest) -> Vec<Placed> {
     match &manifest.avatar {
         AvatarBody::Frames(frames) => vec![Placed {
+            id: String::new(),
             image: frames.idle.clone(),
             x: 0.0,
             y: 0.0,
@@ -34,31 +116,43 @@ pub fn rest(manifest: &Manifest) -> Vec<Placed> {
             pivot_x: 0.0,
             pivot_y: 0.0,
         }],
-        AvatarBody::Rig(rig) => {
-            let by_id: HashMap<&str, &Part> =
-                rig.parts.iter().map(|p| (p.id.as_str(), p)).collect();
-            let mut parts: Vec<&Part> = rig.parts.iter().filter(|p| p.image.is_some()).collect();
-            // A stable sort keeps file order among parts with the same z, as the overlay does.
-            parts.sort_by_key(|p| p.z);
-            parts
-                .into_iter()
-                .filter_map(|part| placed(part, &by_id))
-                .collect()
-        }
+        AvatarBody::Rig(rig) => pose(&rig.parts, Look::REST),
     }
 }
 
-/// Shown while silent, eyes open, microphone and sound on.
-fn at_rest(part: &Part) -> bool {
-    part.mouth != Visibility::Open
-        && part.eyes != Visibility::Closed
-        && part.mic != Visibility::Closed
-        && part.sound != Visibility::Closed
+/// The pictures of a rig shown with this look, bottom first.
+pub fn pose(parts: &[Part], look: Look) -> Vec<Placed> {
+    let by_id = index(parts);
+    let mut shown: Vec<&Part> = parts.iter().filter(|p| p.image.is_some()).collect();
+    // A stable sort keeps file order among parts with the same z, as the overlay does.
+    shown.sort_by_key(|p| p.z);
+    shown
+        .into_iter()
+        .filter(|part| chain(part, &by_id).iter().all(|p| look.shows(p)))
+        .filter_map(|part| {
+            let w = world(part, &by_id);
+            Some(Placed {
+                id: part.id.clone(),
+                image: part.image.clone()?,
+                x: w.x,
+                y: w.y,
+                angle_deg: w.angle_deg,
+                scale: w.scale,
+                pivot_x: part.pivot_x,
+                pivot_y: part.pivot_y,
+            })
+        })
+        .collect()
 }
 
-fn placed(part: &Part, by_id: &HashMap<&str, &Part>) -> Option<Placed> {
-    // The chain from the root down to the part; a broken chain (validated files have none)
-    // stops at the part.
+/// Parts by id.
+pub fn index(parts: &[Part]) -> HashMap<&str, &Part> {
+    parts.iter().map(|p| (p.id.as_str(), p)).collect()
+}
+
+/// The chain from the root down to the part. A broken or looping chain (validated files have
+/// none) stops where it breaks.
+pub fn chain<'a>(part: &'a Part, by_id: &HashMap<&str, &'a Part>) -> Vec<&'a Part> {
     let mut chain = vec![part];
     let mut current = part;
     while let Some(parent) = current.parent.as_deref().and_then(|id| by_id.get(id)) {
@@ -69,26 +163,22 @@ fn placed(part: &Part, by_id: &HashMap<&str, &Part>) -> Option<Placed> {
         current = parent;
     }
     chain.reverse();
-    if !chain.iter().all(|p| at_rest(p)) {
-        return None;
-    }
-    let (mut x, mut y, mut angle, mut scale) = (0.0_f32, 0.0_f32, 0.0_f32, 1.0_f32);
-    for p in &chain {
-        let (sin, cos) = angle.to_radians().sin_cos();
-        x += scale * (p.x * cos - p.y * sin);
-        y += scale * (p.x * sin + p.y * cos);
-        angle += p.rotation_deg;
-        scale *= p.scale;
-    }
-    Some(Placed {
-        image: part.image.clone()?,
-        x,
-        y,
-        angle_deg: angle,
-        scale,
-        pivot_x: part.pivot_x,
-        pivot_y: part.pivot_y,
-    })
+    chain
+}
+
+/// The frame of the part's own origin on the canvas.
+pub fn world(part: &Part, by_id: &HashMap<&str, &Part>) -> World {
+    chain(part, by_id)
+        .into_iter()
+        .fold(World::ORIGIN, |w, p| w.child(p))
+}
+
+/// The frame the part's own x, y, rotation and size are given in: its parent's, or the canvas.
+pub fn parent_world(part: &Part, by_id: &HashMap<&str, &Part>) -> World {
+    part.parent
+        .as_deref()
+        .and_then(|id| by_id.get(id))
+        .map_or(World::ORIGIN, |parent| world(parent, by_id))
 }
 
 #[cfg(test)]

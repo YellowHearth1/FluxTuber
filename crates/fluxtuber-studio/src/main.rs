@@ -3,6 +3,7 @@
 
 mod api;
 mod app;
+mod arrange;
 mod avatar_pose;
 mod checklist;
 mod costume_edit;

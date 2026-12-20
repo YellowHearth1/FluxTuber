@@ -1,0 +1,125 @@
+//! Placing an avatar's parts by hand (docs/editor/ASSEMBLY-EDITOR.md, stage A1): moving,
+//! turning and sizing a part, moving the point it turns about, and changing which part lies on
+//! top. Every change is given in canvas pixels and turned into the part's own numbers, which
+//! are relative to its parent, so a part inside a group lands where the mouse is.
+
+use fluxtuber_format::Part;
+
+use crate::avatar_pose::{self, World};
+
+/// Smallest and largest size a part can be given, as a multiple of its picture.
+pub const MIN_SCALE: f32 = 0.05;
+pub const MAX_SCALE: f32 = 20.0;
+
+/// The part with this id.
+fn find<'a>(parts: &'a [Part], id: &str) -> Option<&'a Part> {
+    parts.iter().find(|p| p.id == id)
+}
+
+fn find_mut<'a>(parts: &'a mut [Part], id: &str) -> Option<&'a mut Part> {
+    parts.iter_mut().find(|p| p.id == id)
+}
+
+/// The frame of the part's origin, and the frame its own numbers are given in.
+pub fn frames(parts: &[Part], id: &str) -> Option<(World, World)> {
+    let by_id = avatar_pose::index(parts);
+    let part = find(parts, id)?;
+    Some((
+        avatar_pose::world(part, &by_id),
+        avatar_pose::parent_world(part, &by_id),
+    ))
+}
+
+/// Puts the part's origin (its pivot) at this canvas point. Its children move with it.
+pub fn move_to(parts: &mut [Part], id: &str, x: f32, y: f32) {
+    let Some((_, parent)) = frames(parts, id) else {
+        return;
+    };
+    let (lx, ly) = parent.unapply(x, y);
+    if let Some(part) = find_mut(parts, id) {
+        part.x = lx;
+        part.y = ly;
+    }
+}
+
+/// Turns the part to this angle on the canvas, in degrees, about its pivot.
+pub fn turn_to(parts: &mut [Part], id: &str, angle_deg: f32) {
+    let Some((_, parent)) = frames(parts, id) else {
+        return;
+    };
+    if let Some(part) = find_mut(parts, id) {
+        part.rotation_deg = normal_angle(angle_deg - parent.angle_deg);
+    }
+}
+
+/// Sizes the part to this multiple of its picture (its own number, not counting parents).
+pub fn size_to(parts: &mut [Part], id: &str, scale: f32) {
+    if let Some(part) = find_mut(parts, id) {
+        part.scale = scale.clamp(MIN_SCALE, MAX_SCALE);
+    }
+}
+
+/// An angle between -180 and 180 degrees.
+pub fn normal_angle(deg: f32) -> f32 {
+    let a = (deg + 180.0).rem_euclid(360.0) - 180.0;
+    if a.abs() < 1e-4 { 0.0 } else { a }
+}
+
+/// Moves the point the part turns about to this place in its picture, in picture pixels,
+/// without moving anything on the canvas: the part and its children stay where they are.
+pub fn set_pivot(parts: &mut [Part], id: &str, px: f32, py: f32) {
+    let Some((world, _)) = frames(parts, id) else {
+        return;
+    };
+    let Some(part) = find(parts, id) else {
+        return;
+    };
+    let (old_x, old_y) = (part.pivot_x, part.pivot_y);
+    // Where the new pivot is on the canvas now; the origin goes there.
+    let (nx, ny) = world.apply(px - old_x, py - old_y);
+    move_to(parts, id, nx, ny);
+    let shift = (px - old_x, py - old_y);
+    if let Some(part) = find_mut(parts, id) {
+        part.pivot_x = px;
+        part.pivot_y = py;
+    }
+    // Children hang off the origin: shifting it would shift them, so they shift back.
+    for child in parts.iter_mut().filter(|p| p.parent.as_deref() == Some(id)) {
+        child.x -= shift.0;
+        child.y -= shift.1;
+    }
+}
+
+/// Lays the part one step higher (`up`) or lower among all parts. Parts are numbered again
+/// from 0 in the order they show, so equal numbers cannot hide the change.
+pub fn restack(parts: &mut [Part], id: &str, up: bool) {
+    let mut order: Vec<usize> = (0..parts.len()).collect();
+    order.sort_by_key(|&i| parts[i].z);
+    let Some(at) = order.iter().position(|&i| parts[i].id == id) else {
+        return;
+    };
+    let other = if up { at + 1 } else { at.wrapping_sub(1) };
+    if other < order.len() {
+        order.swap(at, other);
+    }
+    for (z, i) in order.into_iter().enumerate() {
+        parts[i].z = i32::try_from(z).unwrap_or(i32::MAX);
+    }
+}
+
+/// The parts from the top one down, as a layer list shows them.
+pub fn top_down(parts: &[Part]) -> Vec<&Part> {
+    let mut list: Vec<&Part> = parts.iter().collect();
+    list.sort_by_key(|p| p.z);
+    list.reverse();
+    list
+}
+
+/// How deep a part sits in groups: 0 for a part with no parent.
+pub fn depth(parts: &[Part], part: &Part) -> usize {
+    let by_id = avatar_pose::index(parts);
+    avatar_pose::chain(part, &by_id).len().saturating_sub(1)
+}
+
+#[cfg(test)]
+mod tests;

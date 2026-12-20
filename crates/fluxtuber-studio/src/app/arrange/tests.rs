@@ -1,0 +1,110 @@
+use fluxtuber_format::Manifest;
+
+use super::*;
+
+/// A see-through 100×100 picture with a solid square from (40, 40) to (60, 60).
+fn square() -> Picture {
+    let mut img = image::RgbaImage::new(100, 100);
+    for y in 40..60 {
+        for x in 40..60 {
+            img.put_pixel(x, y, image::Rgba([200, 30, 30, 255]));
+        }
+    }
+    let mut bytes = Vec::new();
+    image::DynamicImage::ImageRgba8(img)
+        .write_to(
+            &mut std::io::Cursor::new(&mut bytes),
+            image::ImageFormat::Png,
+        )
+        .expect("png");
+    decode(&bytes).expect("decodes")
+}
+
+fn opened() -> Arrange {
+    let m = serde_json::json!({
+        "format": "fluxtuber-avatar", "format_version": 1, "name": "Кіт",
+        "canvas": { "width": 400, "height": 400 },
+        "avatar": { "kind": "rig", "parts": [
+            { "id": "body", "image": "images/sq.png", "x": 100, "y": 100,
+              "pivot_x": 50, "pivot_y": 50, "z": 0 },
+            { "id": "mouth", "image": "images/sq.png", "x": 300, "y": 300,
+              "pivot_x": 50, "pivot_y": 50, "z": 1, "mouth": "open" }
+        ] }
+    });
+    let manifest = Manifest::from_json(&serde_json::to_vec(&m).expect("json")).expect("valid");
+    let archive = AvatarArchive {
+        manifest,
+        images: Default::default(),
+    };
+    let mut a = Arrange::new("kit".into());
+    a.parts = rig_parts(&archive);
+    a.saved = a.parts.clone();
+    a.archive = Some(archive);
+    a.pictures.insert("images/sq.png".into(), square());
+    a
+}
+
+fn at(x: f32, y: f32) -> Point {
+    Point { x, y }
+}
+
+#[test]
+fn only_drawn_pixels_of_shown_parts_are_picked() {
+    let mut a = opened();
+    assert_eq!(a.part_at(at(105.0, 95.0)).as_deref(), Some("body"));
+    assert_eq!(a.part_at(at(70.0, 70.0)), None, "see-through corner");
+    assert_eq!(
+        a.part_at(at(300.0, 300.0)),
+        None,
+        "the open mouth is hidden while silent"
+    );
+    edit(&mut a, ArrangeMsg::Look(LookFlag::Talking));
+    assert_eq!(a.part_at(at(300.0, 300.0)).as_deref(), Some("mouth"));
+}
+
+#[test]
+fn a_drag_moves_the_picked_part_and_undoes_in_one_step() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::Press(at(105.0, 95.0)));
+    edit(&mut a, ArrangeMsg::Drag(at(125.0, 115.0)));
+    edit(&mut a, ArrangeMsg::Drag(at(155.0, 145.0)));
+    edit(&mut a, ArrangeMsg::Release);
+    let body = a.chosen_part().expect("chosen");
+    assert_eq!((body.x, body.y), (150.0, 150.0));
+    assert!(a.changed());
+    edit(&mut a, ArrangeMsg::Undo);
+    assert!(!a.changed());
+    assert!(!a.can_undo());
+}
+
+#[test]
+fn turning_and_sizing_follow_the_pointer_around_the_pivot() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::Choose("body".into()));
+    edit(&mut a, ArrangeMsg::Tool(Tool::Turn));
+    edit(&mut a, ArrangeMsg::Press(at(150.0, 100.0)));
+    edit(&mut a, ArrangeMsg::Drag(at(100.0, 150.0)));
+    edit(&mut a, ArrangeMsg::Release);
+    assert!((a.chosen_part().expect("body").rotation_deg - 90.0).abs() < 1e-3);
+    edit(&mut a, ArrangeMsg::Tool(Tool::Size));
+    edit(&mut a, ArrangeMsg::Press(at(110.0, 100.0)));
+    edit(&mut a, ArrangeMsg::Drag(at(130.0, 100.0)));
+    edit(&mut a, ArrangeMsg::Release);
+    assert!((a.chosen_part().expect("body").scale - 3.0).abs() < 1e-3);
+    edit(&mut a, ArrangeMsg::Straighten);
+    let body = a.chosen_part().expect("body");
+    assert_eq!((body.rotation_deg, body.scale), (0.0, 1.0));
+}
+
+#[test]
+fn a_slide_is_one_undo_step() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::Choose("mouth".into()));
+    for deg in [10.0, 20.0, 30.0] {
+        edit(&mut a, ArrangeMsg::Angle(deg));
+    }
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    assert_eq!(a.undo.len(), 1);
+    edit(&mut a, ArrangeMsg::Restack(false));
+    assert_eq!(a.parts[1].z, 0, "the mouth went under the body");
+}

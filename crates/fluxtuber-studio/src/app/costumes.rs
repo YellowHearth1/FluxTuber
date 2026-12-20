@@ -247,6 +247,7 @@ impl App {
                 }
                 self.chroma = None;
                 self.points = None;
+                self.arrange = None;
                 self.costumes = Some(Costumes::new(id.clone()));
                 return Task::perform(load(self.client.clone(), id), |r| {
                     Message::Costumes(CostumesMsg::Loaded(r))

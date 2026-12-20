@@ -1,5 +1,6 @@
 //! The screens. Each page is a pure function of the app state.
 
+mod arrange;
 mod avatar_editor;
 mod avatar_preview;
 mod avatars;

@@ -7,7 +7,9 @@ use iced::widget::{checkbox, column, pick_list, row};
 use iced::{Element, Length};
 
 use crate::api::{Avatar, Participant};
-use crate::app::{App, ChromaMsg, CostumesMsg, EditorMsg, Message, PointsMsg, RosterMsg};
+use crate::app::{
+    App, ArrangeMsg, ChromaMsg, CostumesMsg, EditorMsg, Message, PointsMsg, RosterMsg,
+};
 use crate::i18n::t;
 use crate::prefs::Mode;
 use crate::theme::size;
@@ -116,9 +118,23 @@ fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
         let open = app.chroma.as_ref().filter(|d| d.avatar == a.id);
         let aiming = app.points.as_ref().filter(|p| p.avatar == a.id);
         let dressing = app.costumes.as_ref().filter(|d| d.avatar == a.id);
+        let placing = app.arrange.as_deref().filter(|r| r.avatar == a.id);
         let mut buttons = Vec::new();
         // Built-in avatars can not be changed, so they get no buttons.
         if !a.builtin {
+            // Only an avatar made of parts has parts to place.
+            if a.kind == "rig" {
+                let label = if placing.is_some() {
+                    t!("arrange-close")
+                } else {
+                    t!("arrange-button")
+                };
+                buttons.push(widgets::secondary(
+                    label,
+                    Some(Message::Arrange(ArrangeMsg::Toggle(a.id.clone()))),
+                    c,
+                ));
+            }
             let label = if aiming.is_some() {
                 t!("points-close")
             } else {
@@ -158,6 +174,9 @@ fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
         list = list.push(entry);
         if let Some(draft) = open {
             list = list.push(super::chroma::view(draft, app));
+        }
+        if let Some(placing) = placing {
+            list = list.push(super::arrange::view(placing, app));
         }
         if let Some(points) = aiming {
             list = list.push(super::points::view(points, app));
