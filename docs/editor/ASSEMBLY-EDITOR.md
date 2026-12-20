@@ -49,7 +49,7 @@ id. Later added: zoom (buttons, Ctrl and the wheel) and moving the view (right o
 button), when the chosen part shows and whether it sways, plain checks under the canvas (no
 moving mouth, no blink, a part off the canvas, an unreadable picture, a swaying part whose pivot
 is outside its picture) and a live preview that talks, blinks and jumps like the overlay. Still
-to do: drag to reorder in the list, rename, nudging with keys.
+to do: drag to reorder in the list. Renaming a part and nudging it with the arrow keys came next.
 
 - Canvas view with zoom, pan and a checkerboard, the avatar drawn in its pose.
 - Click a part to select it; drag to move, handles to rotate and scale, drag the pivot.

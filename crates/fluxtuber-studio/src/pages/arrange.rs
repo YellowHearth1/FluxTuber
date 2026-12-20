@@ -28,6 +28,8 @@ const LIST_HEIGHT: f32 = 240.0;
 const HINT_HEIGHT: f32 = 36.0;
 /// Radius of the pivot mark.
 const PIVOT: f32 = 6.0;
+/// How far one arrow key press moves the chosen part, in canvas pixels.
+const NUDGE: f32 = 1.0;
 /// Largest size the slider offers; the mouse can go further.
 const SLIDER_SCALE: f32 = 4.0;
 
@@ -112,6 +114,28 @@ impl canvas::Program<Message> for Board<'_> {
             iced::Event::Keyboard(iced::keyboard::Event::ModifiersChanged(m)) => {
                 state.zoom_key = m.command();
                 None
+            }
+            // Arrow keys nudge the chosen part while the mouse is over the canvas, so they do
+            // not fight a text field or the page; with Shift ten times as far.
+            iced::Event::Keyboard(iced::keyboard::Event::KeyPressed {
+                key: iced::keyboard::Key::Named(named),
+                modifiers,
+                ..
+            }) if cursor.is_over(bounds) && self.arrange.chosen.is_some() => {
+                use iced::keyboard::key::Named;
+                let step = if modifiers.shift() {
+                    NUDGE * 10.0
+                } else {
+                    NUDGE
+                };
+                let (dx, dy) = match named {
+                    Named::ArrowLeft => (-step, 0.0),
+                    Named::ArrowRight => (step, 0.0),
+                    Named::ArrowUp => (0.0, -step),
+                    Named::ArrowDown => (0.0, step),
+                    _ => return None,
+                };
+                send(ArrangeMsg::Nudge(dx, dy))
             }
             iced::Event::Mouse(mouse::Event::WheelScrolled { delta }) if state.zoom_key => {
                 let about = fit.to_canvas(at?);
@@ -306,8 +330,14 @@ fn role<'a>(part: &Part) -> Element<'a, Message> {
 fn chosen<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
     let angle = part.rotation_deg;
     let scale = part.scale;
-    let mut settings =
-        column![widgets::body(t!("arrange-chosen", name = part_name(part)))].spacing(size::S);
+    let mut settings = column![widgets::field(
+        t!("arrange-name"),
+        &part.name,
+        |v| msg(ArrangeMsg::Rename(v)),
+        Some(msg(ArrangeMsg::SlideEnd)),
+        false,
+    )]
+    .spacing(size::S);
     // Groups only hold other parts: they have no picture to show or sway.
     if part.image.is_some() {
         settings = settings.push(role(part)).push(

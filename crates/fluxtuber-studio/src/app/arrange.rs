@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use fluxtuber_format::builder::{self, LayerRole};
+use fluxtuber_format::builder::LayerRole;
 use fluxtuber_format::{AvatarArchive, AvatarBody, Part, Point};
 use iced::Task;
 
@@ -25,6 +25,8 @@ pub const MIN_ZOOM: f32 = 0.5;
 pub const MAX_ZOOM: f32 = 8.0;
 /// One step of the zoom buttons.
 pub const ZOOM_STEP: f32 = 1.25;
+/// Longest part name kept, as in the simple editor.
+pub const MAX_PART_NAME: usize = 64;
 /// How often the live preview moves on, in milliseconds.
 pub const PREVIEW_TICK_MS: u32 = 50;
 
@@ -376,6 +378,10 @@ pub enum ArrangeMsg {
     Role(LayerRole),
     /// Whether the chosen part sways.
     Sway(bool),
+    /// The chosen part's name, as typed; typing is one undo step until Enter or another part.
+    Rename(String),
+    /// Moves the chosen part by this many canvas pixels (arrow keys).
+    Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.
     Press(Point),
     Drag(Point),
@@ -515,78 +521,8 @@ impl App {
     }
 }
 
-/// Changes that stay inside the open editor.
-fn edit(a: &mut Arrange, message: ArrangeMsg) {
-    match message {
-        ArrangeMsg::Tool(tool) => a.tool = tool,
-        ArrangeMsg::Look(flag) => flag.flip(&mut a.look),
-        ArrangeMsg::Choose(id) => a.chosen = Some(id),
-        ArrangeMsg::View(view) => a.view = view,
-        ArrangeMsg::ZoomStep(closer) => {
-            let factor = if closer { ZOOM_STEP } else { 1.0 / ZOOM_STEP };
-            a.view = a.view.zoomed(factor, a.view.centre);
-        }
-        ArrangeMsg::WholeView => a.view = View::whole(a.canvas()),
-        ArrangeMsg::Preview => {
-            a.preview = !a.preview;
-            a.clock_ms = 0;
-        }
-        ArrangeMsg::Tick => a.clock_ms = a.clock_ms.wrapping_add(PREVIEW_TICK_MS),
-        ArrangeMsg::Role(role) => {
-            if let Some(id) = a.chosen.clone() {
-                a.remember();
-                if let Some(part) = a.parts.iter_mut().find(|p| p.id == id) {
-                    role.apply(part);
-                }
-            }
-        }
-        ArrangeMsg::Sway(on) => {
-            let side = a.archive.as_ref().map_or(1080, |x| {
-                x.manifest.canvas.width.max(x.manifest.canvas.height)
-            });
-            if let Some(id) = a.chosen.clone() {
-                a.remember();
-                if let Some(part) = a.parts.iter_mut().find(|p| p.id == id) {
-                    part.wobble = on.then(|| builder::sway(side));
-                }
-            }
-        }
-        ArrangeMsg::Press(p) => a.press(p),
-        ArrangeMsg::Drag(p) => a.drag(p),
-        ArrangeMsg::Release => a.gesture = None,
-        ArrangeMsg::Angle(deg) => a.slide(|part| part.rotation_deg = arrange::normal_angle(deg)),
-        ArrangeMsg::Scale(scale) => a.slide(|part| {
-            part.scale = scale.clamp(arrange::MIN_SCALE, arrange::MAX_SCALE);
-        }),
-        ArrangeMsg::SlideEnd => a.sliding = false,
-        ArrangeMsg::Restack(up) => {
-            if let Some(id) = a.chosen.clone() {
-                a.remember();
-                arrange::restack(&mut a.parts, &id, up);
-            }
-        }
-        ArrangeMsg::Straighten => {
-            if let Some(id) = a.chosen.clone() {
-                a.remember();
-                if let Some(part) = a.parts.iter_mut().find(|p| p.id == id) {
-                    part.rotation_deg = 0.0;
-                    part.scale = 1.0;
-                }
-            }
-        }
-        ArrangeMsg::Undo => {
-            if let Some(before) = a.undo.pop() {
-                a.redo.push(std::mem::replace(&mut a.parts, before));
-            }
-        }
-        ArrangeMsg::Redo => {
-            if let Some(after) = a.redo.pop() {
-                a.undo.push(std::mem::replace(&mut a.parts, after));
-            }
-        }
-        ArrangeMsg::Toggle(_) | ArrangeMsg::Loaded(_) | ArrangeMsg::Save => {}
-    }
-}
+mod edit;
+use edit::edit;
 
 #[cfg(test)]
 mod tests;

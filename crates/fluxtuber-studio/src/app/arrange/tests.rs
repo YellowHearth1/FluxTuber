@@ -132,3 +132,23 @@ fn roles_and_sway_change_the_chosen_part() {
     edit(&mut a, ArrangeMsg::Preview);
     assert!(a.look_now().talking, "the preview starts mid-word");
 }
+
+#[test]
+fn typing_a_name_is_one_undo_step_and_arrows_nudge() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::Choose("body".into()));
+    for name in ["т", "ті", "тіло"] {
+        edit(&mut a, ArrangeMsg::Rename(name.into()));
+    }
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    assert_eq!(a.chosen_part().expect("body").name, "тіло");
+    assert_eq!(a.undo.len(), 1);
+    edit(&mut a, ArrangeMsg::Rename("x".repeat(200)));
+    assert_eq!(
+        a.chosen_part().expect("body").name.chars().count(),
+        MAX_PART_NAME
+    );
+    edit(&mut a, ArrangeMsg::Nudge(10.0, -1.0));
+    let body = a.chosen_part().expect("body");
+    assert_eq!((body.x, body.y), (110.0, 99.0));
+}
