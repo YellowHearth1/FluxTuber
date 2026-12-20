@@ -235,8 +235,9 @@ impl Arrange {
 
     /// How often the live preview needs the clock now: often only while the avatar jumps.
     pub fn preview_tick(&self) -> Duration {
-        let jumping = self.lift_now() > 0.0;
-        Duration::from_millis(if jumping {
+        // Swaying parts and a jump both move every frame.
+        let moving = self.lift_now() > 0.0 || self.parts.iter().any(|p| p.wobble.is_some());
+        Duration::from_millis(if moving {
             PREVIEW_JUMP_TICK_MS
         } else {
             PREVIEW_CALM_TICK_MS
@@ -259,9 +260,17 @@ impl Arrange {
             .unwrap_or_default()
     }
 
-    /// The pictures shown now, bottom first.
+    /// The pictures shown now, bottom first; swaying parts sway while the live preview runs.
     pub fn pose(&self) -> Vec<Placed> {
-        avatar_pose::pose(&self.parts, self.look_now())
+        let seconds = self.preview.then(|| self.clock_ms as f32 / 1000.0);
+        avatar_pose::pose_at(&self.parts, self.look_now(), seconds)
+    }
+
+    /// The longest side of the canvas, which sway sizes follow.
+    pub fn canvas_side(&self) -> u32 {
+        self.archive.as_ref().map_or(1080, |x| {
+            x.manifest.canvas.width.max(x.manifest.canvas.height)
+        })
     }
 
     pub fn chosen_part(&self) -> Option<&Part> {
@@ -281,7 +290,12 @@ impl Arrange {
             };
             let (lx, ly) = frame.unapply(p.x, p.y);
             picture
-                .solid_at(lx + placed.pivot_x, ly + placed.pivot_y)
+                .solid_at_mirrored(
+                    lx + placed.pivot_x,
+                    ly + placed.pivot_y,
+                    placed.flip_x,
+                    placed.flip_y,
+                )
                 .then_some(placed.id)
         })
     }
@@ -408,6 +422,13 @@ pub enum ArrangeMsg {
     DropLayer(String),
     /// The chosen part's name, as typed; typing is one undo step until Enter or another part.
     Rename(String),
+    /// How far the chosen part sways sideways and up and down, in canvas pixels.
+    SwayX(f32),
+    SwayY(f32),
+    /// How fast it sways, as a multiple of the usual speed.
+    SwaySpeed(f32),
+    /// Mirror the chosen part left to right (`true`) or top to bottom.
+    Flip(bool, bool),
     /// Moves the chosen part by this many canvas pixels (arrow keys).
     Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.

@@ -40,3 +40,19 @@ fn only_the_resting_pictures_show() {
     let shown: Vec<String> = rest(&m).into_iter().map(|p| p.image).collect();
     assert_eq!(shown, ["images/shut.png", "images/eyes.png"]);
 }
+
+#[test]
+fn swaying_parts_move_with_the_clock_like_the_overlay() {
+    let m = rig(serde_json::json!([
+        { "id": "hair", "image": "images/hair.png", "x": 100, "y": 100,
+          "wobble": { "x_amp": 4, "x_freq": 0.25, "y_amp": 2, "y_freq": 0.5 } }
+    ]));
+    let AvatarBody::Rig(r) = &m.avatar else {
+        panic!("rig");
+    };
+    let still = pose_at(&r.parts, Look::REST, None);
+    assert_eq!((still[0].x, still[0].y), (100.0, 100.0));
+    // A quarter of the x cycle and half of the y cycle: x at its widest, y back in the middle.
+    let moved = pose_at(&r.parts, Look::REST, Some(1.0));
+    assert!((moved[0].x - 104.0).abs() < 1e-3 && (moved[0].y - 100.0).abs() < 1e-3);
+}

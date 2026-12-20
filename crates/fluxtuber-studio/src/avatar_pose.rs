@@ -22,6 +22,9 @@ pub struct Placed {
     /// The pivot inside the picture, in picture pixels.
     pub pivot_x: f32,
     pub pivot_y: f32,
+    /// Mirrored around the picture's own centre.
+    pub flip_x: bool,
+    pub flip_y: bool,
 }
 
 /// What the avatar is doing: decides which parts show.
@@ -91,9 +94,15 @@ impl World {
         (dx * cos + dy * sin, -dx * sin + dy * cos)
     }
 
-    /// The frame of a child part placed in this one.
-    fn child(self, part: &Part) -> World {
-        let (x, y) = self.apply(part.x, part.y);
+    /// The frame of a child part placed in this one, `seconds` into its sway, if any.
+    fn child(self, part: &Part, seconds: Option<f32>) -> World {
+        let (mut lx, mut ly) = (part.x, part.y);
+        if let (Some(t), Some(w)) = (seconds, part.wobble) {
+            let turn = 2.0 * std::f32::consts::PI * t;
+            lx += w.x_amp * (turn * w.x_freq).sin();
+            ly += w.y_amp * (turn * w.y_freq).sin();
+        }
+        let (x, y) = self.apply(lx, ly);
         World {
             x,
             y,
@@ -115,13 +124,21 @@ pub fn rest(manifest: &Manifest) -> Vec<Placed> {
             scale: 1.0,
             pivot_x: 0.0,
             pivot_y: 0.0,
+            flip_x: false,
+            flip_y: false,
         }],
         AvatarBody::Rig(rig) => pose(&rig.parts, Look::REST),
     }
 }
 
-/// The pictures of a rig shown with this look, bottom first.
+/// The pictures of a rig shown with this look, bottom first, standing still.
 pub fn pose(parts: &[Part], look: Look) -> Vec<Placed> {
+    pose_at(parts, look, None)
+}
+
+/// The same `seconds` into the overlay's clock: swaying parts are where the overlay would
+/// draw them then. `None` stands still.
+pub fn pose_at(parts: &[Part], look: Look, seconds: Option<f32>) -> Vec<Placed> {
     let by_id = index(parts);
     let mut shown: Vec<&Part> = parts.iter().filter(|p| p.image.is_some()).collect();
     // A stable sort keeps file order among parts with the same z, as the overlay does.
@@ -130,7 +147,7 @@ pub fn pose(parts: &[Part], look: Look) -> Vec<Placed> {
         .into_iter()
         .filter(|part| chain(part, &by_id).iter().all(|p| look.shows(p)))
         .filter_map(|part| {
-            let w = world(part, &by_id);
+            let w = world_at(part, &by_id, seconds);
             Some(Placed {
                 id: part.id.clone(),
                 image: part.image.clone()?,
@@ -140,6 +157,8 @@ pub fn pose(parts: &[Part], look: Look) -> Vec<Placed> {
                 scale: w.scale,
                 pivot_x: part.pivot_x,
                 pivot_y: part.pivot_y,
+                flip_x: part.flip_x,
+                flip_y: part.flip_y,
             })
         })
         .collect()
@@ -168,9 +187,13 @@ pub fn chain<'a>(part: &'a Part, by_id: &HashMap<&str, &'a Part>) -> Vec<&'a Par
 
 /// The frame of the part's own origin on the canvas.
 pub fn world(part: &Part, by_id: &HashMap<&str, &Part>) -> World {
+    world_at(part, by_id, None)
+}
+
+fn world_at(part: &Part, by_id: &HashMap<&str, &Part>, seconds: Option<f32>) -> World {
     chain(part, by_id)
         .into_iter()
-        .fold(World::ORIGIN, |w, p| w.child(p))
+        .fold(World::ORIGIN, |w, p| w.child(p, seconds))
 }
 
 /// The frame the part's own x, y, rotation and size are given in: its parent's, or the canvas.

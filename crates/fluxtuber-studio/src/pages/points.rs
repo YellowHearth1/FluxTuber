@@ -278,7 +278,8 @@ impl canvas::Program<Message> for Pictures<'_> {
                             iced::Point::new(-placed.pivot_x, -placed.pivot_y),
                             Size::new(picture.width, picture.height),
                         ),
-                        canvas::Image::new(picture.handle.clone()),
+                        // A mirrored part flips around its own centre, as the overlay draws it.
+                        canvas::Image::new(picture.drawn(placed.flip_x, placed.flip_y).clone()),
                     );
                 });
             }

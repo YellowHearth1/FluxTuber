@@ -364,8 +364,45 @@ fn role<'a>(part: &Part) -> Element<'a, Message> {
     .into()
 }
 
+/// How far and how fast the chosen part sways, when it does.
+fn sway<'a>(part: &Part, side: u32, c: Colors) -> Element<'a, Message> {
+    let Some(w) = part.wobble else {
+        return column![].into();
+    };
+    // Up to a twentieth of the canvas; more looks like the part is falling off.
+    let most = side as f32 / 20.0;
+    let usual = fluxtuber_format::builder::sway(1080);
+    let speed = if usual.x_freq > 0.0 {
+        w.x_freq / usual.x_freq
+    } else {
+        1.0
+    };
+    let release = msg(ArrangeMsg::SlideEnd);
+    column![
+        widgets::muted(t!("arrange-sway-x", px = format!("{:.0}", w.x_amp)), c),
+        slider(0.0..=most, w.x_amp.min(most), |v| msg(ArrangeMsg::SwayX(v)))
+            .step(0.5_f32)
+            .on_release(release.clone()),
+        widgets::muted(t!("arrange-sway-y", px = format!("{:.0}", w.y_amp)), c),
+        slider(0.0..=most, w.y_amp.min(most), |v| msg(ArrangeMsg::SwayY(v)))
+            .step(0.5_f32)
+            .on_release(release.clone()),
+        widgets::muted(
+            t!("arrange-sway-speed", pct = format!("{:.0}", speed * 100.0)),
+            c
+        ),
+        slider(0.25..=3.0, speed.clamp(0.25, 3.0), |v| msg(
+            ArrangeMsg::SwaySpeed(v)
+        ))
+        .step(0.05_f32)
+        .on_release(release),
+    ]
+    .spacing(size::XS)
+    .into()
+}
+
 /// The chosen part's numbers and layer buttons.
-fn chosen<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
+fn chosen<'a>(part: &Part, side: u32, c: Colors) -> Element<'a, Message> {
     let angle = part.rotation_deg;
     let scale = part.scale;
     let mut settings = column![widgets::field(
@@ -376,13 +413,27 @@ fn chosen<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
         false,
     )]
     .spacing(size::S);
-    // Groups only hold other parts: they have no picture to show or sway.
+    // Groups only hold other parts: they have no picture to show, sway or mirror.
     if part.image.is_some() {
-        settings = settings.push(role(part)).push(
-            checkbox(part.wobble.is_some())
-                .label(t!("arrange-sway"))
-                .on_toggle(|on| msg(ArrangeMsg::Sway(on))),
-        );
+        settings = settings
+            .push(role(part))
+            .push(
+                checkbox(part.wobble.is_some())
+                    .label(t!("arrange-sway"))
+                    .on_toggle(|on| msg(ArrangeMsg::Sway(on))),
+            )
+            .push(sway(part, side, c))
+            // One per line: side by side, the longer label wraps in a narrow column.
+            .push(
+                checkbox(part.flip_x)
+                    .label(t!("arrange-flip-x"))
+                    .on_toggle(|on| msg(ArrangeMsg::Flip(true, on))),
+            )
+            .push(
+                checkbox(part.flip_y)
+                    .label(t!("arrange-flip-y"))
+                    .on_toggle(|on| msg(ArrangeMsg::Flip(false, on))),
+            );
     }
     column![
         settings,
@@ -530,7 +581,7 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
     .width(Length::Fill)
     .height(Length::Fixed(CANVAS_HEIGHT));
     let side: Element<'a, Message> = match a.chosen_part() {
-        Some(part) => chosen(part, c),
+        Some(part) => chosen(part, a.canvas_side(), c),
         None => widgets::muted(t!("arrange-none-chosen"), c),
     };
     let save = a.changed() && !a.saving;

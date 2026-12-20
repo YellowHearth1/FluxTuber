@@ -85,6 +85,12 @@ what is drawn), checked on a file saved by Krita 5.2. Still to do: PSD, the impo
 
 ### A4. Movements and effects on parts
 
+Status: sway is set per part (how far across, how far up and down, how fast) and the live
+preview shows it moving as the overlay does. A part can be mirrored left to right or upside
+down; the canvas draws mirrored copies of its pixels, since it cannot mirror while drawing.
+Still to do: bounce, squish and follow per part, which need changes to the avatar file and the
+overlay first.
+
 - Movements as a list per part: sway, bounce on talk, squish, follow, with sliders and a live
   preview; physics and appendages (PLAN-PNGTUBER Stage F) in the same panel under «Додатково».
 - Costumes and expressions: show the avatar in each costume, swap part pictures by clicking a

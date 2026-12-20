@@ -152,3 +152,26 @@ fn typing_a_name_is_one_undo_step_and_arrows_nudge() {
     let body = a.chosen_part().expect("body");
     assert_eq!((body.x, body.y), (110.0, 99.0));
 }
+
+#[test]
+fn sway_sliders_and_mirrors_change_the_chosen_part() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::GrabLayer("body".into()));
+    edit(&mut a, ArrangeMsg::SwayX(9.0));
+    assert!(
+        a.chosen_part().expect("body").wobble.is_none(),
+        "no sway to size yet"
+    );
+    edit(&mut a, ArrangeMsg::Sway(true));
+    edit(&mut a, ArrangeMsg::SwayX(9.0));
+    edit(&mut a, ArrangeMsg::SwaySpeed(2.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    let w = a.chosen_part().expect("body").wobble.expect("sways");
+    let usual = fluxtuber_format::builder::sway(1080);
+    assert_eq!(w.x_amp, 9.0);
+    assert!((w.x_freq - usual.x_freq * 2.0).abs() < 1e-6);
+    edit(&mut a, ArrangeMsg::Flip(true, true));
+    assert!(a.chosen_part().expect("body").flip_x);
+    edit(&mut a, ArrangeMsg::Undo);
+    assert!(!a.chosen_part().expect("body").flip_x);
+}

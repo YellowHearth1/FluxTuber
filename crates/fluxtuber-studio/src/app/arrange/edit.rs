@@ -64,10 +64,39 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 }
             }
         }
-        ArrangeMsg::Sway(on) => {
-            let side = a.archive.as_ref().map_or(1080, |x| {
-                x.manifest.canvas.width.max(x.manifest.canvas.height)
+        ArrangeMsg::SwayX(px) => a.slide(|p| {
+            if let Some(w) = p.wobble.as_mut() {
+                w.x_amp = px.max(0.0);
+            }
+        }),
+        ArrangeMsg::SwayY(px) => a.slide(|p| {
+            if let Some(w) = p.wobble.as_mut() {
+                w.y_amp = px.max(0.0);
+            }
+        }),
+        ArrangeMsg::SwaySpeed(speed) => {
+            let usual = builder::sway(1080);
+            a.slide(|p| {
+                if let Some(w) = p.wobble.as_mut() {
+                    w.x_freq = usual.x_freq * speed;
+                    w.y_freq = usual.y_freq * speed;
+                }
             });
+        }
+        ArrangeMsg::Flip(across, on) => {
+            if let Some(id) = a.chosen.clone() {
+                a.remember();
+                if let Some(part) = a.parts.iter_mut().find(|p| p.id == id) {
+                    if across {
+                        part.flip_x = on;
+                    } else {
+                        part.flip_y = on;
+                    }
+                }
+            }
+        }
+        ArrangeMsg::Sway(on) => {
+            let side = a.canvas_side();
             if let Some(id) = a.chosen.clone() {
                 a.remember();
                 if let Some(part) = a.parts.iter_mut().find(|p| p.id == id) {
