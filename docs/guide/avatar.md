@@ -58,6 +58,14 @@ A usual set of layers:
 Name the files like "mouth open.png" or "eyes closed.png" and the editor picks the right
 "When to show it" by itself. It also knows "mic off", "muted" and "headphones".
 
+**Straight from Krita, GIMP or MyPaint (.ora).** Keep each part on its own layer and give the
+layers the same names as above ("mouth open", "eyes closed", "hair" and so on). In Krita choose
+File, Export, and save as OpenRaster (`.ora`). Then on the Avatars page press "Open an avatar
+file" and pick that `.ora` file: every visible layer becomes a part in its place, groups stay
+groups, and the names choose "When to show it". Here layers do not have to be the size of the
+whole canvas. Hidden layers are left out, and layer opacity and blend modes are not brought over,
+so merge such effects into the pictures before export.
+
 ## 3. Put it together in the editor
 
 1. Open **FluxTuber** from the applications menu. On the Avatars page, in the "Avatar files"

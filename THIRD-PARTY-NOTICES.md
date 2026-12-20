@@ -33,8 +33,7 @@ The readers were written from scratch from the files' observable structure and t
 documented behaviour. No code, pictures or sample files of these programs are part of FluxTuber,
 so their licences, which cover their own software, place no conditions on it. FluxTuber is not
 affiliated with or endorsed by these projects; their names are used only to say which files it
-reads. No code, pictures or sample files of these programs are part of FluxTuber:
-the test files in `crates/fluxtuber-import/tests/fixtures/` are made by FluxTuber's own
+reads. The test files in `crates/fluxtuber-import/tests/fixtures/` are made by FluxTuber's own
 `tools/import/make_import_fixtures.py`, and the pictures in them are plain generated shapes.
 
 - **PNGTuber Remix** by MudkipWorld (<https://github.com/MudkipWorld/PNGTuber-Remix>), custom
@@ -43,6 +42,9 @@ the test files in `crates/fluxtuber-import/tests/fixtures/` are made by FluxTube
 - **RahiTuber** by Rahisaurus (Tom Rule) (<https://github.com/ThomasR95/rahituber>), BSD-style
   licence, Copyright (c) 2025 Rahisaurus. FluxTuber imports its `.xml` layer sets together with
   their pictures (`crates/fluxtuber-import/src/rahituber.rs`).
+- **OpenRaster** (<https://www.openraster.org/>), an open file format for layered drawings that
+  Krita, GIMP and MyPaint save. FluxTuber reads `.ora` files by the published specification
+  (`crates/fluxtuber-import/src/ora.rs`).
 - **Godot Engine** (<https://godotengine.org>), MIT licence, Copyright (c) 2014-present Godot Engine
   contributors, Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. `.pngRemix` files are stored
   in Godot 4's binary `Variant` encoding; `crates/fluxtuber-import/src/godot.rs` reads it by the

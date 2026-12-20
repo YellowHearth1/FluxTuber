@@ -182,6 +182,15 @@ impl LayerRole {
         Self::Always
     }
 
+    /// Sets when a part shows: mouth, eyes, microphone and sound, by this role.
+    pub fn apply(self, part: &mut Part) {
+        let s = self.shown();
+        part.mouth = s.mouth;
+        part.eyes = s.eyes;
+        part.mic = s.mic;
+        part.sound = s.sound;
+    }
+
     fn shown(self) -> Shown {
         let mut s = Shown {
             mouth: Visibility::Any,

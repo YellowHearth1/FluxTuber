@@ -19,6 +19,9 @@ pub enum ImportError {
     /// A `.pngRemix` file is damaged.
     #[error("the PNGTuber Remix file is damaged: {0}")]
     BadRemix(String),
+    /// A drawing file (OpenRaster) is damaged.
+    #[error("the drawing file is damaged: {0}")]
+    BadDrawing(String),
     /// A RahiTuber layer file is damaged.
     #[error("the RahiTuber file is damaged: {0}")]
     BadRahiTuber(String),
@@ -44,6 +47,7 @@ impl ImportError {
             ImportError::SeveralAvatars => "several_avatars",
             ImportError::BadRemix(_) => "bad_remix",
             ImportError::BadRahiTuber(_) => "bad_rahituber",
+            ImportError::BadDrawing(_) => "bad_drawing",
             ImportError::MissingPicture(_) => "missing_picture",
             ImportError::NothingToShow => "nothing_to_show",
             ImportError::TooLarge(_) => "too_large",
@@ -90,6 +94,12 @@ pub enum WarningCode {
     ExtraMouthShapesIgnored,
     /// A picture is not a PNG and was left out.
     PictureNotPng,
+    /// Hidden layers of a drawing file (sketches, references) were left out.
+    HiddenLayersSkipped,
+    /// See-through layers are drawn fully opaque.
+    OpacityIgnored,
+    /// Layers with another blend mode than normal are drawn normally.
+    BlendModeIgnored,
 }
 
 /// One note for the user, with the part or picture it is about.

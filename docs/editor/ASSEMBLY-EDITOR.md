@@ -49,6 +49,10 @@ features was compared.
 
 ### A2. Bringing parts in
 
+Status: `.ora` import is in (`crates/fluxtuber-import/src/ora.rs`). Hidden layers are left out
+with a warning for now, because a part cannot be hidden in the avatar file yet; layer opacity
+and blend modes are reported as not brought over. Still to do: `.kra`, PSD, trimming, the report.
+
 - Open Krita `.kra` and OpenRaster `.ora` (zip + PNG + XML; read with the zip reader we have):
   every layer becomes a part at its drawn place, groups become parents, hidden layers come in
   hidden, names kept.

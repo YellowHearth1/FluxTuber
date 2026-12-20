@@ -18,7 +18,7 @@ pub enum Picker {
 /// Picture files the editor takes.
 const PICTURES: [&str; 3] = ["*.png", "*.gif", "*.webp"];
 /// Files the avatar library imports.
-const AVATAR_FILES: [&str; 4] = ["*.fluxtuber", "*.pngRemix", "*.xml", "*.zip"];
+const AVATAR_FILES: [&str; 5] = ["*.fluxtuber", "*.pngRemix", "*.ora", "*.xml", "*.zip"];
 /// Effect files.
 const EFFECT_FILES: [&str; 1] = ["*.fluxtuber-effect"];
 /// Sounds an effect may play.

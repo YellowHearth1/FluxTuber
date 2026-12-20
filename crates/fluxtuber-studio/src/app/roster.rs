@@ -126,6 +126,10 @@ impl App {
     /// Reads a file off the UI thread and sends it to the server's importer.
     pub(crate) fn import_file(&mut self, path: PathBuf) -> Task<Message> {
         let client = self.client.clone();
+        let name = path
+            .file_stem()
+            .map(|stem| stem.to_string_lossy().into_owned())
+            .unwrap_or_default();
         self.act(async move {
             let bytes = tokio::task::spawn_blocking(move || read_limited(&path, MAX_IMPORT_BYTES))
                 .await
@@ -133,7 +137,7 @@ impl App {
                     code: "read_failed".into(),
                     detail: e.to_string(),
                 })??;
-            client.import(bytes).await
+            client.import(bytes, name).await
         })
     }
 }

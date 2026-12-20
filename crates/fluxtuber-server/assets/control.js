@@ -178,7 +178,7 @@ async function importFiles(files) {
   if (files.length === 0) return;
   const result = $("import-result");
   result.replaceChildren();
-  const main = files.find((f) => /\.(fluxtuber|pngremix|xml)$/i.test(f.name)) || files[0];
+  const main = files.find((f) => /\.(fluxtuber|pngremix|ora|xml)$/i.test(f.name)) || files[0];
   const name = main.name.replace(/\.[^.]*$/, "");
   try {
     let body;
