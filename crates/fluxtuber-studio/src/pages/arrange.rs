@@ -9,7 +9,9 @@ use fluxtuber_format::builder::LayerRole;
 use fluxtuber_format::{Part, Point};
 use iced::mouse::{self, Cursor};
 use iced::widget::canvas::{self, Canvas, Frame, Geometry, Path, Stroke};
-use iced::widget::{checkbox, column, container, pick_list, row, scrollable, slider, stack, text};
+use iced::widget::{
+    checkbox, column, container, mouse_area, pick_list, row, scrollable, slider, stack, text,
+};
 use iced::{Element, Length, Rectangle, Renderer, Theme};
 
 use super::points::{Fit, Pictures};
@@ -285,7 +287,7 @@ fn choices<'a>(items: Vec<(String, bool, ArrangeMsg)>, c: Colors) -> Element<'a,
 /// Every part, the top one first, with groups shown by indent.
 fn layers<'a>(a: &'a Arrange, c: Colors) -> Element<'a, Message> {
     let shown: Vec<String> = a.pose().into_iter().map(|p| p.id).collect();
-    let mut list = column![].spacing(size::XS);
+    let mut list = column![widgets::muted(t!("arrange-hint-layers"), c)].spacing(size::XS);
     for part in arrange::top_down(&a.parts) {
         let indent = "    ".repeat(arrange::depth(&a.parts, part));
         let mut label = format!("{indent}{}", part_name(part));
@@ -295,16 +297,52 @@ fn layers<'a>(a: &'a Arrange, c: Colors) -> Element<'a, Message> {
             label = format!("{label} · {}", t!("arrange-hidden-now"));
         }
         let selected = a.chosen.as_deref() == Some(part.id.as_str());
-        list = list.push(widgets::button_with(
-            label,
-            Some(msg(ArrangeMsg::Choose(part.id.clone()))),
-            Kind::Menu { selected },
-            c,
-        ));
+        // A layer held and dragged over another one marks where it will go.
+        let target = a.dragging.is_some()
+            && a.dragging.as_deref() != Some(part.id.as_str())
+            && a.over.as_deref() == Some(part.id.as_str());
+        list = list.push(layer_row(label, &part.id, selected, target, c));
     }
     scrollable(list)
         .height(Length::Fixed(LIST_HEIGHT))
         .width(Length::Fill)
+        .into()
+}
+
+/// One row of the layer list. A press chooses the part and picks it up; letting go over
+/// another row puts it there.
+fn layer_row<'a>(
+    label: String,
+    id: &str,
+    selected: bool,
+    target: bool,
+    c: Colors,
+) -> Element<'a, Message> {
+    let row = container(text(label).size(size::TEXT).wrapping(text::Wrapping::None))
+        .padding([size::S, size::M])
+        .width(Length::Fill)
+        .style(move |_theme| {
+            let (bg, fg) = if selected {
+                (c.accent, c.on_accent)
+            } else {
+                (c.surface, c.text)
+            };
+            container::Style {
+                background: Some(iced::Background::Color(bg)),
+                text_color: Some(fg),
+                border: iced::Border {
+                    color: if target { c.accent } else { bg },
+                    width: if target { 2.0 } else { 1.0 },
+                    radius: size::RADIUS.into(),
+                },
+                ..container::Style::default()
+            }
+        });
+    mouse_area(row)
+        .on_press(msg(ArrangeMsg::GrabLayer(id.to_owned())))
+        .on_enter(msg(ArrangeMsg::OverLayer(id.to_owned())))
+        .on_release(msg(ArrangeMsg::DropLayer(id.to_owned())))
+        .interaction(mouse::Interaction::Pointer)
         .into()
 }
 

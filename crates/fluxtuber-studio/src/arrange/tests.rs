@@ -142,3 +142,26 @@ fn checks_name_what_an_artist_should_fix() {
         ]
     );
 }
+
+#[test]
+fn a_layer_dropped_on_another_takes_its_place() {
+    let mut p = parts(serde_json::json!([
+        { "id": "a", "image": "images/a.png", "z": 0 },
+        { "id": "b", "image": "images/b.png", "z": 1 },
+        { "id": "c", "image": "images/c.png", "z": 2 },
+        { "id": "d", "image": "images/d.png", "z": 3 }
+    ]));
+    let order = |p: &[Part]| -> Vec<String> {
+        top_down(p)
+            .into_iter()
+            .rev()
+            .map(|x| x.id.clone())
+            .collect()
+    };
+    move_to_place(&mut p, "a", "c");
+    assert_eq!(order(&p), ["b", "c", "a", "d"]);
+    move_to_place(&mut p, "d", "b");
+    assert_eq!(order(&p), ["d", "b", "c", "a"]);
+    move_to_place(&mut p, "d", "nobody");
+    assert_eq!(order(&p), ["d", "b", "c", "a"]);
+}

@@ -109,6 +109,24 @@ pub fn restack(parts: &mut [Part], id: &str, up: bool) {
     }
 }
 
+/// Puts the part `id` where the part `place` lies among the layers; the parts between them
+/// close up. Used when a layer is dragged onto another one in the list.
+pub fn move_to_place(parts: &mut [Part], id: &str, place: &str) {
+    let mut order: Vec<usize> = (0..parts.len()).collect();
+    order.sort_by_key(|&i| parts[i].z);
+    let (Some(from), Some(to)) = (
+        order.iter().position(|&i| parts[i].id == id),
+        order.iter().position(|&i| parts[i].id == place),
+    ) else {
+        return;
+    };
+    let moved = order.remove(from);
+    order.insert(to, moved);
+    for (z, i) in order.into_iter().enumerate() {
+        parts[i].z = i32::try_from(z).unwrap_or(i32::MAX);
+    }
+}
+
 /// The parts from the top one down, as a layer list shows them.
 pub fn top_down(parts: &[Part]) -> Vec<&Part> {
     let mut list: Vec<&Part> = parts.iter().collect();

@@ -92,6 +92,21 @@ pub struct Avatar {
     pub chroma_key: Option<ChromaKey>,
 }
 
+/// What the server says after an import: the new avatar and what it changed or left out.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Imported {
+    #[serde(default)]
+    pub warnings: Vec<ImportWarning>,
+}
+
+/// One change the importer made, with the names it concerns.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ImportWarning {
+    pub code: String,
+    #[serde(default)]
+    pub detail: String,
+}
+
 /// Someone in a voice channel the bot can see.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Person {
@@ -468,14 +483,14 @@ impl Client {
 
     /// Imports an avatar file (`.fluxtuber`, `.pngRemix`, an OpenRaster `.ora`, RahiTuber `.xml` or a zip).
     /// `name` is used when the file carries no avatar name of its own, as with `.ora`.
-    pub async fn import(self, bytes: Vec<u8>, name: String) -> Result<(), ApiError> {
+    pub async fn import(self, bytes: Vec<u8>, name: String) -> Result<Imported, ApiError> {
         let request = self
             .http
             .post(format!("{}/api/import", self.base))
             .query(&[("name", name)])
             .header(reqwest::header::CONTENT_TYPE, IMPORT_CONTENT_TYPE)
             .body(bytes);
-        Self::reply::<Value>(request.send().await).await.map(|_| ())
+        Self::reply::<Imported>(request.send().await).await
     }
 
     /// Saves the whole rule list; the server answers with it as stored.

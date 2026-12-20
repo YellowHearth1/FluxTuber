@@ -158,6 +158,9 @@ pub struct Arrange {
     started: Instant,
     pub tool: Tool,
     pub chosen: Option<String>,
+    /// A layer held in the list, and the layer the mouse is over now.
+    pub dragging: Option<String>,
+    pub over: Option<String>,
     gesture: Option<Gesture>,
     /// A slider is being dragged: its first change was kept for undo.
     sliding: bool,
@@ -181,6 +184,8 @@ impl Arrange {
             started: Instant::now(),
             tool: Tool::Move,
             chosen: None,
+            dragging: None,
+            over: None,
             gesture: None,
             sliding: false,
             undo: Vec::new(),
@@ -382,7 +387,6 @@ pub enum ArrangeMsg {
     Loaded(Result<Box<Loaded>, ApiError>),
     Tool(Tool),
     Look(LookFlag),
-    Choose(String),
     /// What part of the canvas shows.
     View(View),
     /// Zoom in (`true`) or out by one step around the middle.
@@ -396,6 +400,12 @@ pub enum ArrangeMsg {
     Role(LayerRole),
     /// Whether the chosen part sways.
     Sway(bool),
+    /// The mouse went down on a layer in the list: it is chosen and may be dragged.
+    GrabLayer(String),
+    /// The mouse is over this layer in the list.
+    OverLayer(String),
+    /// The mouse came up over this layer: a dragged layer takes its place.
+    DropLayer(String),
     /// The chosen part's name, as typed; typing is one undo step until Enter or another part.
     Rename(String),
     /// Moves the chosen part by this many canvas pixels (arrow keys).

@@ -80,7 +80,7 @@ fn a_drag_moves_the_picked_part_and_undoes_in_one_step() {
 #[test]
 fn turning_and_sizing_follow_the_pointer_around_the_pivot() {
     let mut a = opened();
-    edit(&mut a, ArrangeMsg::Choose("body".into()));
+    edit(&mut a, ArrangeMsg::GrabLayer("body".into()));
     edit(&mut a, ArrangeMsg::Tool(Tool::Turn));
     edit(&mut a, ArrangeMsg::Press(at(150.0, 100.0)));
     edit(&mut a, ArrangeMsg::Drag(at(100.0, 150.0)));
@@ -99,7 +99,7 @@ fn turning_and_sizing_follow_the_pointer_around_the_pivot() {
 #[test]
 fn a_slide_is_one_undo_step() {
     let mut a = opened();
-    edit(&mut a, ArrangeMsg::Choose("mouth".into()));
+    edit(&mut a, ArrangeMsg::GrabLayer("mouth".into()));
     for deg in [10.0, 20.0, 30.0] {
         edit(&mut a, ArrangeMsg::Angle(deg));
     }
@@ -123,7 +123,7 @@ fn zooming_keeps_the_point_under_the_mouse_and_stays_in_bounds() {
 #[test]
 fn roles_and_sway_change_the_chosen_part() {
     let mut a = opened();
-    edit(&mut a, ArrangeMsg::Choose("body".into()));
+    edit(&mut a, ArrangeMsg::GrabLayer("body".into()));
     edit(&mut a, ArrangeMsg::Role(LayerRole::EyesClosed));
     edit(&mut a, ArrangeMsg::Sway(true));
     let body = a.chosen_part().expect("body");
@@ -136,7 +136,7 @@ fn roles_and_sway_change_the_chosen_part() {
 #[test]
 fn typing_a_name_is_one_undo_step_and_arrows_nudge() {
     let mut a = opened();
-    edit(&mut a, ArrangeMsg::Choose("body".into()));
+    edit(&mut a, ArrangeMsg::GrabLayer("body".into()));
     for name in ["т", "ті", "тіло"] {
         edit(&mut a, ArrangeMsg::Rename(name.into()));
     }

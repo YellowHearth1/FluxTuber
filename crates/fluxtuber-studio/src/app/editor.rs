@@ -414,7 +414,7 @@ impl App {
                         code: "build_failed".into(),
                         detail,
                     })?;
-                client.import(bytes, String::new()).await
+                client.import(bytes, String::new()).await.map(|_| ())
             },
             |r| edit(EditorMsg::Saved(r)),
         )

@@ -13,9 +13,21 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
     match message {
         ArrangeMsg::Tool(tool) => a.tool = tool,
         ArrangeMsg::Look(flag) => flag.flip(&mut a.look),
-        ArrangeMsg::Choose(id) => {
-            a.chosen = Some(id);
+        ArrangeMsg::GrabLayer(id) => {
+            a.chosen = Some(id.clone());
             a.sliding = false;
+            a.over = Some(id.clone());
+            a.dragging = Some(id);
+        }
+        ArrangeMsg::OverLayer(id) => a.over = Some(id),
+        ArrangeMsg::DropLayer(place) => {
+            if let Some(id) = a.dragging.take()
+                && id != place
+            {
+                a.remember();
+                arrange::move_to_place(&mut a.parts, &id, &place);
+            }
+            a.over = None;
         }
         ArrangeMsg::Rename(name) => {
             let name: String = name.chars().take(MAX_PART_NAME).collect();

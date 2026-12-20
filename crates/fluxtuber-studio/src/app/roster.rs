@@ -130,7 +130,9 @@ impl App {
             .file_stem()
             .map(|stem| stem.to_string_lossy().into_owned())
             .unwrap_or_default();
-        self.act(async move {
+        self.error = None;
+        self.notice = None;
+        let import = async move {
             let bytes = tokio::task::spawn_blocking(move || read_limited(&path, MAX_IMPORT_BYTES))
                 .await
                 .map_err(|e| ApiError {
@@ -138,7 +140,8 @@ impl App {
                     detail: e.to_string(),
                 })??;
             client.import(bytes, name).await
-        })
+        };
+        Task::perform(import, Message::Imported)
     }
 }
 
