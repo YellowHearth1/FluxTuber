@@ -1007,6 +1007,7 @@ name = "fluxtuber-import"
 version = "0.0.1"
 dependencies = [
  "fluxtuber-format",
+ "image",
  "roxmltree",
  "serde",
  "serde_json",

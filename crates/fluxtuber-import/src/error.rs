@@ -100,6 +100,11 @@ pub enum WarningCode {
     OpacityIgnored,
     /// Layers with another blend mode than normal are drawn normally.
     BlendModeIgnored,
+    /// Layers FluxTuber cannot read (filters, fills, vectors, clones, deeper colour) were left
+    /// out.
+    UnsupportedLayersSkipped,
+    /// Masks on layers were not applied.
+    MasksIgnored,
 }
 
 /// One note for the user, with the part or picture it is about.

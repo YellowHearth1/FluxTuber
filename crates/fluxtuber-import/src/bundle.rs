@@ -12,7 +12,7 @@ use fluxtuber_format::archive::{MAX_ARCHIVE_BYTES, MAX_ENTRIES, MAX_IMAGE_BYTES,
 use zip::ZipArchive;
 
 use crate::error::ImportError;
-use crate::{Imported, ora, rahituber, remix};
+use crate::{Imported, kra, ora, rahituber, remix};
 
 /// The four bytes every zip file starts with.
 const ZIP_MAGIC: &[u8; 4] = b"PK\x03\x04";
@@ -29,6 +29,8 @@ pub enum Source {
     Rahituber,
     /// A layered drawing in OpenRaster, as Krita, GIMP and MyPaint save it.
     Openraster,
+    /// A drawing saved by Krita in its own format.
+    Krita,
 }
 
 /// Converts whatever was sent. `name` is used when the avatar file carries no name of its own.
@@ -72,6 +74,9 @@ fn import_zip(bytes: &[u8], name: &str) -> Result<(Source, Imported), ImportErro
     }
     if ora::looks_like_ora(&mut zip) {
         return Ok((Source::Openraster, ora::import(&mut zip, name)?));
+    }
+    if kra::looks_like_kra(&mut zip) {
+        return Ok((Source::Krita, kra::import(&mut zip, name)?));
     }
     let (files, shown_names) = unpack(&mut zip)?;
     let stem = |key: &String| {

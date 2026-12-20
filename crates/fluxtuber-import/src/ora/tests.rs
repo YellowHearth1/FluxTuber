@@ -2,6 +2,7 @@ use std::io::Write;
 
 use super::*;
 use crate::bundle::{Source, import_any};
+use fluxtuber_format::{AvatarBody, Visibility};
 
 /// A one-pixel PNG; `sized` writes another size into its header, which is all the importer
 /// reads of a picture.

@@ -481,7 +481,8 @@ impl Client {
         Self::no_content(self.http.delete(url).send().await).await
     }
 
-    /// Imports an avatar file (`.fluxtuber`, `.pngRemix`, an OpenRaster `.ora`, RahiTuber `.xml` or a zip).
+    /// Imports an avatar file (`.fluxtuber`, `.pngRemix`, a Krita `.kra`, an OpenRaster `.ora`, RahiTuber `.xml`
+    /// or a zip).
     /// `name` is used when the file carries no avatar name of its own, as with `.ora`.
     pub async fn import(self, bytes: Vec<u8>, name: String) -> Result<Imported, ApiError> {
         let request = self

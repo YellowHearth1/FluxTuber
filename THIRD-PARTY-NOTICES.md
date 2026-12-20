@@ -42,6 +42,9 @@ reads. The test files in `crates/fluxtuber-import/tests/fixtures/` are made by F
 - **RahiTuber** by Rahisaurus (Tom Rule) (<https://github.com/ThomasR95/rahituber>), BSD-style
   licence, Copyright (c) 2025 Rahisaurus. FluxTuber imports its `.xml` layer sets together with
   their pictures (`crates/fluxtuber-import/src/rahituber.rs`).
+- **Krita** (<https://krita.org/>), GPL-3.0-or-later. FluxTuber reads the `.kra` files Krita saves
+  (`crates/fluxtuber-import/src/kra.rs`): the layer list, the tile layout and LZF compression,
+  written from the file layout itself; no Krita code is used.
 - **OpenRaster** (<https://www.openraster.org/>), an open file format for layered drawings that
   Krita, GIMP and MyPaint save. FluxTuber reads `.ora` files by the published specification
   (`crates/fluxtuber-import/src/ora.rs`).

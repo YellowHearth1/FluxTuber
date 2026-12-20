@@ -1,0 +1,153 @@
+//! Krita's own drawing files (`.kra`), so an artist can bring a saved drawing straight in
+//! without exporting it first. They become avatars as `layered` describes.
+//!
+//! A `.kra` file is a zip with `mimetype` (`application/x-krita`), `maindoc.xml` naming the
+//! layers from the top down, and one file per paint layer under `<image name>/layers/`. A
+//! layer file is a short text header and then tiles: each tile is 64 × 64 pixels, compressed
+//! with LZF and stored one colour channel after another (blue, green, red, alpha for 8-bit
+//! RGBA). Written from the file layout that Krita saves; no Krita code is used.
+
+use std::io::Cursor;
+
+use fluxtuber_format::Canvas;
+use fluxtuber_format::archive::{MAX_ARCHIVE_BYTES, MAX_IMAGE_BYTES};
+use fluxtuber_format::manifest::MAX_CANVAS_SIDE;
+use roxmltree::{Document, Node, ParsingOptions};
+use zip::ZipArchive;
+
+use crate::Imported;
+use crate::error::{ImportError, WarningCode};
+use crate::layered::{Layered, bad, canvas_side, has_mimetype, read};
+
+mod tiles;
+
+/// What `mimetype` holds in a Krita file.
+const MIMETYPE: &str = "application/x-krita";
+
+/// Whether the zip is a Krita drawing.
+pub fn looks_like_kra(zip: &mut ZipArchive<Cursor<&[u8]>>) -> bool {
+    has_mimetype(zip, MIMETYPE)
+}
+
+/// Visits a `<layers>` list from the bottom up, so later parts draw on top.
+fn layers(
+    zip: &mut ZipArchive<Cursor<&[u8]>>,
+    out: &mut Layered,
+    folder: &str,
+    list: Node,
+    parent: Option<&str>,
+    (dx, dy): (f64, f64),
+) -> Result<(), ImportError> {
+    let children: Vec<Node> = list
+        .children()
+        .filter(|n| n.has_tag_name("layer"))
+        .collect();
+    for node in children.into_iter().rev() {
+        let name = node.attribute("name").unwrap_or_default();
+        if node.attribute("visible") == Some("0") {
+            out.warn(WarningCode::HiddenLayersSkipped, name);
+            continue;
+        }
+        if node.children().any(|n| n.has_tag_name("masks")) {
+            out.warn(WarningCode::MasksIgnored, name);
+        }
+        let at = (dx + number(node, "x"), dy + number(node, "y"));
+        match node.attribute("nodetype") {
+            Some("grouplayer") => {
+                let id = out.group(name, parent);
+                if let Some(inner) = node.children().find(|n| n.has_tag_name("layers")) {
+                    layers(zip, out, folder, inner, Some(&id), at)?;
+                }
+            }
+            Some("paintlayer") => paint_layer(zip, out, folder, node, parent, at)?,
+            _ => out.warn(WarningCode::UnsupportedLayersSkipped, name),
+        }
+    }
+    Ok(())
+}
+
+fn paint_layer(
+    zip: &mut ZipArchive<Cursor<&[u8]>>,
+    out: &mut Layered,
+    folder: &str,
+    node: Node,
+    parent: Option<&str>,
+    (x, y): (f64, f64),
+) -> Result<(), ImportError> {
+    let name = node.attribute("name").unwrap_or_default();
+    // Only 8-bit RGBA is read; deeper colour or other colour models are left out.
+    if node.attribute("colorspacename") != Some("RGBA") {
+        out.warn(WarningCode::UnsupportedLayersSkipped, name);
+        return Ok(());
+    }
+    let Some(file) = node.attribute("filename") else {
+        return Ok(());
+    };
+    if file.contains(['/', '\\']) || file.starts_with('.') {
+        return Err(bad("a layer file name is not a plain name"));
+    }
+    if node
+        .attribute("opacity")
+        .and_then(|o| o.parse::<u32>().ok())
+        .is_some_and(|o| o < 255)
+    {
+        out.warn(WarningCode::OpacityIgnored, name);
+    }
+    if node
+        .attribute("compositeop")
+        .is_some_and(|op| op != "normal")
+    {
+        out.warn(WarningCode::BlendModeIgnored, name);
+    }
+    let data = read(zip, &format!("{folder}/layers/{file}"), MAX_IMAGE_BYTES)?;
+    let Some(drawn) = tiles::decode(&data, 2 * MAX_CANVAS_SIDE)? else {
+        // An empty layer: nothing drawn on it.
+        return Ok(());
+    };
+    let at = (x + f64::from(drawn.left), y + f64::from(drawn.top));
+    let size = (drawn.width, drawn.height);
+    out.picture(name, parent, at, drawn.png()?, size)
+}
+
+fn number(node: Node, attribute: &str) -> f64 {
+    node.attribute(attribute)
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite())
+        .unwrap_or(0.0)
+}
+
+/// Converts a Krita drawing into an avatar on the drawing's own canvas.
+pub fn import(zip: &mut ZipArchive<Cursor<&[u8]>>, name: &str) -> Result<Imported, ImportError> {
+    let xml = read(zip, "maindoc.xml", MAX_ARCHIVE_BYTES)?;
+    let text = String::from_utf8(xml).map_err(|_| bad("maindoc.xml is not UTF-8"))?;
+    // Krita names its document type at the top; roxmltree reads such a line only when asked
+    // and still expands no outside entities.
+    let options = ParsingOptions {
+        allow_dtd: true,
+        ..ParsingOptions::default()
+    };
+    let doc = Document::parse_with_options(&text, options).map_err(|e| bad(e.to_string()))?;
+    let image = doc
+        .root_element()
+        .children()
+        .find(|n| n.has_tag_name("IMAGE"))
+        .ok_or_else(|| bad("maindoc.xml has no image"))?;
+    let canvas = Canvas {
+        width: canvas_side(image.attribute("width"))?,
+        height: canvas_side(image.attribute("height"))?,
+    };
+    let folder = image.attribute("name").unwrap_or_default();
+    if folder.is_empty() || folder.contains(['/', '\\']) || folder.starts_with('.') {
+        return Err(bad("the image name is not a plain name"));
+    }
+    let top = image
+        .children()
+        .find(|n| n.has_tag_name("layers"))
+        .ok_or_else(|| bad("maindoc.xml has no layers"))?;
+    let mut out = Layered::new(canvas);
+    layers(zip, &mut out, folder, top, None, (0.0, 0.0))?;
+    out.finish(name)
+}
+
+#[cfg(test)]
+mod tests;

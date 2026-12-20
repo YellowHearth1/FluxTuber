@@ -62,7 +62,8 @@ to do: nothing from this list. Dragging a layer onto another one in the list, re
 
 Status: `.ora` import is in (`crates/fluxtuber-import/src/ora.rs`). Hidden layers are left out
 with a warning for now, because a part cannot be hidden in the avatar file yet; layer opacity
-and blend modes are reported as not brought over. Still to do: `.kra`, PSD, trimming, the report.
+and blend modes are reported as not brought over. Krita `.kra` files are read directly as well (`src/kra.rs`: layer list, LZF tiles, layers trimmed to
+what is drawn), checked on a file saved by Krita 5.2. Still to do: PSD, the import report.
 
 - Open Krita `.kra` and OpenRaster `.ora` (zip + PNG + XML; read with the zip reader we have):
   every layer becomes a part at its drawn place, groups become parents, hidden layers come in
