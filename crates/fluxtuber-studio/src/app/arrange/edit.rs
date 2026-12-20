@@ -3,7 +3,9 @@
 
 use fluxtuber_format::builder;
 
-use super::{Arrange, ArrangeMsg, MAX_PART_NAME, PREVIEW_TICK_MS, View, ZOOM_STEP};
+use std::time::Instant;
+
+use super::{Arrange, ArrangeMsg, MAX_PART_NAME, View, ZOOM_STEP};
 use crate::arrange;
 
 /// Changes that stay inside the open editor.
@@ -36,8 +38,12 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         ArrangeMsg::Preview => {
             a.preview = !a.preview;
             a.clock_ms = 0;
+            a.started = Instant::now();
         }
-        ArrangeMsg::Tick => a.clock_ms = a.clock_ms.wrapping_add(PREVIEW_TICK_MS),
+        ArrangeMsg::Tick(now) => {
+            let ms = now.saturating_duration_since(a.started).as_millis();
+            a.clock_ms = u32::try_from(ms).unwrap_or(u32::MAX);
+        }
         ArrangeMsg::Role(role) => {
             if let Some(id) = a.chosen.clone() {
                 a.remember();

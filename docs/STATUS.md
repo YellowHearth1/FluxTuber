@@ -25,24 +25,30 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
 - **Packages.** The PKGBUILD was never built with `makepkg`, and its package names were not
   checked against the Artix repositories. The dinit and OpenRC services are checked for syntax
   only. The container image was built and run.
-- **Wayland compositors.** The settings window is built for Wayland first (see below), but was
-  only run under Xvfb so far.
+- **Wayland compositors.** The settings window runs on X11 and Wayland alike (see below). It
+  was run on X11 (Xvfb) and on Wayland under weston without a screen; not yet on a
+  Smithay-based compositor or with a real mouse on Wayland.
 
-## Wayland
+## X11 and Wayland
 
-The settings window (`fluxtuber-studio`) runs natively on Wayland, including Smithay-based
-compositors, and falls back to X11:
+The settings window (`fluxtuber-studio`) runs natively on both X11 and Wayland, Smithay-based
+Wayland compositors included:
 
 - It draws on the CPU (tiny-skia through softbuffer), so it needs no GPU driver and never
   competes with the game or OBS for the GPU.
 - The window's app id is `io.github.yellowhearth1.FluxTuber`, the same as the desktop file, so
-  compositors show the right name and icon.
+  Wayland compositors show the right name and icon. On X11 the same id is the window class
+  (matching `StartupWMClass`), and the window sets its own icon too, because many X11 window
+  managers and task bars show only that.
+- An idle window uses no CPU on either; the live preview of «Розставити частини» redraws only
+  as often as its picture can change.
 - File dialogs come from `zenity` or `kdialog`, which work on Wayland. Without either, a path
   field is shown instead.
 - Dropping files onto the window is not available on Wayland (the windowing library does not
   support it there yet), so on Wayland the editor offers its "choose" buttons and the path field
   instead of a drop hint.
-- The overlay is a browser source inside OBS, so it does not depend on the desktop at all.
+- The overlay is a browser source inside OBS, so it does not depend on the desktop at all: its
+  background is see-through on X11 and Wayland alike, with no chroma key needed.
 
 ## Next
 

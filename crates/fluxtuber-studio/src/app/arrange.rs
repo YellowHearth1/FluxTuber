@@ -4,6 +4,7 @@
 //! writes the changed avatar file back under the same id.
 
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 use fluxtuber_format::builder::LayerRole;
 use fluxtuber_format::{AvatarArchive, AvatarBody, Part, Point};
@@ -27,8 +28,12 @@ pub const MAX_ZOOM: f32 = 8.0;
 pub const ZOOM_STEP: f32 = 1.25;
 /// Longest part name kept, as in the simple editor.
 pub const MAX_PART_NAME: usize = 64;
-/// How often the live preview moves on, in milliseconds.
-pub const PREVIEW_TICK_MS: u32 = 50;
+/// How often the live preview looks at the clock while the avatar jumps, in milliseconds: a
+/// smooth jump needs about 25 frames a second.
+const PREVIEW_JUMP_TICK_MS: u64 = 40;
+/// How often it looks otherwise: speech changes every 150 ms and a blink lasts about as long,
+/// so a slower clock shows the same and redraws the window far less often.
+const PREVIEW_CALM_TICK_MS: u64 = 150;
 
 /// What part of the canvas the editor shows: how close, and which canvas point is in the
 /// middle.
@@ -150,6 +155,7 @@ pub struct Arrange {
     pub preview: bool,
     /// Milliseconds since the preview started.
     clock_ms: u32,
+    started: Instant,
     pub tool: Tool,
     pub chosen: Option<String>,
     gesture: Option<Gesture>,
@@ -172,6 +178,7 @@ impl Arrange {
             view: View::whole((1.0, 1.0)),
             preview: false,
             clock_ms: 0,
+            started: Instant::now(),
             tool: Tool::Move,
             chosen: None,
             gesture: None,
@@ -219,6 +226,16 @@ impl Arrange {
             eyes_closed: arrange::blinking_at(self.clock_ms, self.effects().blink),
             ..self.look
         }
+    }
+
+    /// How often the live preview needs the clock now: often only while the avatar jumps.
+    pub fn preview_tick(&self) -> Duration {
+        let jumping = self.lift_now() > 0.0;
+        Duration::from_millis(if jumping {
+            PREVIEW_JUMP_TICK_MS
+        } else {
+            PREVIEW_CALM_TICK_MS
+        })
     }
 
     /// How high the avatar jumps in the live preview now, in canvas pixels.
@@ -373,7 +390,8 @@ pub enum ArrangeMsg {
     WholeView,
     /// Start or stop the live preview.
     Preview,
-    Tick,
+    /// The clock, while the live preview runs.
+    Tick(Instant),
     /// When the chosen part shows.
     Role(LayerRole),
     /// Whether the chosen part sways.

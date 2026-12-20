@@ -171,7 +171,7 @@ renderer: it is light (0.13 % idle) and OBS has it. Two needs push beyond DOM:
   Trade-off: a wasm32 target in `check.sh` and the PKGBUILD; worth it before physics lands,
   because physics written twice drifts. The stage that needs it decides (latest: Stage F).
 
-### 3.7 Inputs on Linux (Wayland first, including Smithay-based compositors)
+### 3.7 Inputs on Linux (X11 and Wayland, including Smithay-based compositors)
 
 - **Hotkeys**: global keys under Wayland go through the xdg-desktop-portal **GlobalShortcuts**
   interface **[gk]**; compositors that lack the portal (several Smithay-based ones) need a

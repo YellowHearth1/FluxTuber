@@ -452,9 +452,16 @@ impl App {
                 _ => None,
             },
         )];
-        if self.page == Page::Avatars && self.arrange.as_ref().is_some_and(|a| a.preview) {
-            let tick = std::time::Duration::from_millis(u64::from(arrange::PREVIEW_TICK_MS));
-            subs.push(iced::time::every(tick).map(|_: Instant| Message::Arrange(ArrangeMsg::Tick)));
+        // The live preview asks for the clock only as often as its picture can change.
+        if let Some(a) = self
+            .arrange
+            .as_ref()
+            .filter(|a| a.preview && self.page == Page::Avatars)
+        {
+            subs.push(
+                iced::time::every(a.preview_tick())
+                    .map(|now: Instant| Message::Arrange(ArrangeMsg::Tick(now))),
+            );
         }
         if self.conn == Conn::Online {
             subs.push(Subscription::run_with(
