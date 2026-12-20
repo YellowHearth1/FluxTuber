@@ -3,35 +3,9 @@
 
 use std::collections::BTreeMap;
 
+use crate::drawn::{Drawn, PIXEL, trim};
 use crate::error::ImportError;
 use crate::layered::bad;
-
-/// Bytes per pixel of 8-bit RGBA.
-const PIXEL: usize = 4;
-/// Alpha below which a pixel counts as empty when trimming.
-const EMPTY: u8 = 1;
-
-/// The drawn part of a layer, as straight RGBA, with its place in the layer.
-pub(super) struct Drawn {
-    pub(super) left: i32,
-    pub(super) top: i32,
-    pub(super) width: u32,
-    pub(super) height: u32,
-    rgba: Vec<u8>,
-}
-
-impl Drawn {
-    /// The picture as a PNG file.
-    pub(super) fn png(self) -> Result<Vec<u8>, ImportError> {
-        let image = image::RgbaImage::from_raw(self.width, self.height, self.rgba)
-            .ok_or_else(|| bad("a layer has the wrong number of pixels"))?;
-        let mut out = std::io::Cursor::new(Vec::new());
-        image
-            .write_to(&mut out, image::ImageFormat::Png)
-            .map_err(|e| bad(e.to_string()))?;
-        Ok(out.into_inner())
-    }
-}
 
 /// The header lines of a layer file, as `KEY value`.
 struct Header {
@@ -194,30 +168,4 @@ pub(super) fn decode(data: &[u8], max_side: u32) -> Result<Option<Drawn>, Import
         }
     }
     Ok(trim(rgba, w, hgt, left, top))
-}
-
-/// The smallest box around the drawn pixels.
-fn trim(rgba: Vec<u8>, w: usize, h: usize, left: i64, top: i64) -> Option<Drawn> {
-    let alpha = |x: usize, y: usize| rgba[(y * w + x) * PIXEL + 3];
-    let rows: Vec<usize> = (0..h)
-        .filter(|&y| (0..w).any(|x| alpha(x, y) >= EMPTY))
-        .collect();
-    let (&y0, &y1) = (rows.first()?, rows.last()?);
-    let cols: Vec<usize> = (0..w)
-        .filter(|&x| (y0..=y1).any(|y| alpha(x, y) >= EMPTY))
-        .collect();
-    let (&x0, &x1) = (cols.first()?, cols.last()?);
-    let (cw, ch) = (x1 - x0 + 1, y1 - y0 + 1);
-    let mut out = Vec::with_capacity(cw * ch * PIXEL);
-    for y in y0..=y1 {
-        let start = (y * w + x0) * PIXEL;
-        out.extend_from_slice(&rgba[start..start + cw * PIXEL]);
-    }
-    Some(Drawn {
-        left: i32::try_from(left + x0 as i64).ok()?,
-        top: i32::try_from(top + y0 as i64).ok()?,
-        width: u32::try_from(cw).ok()?,
-        height: u32::try_from(ch).ok()?,
-        rgba: out,
-    })
 }

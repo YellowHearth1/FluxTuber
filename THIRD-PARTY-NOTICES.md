@@ -48,6 +48,9 @@ reads. The test files in `crates/fluxtuber-import/tests/fixtures/` are made by F
 - **OpenRaster** (<https://www.openraster.org/>), an open file format for layered drawings that
   Krita, GIMP and MyPaint save. FluxTuber reads `.ora` files by the published specification
   (`crates/fluxtuber-import/src/ora.rs`).
+- **PSD**, Adobe's layered image format, which Photoshop, Krita, GIMP and Photopea save. FluxTuber
+  reads layered 8-bit RGB `.psd` files by Adobe's published file format description
+  (`crates/fluxtuber-import/src/psd.rs`); no other program's code is used.
 - **Godot Engine** (<https://godotengine.org>), MIT licence, Copyright (c) 2014-present Godot Engine
   contributors, Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. `.pngRemix` files are stored
   in Godot 4's binary `Variant` encoding; `crates/fluxtuber-import/src/godot.rs` reads it by the

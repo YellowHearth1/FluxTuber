@@ -58,9 +58,9 @@ A usual set of layers:
 Name the files like "mouth open.png" or "eyes closed.png" and the editor picks the right
 "When to show it" by itself. It also knows "mic off", "muted" and "headphones".
 
-**Straight from Krita, GIMP or MyPaint (.kra, .ora).** Keep each part on its own layer and give
+**Straight from Krita, GIMP, MyPaint, Photoshop or Photopea (.kra, .ora, .psd).** Keep each part on its own layer and give
 the layers the same names as above ("mouth open", "eyes closed", "hair" and so on). Krita's own
-`.kra` file works as it is; from GIMP or MyPaint, save as OpenRaster (`.ora`). Then on the
+`.kra` file works as it is; from GIMP or MyPaint, save as OpenRaster (`.ora`); a layered `.psd` (8-bit RGB) works too. Then on the
 Avatars page press "Open an avatar file" and pick that file: every visible layer becomes a
 part in its place, groups stay groups, and the names choose "When to show it". Here layers do
 not have to be the size of the whole canvas. Hidden layers are left out, and layer opacity, blend modes and masks are not brought

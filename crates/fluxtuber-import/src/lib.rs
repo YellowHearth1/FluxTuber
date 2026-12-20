@@ -2,18 +2,20 @@
 //!
 //! Supported today: PNGTuber Remix (`.pngRemix`), RahiTuber layer sets (`.xml` with their
 //! pictures), Krita drawings (`.kra`) and OpenRaster drawings (`.ora`, saved by Krita, GIMP and
-//! MyPaint). All become ordinary `.fluxtuber` rigs. Whatever FluxTuber cannot show yet is left
+//! MyPaint) and layered PSD drawings (`.psd`). All become ordinary `.fluxtuber` rigs. Whatever FluxTuber cannot show yet is left
 //! out and reported as a [`Warning`], so the user knows what changed.
 //!
 //! No other program's code is used: the importers follow the files' observable structure.
 
 pub mod bundle;
+mod drawn;
 pub mod error;
 pub mod godot;
 pub mod kra;
 mod layered;
 pub mod ora;
 pub mod png;
+pub mod psd;
 pub mod rahituber;
 pub mod remix;
 pub mod report;
