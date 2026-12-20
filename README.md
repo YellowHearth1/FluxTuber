@@ -16,7 +16,7 @@
 
 **English** · [Українська](README.uk.md)
 
-**A self-hosted PNGTuber overlay for OBS that shows your friends' avatars while they talk in Fluxer voice chat.**
+**A self-hosted PNGTuber suite: your avatar and your friends' avatars in OBS, with effects, costumes and viewer rewards, and Fluxer voice chat integration.**
 
 <img alt="Rust 1.88+" src="https://img.shields.io/badge/Rust-1.88%2B-B7410E?style=for-the-badge&logo=rust&logoColor=white">
 <img alt="axum web server" src="https://img.shields.io/badge/axum-web%20server-3645FF?style=for-the-badge">
@@ -59,9 +59,11 @@
 > The stage is **alpha**. It stays alpha until the owner has learned the languages of the code or
 > a community of developers reviews and improves it.
 
-FluxTuber is a decentralised, self-hosted service for shared PNGTubing in [Fluxer](https://fluxer.app/)
-that also works completely on its own. Add a browser source to OBS, and the people in your voice
-channel appear on stream and bounce while they talk.
+FluxTuber is a self-hosted PNGTuber suite. It runs on your own computer or server and puts avatars
+on stream through a browser source in OBS: yours and your friends', with effects, costumes and
+viewer rewards. It supports [Fluxer](https://fluxer.app/): the people in your Fluxer voice
+channel appear on stream and bounce while they talk. Shared rooms between instances, including
+direct peer-to-peer links, are being built.
 
 > [!IMPORTANT]
 > Version 0.0.1 is alpha. It works against test imitations of Fluxer, Twitch and SyrnykCast and

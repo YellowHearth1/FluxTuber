@@ -9,7 +9,7 @@ Source: the maintainer's requests, from 2026-12-17 on.
 
 | # | Requirement | Status |
 |---|---|---|
-| R1 | A self-hosted PNGTuber program for **Fluxer**, where the people in a voice channel appear on stream. Avatars are shown through a browser source in OBS. | partly (overlay works with test buttons) |
+| R1 | A self-hosted PNGTuber program (since 2026-12-20 described as a **self-hosted PNGTuber suite with Fluxer integration**), where the people in a voice channel appear on stream. Avatars are shown through a browser source in OBS. | partly (overlay works with test buttons) |
 | R2 | Written in **Rust**. | done |
 | R3 | Show the avatar of each person in the Fluxer voice channel while they talk. | planned (needs the Fluxer voice watcher, see ARCHITECTURE §3) |
 | R4 | Remember participants by **Fluxer user ID**, so they are set up once. | done (roster.json) |

@@ -180,8 +180,8 @@ impl Autostart {
              Type=Application\n\
              Version=1.5\n\
              Name=FluxTuber\n\
-             Comment=PNGTuber overlay for Fluxer\n\
-             Comment[uk]=PNGTuber-оверлей для Fluxer\n\
+             Comment=Self-hosted PNGTuber suite\n\
+             Comment[uk]=Селфхост-програма для PNGTubing\n\
              Exec={}\n\
              Terminal=false\n\
              X-GNOME-Autostart-enabled=true\n\

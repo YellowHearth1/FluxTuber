@@ -5,7 +5,7 @@ pkgbase=fluxtuber
 pkgname=('fluxtuber' 'fluxtuber-studio')
 pkgver=0.0.1
 pkgrel=1
-pkgdesc='Self-hosted PNGTuber overlay for Fluxer voice chats'
+pkgdesc='Self-hosted PNGTuber suite with Fluxer voice chat integration'
 arch=('x86_64' 'aarch64')
 url='https://github.com/YellowHearth1/fluxtuber'
 license=('Apache-2.0')
@@ -35,7 +35,7 @@ check() {
 }
 
 package_fluxtuber() {
-  pkgdesc='Self-hosted PNGTuber overlay for Fluxer voice chats (server and overlay)'
+  pkgdesc='Self-hosted PNGTuber suite with Fluxer voice chat integration (server and overlay)'
   depends=('gcc-libs' 'glibc' 'ca-certificates')
   local root
   root="$(_root)"

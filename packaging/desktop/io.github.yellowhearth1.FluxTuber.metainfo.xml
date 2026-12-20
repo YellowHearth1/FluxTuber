@@ -4,20 +4,22 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>Apache-2.0</project_license>
   <name>FluxTuber</name>
-  <summary>Self-hosted PNGTuber avatars for Fluxer voice chats</summary>
-  <summary xml:lang="uk">Селфхост PNGTuber-аватари для голосових чатів Fluxer</summary>
+  <summary>Self-hosted PNGTuber suite with Fluxer integration</summary>
+  <summary xml:lang="uk">Селфхост-програма для PNGTubing з інтеграцією у Fluxer</summary>
   <description>
     <p>
-      FluxTuber shows everyone in your Fluxer voice channel as a PNGTuber avatar in an OBS
-      overlay. It runs on your own computer or server, and this window sets everything up:
-      avatars, the voice bot, viewer rewards from Twitch and SyrnykCast, and a step-by-step
-      guide for drawing your first avatar.
+      FluxTuber is a self-hosted PNGTuber suite: it shows your avatar and your friends' avatars
+      in an OBS overlay, with effects, costumes and viewer rewards from Twitch and SyrnykCast.
+      It runs on your own computer or server and supports Fluxer: everyone in your Fluxer voice
+      channel can appear on stream. This window sets everything up, from placing the parts of
+      an avatar drawn in Krita to the voice bot.
     </p>
     <p xml:lang="uk">
-      FluxTuber показує всіх у твоєму голосовому каналі Fluxer як PNGTuber-аватари в оверлеї
-      OBS. Він працює на твоєму комп'ютері чи сервері, а це вікно налаштовує все: аватари,
-      голосового бота, нагороди глядачів із Twitch і SyrnykCast та покроковий ґайд, як
-      намалювати перший аватар.
+      FluxTuber — селфхост-програма для PNGTubing: вона показує твій аватар і аватари друзів в
+      оверлеї OBS, з ефектами, костюмами й нагородами глядачів із Twitch і SyrnykCast. Вона
+      працює на твоєму комп'ютері чи сервері й підтримує Fluxer: усі з твого голосового каналу
+      Fluxer можуть з'явитися на стримі. Це вікно налаштовує все, від розставляння частин
+      аватара, намальованого в Krita, до голосового бота.
     </p>
   </description>
   <launchable type="desktop-id">io.github.yellowhearth1.FluxTuber.desktop</launchable>

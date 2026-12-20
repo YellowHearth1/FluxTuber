@@ -1,6 +1,6 @@
 [package]
 name = "fluxtuber-studio"
-description = "FluxTuber Studio: the settings window for the FluxTuber PNGTuber overlay"
+description = "FluxTuber Studio: the settings window of the FluxTuber PNGTuber suite"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

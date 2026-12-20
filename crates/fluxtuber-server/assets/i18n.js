@@ -4,7 +4,7 @@
 const FT_TEXTS = {
   uk: {
     title: "FluxTuber",
-    tagline: "Аватари друзів на вашому стримі, коли вони говорять у Fluxer",
+    tagline: "Селфхост-програма для PNGTubing: ваш аватар і аватари друзів на стримі, з інтеграцією у Fluxer",
     obsLink: "Посилання для OBS",
     obsHint: "В OBS додайте джерело «Браузер», вставте це посилання і поставте розмір 1920 на 1080. Не показуйте це посилання глядачам: з ним можна слухати ваш голосовий канал.",
     autostart: "Запуск",
@@ -142,7 +142,7 @@ const FT_TEXTS = {
   },
   en: {
     title: "FluxTuber",
-    tagline: "Your friends' avatars on your stream while they talk on Fluxer",
+    tagline: "Self-hosted PNGTuber suite: your avatar and your friends' avatars on stream, with Fluxer integration",
     obsLink: "Link for OBS",
     obsHint: "In OBS, add a Browser source, paste this link and set the size to 1920 by 1080. Do not show this link to viewers: it lets anyone listen to your voice channel.",
     autostart: "Start",
