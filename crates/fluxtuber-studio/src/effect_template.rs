@@ -22,7 +22,15 @@ pub enum Kind {
     Motion,
     /// Only a sound and a text.
     SoundText,
+    /// The avatar puts on one of its own costumes for a while.
+    Costume,
 }
+
+/// How long a costume stays on, in seconds; 0 means until «Зупинити все».
+pub const COSTUME_SECONDS: [u32; 7] = [10, 30, 60, 300, 600, 1800, 0];
+
+/// How a costume comes and goes.
+pub const TRANSITIONS: [&str; 3] = ["puff", "fade", "cut"];
 
 /// The picture of a throw or of what appears.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,6 +122,12 @@ pub struct Choices {
     pub volume: f64,
     /// A text above the avatar, with `{viewer}`, `{target}` and `{input}`; empty for none.
     pub text: String,
+    /// The costume's name in the avatar files, like `frog`.
+    pub costume: String,
+    /// One of [`COSTUME_SECONDS`].
+    pub costume_seconds: u32,
+    /// One of [`TRANSITIONS`].
+    pub transition: &'static str,
 }
 
 impl Default for Choices {
@@ -134,6 +148,9 @@ impl Default for Choices {
             sound: None,
             volume: 0.8,
             text: String::new(),
+            costume: String::new(),
+            costume_seconds: 60,
+            transition: "puff",
         }
     }
 }
@@ -148,6 +165,8 @@ pub enum TemplateError {
     SoundTooBig,
     /// "Лише звук і напис" with neither.
     NothingToPlay,
+    /// A costume effect with no costume name.
+    NoCostume,
     File(EffectFileError),
 }
 
@@ -161,6 +180,7 @@ impl TemplateError {
             Self::NotASound => "not_a_sound",
             Self::SoundTooBig => "sound_too_big",
             Self::NothingToPlay => "nothing_to_play",
+            Self::NoCostume => "no_costume",
             Self::File(e) => e.code(),
         }
     }
@@ -175,6 +195,7 @@ impl std::fmt::Display for TemplateError {
             Self::NotASound => f.write_str("the sound is not Ogg, MP3 or WAV"),
             Self::SoundTooBig => write!(f, "the sound is larger than {MAX_SOUND_BYTES} bytes"),
             Self::NothingToPlay => f.write_str("the effect needs a sound or a text"),
+            Self::NoCostume => f.write_str("the effect needs the costume's name"),
             Self::File(e) => e.fmt(f),
         }
     }
@@ -413,6 +434,43 @@ fn sound_entry(bytes: &[u8]) -> Result<String, TemplateError> {
     Ok(format!("sounds/sound.{ext}"))
 }
 
+/// The name avatar files give the costume, from what was typed: Latin letters, digits and
+/// dashes, like `frog`. Empty when nothing usable was typed.
+pub fn costume_name(typed: &str) -> String {
+    // id_from_name gives a stand-in for names with no letters; a costume needs a real one.
+    if !typed.chars().any(char::is_alphanumeric) {
+        return String::new();
+    }
+    let mut name: String = id_from_name(typed).chars().take(32).collect();
+    while name.ends_with('-') {
+        name.pop();
+    }
+    name
+}
+
+/// The costume layer: the avatar's own costume by name, and the picture (when one was
+/// chosen) for avatars that have no such costume.
+fn costume_layers(c: &Choices, fallback: Option<&str>) -> Value {
+    let duration = if c.costume_seconds == 0 {
+        json!("until_stopped")
+    } else {
+        json!(c.costume_seconds.clamp(1, 1800) * 1000)
+    };
+    let ms = if c.transition == "cut" { 0 } else { 400 };
+    let mut layer = json!({
+        "kind": "costume", "label": "Костюм", "duration_ms": duration,
+        "source": { "from": "avatar", "costume": costume_name(&c.costume) },
+        "fallback": "skip",
+        "transition": { "kind": c.transition, "ms": ms },
+    });
+    if let Some(path) = fallback {
+        layer["fallback"] = json!("effect_frames");
+        layer["frames"] = json!({ "idle": path });
+        layer["fit"] = json!("avatar_box");
+    }
+    json!([layer])
+}
+
 /// The sound and text layers, when chosen.
 fn extra_layers(c: &Choices, sound_path: Option<&str>) -> Vec<Value> {
     let mut layers = Vec::new();
@@ -438,10 +496,15 @@ pub fn build(c: &Choices) -> Result<EffectFile, TemplateError> {
     if name.is_empty() {
         return Err(TemplateError::NoName);
     }
-    let (image, bytes) = match c.kind {
-        Kind::Motion | Kind::SoundText => (String::new(), None),
-        Kind::Throw | Kind::Appear => picture_entry(&c.picture)?,
+    let (image, bytes) = match (c.kind, &c.picture) {
+        (Kind::Motion | Kind::SoundText, _) | (Kind::Costume, Picture::Builtin(_)) => {
+            (String::new(), None)
+        }
+        (Kind::Throw | Kind::Appear | Kind::Costume, picture) => picture_entry(picture)?,
     };
+    if c.kind == Kind::Costume && costume_name(&c.costume).is_empty() {
+        return Err(TemplateError::NoCostume);
+    }
     let sound = match &c.sound {
         Some((_, sound)) => Some((sound_entry(sound)?, sound.clone())),
         None => None,
@@ -461,13 +524,14 @@ pub fn build(c: &Choices) -> Result<EffectFile, TemplateError> {
             { "key": "count", "kind": "integer", "min": 1, "max": 10, "default": count,
               "label": { "uk": "Скільки штук", "en": "How many" } }
         ]),
-        Kind::Motion | Kind::SoundText => json!([]),
+        Kind::Motion | Kind::SoundText | Kind::Costume => json!([]),
     };
     let mut layers = match c.kind {
         Kind::Throw => throw_layers(c, &image),
         Kind::Appear => appear_layers(c, &image),
         Kind::Motion => motion_layers(c),
         Kind::SoundText => json!([]),
+        Kind::Costume => costume_layers(c, (!image.is_empty()).then_some(image.as_str())),
     };
     if let Some(list) = layers.as_array_mut() {
         list.extend(extra_layers(c, sound.as_ref().map(|(p, _)| p.as_str())));

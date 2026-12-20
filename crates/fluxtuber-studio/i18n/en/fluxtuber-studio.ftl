@@ -592,3 +592,26 @@ costumes-part-picture = Picture for the chosen part
 costumes-save = Add costume
 costumes-saved = Costume added to the avatar.
 costumes-deleted = Costume removed from the avatar.
+
+## Costume in the effect wizard
+wiz-kind-costume = Costume
+wiz-kind-costume-hint = The avatar puts on its own costume for a while: a frog, a crown, a raincoat. Every friend wears their own drawn costume with that name.
+wiz-costume-name = Costume name in the avatars
+wiz-costume-name-hint = Type the name the costume has in the avatar's «Costumes».
+wiz-costume-name-is = Avatars will look for the costume "{ $name }".
+wiz-costume-how-long = How long
+wiz-costume-until-stopped = until I take it off ("Stop all")
+wiz-costume-seconds = { $count } s
+wiz-costume-minutes = { $count } min
+wiz-transition = How it comes and goes
+wiz-transition-puff = in a puff of smoke
+wiz-transition-fade = smoothly
+wiz-transition-cut = at once
+wiz-costume-picture-question = What should avatars without this costume show?
+wiz-costume-picture-hint = You can choose your own picture: it takes the avatar's place. Without a picture those avatars stay as they are.
+wiz-costume-no-picture = No picture
+wiz-costume-skip = No picture chosen: avatars without the costume stay as they are.
+error-no-costume = Type the costume's name.
+error-too-many-costumes = The avatar already has 16 costumes, the most allowed.
+error-no-costume-name = Give the costume a name.
+error-no-costume-picture = Add at least the "Silent" picture or a picture for a part.

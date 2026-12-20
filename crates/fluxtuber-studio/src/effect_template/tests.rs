@@ -185,3 +185,48 @@ fn sound_only_needs_something() {
     };
     assert!(build(&text_only).is_ok());
 }
+
+#[test]
+fn costumes_ask_the_avatar_by_name_with_an_optional_picture() {
+    for seconds in COSTUME_SECONDS {
+        for transition in TRANSITIONS {
+            for picture in [
+                Picture::Builtin("tomato"),
+                Picture::File {
+                    name: "frog.gif".into(),
+                    bytes: GIF.to_vec(),
+                },
+            ] {
+                let c = Choices {
+                    kind: Kind::Costume,
+                    name: "Жабка".into(),
+                    costume: "Жабка".into(),
+                    costume_seconds: seconds,
+                    transition,
+                    picture,
+                    ..Choices::default()
+                };
+                let file = build(&c).unwrap_or_else(|e| panic!("{c:?}: {e}"));
+                let layer = &file.manifest.json["layers"][0];
+                assert_eq!(layer["source"]["costume"], "zhabka");
+                let own = matches!(c.picture, Picture::File { .. });
+                assert_eq!(
+                    layer["fallback"],
+                    if own { "effect_frames" } else { "skip" }
+                );
+                assert_eq!(file.media.len(), usize::from(own));
+                if seconds == 0 {
+                    assert_eq!(layer["duration_ms"], "until_stopped");
+                }
+                EffectFile::read(&file.write().expect("write")).expect("reads back");
+            }
+        }
+    }
+    let unnamed = Choices {
+        kind: Kind::Costume,
+        name: "Костюм".into(),
+        costume: "!!".into(),
+        ..Choices::default()
+    };
+    assert_eq!(build(&unnamed).map(|_| ()), Err(TemplateError::NoCostume));
+}

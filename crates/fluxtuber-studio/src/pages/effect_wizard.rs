@@ -4,7 +4,10 @@ use iced::widget::{checkbox, column, slider, text};
 use iced::{Element, Length};
 
 use crate::app::{App, Message, Wizard, WizardMsg, WizardStep};
-use crate::effect_template::{Drift, Kind, MOTIONS, Origin, Picture, Reaction, SHAPES, Spot};
+use crate::effect_template::{
+    COSTUME_SECONDS, Drift, Kind, MOTIONS, Origin, Picture, Reaction, SHAPES, Spot, TRANSITIONS,
+    costume_name,
+};
 use crate::i18n::t;
 use crate::theme::size;
 use crate::widgets::{self, Pick, picks};
@@ -53,6 +56,12 @@ fn kind_step(app: &App) -> Element<'_, Message> {
             t!("wiz-kind-sound-hint"),
             app
         ),
+        kind_card(
+            Kind::Costume,
+            t!("wiz-kind-costume"),
+            t!("wiz-kind-costume-hint"),
+            app
+        ),
     ]
     .spacing(size::M)
     .into()
@@ -74,6 +83,9 @@ pub(super) fn shape_name(shape: &'static str) -> String {
 
 fn picture_step<'a>(w: &'a Wizard, app: &'a App) -> Element<'a, Message> {
     let c = app.colors();
+    if w.choices.kind == Kind::Costume {
+        return costume_picture_step(w, app);
+    }
     let chosen = match &w.choices.picture {
         Picture::Builtin(shape) => t!("wiz-picture-builtin", name = shape_name(shape)),
         Picture::File { name, bytes } => t!(
@@ -121,6 +133,113 @@ fn picture_step<'a>(w: &'a Wizard, app: &'a App) -> Element<'a, Message> {
     }
     part.push(widgets::status(chosen, widgets::Tone::Good, c))
         .into()
+}
+
+/// The picture for avatars that have no such costume: optional, own pictures only.
+fn costume_picture_step<'a>(w: &'a Wizard, app: &'a App) -> Element<'a, Message> {
+    let c = app.colors();
+    let chosen = match &w.choices.picture {
+        Picture::Builtin(_) => None,
+        Picture::File { name, bytes } => Some(t!(
+            "wiz-picture-file",
+            name = widgets::short(name, widgets::NAME_CHARS),
+            kb = bytes.len().div_ceil(1024)
+        )),
+    };
+    let mut part = column![
+        widgets::heading(t!("wiz-costume-picture-question")),
+        widgets::muted(t!("wiz-costume-picture-hint"), c),
+    ]
+    .spacing(size::M);
+    let mut buttons = Vec::new();
+    if crate::picker::Picker::installed().is_some() {
+        buttons.push(widgets::secondary(
+            t!("wiz-picture-own"),
+            Some(msg(WizardMsg::ChoosePicture)),
+            c,
+        ));
+    } else {
+        let ready = !w.path.trim().is_empty();
+        part = part.push(widgets::field(
+            t!("wiz-picture-path"),
+            &w.path,
+            |v| msg(WizardMsg::Path(v)),
+            ready.then_some(msg(WizardMsg::UsePath)),
+            false,
+        ));
+        buttons.push(widgets::secondary(
+            t!("wiz-picture-use"),
+            ready.then_some(msg(WizardMsg::UsePath)),
+            c,
+        ));
+    }
+    if chosen.is_some() {
+        buttons.push(widgets::secondary(
+            t!("wiz-costume-no-picture"),
+            Some(msg(WizardMsg::NoPicture)),
+            c,
+        ));
+    }
+    part = part.push(widgets::actions(buttons));
+    let status = match chosen {
+        Some(words) => widgets::status(words, widgets::Tone::Good, c),
+        None => widgets::muted(t!("wiz-costume-skip"), c),
+    };
+    part.push(status).into()
+}
+
+fn seconds_name(seconds: u32) -> String {
+    match seconds {
+        0 => t!("wiz-costume-until-stopped"),
+        s if s < 60 => t!("wiz-costume-seconds", count = s),
+        s => {
+            let minutes = s / 60;
+            t!("wiz-costume-minutes", count = minutes)
+        }
+    }
+}
+
+fn transition_name(t: &'static str) -> String {
+    match t {
+        "puff" => t!("wiz-transition-puff"),
+        "fade" => t!("wiz-transition-fade"),
+        _ => t!("wiz-transition-cut"),
+    }
+}
+
+/// Which costume, for how long, and how it comes and goes.
+fn costume_how<'a>(w: &'a Wizard) -> Element<'a, Message> {
+    let c = &w.choices;
+    let name = costume_name(&c.costume);
+    let found = if name.is_empty() {
+        t!("wiz-costume-name-hint")
+    } else {
+        t!("wiz-costume-name-is", name = name)
+    };
+    column![
+        widgets::field(
+            t!("wiz-costume-name"),
+            &c.costume,
+            |v| msg(WizardMsg::Costume(v)),
+            None,
+            false
+        ),
+        text(found).size(size::TEXT_S),
+        widgets::choose(
+            t!("wiz-costume-how-long"),
+            picks(&COSTUME_SECONDS, seconds_name),
+            c.costume_seconds,
+            |v| msg(WizardMsg::CostumeSeconds(v)),
+        ),
+        widgets::choose(
+            t!("wiz-transition"),
+            picks(&TRANSITIONS, transition_name),
+            c.transition,
+            |v| msg(WizardMsg::Transition(v)),
+        ),
+    ]
+    .spacing(size::M)
+    .into()
 }
 
 fn origin_name(o: Origin) -> String {
@@ -286,6 +405,7 @@ fn how_step(w: &Wizard) -> Element<'_, Message> {
         }
         // Sound and text only has nothing to ask here; the wizard skips this step.
         Kind::SoundText => {}
+        Kind::Costume => part = part.push(costume_how(w)),
     }
     part.into()
 }

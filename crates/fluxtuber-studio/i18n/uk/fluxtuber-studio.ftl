@@ -594,3 +594,26 @@ costumes-part-picture = Картинка для вибраної частини
 costumes-save = Додати костюм
 costumes-saved = Костюм додано до аватара.
 costumes-deleted = Костюм прибрано з аватара.
+
+## Костюм у майстрі ефектів
+wiz-kind-costume = Костюм
+wiz-kind-costume-hint = Аватар на час вдягає свій костюм: жабку, корону, дощовик. Кожен друг носить власний намальований костюм з такою назвою.
+wiz-costume-name = Назва костюма в аватарах
+wiz-costume-name-hint = Впиши назву, під якою костюм доданий у «Костюми» аватара.
+wiz-costume-name-is = Аватари шукатимуть костюм «{ $name }».
+wiz-costume-how-long = Скільки триває
+wiz-costume-until-stopped = поки не зніму («Зупинити все»)
+wiz-costume-seconds = { $count } с
+wiz-costume-minutes = { $count } хв
+wiz-transition = Як з'являється й зникає
+wiz-transition-puff = у хмарці диму
+wiz-transition-fade = плавно
+wiz-transition-cut = одразу
+wiz-costume-picture-question = Що показати тим, у кого такого костюма немає?
+wiz-costume-picture-hint = Можна вибрати свою картинку: вона стане на місце аватара. Без картинки такі аватари лишаться як були.
+wiz-costume-no-picture = Без картинки
+wiz-costume-skip = Картинку не вибрано: аватари без костюма лишаться як були.
+error-no-costume = Впиши назву костюма.
+error-too-many-costumes = В аватарі вже 16 костюмів, більше не можна.
+error-no-costume-name = Дай костюму назву.
+error-no-costume-picture = Додай хоча б картинку «Мовчить» або картинку для частини.

@@ -72,6 +72,12 @@ pub enum WizardMsg {
     Drift(Drift),
     Motion(&'static str),
     Strength(f64),
+    /// The costume's name in the avatar files.
+    Costume(String),
+    CostumeSeconds(u32),
+    Transition(&'static str),
+    /// No picture for avatars without the costume.
+    NoPicture,
     ChooseSound,
     SoundChosen(Option<PathBuf>),
     SoundPath(String),
@@ -100,6 +106,13 @@ impl Wizard {
             ],
             Kind::Motion => &[Step::Kind, Step::How, Step::Extras, Step::Name],
             Kind::SoundText => &[Step::Kind, Step::Extras, Step::Name],
+            Kind::Costume => &[
+                Step::Kind,
+                Step::How,
+                Step::Picture,
+                Step::Extras,
+                Step::Name,
+            ],
         }
     }
 
@@ -199,6 +212,10 @@ impl App {
             WizardMsg::Drift(v) => c.drift = v,
             WizardMsg::Motion(v) => c.motion = v,
             WizardMsg::Strength(v) => c.strength = v.clamp(0.5, 2.0),
+            WizardMsg::Costume(name) => c.costume = name.chars().take(60).collect(),
+            WizardMsg::CostumeSeconds(s) => c.costume_seconds = s,
+            WizardMsg::Transition(t) => c.transition = t,
+            WizardMsg::NoPicture => c.picture = Picture::Builtin("tomato"),
             WizardMsg::ChooseSound => {
                 let Some(picker) = crate::picker::Picker::installed() else {
                     return Task::none();
