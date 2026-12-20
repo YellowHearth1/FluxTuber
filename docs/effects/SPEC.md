@@ -699,8 +699,11 @@ runs with plain Python 3 (`python3 -I tools/check_effects.py builtin examples`).
    Then «Куди влучати» on the Avatars page: the avatar drawn at rest on an iced canvas
    (`avatar_pose.rs` places rig parts the way the overlay does), the four points placed by a
    click or dragged, the hit box drawn by a drag, grey guesses that follow the box, undo and
-   redo, saved with `PUT /api/avatars/{id}/anchors`. Still open: costume lists in the avatar
-   editor, the wizard's costume card, the server remembering long costumes over a reload
+   redo, saved with `PUT /api/avatars/{id}/anchors`. Then «Костюми» on the Avatars page: the
+   avatar's costumes with a small picture and «Видалити», and a form to add one from pictures
+   drawn elsewhere (silent picture required, talking and blinking optional, or for rigs
+   pictures for chosen parts); the whole file goes back with `PUT /api/avatars/{id}/file`
+   (`GET` gives it). Still open: the wizard's costume card, the server remembering long costumes over a reload
    (§6.3), per-person costume choices (§6.4) and the drawn box from picture alpha (§4).
 7. **Sound and text layers**, per-person costume choices, `?sound=`/`?volume=` link options,
    OBS audio note.

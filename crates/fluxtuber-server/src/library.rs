@@ -248,6 +248,33 @@ impl Library {
         self.store(archive, &bytes)
     }
 
+    /// The stored file of an avatar, written again from what was read.
+    pub fn export(&self, id: &str) -> Result<Vec<u8>, LibraryError> {
+        let archive = self
+            .avatars
+            .get(id)
+            .ok_or_else(|| LibraryError::Invalid(format!("unknown avatar {id:?}")))?;
+        Ok(archive.write()?)
+    }
+
+    /// Puts a changed copy of a stored avatar in its place, under the same id. Built-in
+    /// avatars stay as they are.
+    pub fn replace(&mut self, id: &str, bytes: &[u8]) -> Result<(), LibraryError> {
+        if id.starts_with("example-") {
+            return Err(LibraryError::Invalid(
+                "built-in avatars can not be changed".into(),
+            ));
+        }
+        if !self.avatars.contains_key(id) {
+            return Err(LibraryError::Invalid(format!("unknown avatar {id:?}")));
+        }
+        let archive = AvatarArchive::read(bytes)?;
+        let path = self.dir.join("avatars").join(format!("{id}.fluxtuber"));
+        write_atomically(&path, bytes)?;
+        self.avatars.insert(id.to_owned(), Arc::new(archive));
+        Ok(())
+    }
+
     /// Switches background removal on with the given settings, or off with `None`. Built-in
     /// avatars stay as they are.
     pub fn set_chroma_key(&mut self, id: &str, key: Option<ChromaKey>) -> Result<(), LibraryError> {

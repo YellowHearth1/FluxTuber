@@ -91,6 +91,7 @@ impl App {
         if let ChromaMsg::Toggle(id) = message {
             let already = self.chroma.as_ref().is_some_and(|d| d.avatar == id);
             self.points = None;
+            self.costumes = None;
             self.chroma = if already {
                 None
             } else {

@@ -36,6 +36,23 @@ impl Client {
         Self::no_content(self.http.put(url).json(&anchors).send().await).await
     }
 
+    /// The avatar's whole `.fluxtuber` file.
+    pub async fn export_avatar(self, id: String) -> Result<Vec<u8>, ApiError> {
+        let url = format!("{}/api/avatars/{id}/file", self.base);
+        let reply = self.http.get(url).send().await.map_err(ApiError::offline)?;
+        Self::bytes(reply).await
+    }
+
+    /// Puts a changed copy of the avatar's file in its place, under the same id.
+    pub async fn replace_avatar(self, id: String, bytes: Vec<u8>) -> Result<(), ApiError> {
+        let request = self
+            .http
+            .put(format!("{}/api/avatars/{id}/file", self.base))
+            .header(reqwest::header::CONTENT_TYPE, "application/x-fluxtuber")
+            .body(bytes);
+        Self::no_content(request.send().await).await
+    }
+
     /// The body of a successful answer, or the server's error.
     async fn bytes(reply: reqwest::Response) -> Result<Vec<u8>, ApiError> {
         if !reply.status().is_success() {

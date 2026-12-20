@@ -5,6 +5,7 @@ mod api;
 mod app;
 mod avatar_pose;
 mod checklist;
+mod costume_edit;
 mod effect_template;
 mod fx_layers;
 mod i18n;

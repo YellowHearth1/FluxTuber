@@ -562,3 +562,33 @@ points-hint-box = Drag a frame around what is drawn: throws outside it miss.
 points-clear = Reset
 points-save = Save points
 points-saved = Points saved. Effects will aim at them.
+
+## Avatar costumes
+costumes-button = Costumes
+costumes-close = Hide costumes
+costumes-title = Costumes
+costumes-intro = Another look of the avatar that an effect can put on for a while: a frog, a crown, a raincoat. Draw the pictures in your own program on the same canvas as the avatar and add them here. An effect calls a costume by the name under it.
+costumes-none = No costumes yet.
+costumes-whole = whole pictures
+costumes-parts = { $count ->
+    [one] replaces { $count } part
+   *[other] replaces { $count } parts
+}
+costumes-add = New costume
+costumes-add-hint = A name and at least the "Silent" picture are needed. The other pictures are optional: without them the costume uses "Silent" or "Talking".
+costumes-label = Costume name
+costumes-idle = Silent
+costumes-talk = Talking
+costumes-blink = Blinking
+costumes-talk-blink = Talking and blinking
+costumes-no-file = no file chosen
+costumes-choose = Choose
+costumes-use-path = Use the path
+costumes-forget = Remove
+costumes-choose-title = Costume picture
+costumes-parts-hint = Or replace only some parts: pick a part and a picture for it (a crown instead of a hat, say).
+costumes-part = Part
+costumes-part-picture = Picture for the chosen part
+costumes-save = Add costume
+costumes-saved = Costume added to the avatar.
+costumes-deleted = Costume removed from the avatar.

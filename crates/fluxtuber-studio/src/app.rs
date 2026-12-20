@@ -2,6 +2,7 @@
 //! screens in `pages/`.
 
 mod chroma;
+mod costumes;
 mod editor;
 mod effects;
 mod fluxer;
@@ -32,6 +33,7 @@ use crate::theme::{self, Colors, size};
 use crate::widgets::{self, Kind};
 
 pub use chroma::{ChromaMsg, Draft as ChromaDraft, SWATCHES};
+pub use costumes::{Chosen, Costumes, CostumesMsg, Target as CostumeTarget};
 pub use editor::{
     EditorMsg, Form as EditorForm, Note as EditorNote, Skipped, Slot,
     problem_text as editor_problem,
@@ -102,6 +104,8 @@ pub struct App {
     pub(crate) chroma: Option<chroma::Draft>,
     /// «Куди влучати» for one avatar, while it is open.
     pub(crate) points: Option<points::Points>,
+    /// «Костюми» for one avatar, while it is open.
+    pub(crate) costumes: Option<costumes::Costumes>,
     pub(crate) settings: settings::Form,
     pub(crate) guide_step: usize,
     screenshot: Option<PathBuf>,
@@ -149,6 +153,8 @@ pub enum Message {
     Chroma(ChromaMsg),
     /// «Куди влучати».
     Points(PointsMsg),
+    /// «Костюми».
+    Costumes(CostumesMsg),
     /// Ctrl+Z (`false`) or Ctrl+Shift+Z (`true`): undo or redo in whatever editor is open.
     History(bool),
     /// Escape was pressed: closes the open editor.
@@ -192,6 +198,7 @@ impl App {
             editor: None,
             chroma: None,
             points: None,
+            costumes: None,
             settings: settings::Form::new(&options.prefs),
             prefs: options.prefs,
             guide_step: 0,
@@ -300,6 +307,7 @@ impl App {
             Message::Links(m) => self.update_links(m),
             Message::Chroma(m) => self.update_chroma(m),
             Message::Points(m) => self.update_points(m),
+            Message::Costumes(m) => self.update_costumes(m),
             Message::History(redo) => match self.page {
                 Page::Effects if self.fx.is_some() => {
                     self.update_fx(if redo { FxMsg::Redo } else { FxMsg::Undo })
@@ -330,6 +338,7 @@ impl App {
                     self.rules.open = None;
                     self.chroma = None;
                     self.points = None;
+                    self.costumes = None;
                 }
                 self.editor_scroll(was_open)
             }

@@ -3,11 +3,11 @@
 
 use std::fmt;
 
-use iced::widget::{checkbox, column, container, pick_list, row};
+use iced::widget::{checkbox, column, pick_list, row};
 use iced::{Element, Length};
 
 use crate::api::{Avatar, Participant};
-use crate::app::{App, ChromaMsg, EditorMsg, Message, PointsMsg, RosterMsg};
+use crate::app::{App, ChromaMsg, CostumesMsg, EditorMsg, Message, PointsMsg, RosterMsg};
 use crate::i18n::t;
 use crate::prefs::Mode;
 use crate::theme::size;
@@ -115,9 +115,8 @@ fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
         }
         let open = app.chroma.as_ref().filter(|d| d.avatar == a.id);
         let aiming = app.points.as_ref().filter(|p| p.avatar == a.id);
-        let mut entry = row![container(widgets::body(line)).width(Length::Fill)]
-            .spacing(size::M)
-            .align_y(iced::Alignment::Center);
+        let dressing = app.costumes.as_ref().filter(|d| d.avatar == a.id);
+        let mut buttons = Vec::new();
         // Built-in avatars can not be changed, so they get no buttons.
         if !a.builtin {
             let label = if aiming.is_some() {
@@ -125,9 +124,19 @@ fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
             } else {
                 t!("points-button")
             };
-            entry = entry.push(widgets::secondary(
+            buttons.push(widgets::secondary(
                 label,
                 Some(Message::Points(PointsMsg::Toggle(a.id.clone()))),
+                c,
+            ));
+            let label = if dressing.is_some() {
+                t!("costumes-close")
+            } else {
+                t!("costumes-button")
+            };
+            buttons.push(widgets::secondary(
+                label,
+                Some(Message::Costumes(CostumesMsg::Toggle(a.id.clone()))),
                 c,
             ));
             let label = if open.is_some() {
@@ -135,11 +144,16 @@ fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
             } else {
                 t!("chroma-button")
             };
-            entry = entry.push(widgets::secondary(
+            buttons.push(widgets::secondary(
                 label,
                 Some(Message::Chroma(ChromaMsg::Toggle(a.id.clone()))),
                 c,
             ));
+        }
+        // The buttons go under the name: three beside it squeeze a long name.
+        let mut entry = column![widgets::body(line)].spacing(size::XS);
+        if !buttons.is_empty() {
+            entry = entry.push(widgets::actions(buttons));
         }
         list = list.push(entry);
         if let Some(draft) = open {
@@ -147,6 +161,9 @@ fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
         }
         if let Some(points) = aiming {
             list = list.push(super::points::view(points, app));
+        }
+        if let Some(costumes) = dressing {
+            list = list.push(super::costumes::view(costumes, app));
         }
     }
     let picker = crate::picker::Picker::installed();

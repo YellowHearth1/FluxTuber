@@ -105,6 +105,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/ws", get(websocket))
         .merge(crate::redeems_http::routes())
         .merge(crate::effects_http::routes())
+        .merge(crate::avatars_http::routes())
         .merge(crate::autostart_http::routes())
         .merge(crate::fluxer_http::routes())
         .layer(DefaultBodyLimit::max(

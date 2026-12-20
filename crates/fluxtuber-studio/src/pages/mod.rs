@@ -4,6 +4,7 @@ mod avatar_editor;
 mod avatar_preview;
 mod avatars;
 mod chroma;
+mod costumes;
 mod effect_wizard;
 mod effects;
 mod fx_editor;

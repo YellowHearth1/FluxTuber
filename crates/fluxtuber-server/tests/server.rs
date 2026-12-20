@@ -321,6 +321,61 @@ async fn hit_points_are_kept_in_the_avatar_file() {
 }
 
 #[tokio::test]
+async fn a_changed_avatar_file_keeps_its_id() {
+    let (host, _dir) = start().await;
+    let http = reqwest::Client::new();
+    let r = http
+        .post(format!("http://{host}/api/import?name=Fox"))
+        .header("content-type", IMPORT_CONTENT_TYPE)
+        .body(REMIX)
+        .send()
+        .await
+        .expect("import");
+    assert_eq!(r.status(), 201);
+    let file = http
+        .get(format!("http://{host}/api/avatars/fox/file"))
+        .send()
+        .await
+        .expect("export");
+    assert_eq!(file.status(), 200);
+    let mut archive =
+        fluxtuber_format::AvatarArchive::read(&file.bytes().await.expect("bytes")).expect("read");
+    archive.manifest.name = "Лис".into();
+    let put = |id: &str, body: Vec<u8>| {
+        http.put(format!("http://{host}/api/avatars/{id}/file"))
+            .header("content-type", "application/x-fluxtuber")
+            .body(body)
+            .send()
+    };
+    let changed = archive.write().expect("write");
+    assert_eq!(
+        put("fox", changed.clone()).await.expect("put").status(),
+        204
+    );
+    let manifest: Value = http
+        .get(format!("http://{host}/api/avatars/fox/manifest"))
+        .send()
+        .await
+        .expect("manifest")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(manifest["name"], "Лис");
+    assert_eq!(
+        put("example-rig", changed.clone())
+            .await
+            .expect("put")
+            .status(),
+        400
+    );
+    assert_eq!(put("nobody", changed).await.expect("put").status(), 400);
+    assert_eq!(
+        put("fox", b"junk".to_vec()).await.expect("put").status(),
+        422
+    );
+}
+
+#[tokio::test]
 async fn refuses_unknown_host_names() {
     let (host, _dir) = start().await;
     let r = reqwest::Client::new()

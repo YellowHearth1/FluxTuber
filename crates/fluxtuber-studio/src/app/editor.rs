@@ -136,7 +136,7 @@ fn edit(m: EditorMsg) -> Message {
 }
 
 /// Reads picture files off the window's thread.
-fn read_pictures(paths: Vec<PathBuf>) -> Vec<Result<Picture, Skipped>> {
+pub(super) fn read_pictures(paths: Vec<PathBuf>) -> Vec<Result<Picture, Skipped>> {
     let limit = u64::try_from(MAX_IMAGE_BYTES).unwrap_or(u64::MAX);
     paths
         .into_iter()

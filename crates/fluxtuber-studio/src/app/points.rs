@@ -285,6 +285,7 @@ impl App {
                     return Task::none();
                 }
                 self.chroma = None;
+                self.costumes = None;
                 self.points = Some(Points::new(id.clone()));
                 return Task::perform(load(self.client.clone(), id), |r| {
                     Message::Points(PointsMsg::Loaded(r))

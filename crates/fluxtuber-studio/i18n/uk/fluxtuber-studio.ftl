@@ -564,3 +564,33 @@ points-hint-box = Протягни мишею рамку навколо нама
 points-clear = Скинути
 points-save = Зберегти точки
 points-saved = Точки збережено. Ефекти цілитимуть у них.
+
+## Костюми аватара
+costumes-button = Костюми
+costumes-close = Сховати костюми
+costumes-title = Костюми
+costumes-intro = Інший вигляд аватара, який ефект може вдягнути на час: жабка, корона, дощовик. Намалюй картинки у своїй програмі на тому самому полотні, що й аватар, і додай їх тут. Ефект кличе костюм за назвою під ним.
+costumes-none = Костюмів ще немає.
+costumes-whole = цілі картинки
+costumes-parts = { $count ->
+    [one] заміна { $count } частини
+   *[other] заміна { $count } частин
+}
+costumes-add = Новий костюм
+costumes-add-hint = Потрібні назва й хоча б картинка «Мовчить». Решта картинок необов'язкові: без них костюм бере «Мовчить» або «Говорить».
+costumes-label = Назва костюма
+costumes-idle = Мовчить
+costumes-talk = Говорить
+costumes-blink = Моргає
+costumes-talk-blink = Говорить і моргає
+costumes-no-file = файл не вибрано
+costumes-choose = Вибрати
+costumes-use-path = Узяти зі шляху
+costumes-forget = Прибрати
+costumes-choose-title = Картинка костюма
+costumes-parts-hint = Або заміни лише деякі частини: вибери частину й картинку для неї (наприклад, корону замість шапки).
+costumes-part = Частина
+costumes-part-picture = Картинка для вибраної частини
+costumes-save = Додати костюм
+costumes-saved = Костюм додано до аватара.
+costumes-deleted = Костюм прибрано з аватара.

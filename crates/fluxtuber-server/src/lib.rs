@@ -3,6 +3,7 @@
 
 pub mod autostart;
 pub mod autostart_http;
+pub mod avatars_http;
 pub mod config;
 pub mod effects_http;
 pub mod effects_lib;
