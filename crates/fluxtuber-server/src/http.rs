@@ -93,6 +93,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/state", get(get_state))
         .route("/api/avatars", get(list_avatars).post(upload_avatar))
         .route("/api/import", post(import_avatar))
+        .route("/api/drawing-template", get(drawing_template))
         .route("/api/avatars/{id}/manifest", get(avatar_manifest))
         .route("/api/avatars/{id}/image", get(avatar_image))
         .route("/api/avatars/{id}/chroma-key", put(set_chroma_key))
@@ -323,6 +324,31 @@ async fn import_avatar(
             (StatusCode::CREATED, Json(reply)).into_response()
         }
         Err(e) => library_error(e),
+    }
+}
+
+#[derive(Deserialize)]
+struct TemplateQuery {
+    /// "uk" for Ukrainian layer names; anything else gives English ones.
+    #[serde(default)]
+    lang: String,
+}
+
+/// An empty layered drawing to start from, with one named layer per part (`.ora`).
+async fn drawing_template(Query(q): Query<TemplateQuery>) -> Response {
+    match fluxtuber_import::ora::template(&q.lang) {
+        Ok(bytes) => (
+            [
+                (header::CONTENT_TYPE, "image/openraster"),
+                (
+                    header::CONTENT_DISPOSITION,
+                    "attachment; filename=\"fluxtuber-template.ora\"",
+                ),
+            ],
+            bytes,
+        )
+            .into_response(),
+        Err(e) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "server", e),
     }
 }
 

@@ -8,6 +8,7 @@ mod editor;
 mod effects;
 mod fluxer;
 mod fx_editor;
+mod guide;
 mod import_report;
 mod links;
 mod options;
@@ -180,6 +181,11 @@ pub enum Message {
     StopEffects,
     /// Guide: go to step n.
     GuideStep(usize),
+    /// Guide: save the empty drawing to start from.
+    SaveTemplate,
+    /// The template was saved at this path, or why not; `None` when the user closed the
+    /// chooser.
+    TemplateSaved(Option<Result<String, String>>),
     /// A file was dropped on the window.
     FileDropped(PathBuf),
     /// Screenshot mode: the picture is taken.
@@ -398,6 +404,15 @@ impl App {
             }
             Message::GuideStep(n) => {
                 self.guide_step = n.min(pages::guide::STEPS - 1);
+                Task::none()
+            }
+            Message::SaveTemplate => self.save_template(),
+            Message::TemplateSaved(result) => {
+                match result {
+                    Some(Ok(path)) => self.notice = Some(t!("guide-template-saved", path = path)),
+                    Some(Err(e)) => self.notice = Some(t!("guide-template-failed", why = e)),
+                    None => {}
+                }
                 Task::none()
             }
             Message::FileDropped(path)

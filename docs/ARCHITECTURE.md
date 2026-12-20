@@ -28,7 +28,7 @@ be reachable from the internet, so no open ports, domain or 24/7 machine are nee
 |---|---|---|
 | `fluxtuber-format` | Reads and writes `.fluxtuber` files, checks them as hostile input. | done |
 | `fluxtuber-server` | The `fluxtuber` program: library, roster, hub, HTTP, overlay. | first slice |
-| `fluxtuber-import` | Remix (Godot Variant) and RahiTuber (XML) importers; turns either into a `.fluxtuber` rig and lists what it could not carry over. Used by `POST /api/import`. | done |
+| `fluxtuber-import` | Remix (Godot Variant), RahiTuber (XML), Krita (`.kra`), OpenRaster (`.ora`) and PSD importers; turns each into a `.fluxtuber` rig, lists what it could not carry over and what parts it found. Used by `POST /api/import`; `GET /api/drawing-template?lang=uk` gives an empty `.ora` with one named layer per part. | done |
 | `fluxtuber-link` | Shared pieces of the outside clients: link state shown on screens, HTTP client, backoff, address checks. | done |
 | `fluxtuber-fluxer` | Fluxer gateway bot: discovery, Identify/Resume, heartbeat, voice state tracking, follows one person into voice, keeps the LiveKit grant. | done, tested against a pretend instance |
 | `fluxtuber-studio` | Native settings app (iced): wizard and manual settings, avatars, editor, Fluxer, rewards, guide (§9). | 7 pages, both languages; avatar and rule editors, background removal and recent rewards are in the window |

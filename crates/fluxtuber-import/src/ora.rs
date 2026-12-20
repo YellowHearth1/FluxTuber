@@ -9,9 +9,11 @@ use std::io::Cursor;
 
 use fluxtuber_format::Canvas;
 use fluxtuber_format::archive::{MAX_ARCHIVE_BYTES, MAX_IMAGE_BYTES};
+use fluxtuber_format::manifest::MAX_CANVAS_SIDE;
 use roxmltree::{Document, Node};
 use zip::ZipArchive;
 
+use crate::drawn::{MAX_LAYER_PIXELS, trim};
 use crate::error::{ImportError, WarningCode};
 use crate::layered::{Layered, bad, canvas_side, has_mimetype, read};
 use crate::{Imported, png};
@@ -64,10 +66,18 @@ fn layer(
         return Ok(());
     };
     let bytes = read(zip, src, MAX_IMAGE_BYTES)?;
-    let Some(size) = png::size(&bytes) else {
+    let Some((w, h)) = png::size(&bytes) else {
         out.warn(WarningCode::PictureNotPng, name);
         return Ok(());
     };
+    if w > 2 * MAX_CANVAS_SIDE
+        || h > 2 * MAX_CANVAS_SIDE
+        || u64::from(w) * u64::from(h) > MAX_LAYER_PIXELS
+    {
+        return Err(ImportError::TooLarge(
+            "a layer is bigger than the canvas allows".into(),
+        ));
+    }
     if node
         .attribute("opacity")
         .and_then(|o| o.parse::<f64>().ok())
@@ -81,7 +91,20 @@ fn layer(
     {
         out.warn(WarningCode::BlendModeIgnored, name);
     }
-    out.picture(name, parent, at, bytes, size)
+    // Many programs save every layer as big as the canvas: keep only what is drawn, so the
+    // part's pivot sits on the drawing and an empty layer adds no part.
+    let Ok(picture) = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png) else {
+        out.warn(WarningCode::PictureNotPng, name);
+        return Ok(());
+    };
+    let rgba = picture.into_rgba8().into_raw();
+    let Some(drawn) = trim(rgba, w as usize, h as usize, 0, 0) else {
+        return Ok(());
+    };
+    let at = (at.0 + f64::from(drawn.left), at.1 + f64::from(drawn.top));
+    let size = (drawn.width, drawn.height);
+    let png = if size == (w, h) { bytes } else { drawn.png()? };
+    out.picture(name, parent, at, png, size)
 }
 
 fn number(node: Node, attribute: &str) -> f64 {
@@ -112,6 +135,10 @@ pub fn import(zip: &mut ZipArchive<Cursor<&[u8]>>, name: &str) -> Result<Importe
     stack(zip, &mut out, top, None, (0.0, 0.0))?;
     out.finish(name)
 }
+
+mod template;
+
+pub use template::{TEMPLATE_SIDE, template, template_layers};
 
 #[cfg(test)]
 mod tests;

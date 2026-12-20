@@ -6,6 +6,9 @@ use crate::layered::bad;
 
 /// Bytes per pixel of 8-bit RGBA.
 pub(crate) const PIXEL: usize = 4;
+/// Most pixels one layer may hold, so a small file cannot ask for a huge picture.
+pub(crate) const MAX_LAYER_PIXELS: u64 = fluxtuber_format::manifest::MAX_CANVAS_SIDE as u64
+    * fluxtuber_format::manifest::MAX_CANVAS_SIDE as u64;
 /// Alpha below which a pixel counts as empty when trimming.
 const EMPTY: u8 = 1;
 

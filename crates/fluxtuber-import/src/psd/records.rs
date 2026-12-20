@@ -1,17 +1,15 @@
 //! PSD layer records and their channel pixels: the rectangle, blend mode, opacity, visibility
 //! and name of each layer, and the red, green, blue and transparency channels put together.
 
-use fluxtuber_format::manifest::{MAX_CANVAS_SIDE, MAX_PARTS};
+use fluxtuber_format::manifest::MAX_PARTS;
 
 use super::read::{Reader, packbits};
-use crate::drawn::PIXEL;
+use crate::drawn::{MAX_LAYER_PIXELS, PIXEL};
 use crate::error::ImportError;
 use crate::layered::bad;
 
 /// Most channels one layer may list: colour, transparency and masks with room to spare.
 const MAX_CHANNELS: u16 = 56;
-/// Most pixels one layer may hold, so a small file cannot ask for a huge picture.
-const MAX_LAYER_PIXELS: u64 = MAX_CANVAS_SIDE as u64 * MAX_CANVAS_SIDE as u64;
 /// The record's flag for a hidden layer.
 const HIDDEN: u8 = 0x02;
 /// Channel ids: red, green, blue, and the layer's transparency.

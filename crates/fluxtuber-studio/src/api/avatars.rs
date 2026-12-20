@@ -36,6 +36,18 @@ impl Client {
         Self::no_content(self.http.put(url).json(&anchors).send().await).await
     }
 
+    /// Where the empty drawing to start from is served, with layer names in `lang`.
+    pub fn template_url(&self, lang: &str) -> String {
+        format!("{}/api/drawing-template?lang={lang}", self.base)
+    }
+
+    /// An empty layered drawing (`.ora`) with one named layer per part.
+    pub async fn drawing_template(self, lang: &'static str) -> Result<Vec<u8>, ApiError> {
+        let url = self.template_url(lang);
+        let reply = self.http.get(url).send().await.map_err(ApiError::offline)?;
+        Self::bytes(reply).await
+    }
+
     /// The avatar's whole `.fluxtuber` file.
     pub async fn export_avatar(self, id: String) -> Result<Vec<u8>, ApiError> {
         let url = format!("{}/api/avatars/{id}/file", self.base);

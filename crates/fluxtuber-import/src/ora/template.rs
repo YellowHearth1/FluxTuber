@@ -1,0 +1,141 @@
+//! A ready drawing to start from: an empty OpenRaster file with one layer per part, named so
+//! that FluxTuber knows what each part does. Krita, GIMP and MyPaint open it; the artist draws
+//! on the layers and brings the saved file back in.
+
+use std::io::{Cursor, Write};
+
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipWriter};
+
+use super::MIMETYPE;
+use crate::error::ImportError;
+use crate::layered::bad;
+
+/// The canvas the guide suggests: square, big enough for a sharp stream overlay.
+pub const TEMPLATE_SIDE: u32 = 1080;
+
+/// Layer names from the top down, in Ukrainian and English. The importer guesses each part's
+/// role from these words, so they must stay recognisable to `LayerRole::guess`.
+const UK: [&str; 6] = [
+    "рот відкритий",
+    "рот закритий",
+    "очі заплющені",
+    "очі відкриті",
+    "волосся",
+    "тіло",
+];
+const EN: [&str; 6] = [
+    "mouth open",
+    "mouth closed",
+    "eyes closed",
+    "eyes open",
+    "hair",
+    "body",
+];
+
+/// An empty, see-through picture of the canvas size.
+fn empty_png(side: u32) -> Result<Vec<u8>, ImportError> {
+    let picture = image::RgbaImage::new(side, side);
+    let mut out = Cursor::new(Vec::new());
+    picture
+        .write_to(&mut out, image::ImageFormat::Png)
+        .map_err(|e| bad(e.to_string()))?;
+    Ok(out.into_inner())
+}
+
+/// Escapes text for an XML attribute.
+fn attr(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('"', "&quot;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+/// The template's layer names, by language code ("uk" or anything else for English).
+pub fn template_layers(lang: &str) -> [&'static str; 6] {
+    if lang.starts_with("uk") { UK } else { EN }
+}
+
+/// The template as `.ora` bytes.
+pub fn template(lang: &str) -> Result<Vec<u8>, ImportError> {
+    let side = TEMPLATE_SIDE;
+    let names = template_layers(lang);
+    let mut stack = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+         <image w=\"{side}\" h=\"{side}\" version=\"0.0.5\">\n  <stack>\n"
+    );
+    for (i, name) in names.iter().enumerate() {
+        stack.push_str(&format!(
+            "    <layer name=\"{}\" src=\"data/layer{i}.png\" x=\"0\" y=\"0\" opacity=\"1.0\" visibility=\"visible\"/>\n",
+            attr(name)
+        ));
+    }
+    stack.push_str("  </stack>\n</image>\n");
+    let empty = empty_png(side)?;
+    let broken = |e: zip::result::ZipError| bad(e.to_string());
+    let io = |e: std::io::Error| bad(e.to_string());
+    let mut out = Cursor::new(Vec::new());
+    {
+        let mut zip = ZipWriter::new(&mut out);
+        // The mimetype comes first and uncompressed, as the format asks.
+        let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        let packed = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        zip.start_file("mimetype", stored).map_err(broken)?;
+        zip.write_all(MIMETYPE.as_bytes()).map_err(io)?;
+        zip.start_file("stack.xml", packed).map_err(broken)?;
+        zip.write_all(stack.as_bytes()).map_err(io)?;
+        for i in 0..names.len() {
+            zip.start_file(format!("data/layer{i}.png"), packed)
+                .map_err(broken)?;
+            zip.write_all(&empty).map_err(io)?;
+        }
+        zip.start_file("mergedimage.png", packed).map_err(broken)?;
+        zip.write_all(&empty).map_err(io)?;
+        zip.finish().map_err(broken)?;
+    }
+    Ok(out.into_inner())
+}
+
+#[cfg(test)]
+mod tests {
+    use fluxtuber_format::builder::LayerRole;
+
+    use super::*;
+
+    #[test]
+    fn the_template_names_guess_every_role_it_promises() {
+        for lang in ["uk", "en"] {
+            let names = template_layers(lang);
+            let roles: Vec<LayerRole> = names.iter().map(|n| LayerRole::guess(n)).collect();
+            assert_eq!(
+                roles,
+                [
+                    LayerRole::MouthOpen,
+                    LayerRole::MouthClosed,
+                    LayerRole::EyesClosed,
+                    LayerRole::EyesOpen,
+                    LayerRole::Always,
+                    LayerRole::Always,
+                ],
+                "{lang}"
+            );
+            assert!(fluxtuber_format::builder::guess_sway(names[4]), "{lang}");
+        }
+    }
+
+    #[test]
+    fn the_template_is_an_openraster_file_with_nothing_drawn_yet() {
+        let Ok(bytes) = template("uk") else {
+            panic!("the template is written");
+        };
+        let Ok(mut zip) = zip::ZipArchive::new(Cursor::new(bytes.as_slice())) else {
+            panic!("a zip");
+        };
+        assert!(super::super::looks_like_ora(&mut zip));
+        // Nothing is drawn, so importing it says so instead of making an empty avatar.
+        assert!(matches!(
+            crate::import_any(&bytes, "Test"),
+            Err(ImportError::NothingToShow)
+        ));
+    }
+}

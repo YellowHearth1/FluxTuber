@@ -3,7 +3,7 @@
 use iced::Element;
 use iced::widget::column;
 
-use crate::app::{App, EditorMsg, Message};
+use crate::app::{App, EditorMsg, Message, RosterMsg};
 use crate::i18n::t;
 use crate::theme::size;
 use crate::widgets;
@@ -11,7 +11,9 @@ use crate::widgets;
 /// Number of guide steps.
 pub const STEPS: usize = 6;
 
-/// The step that tells how to put the pictures together; it also opens the editor.
+/// The step about the canvas; it offers the drawing template.
+const TEMPLATE_STEP: usize = 1;
+/// The step that tells how to bring the drawing in; it opens a file or the editor.
 const EDITOR_STEP: usize = 4;
 
 fn step_text(n: usize) -> (String, String) {
@@ -35,6 +37,11 @@ pub fn view(app: &App) -> Element<'_, Message> {
     let mut nav = vec![widgets::secondary(t!("back"), back, c)];
     if n == EDITOR_STEP {
         nav.push(widgets::secondary(
+            t!("library-choose"),
+            Some(Message::Roster(RosterMsg::ChooseFile)),
+            c,
+        ));
+        nav.push(widgets::secondary(
             t!("library-editor"),
             Some(Message::Editor(EditorMsg::Open)),
             c,
@@ -49,6 +56,16 @@ pub fn view(app: &App) -> Element<'_, Message> {
             c,
         )
     });
+    let template = (n == TEMPLATE_STEP).then(|| {
+        widgets::card(
+            column![
+                widgets::muted(t!("guide-template-hint"), c),
+                widgets::secondary(t!("guide-template-button"), Some(Message::SaveTemplate), c),
+            ]
+            .spacing(size::S),
+            c,
+        )
+    });
     column![
         widgets::title(t!("guide-title")),
         widgets::muted(t!("guide-progress", step = shown, total = total), c),
@@ -57,19 +74,20 @@ pub fn view(app: &App) -> Element<'_, Message> {
             c,
         ),
         widgets::actions(nav),
-        widgets::card(
-            column![
-                widgets::muted(t!("guide-ai-hint"), c),
-                widgets::secondary(
-                    t!("guide-ai-copy"),
-                    Some(Message::CopyText(t!("guide-ai-prompt"))),
-                    c,
-                ),
-            ]
-            .spacing(size::S),
-            c,
-        ),
     ]
+    .push(template)
+    .push(widgets::card(
+        column![
+            widgets::muted(t!("guide-ai-hint"), c),
+            widgets::secondary(
+                t!("guide-ai-copy"),
+                Some(Message::CopyText(t!("guide-ai-prompt"))),
+                c,
+            ),
+        ]
+        .spacing(size::S),
+        c,
+    ))
     .spacing(size::M)
     .into()
 }

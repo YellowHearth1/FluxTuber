@@ -4,19 +4,14 @@ use super::*;
 use crate::bundle::{Source, import_any};
 use fluxtuber_format::{AvatarBody, Visibility};
 
-/// A one-pixel PNG; `sized` writes another size into its header, which is all the importer
-/// reads of a picture.
-const PIXEL: [u8; 68] = [
-    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0,
-    0, 0, 31, 21, 196, 137, 0, 0, 0, 11, 73, 68, 65, 84, 120, 156, 99, 96, 0, 2, 0, 0, 5, 0, 1,
-    122, 94, 171, 63, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
-];
-
+/// A filled PNG of this size.
 fn sized(w: u32, h: u32) -> Vec<u8> {
-    let mut png = PIXEL.to_vec();
-    png[16..20].copy_from_slice(&w.to_be_bytes());
-    png[20..24].copy_from_slice(&h.to_be_bytes());
-    png
+    let picture = image::RgbaImage::from_pixel(w, h, image::Rgba([90, 60, 30, 255]));
+    let mut out = Cursor::new(Vec::new());
+    picture
+        .write_to(&mut out, image::ImageFormat::Png)
+        .expect("png");
+    out.into_inner()
 }
 
 fn ora(stack: &str, files: &[(&str, Vec<u8>)]) -> Vec<u8> {
@@ -157,4 +152,44 @@ fn the_import_report_names_the_roles_it_guessed() {
     assert!(found.iter().any(|p| p.name == "Волосся" && p.sways));
     // The group «Рот» has no picture of its own, so it is not a drawn part.
     assert!(found.iter().all(|p| p.name != "Рот"));
+}
+
+#[test]
+fn canvas_sized_layers_are_trimmed_to_what_is_drawn_and_empty_ones_dropped() {
+    // A 100 × 80 layer with a 10 × 6 dot at 40, 30, as GIMP saves layers.
+    let mut big = image::RgbaImage::new(100, 80);
+    for y in 30..36 {
+        for x in 40..50 {
+            big.put_pixel(x, y, image::Rgba([1, 2, 3, 255]));
+        }
+    }
+    let mut dot = Cursor::new(Vec::new());
+    big.write_to(&mut dot, image::ImageFormat::Png)
+        .expect("png");
+    let mut empty = Cursor::new(Vec::new());
+    image::RgbaImage::new(100, 80)
+        .write_to(&mut empty, image::ImageFormat::Png)
+        .expect("png");
+    let stack = r#"<image w="100" h="80"><stack>
+        <layer name="empty" src="data/e.png" x="0" y="0"/>
+        <layer name="dot" src="data/d.png" x="5" y="0"/>
+    </stack></image>"#;
+    let file = ora(
+        stack,
+        &[
+            ("data/e.png", empty.into_inner()),
+            ("data/d.png", dot.into_inner()),
+        ],
+    );
+    let Ok((_, imported)) = import_any(&file, "Test") else {
+        panic!("imports");
+    };
+    let AvatarBody::Rig(rig) = imported.archive.manifest.avatar else {
+        panic!("a rig");
+    };
+    assert_eq!(rig.parts.len(), 1, "the empty layer adds no part");
+    let dot = &rig.parts[0];
+    assert_eq!((dot.pivot_x, dot.pivot_y), (5.0, 3.0));
+    // Its middle on the canvas: layer offset 5 + dot left 40 + half width 5.
+    assert_eq!((dot.x, dot.y), (50.0, 33.0));
 }

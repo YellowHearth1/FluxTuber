@@ -129,6 +129,12 @@ impl Picker {
 
 /// Runs the picker and returns the lines it printed; nothing when it was closed or failed.
 fn lines(cmd: &mut Command) -> Vec<String> {
+    // The pickers read their arguments in the locale's encoding. With no locale set at all,
+    // as under some service managers, a Ukrainian title makes zenity refuse to start.
+    let unset = |name: &str| std::env::var_os(name).is_none_or(|v| v.is_empty());
+    if ["LC_ALL", "LC_CTYPE", "LANG"].into_iter().all(unset) {
+        cmd.env("LC_CTYPE", "C.UTF-8");
+    }
     let output = cmd
         .stdin(Stdio::null())
         .stderr(Stdio::null())
