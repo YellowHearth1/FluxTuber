@@ -97,6 +97,65 @@ pub fn roll_hits(
         .collect()
 }
 
+/// Longest a costume "until stopped" stays on, as a safety net (SPEC §3.3).
+pub const UNTIL_STOPPED_MS: u64 = 4 * 3600 * 1000;
+
+/// How long the costume this play puts on lasts, at most, in milliseconds; `None` when it puts
+/// on none. Costumes inside a throw's `on_hit` or `on_miss` count only when a projectile of
+/// that throw hit or missed.
+pub fn costume_ms(
+    effect: &EffectManifest,
+    params: &BTreeMap<String, f64>,
+    hits: &BTreeMap<String, Vec<bool>>,
+) -> Option<u64> {
+    let length = |layer: &Value| -> Option<f64> {
+        if layer.get("kind").and_then(Value::as_str) != Some("costume")
+            || layer.get("enabled").and_then(Value::as_bool) == Some(false)
+        {
+            return None;
+        }
+        match layer.get("duration_ms") {
+            Some(Value::String(s)) if s == "until_stopped" => Some(UNTIL_STOPPED_MS as f64),
+            Some(Value::String(s)) => {
+                let key = s.strip_prefix('$')?;
+                let value = *params.get(key)?;
+                let seconds = effect
+                    .params
+                    .iter()
+                    .any(|p| p.key == key && p.kind == super::ParamKind::Seconds);
+                Some(if seconds { value * 1000.0 } else { value })
+            }
+            other => other.and_then(Value::as_f64),
+        }
+    };
+    let layers = effect.json.get("layers").and_then(Value::as_array)?;
+    let mut longest: Option<f64> = None;
+    let mut take = |ms: Option<f64>| {
+        if let Some(ms) = ms.filter(|m| m.is_finite() && *m > 0.0) {
+            longest = Some(longest.map_or(ms, |l| l.max(ms)));
+        }
+    };
+    for (index, layer) in layers.iter().enumerate() {
+        take(length(layer));
+        let rolled = hits.get(&index.to_string());
+        for (branch, wanted) in [("on_hit", true), ("on_miss", false)] {
+            if !rolled.is_some_and(|r| r.contains(&wanted)) {
+                continue;
+            }
+            for child in layer
+                .get(branch)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                take(length(child));
+            }
+        }
+    }
+    // Costumes last at most 30 minutes or the 4-hour net, so the cast can not lose anything.
+    longest.map(|ms| ms.min(UNTIL_STOPPED_MS as f64).round() as u64)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,5 +207,38 @@ mod tests {
     fn effects_without_throws_roll_nothing() {
         let bonk = crate::effect::builtin("bonk").expect("bonk");
         assert!(roll_hits(bonk, &BTreeMap::new(), 1).is_empty());
+    }
+
+    #[test]
+    fn costume_lengths_follow_the_play() {
+        let effect = read_manifest(
+            serde_json::json!({
+                "format": "fluxtuber-effect", "format_version": 1, "id": "frog", "name": "Frog",
+                "params": [{ "key": "time", "kind": "seconds", "default": 90, "min": 1, "max": 600,
+                    "label": { "en": "How long" } }],
+                "layers": [
+                    { "kind": "costume", "duration_ms": "$time", "source": { "from": "filter", "hue_deg": 90 } },
+                    { "kind": "throw", "image": "builtin:tomato", "flight_ms": 400,
+                      "from": { "kind": "beside", "side": "left" },
+                      "size": { "of": "height", "value": 0.2 },
+                      "on_hit": [{ "kind": "costume", "duration_ms": 200000,
+                                   "source": { "from": "filter", "hue_deg": 10 } }],
+                      "on_miss": [] }
+                ]
+            })
+            .to_string()
+            .as_bytes(),
+        )
+        .expect("valid");
+        let params = BTreeMap::from([("time".to_owned(), 90.0)]);
+        let missed = BTreeMap::from([("1".to_owned(), vec![false])]);
+        assert_eq!(costume_ms(&effect, &params, &missed), Some(90_000));
+        let hit = BTreeMap::from([("1".to_owned(), vec![false, true])]);
+        assert_eq!(costume_ms(&effect, &params, &hit), Some(200_000));
+        let tomato = read_manifest(RAIN.as_bytes()).expect("rain");
+        assert_eq!(
+            costume_ms(&tomato, &BTreeMap::new(), &BTreeMap::new()),
+            None
+        );
     }
 }

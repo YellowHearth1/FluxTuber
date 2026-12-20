@@ -128,5 +128,14 @@ const captions = (root) => root.children.filter((c) => c.className === "fx-viewe
   assert.deepStrictEqual(worn.slice(2), ["frog:frog", "crown:crown"], "a new costume replaces the old one");
   ftEffects.stopAll();
   assert.strictEqual(worn[worn.length - 1], "off", "stop all takes costumes off");
+
+  // After a reload the server's list puts the costume back at once, for what is left of it.
+  worn.length = 0;
+  await ftEffects.resume(olya, "frog", { seed: 3 }, 20);
+  assert.deepStrictEqual(worn, ["frog:frog"], "worn again without waiting for a transition");
+  await new Promise((r) => setTimeout(r, 60));
+  assert.deepStrictEqual(worn, ["frog:frog", "off"], "and taken off when the time left runs out");
+  await ftEffects.resume(olya, "bonk", { seed: 3 }, 20000);
+  assert.strictEqual(worn.length, 2, "an effect with no costume puts nothing on");
   console.log("effects player: all checks passed");
 })().catch((e) => { console.error(e); process.exit(1); });

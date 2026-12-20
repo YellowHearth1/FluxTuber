@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
 use fluxtuber_redeems::EffectId;
 
@@ -63,6 +64,20 @@ pub struct Play {
     /// What the viewer typed with the reward, for texts with `{input}`.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub input: String,
+    /// How long the costume this play puts on lasts, in milliseconds. The server remembers
+    /// such plays, so an overlay that reloads puts the costume back on (SPEC §6.3).
+    #[serde(skip)]
+    pub costume_ms: Option<u64>,
+}
+
+/// A costume being worn: the play that put it on, as the overlay needs it again, and how much
+/// of it is left.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Worn {
+    pub fluxer_user_id: String,
+    #[serde(flatten)]
+    pub play: Play,
+    pub remaining_ms: u64,
 }
 
 /// Speaking state shared by the whole server.
@@ -72,6 +87,9 @@ pub struct Hub {
     presence: Mutex<Presence>,
     sender: broadcast::Sender<Event>,
     next_effect: AtomicU64,
+    /// One costume per avatar, by Fluxer user ID, with when it comes off. Kept in memory only:
+    /// a restarted server is a fresh start.
+    costumes: Mutex<BTreeMap<String, (Play, Instant)>>,
 }
 
 impl Default for Hub {
@@ -89,6 +107,7 @@ impl Hub {
             presence: Mutex::new(Presence::default()),
             sender,
             next_effect: AtomicU64::new(1),
+            costumes: Mutex::new(BTreeMap::new()),
         }
     }
 
@@ -139,6 +158,13 @@ impl Hub {
 
     /// Plays an effect on one avatar.
     pub fn play_effect(&self, fluxer_user_id: &str, play: Play) {
+        if let Some(ms) = play.costume_ms {
+            let mut worn = self.costumes.lock().unwrap_or_else(|p| p.into_inner());
+            worn.insert(
+                fluxer_user_id.to_owned(),
+                (play.clone(), Instant::now() + Duration::from_millis(ms)),
+            );
+        }
         let _ = self.sender.send(Event::Effect {
             id: self.next_effect.fetch_add(1, Ordering::Relaxed),
             fluxer_user_id: fluxer_user_id.to_owned(),
@@ -148,7 +174,26 @@ impl Hub {
 
     /// Stops every effect on every overlay.
     pub fn stop_effects(&self) {
+        self.costumes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clear();
         let _ = self.sender.send(Event::StopEffects);
+    }
+
+    /// Costumes being worn now, with what is left of them; ones that came off are forgotten.
+    pub fn costumes_now(&self) -> Vec<Worn> {
+        let now = Instant::now();
+        let mut worn = self.costumes.lock().unwrap_or_else(|p| p.into_inner());
+        worn.retain(|_, (_, until)| *until > now);
+        worn.iter()
+            .map(|(id, (play, until))| Worn {
+                fluxer_user_id: id.clone(),
+                play: play.clone(),
+                remaining_ms: u64::try_from(until.duration_since(now).as_millis())
+                    .unwrap_or(u64::MAX),
+            })
+            .collect()
     }
 
     /// Everyone who speaks right now.
@@ -190,6 +235,35 @@ mod tests {
         );
         assert!(rx.try_recv().is_err());
         assert!(hub.speaking_now().is_empty());
+    }
+
+    fn play(costume_ms: Option<u64>) -> Play {
+        Play {
+            effect: EffectId::new("frog"),
+            viewer: String::new(),
+            seed: 1,
+            hits: BTreeMap::new(),
+            params: BTreeMap::new(),
+            input: String::new(),
+            costume_ms,
+        }
+    }
+
+    #[test]
+    fn costumes_are_remembered_until_they_end_or_stop() {
+        let hub = Hub::new();
+        hub.play_effect("1", play(Some(60_000)));
+        hub.play_effect("2", play(None));
+        hub.play_effect("3", play(Some(0)));
+        let worn = hub.costumes_now();
+        assert_eq!(worn.len(), 1, "no costume and a finished one are not kept");
+        assert_eq!(worn[0].fluxer_user_id, "1");
+        assert!(worn[0].remaining_ms > 59_000 && worn[0].remaining_ms <= 60_000);
+        let json = serde_json::to_value(&worn[0]).expect("json");
+        assert_eq!(json["effect"], "frog");
+        assert!(json.get("costume_ms").is_none());
+        hub.stop_effects();
+        assert!(hub.costumes_now().is_empty());
     }
 
     #[test]

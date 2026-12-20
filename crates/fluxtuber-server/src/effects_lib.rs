@@ -134,18 +134,19 @@ impl EffectLibrary {
         force: Option<bool>,
     ) -> Play {
         let seed = random_seed();
-        let (params, mut hits) = self
+        let (params, hits, costume_ms) = self
             .with_manifest(effect.as_str(), |m| {
                 let params = roll::params_for(m, chosen);
-                let hits = roll::roll_hits(m, &params, seed);
-                (params, hits)
+                let mut hits = roll::roll_hits(m, &params, seed);
+                if let Some(hit) = force {
+                    for rolled in hits.values_mut() {
+                        rolled.fill(hit);
+                    }
+                }
+                let costume_ms = roll::costume_ms(m, &params, &hits);
+                (params, hits, costume_ms)
             })
             .unwrap_or_default();
-        if let Some(hit) = force {
-            for rolled in hits.values_mut() {
-                rolled.fill(hit);
-            }
-        }
         Play {
             effect: effect.clone(),
             viewer: viewer.to_owned(),
@@ -153,6 +154,7 @@ impl EffectLibrary {
             hits,
             params,
             input: String::new(),
+            costume_ms,
         }
     }
 

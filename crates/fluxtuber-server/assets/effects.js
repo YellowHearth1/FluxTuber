@@ -336,6 +336,24 @@ const ftEffects = (() => {
     }));
   }
 
+  // Puts back a costume that an earlier play put on, after the overlay reloaded (SPEC §6.3):
+  // the same play is planned again and only its costume is worn, at once, for what is left.
+  function resume(root, effectId, extra, remainingMs) {
+    return manifest(effectId).then((effect) => {
+      if (!effect || !root.isConnected || !(remainingMs > 0)) return;
+      const plan = core.plan(effect, {
+        ...measure(root),
+        seed: extra.seed ?? 1,
+        hits: extra.hits,
+        params: extra.params,
+        words: { lang: settings.lang, viewer: "", target: extra.target || "", input: extra.input || "" },
+      });
+      const worn = plan.actions.filter((a) => a.kind === "costume").pop();
+      if (!worn) return;
+      costume(root, effectId, { ...worn, duration: Math.min(worn.duration, remainingMs / settings.timeScale), transition: { kind: "cut", ms: 0 } });
+    });
+  }
+
   function stopAll() {
     generation++;
     for (const [root, timer] of costumes) {
@@ -351,7 +369,7 @@ const ftEffects = (() => {
     Object.assign(settings, options);
   }
 
-  return { play, stopAll, configure };
+  return { play, resume, stopAll, configure };
 })();
 
 if (typeof module !== "undefined") module.exports = ftEffects;

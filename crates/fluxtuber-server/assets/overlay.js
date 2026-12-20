@@ -319,6 +319,20 @@ async function reloadRoster() {
   people = next;
   showPresent();
   freeUnusedPictures();
+  resumeCostumes().catch(console.warn);
+}
+
+// Avatars are built anew on every roster change and on a reload, so costumes that are still
+// on are put back from the server's list (docs/effects/SPEC.md §6.3).
+async function resumeCostumes() {
+  const worn = await (await fetch("/api/costumes")).json();
+  if (!Array.isArray(worn)) return;
+  for (const item of worn) {
+    const view = people.get(item.fluxer_user_id);
+    if (!view) continue;
+    const extra = { seed: item.seed, hits: item.hits, params: item.params, target: view.name, input: item.input || "" };
+    ftEffects.resume(view.root, item.effect, extra, item.remaining_ms).catch(console.warn);
+  }
 }
 
 function readPresence(p) {

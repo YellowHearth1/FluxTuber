@@ -328,3 +328,63 @@ async fn the_server_rolls_hits_with_the_rules_settings() {
         "{ev}"
     );
 }
+
+#[tokio::test]
+async fn worn_costumes_are_remembered_until_stop_all() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let base = start_in(dir.path()).await;
+    let http = reqwest::Client::new();
+    let frog = json!({
+        "format": "fluxtuber-effect", "format_version": 1, "id": "frog", "name": "Frog",
+        "layers": [{ "kind": "costume", "duration_ms": 60000,
+            "source": { "from": "avatar", "costume": "frog" } }]
+    })
+    .to_string();
+    assert_eq!(upload(&http, &base, rain_file(&frog)).await.status(), 201);
+    let r = http
+        .put(format!("{base}/api/participants/42"))
+        .json(&json!({"display_name": "Olya", "avatar": "example-rig"}))
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(r.status(), 204);
+    let costumes = || async {
+        http.get(format!("{base}/api/costumes"))
+            .send()
+            .await
+            .expect("costumes")
+            .json::<Vec<Value>>()
+            .await
+            .expect("json")
+    };
+    assert!(costumes().await.is_empty());
+    let r = http
+        .post(format!("{base}/api/effects"))
+        .json(&json!({"effect": "frog", "fluxer_user_id": "42"}))
+        .send()
+        .await
+        .expect("play");
+    assert_eq!(r.status(), 204);
+    let worn = costumes().await;
+    assert_eq!(worn.len(), 1);
+    assert_eq!(worn[0]["fluxer_user_id"], "42");
+    assert_eq!(worn[0]["effect"], "frog");
+    let left = worn[0]["remaining_ms"].as_u64().expect("remaining");
+    assert!(left > 50_000 && left <= 60_000, "{left}");
+    // A plain effect does not take the costume off; «Зупинити все» does.
+    http.post(format!("{base}/api/effects"))
+        .json(&json!({"effect": "bonk", "fluxer_user_id": "42"}))
+        .send()
+        .await
+        .expect("play");
+    assert_eq!(costumes().await.len(), 1);
+    let r = http
+        .post(format!("{base}/api/effects/stop"))
+        .header("content-type", "application/json")
+        .body("{}")
+        .send()
+        .await
+        .expect("stop");
+    assert_eq!(r.status(), 204);
+    assert!(costumes().await.is_empty());
+}

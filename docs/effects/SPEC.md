@@ -705,8 +705,10 @@ runs with plain Python 3 (`python3 -I tools/check_effects.py builtin examples`).
    pictures for chosen parts); the whole file goes back with `PUT /api/avatars/{id}/file`
    (`GET` gives it). Then the wizard's «Костюм» card: the costume's name
    in the avatars, how long (10 s to 30 min, or until «Зупинити все»), how it comes and goes,
-   and an optional own picture for avatars without that costume. Still open: the server remembering long costumes over a reload
-   (§6.3), per-person costume choices (§6.4) and the drawn box from picture alpha (§4).
+   and an optional own picture for avatars without that costume. Then the server remembers
+   worn costumes in memory (`roll::costume_ms` from the play's knobs and hits; `GET
+   /api/costumes` with what is left; «Зупинити все» forgets them), and the overlay puts them
+   back at once after a reload or a roster change. Still open: per-person costume choices (§6.4) and the drawn box from picture alpha (§4).
 7. **Sound and text layers**, per-person costume choices, `?sound=`/`?volume=` link options,
    OBS audio note.
 8. **Measurements** (§7), guide `docs/guide/effects.uk.md` / `effects.md`, FORMAT.md section

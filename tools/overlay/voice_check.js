@@ -14,7 +14,7 @@ const ctx = {
   document: { getElementById: () => el("div"), createElement: el, body: el("body") },
   Image: function () { return el("img"); }, performance: { now: () => 0 }, requestAnimationFrame: () => {},
   setTimeout: () => 0, clearTimeout() {}, console, fetch: async () => ({ ok: true, json: async () => ({}) }),
-  WebSocket: function () {}, ftEffects: { play: async () => {}, stopAll() {}, configure() {} }, ftKeyedImageUrl: async (u) => u,
+  WebSocket: function () {}, ftEffects: { play: async () => {}, resume: async () => {}, stopAll() {}, configure() {} }, ftKeyedImageUrl: async (u) => u,
   navigator: { language: "en" },
   Math, Number, Set, Map, Object, JSON, Promise, Infinity, Boolean,
 };

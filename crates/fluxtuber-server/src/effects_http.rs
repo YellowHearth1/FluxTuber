@@ -30,6 +30,13 @@ pub fn routes() -> Router<Arc<AppState>> {
         )
         .route("/api/effects/{id}/media", get(media))
         .route("/api/effects/{id}/file", get(export))
+        .route("/api/costumes", get(costumes))
+}
+
+/// `GET /api/costumes`: the costumes avatars wear now, so an overlay that reloads puts them
+/// back on (docs/effects/SPEC.md §6.3).
+async fn costumes(State(state): State<Arc<AppState>>) -> Response {
+    Json(state.hub.costumes_now()).into_response()
 }
 
 /// `GET /api/effects`: every effect, built-ins first.
