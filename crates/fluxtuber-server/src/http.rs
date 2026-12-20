@@ -518,7 +518,7 @@ mod tests {
             "localhost:7878",
             "127.0.0.1:7878",
             "[::1]:7878",
-            "192.168.1.5:7878",
+            "192.168.1.10:7878",
             "LOCALHOST",
         ] {
             assert!(host_allowed(ok, None), "{ok}");

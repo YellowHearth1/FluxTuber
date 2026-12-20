@@ -45,7 +45,11 @@ Status: «Розставити частини» on the Avatars page is in (`crat
 part; tools move, turn and size the chosen part or move its pivot without moving the picture;
 the layer list picks parts and moves them up or down; state buttons show the avatar talking,
 blinking or muted; sliders, undo and redo work; saving replaces the avatar file under the same
-id. Still to do: zoom and pan, drag to reorder in the list, rename, roles, nudging with keys.
+id. Later added: zoom (buttons, Ctrl and the wheel) and moving the view (right or middle
+button), when the chosen part shows and whether it sways, plain checks under the canvas (no
+moving mouth, no blink, a part off the canvas, an unreadable picture, a swaying part whose pivot
+is outside its picture) and a live preview that talks, blinks and jumps like the overlay. Still
+to do: drag to reorder in the list, rename, nudging with keys.
 
 - Canvas view with zoom, pan and a checkerboard, the avatar drawn in its pose.
 - Click a part to select it; drag to move, handles to rotate and scale, drag the pivot.

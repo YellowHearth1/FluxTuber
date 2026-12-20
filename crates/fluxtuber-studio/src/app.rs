@@ -34,7 +34,7 @@ use crate::server::{self, Found};
 use crate::theme::{self, Colors, size};
 use crate::widgets::{self, Kind};
 
-pub use arrange::{Arrange, ArrangeMsg, LookFlag, Tool};
+pub use arrange::{Arrange, ArrangeMsg, LookFlag, Tool, ZOOM_STEP};
 pub use chroma::{ChromaMsg, Draft as ChromaDraft, SWATCHES};
 pub use costumes::{Chosen, Costumes, CostumesMsg, Target as CostumeTarget};
 pub use editor::{
@@ -452,6 +452,10 @@ impl App {
                 _ => None,
             },
         )];
+        if self.page == Page::Avatars && self.arrange.as_ref().is_some_and(|a| a.preview) {
+            let tick = std::time::Duration::from_millis(u64::from(arrange::PREVIEW_TICK_MS));
+            subs.push(iced::time::every(tick).map(|_: Instant| Message::Arrange(ArrangeMsg::Tick)));
+        }
         if self.conn == Conn::Online {
             subs.push(Subscription::run_with(
                 self.client.events_url(),

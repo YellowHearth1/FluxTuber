@@ -3,15 +3,19 @@
 //! обертання» moves the point it turns about. The state buttons show the avatar talking,
 //! blinking or muted, so every picture can be reached.
 
+use std::collections::HashMap;
+
+use fluxtuber_format::builder::LayerRole;
 use fluxtuber_format::{Part, Point};
 use iced::mouse::{self, Cursor};
 use iced::widget::canvas::{self, Canvas, Frame, Geometry, Path, Stroke};
-use iced::widget::{column, container, row, scrollable, slider, stack};
+use iced::widget::{checkbox, column, container, pick_list, row, scrollable, slider, stack, text};
 use iced::{Element, Length, Rectangle, Renderer, Theme};
 
 use super::points::{Fit, Pictures};
-use crate::app::{App, Arrange, ArrangeMsg, LookFlag, Message, Tool};
+use crate::app::{App, Arrange, ArrangeMsg, LookFlag, Message, Tool, ZOOM_STEP};
 use crate::arrange;
+use crate::arrange::checks::{self, Problem};
 use crate::i18n::t;
 use crate::theme::{Colors, size};
 use crate::widgets::{self, Kind};
@@ -68,6 +72,23 @@ fn part_name(part: &Part) -> String {
     widgets::short(name, widgets::NAME_CHARS)
 }
 
+/// How the canvas fits the widget, with the editor's zoom.
+fn fit(a: &Arrange, bounds: Rectangle) -> Fit {
+    let centre = (a.view.centre.x, a.view.centre.y);
+    Fit::zoomed(bounds.size(), a.canvas(), a.view.zoom, centre)
+}
+
+/// The mouse on the canvas.
+#[derive(Debug, Default)]
+struct Mouse {
+    /// The left button went down on the canvas.
+    pressed: bool,
+    /// The middle or right button drags the view from this screen point.
+    panning: Option<iced::Point>,
+    /// Ctrl or Cmd is held: the wheel zooms instead of scrolling the page.
+    zoom_key: bool,
+}
+
 /// The marks over the pictures: the chosen part's outline and pivot. It also takes the mouse.
 struct Board<'a> {
     arrange: &'a Arrange,
@@ -75,31 +96,66 @@ struct Board<'a> {
 }
 
 impl canvas::Program<Message> for Board<'_> {
-    /// Whether the left button went down on the canvas.
-    type State = bool;
+    type State = Mouse;
 
     fn update(
         &self,
-        pressed: &mut bool,
+        state: &mut Mouse,
         event: &iced::Event,
         bounds: Rectangle,
         cursor: Cursor,
     ) -> Option<canvas::Action<Message>> {
-        let fit = Fit::new(bounds.size(), self.arrange.canvas());
+        let fit = fit(self.arrange, bounds);
         let at = cursor.position_in(bounds);
+        let send = |m: ArrangeMsg| Some(canvas::Action::publish(msg(m)).and_capture());
         match event {
+            iced::Event::Keyboard(iced::keyboard::Event::ModifiersChanged(m)) => {
+                state.zoom_key = m.command();
+                None
+            }
+            iced::Event::Mouse(mouse::Event::WheelScrolled { delta }) if state.zoom_key => {
+                let about = fit.to_canvas(at?);
+                let y = match delta {
+                    mouse::ScrollDelta::Lines { y, .. } | mouse::ScrollDelta::Pixels { y, .. } => {
+                        *y
+                    }
+                };
+                let factor = if y > 0.0 { ZOOM_STEP } else { 1.0 / ZOOM_STEP };
+                send(ArrangeMsg::View(self.arrange.view.zoomed(factor, about)))
+            }
+            iced::Event::Mouse(mouse::Event::ButtonPressed(
+                mouse::Button::Middle | mouse::Button::Right,
+            )) => {
+                state.panning = Some(at?);
+                Some(canvas::Action::request_redraw().and_capture())
+            }
             iced::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
                 let here = fit.to_canvas(at?);
-                *pressed = true;
-                Some(canvas::Action::publish(msg(ArrangeMsg::Press(here))).and_capture())
+                state.pressed = true;
+                send(ArrangeMsg::Press(here))
             }
-            iced::Event::Mouse(mouse::Event::CursorMoved { .. }) if *pressed => {
-                let here = fit.to_canvas(at?);
-                Some(canvas::Action::publish(msg(ArrangeMsg::Drag(here))).and_capture())
+            iced::Event::Mouse(mouse::Event::CursorMoved { .. }) if state.panning.is_some() => {
+                let (from, now) = (state.panning?, at?);
+                state.panning = Some(now);
+                let mut view = self.arrange.view;
+                view.centre.x -= (now.x - from.x) / fit.scale;
+                view.centre.y -= (now.y - from.y) / fit.scale;
+                send(ArrangeMsg::View(view))
             }
-            iced::Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)) if *pressed => {
-                *pressed = false;
-                Some(canvas::Action::publish(msg(ArrangeMsg::Release)).and_capture())
+            iced::Event::Mouse(mouse::Event::CursorMoved { .. }) if state.pressed => {
+                send(ArrangeMsg::Drag(fit.to_canvas(at?)))
+            }
+            iced::Event::Mouse(mouse::Event::ButtonReleased(
+                mouse::Button::Middle | mouse::Button::Right,
+            )) if state.panning.is_some() => {
+                state.panning = None;
+                Some(canvas::Action::request_redraw().and_capture())
+            }
+            iced::Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left))
+                if state.pressed =>
+            {
+                state.pressed = false;
+                send(ArrangeMsg::Release)
             }
             _ => None,
         }
@@ -107,14 +163,14 @@ impl canvas::Program<Message> for Board<'_> {
 
     fn draw(
         &self,
-        _pressed: &bool,
+        _state: &Mouse,
         renderer: &Renderer,
         _theme: &Theme,
         bounds: Rectangle,
         _cursor: Cursor,
     ) -> Vec<Geometry> {
         let mut frame = Frame::new(renderer, bounds.size());
-        let fit = Fit::new(bounds.size(), self.arrange.canvas());
+        let fit = fit(self.arrange, bounds);
         let Some(part) = self.arrange.chosen_part() else {
             return vec![frame.into_geometry()];
         };
@@ -165,14 +221,17 @@ impl canvas::Program<Message> for Board<'_> {
 
     fn mouse_interaction(
         &self,
-        pressed: &bool,
+        state: &Mouse,
         bounds: Rectangle,
         cursor: Cursor,
     ) -> mouse::Interaction {
         if !cursor.is_over(bounds) {
             return mouse::Interaction::default();
         }
-        match (self.arrange.tool, *pressed) {
+        if state.panning.is_some() {
+            return mouse::Interaction::Grabbing;
+        }
+        match (self.arrange.tool, state.pressed) {
             (Tool::Move, true) => mouse::Interaction::Grabbing,
             (Tool::Move, false) => mouse::Interaction::Grab,
             _ => mouse::Interaction::Crosshair,
@@ -225,12 +284,40 @@ fn layers<'a>(a: &'a Arrange, c: Colors) -> Element<'a, Message> {
         .into()
 }
 
+/// When the chosen part shows. A part whose settings match no single role shows an empty
+/// choice until one is picked.
+fn role<'a>(part: &Part) -> Element<'a, Message> {
+    let options = widgets::picks(&LayerRole::ALL, super::avatar_editor::role_name);
+    let now = LayerRole::of(part);
+    let chosen = options.iter().find(|p| Some(p.value) == now).cloned();
+    column![
+        text(t!("ed-layer-role")).size(size::TEXT_S),
+        pick_list(options, chosen, |p: widgets::Pick<LayerRole>| {
+            msg(ArrangeMsg::Role(p.value))
+        })
+        .padding(size::S)
+        .width(Length::Fill),
+    ]
+    .spacing(size::XS)
+    .into()
+}
+
 /// The chosen part's numbers and layer buttons.
 fn chosen<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
     let angle = part.rotation_deg;
     let scale = part.scale;
+    let mut settings =
+        column![widgets::body(t!("arrange-chosen", name = part_name(part)))].spacing(size::S);
+    // Groups only hold other parts: they have no picture to show or sway.
+    if part.image.is_some() {
+        settings = settings.push(role(part)).push(
+            checkbox(part.wobble.is_some())
+                .label(t!("arrange-sway"))
+                .on_toggle(|on| msg(ArrangeMsg::Sway(on))),
+        );
+    }
     column![
-        widgets::body(t!("arrange-chosen", name = part_name(part))),
+        settings,
         widgets::muted(t!("arrange-angle", deg = format!("{angle:.0}")), c),
         slider(-180.0..=180.0, angle, |v| msg(ArrangeMsg::Angle(v)))
             .step(1.0_f32)
@@ -260,6 +347,75 @@ fn chosen<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
     .into()
 }
 
+/// Zoom buttons and the live preview switch.
+fn view_buttons<'a>(a: &Arrange, c: Colors) -> Element<'a, Message> {
+    let zoom = format!("{:.0}%", a.view.zoom * 100.0);
+    let preview = if a.preview {
+        t!("arrange-preview-stop")
+    } else {
+        t!("arrange-preview")
+    };
+    widgets::actions(vec![
+        widgets::secondary(
+            t!("arrange-zoom-in"),
+            Some(msg(ArrangeMsg::ZoomStep(true))),
+            c,
+        ),
+        widgets::secondary(
+            t!("arrange-zoom-out"),
+            Some(msg(ArrangeMsg::ZoomStep(false))),
+            c,
+        ),
+        widgets::secondary(
+            t!("arrange-whole", zoom = zoom),
+            Some(msg(ArrangeMsg::WholeView)),
+            c,
+        ),
+        container(widgets::button_with(
+            preview,
+            Some(msg(ArrangeMsg::Preview)),
+            Kind::Menu {
+                selected: a.preview,
+            },
+            c,
+        ))
+        .width(Length::Shrink)
+        .into(),
+    ])
+}
+
+fn problem_text(problem: &Problem) -> String {
+    match problem {
+        Problem::NoMouth => t!("arrange-check-no-mouth"),
+        Problem::NoBlink => t!("arrange-check-no-blink"),
+        Problem::Unreadable(name) => t!("arrange-check-unreadable", name = name.clone()),
+        Problem::OffCanvas(name) => t!("arrange-check-off-canvas", name = name.clone()),
+        Problem::PivotOutside(name) => t!("arrange-check-pivot", name = name.clone()),
+    }
+}
+
+/// What the artist may still want to fix, or that all is well.
+fn problems<'a>(a: &Arrange, c: Colors) -> Element<'a, Message> {
+    let sizes: HashMap<String, (f32, f32)> = a
+        .pictures
+        .iter()
+        .map(|(path, p)| (path.clone(), (p.width, p.height)))
+        .collect();
+    let found = checks::problems(&a.parts, &sizes, a.canvas());
+    if found.is_empty() {
+        return widgets::status(t!("arrange-check-ok"), widgets::Tone::Good, c);
+    }
+    let mut list = column![].spacing(size::XS);
+    for problem in &found {
+        list = list.push(widgets::status(
+            problem_text(problem),
+            widgets::Tone::Wait,
+            c,
+        ));
+    }
+    list.into()
+}
+
 pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
     let c = app.colors();
     if !a.loaded() {
@@ -279,10 +435,22 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
             .collect(),
         c,
     );
+    // The live preview's jump lifts every picture together, as the overlay does.
+    let lift = a.lift_now();
+    let pose = a
+        .pose()
+        .into_iter()
+        .map(|mut p| {
+            p.y -= lift;
+            p
+        })
+        .collect();
     let pictures = Canvas::new(Pictures {
-        pose: a.pose(),
+        pose,
         pictures: &a.pictures,
         canvas: a.canvas(),
+        zoom: a.view.zoom,
+        centre: (a.view.centre.x, a.view.centre.y),
         colors: c,
     })
     .width(Length::Fill)
@@ -307,7 +475,10 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
             container(widgets::muted(tool_hint(a.tool), c)).height(Length::Fixed(HINT_HEIGHT)),
             widgets::muted(t!("arrange-look"), c),
             looks,
+            view_buttons(a, c),
             stack![pictures, marks],
+            widgets::muted(t!("arrange-hint-view"), c),
+            problems(a, c),
             row![
                 container(side).width(Length::FillPortion(1)),
                 container(layers(a, c)).width(Length::FillPortion(1)),

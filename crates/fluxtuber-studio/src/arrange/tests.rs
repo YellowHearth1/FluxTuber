@@ -88,3 +88,57 @@ fn sizes_stay_in_bounds() {
     assert!(near(p[1].scale, MIN_SCALE));
     assert_eq!(depth(&p, &p[2]), 2);
 }
+
+#[test]
+fn the_preview_talks_in_bursts_blinks_and_jumps_once_per_burst() {
+    assert!(talking_at(0) && talking_at(150) && !talking_at(300));
+    assert!((0..6000).step_by(50).any(|ms| !talking_at(ms)));
+    let blink = Some(Blink {
+        interval_ms: 4000,
+        duration_ms: 150,
+    });
+    assert!(!blinking_at(100, blink) && blinking_at(3900, blink) && !blinking_at(4000, blink));
+    assert!(!blinking_at(3900, None));
+    let bounce = Some(Bounce {
+        height_px: 12.0,
+        duration_ms: 250,
+    });
+    // The burst from 450 ms rises and falls within 250 ms, then stays down while talking.
+    assert!(talking_at(450) && !talking_at(400));
+    assert!((lift_at(575, bounce) - 12.0).abs() < 0.1);
+    assert_eq!(lift_at(720, bounce), 0.0);
+    assert_eq!(lift_at(300, bounce), 0.0, "silent");
+}
+
+#[test]
+fn checks_name_what_an_artist_should_fix() {
+    use std::collections::HashMap;
+
+    use checks::{Problem, problems};
+    let p = parts(serde_json::json!([
+        { "id": "body", "name": "тіло", "image": "images/body.png", "x": 200, "y": 200 },
+        { "id": "far", "image": "images/far.png", "x": 900, "y": 200 },
+        { "id": "hair", "image": "images/hair.png", "x": 600, "y": 100, "pivot_x": 500,
+          "wobble": { "x_amp": 4, "x_freq": 0.6, "y_amp": 2, "y_freq": 0.9 } },
+        { "id": "lost", "image": "images/lost.png" }
+    ]));
+    let sizes: HashMap<String, (f32, f32)> = [
+        ("images/body.png", (100.0, 100.0)),
+        ("images/far.png", (50.0, 50.0)),
+        ("images/hair.png", (60.0, 40.0)),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_owned(), v))
+    .collect();
+    let found = problems(&p, &sizes, (400.0, 400.0));
+    assert_eq!(
+        found,
+        [
+            Problem::NoMouth,
+            Problem::NoBlink,
+            Problem::OffCanvas("far".into()),
+            Problem::PivotOutside("hair".into()),
+            Problem::Unreadable("lost".into()),
+        ]
+    );
+}

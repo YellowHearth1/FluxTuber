@@ -59,7 +59,7 @@ mod tests {
     fn unspecified_addresses_become_loopback() {
         let any4: SocketAddr = "0.0.0.0:7878".parse().expect("addr");
         let any6: SocketAddr = "[::]:9000".parse().expect("addr");
-        let lan: SocketAddr = "192.168.1.5:7878".parse().expect("addr");
+        let lan: SocketAddr = "192.168.1.10:7878".parse().expect("addr");
         assert_eq!(target(any4).to_string(), "127.0.0.1:7878");
         assert_eq!(target(any6).to_string(), "[::1]:9000");
         assert_eq!(target(lan), lan);

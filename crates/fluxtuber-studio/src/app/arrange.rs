@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 
+use fluxtuber_format::builder::{self, LayerRole};
 use fluxtuber_format::{AvatarArchive, AvatarBody, Part, Point};
 use iced::Task;
 
@@ -19,6 +20,47 @@ use crate::i18n::t;
 const UNDO_STEPS: usize = 100;
 /// Closest a size drag may start to the pivot, in canvas pixels; nearer, sizes jump.
 const SIZE_GRIP: f32 = 4.0;
+/// How far in and out the canvas zooms, as a multiple of the whole picture.
+pub const MIN_ZOOM: f32 = 0.5;
+pub const MAX_ZOOM: f32 = 8.0;
+/// One step of the zoom buttons.
+pub const ZOOM_STEP: f32 = 1.25;
+/// How often the live preview moves on, in milliseconds.
+pub const PREVIEW_TICK_MS: u32 = 50;
+
+/// What part of the canvas the editor shows: how close, and which canvas point is in the
+/// middle.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct View {
+    pub zoom: f32,
+    pub centre: Point,
+}
+
+impl View {
+    /// The whole picture.
+    pub fn whole(canvas: (f32, f32)) -> Self {
+        Self {
+            zoom: 1.0,
+            centre: Point {
+                x: canvas.0 / 2.0,
+                y: canvas.1 / 2.0,
+            },
+        }
+    }
+
+    /// Zooms by `factor`, keeping the canvas point `about` where it is on the screen.
+    pub fn zoomed(self, factor: f32, about: Point) -> Self {
+        let zoom = (self.zoom * factor).clamp(MIN_ZOOM, MAX_ZOOM);
+        let keep = self.zoom / zoom;
+        Self {
+            zoom,
+            centre: Point {
+                x: about.x - (about.x - self.centre.x) * keep,
+                y: about.y - (about.y - self.centre.y) * keep,
+            },
+        }
+    }
+}
 
 /// What a drag on the canvas does to the chosen part.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -101,6 +143,11 @@ pub struct Arrange {
     saved: Vec<Part>,
     pub pictures: HashMap<String, Picture>,
     pub look: Look,
+    pub view: View,
+    /// The live preview runs: the avatar talks and blinks on its own.
+    pub preview: bool,
+    /// Milliseconds since the preview started.
+    clock_ms: u32,
     pub tool: Tool,
     pub chosen: Option<String>,
     gesture: Option<Gesture>,
@@ -120,6 +167,9 @@ impl Arrange {
             saved: Vec::new(),
             pictures: HashMap::new(),
             look: Look::REST,
+            view: View::whole((1.0, 1.0)),
+            preview: false,
+            clock_ms: 0,
             tool: Tool::Move,
             chosen: None,
             gesture: None,
@@ -156,9 +206,38 @@ impl Arrange {
         })
     }
 
-    /// The pictures shown in the chosen state, bottom first.
+    /// The state shown now: the chosen one, with talking and blinking from the live preview
+    /// while it runs.
+    pub fn look_now(&self) -> Look {
+        if !self.preview {
+            return self.look;
+        }
+        Look {
+            talking: arrange::talking_at(self.clock_ms),
+            eyes_closed: arrange::blinking_at(self.clock_ms, self.effects().blink),
+            ..self.look
+        }
+    }
+
+    /// How high the avatar jumps in the live preview now, in canvas pixels.
+    pub fn lift_now(&self) -> f32 {
+        if self.preview {
+            arrange::lift_at(self.clock_ms, self.effects().bounce_on_talk)
+        } else {
+            0.0
+        }
+    }
+
+    fn effects(&self) -> fluxtuber_format::Effects {
+        self.archive
+            .as_ref()
+            .map(|a| a.manifest.effects.clone())
+            .unwrap_or_default()
+    }
+
+    /// The pictures shown now, bottom first.
     pub fn pose(&self) -> Vec<Placed> {
-        avatar_pose::pose(&self.parts, self.look)
+        avatar_pose::pose(&self.parts, self.look_now())
     }
 
     pub fn chosen_part(&self) -> Option<&Part> {
@@ -285,6 +364,18 @@ pub enum ArrangeMsg {
     Tool(Tool),
     Look(LookFlag),
     Choose(String),
+    /// What part of the canvas shows.
+    View(View),
+    /// Zoom in (`true`) or out by one step around the middle.
+    ZoomStep(bool),
+    WholeView,
+    /// Start or stop the live preview.
+    Preview,
+    Tick,
+    /// When the chosen part shows.
+    Role(LayerRole),
+    /// Whether the chosen part sways.
+    Sway(bool),
     /// The mouse on the canvas, in canvas pixels.
     Press(Point),
     Drag(Point),
@@ -373,6 +464,10 @@ impl App {
                 if let Some(a) = self.arrange.as_mut() {
                     let was_saving = a.saving;
                     a.saving = false;
+                    if !was_saving {
+                        let c = &archive.manifest.canvas;
+                        a.view = View::whole((c.width as f32, c.height as f32));
+                    }
                     a.parts = rig_parts(&archive);
                     a.saved = a.parts.clone();
                     a.pictures = pictures.into_iter().collect();
@@ -426,6 +521,36 @@ fn edit(a: &mut Arrange, message: ArrangeMsg) {
         ArrangeMsg::Tool(tool) => a.tool = tool,
         ArrangeMsg::Look(flag) => flag.flip(&mut a.look),
         ArrangeMsg::Choose(id) => a.chosen = Some(id),
+        ArrangeMsg::View(view) => a.view = view,
+        ArrangeMsg::ZoomStep(closer) => {
+            let factor = if closer { ZOOM_STEP } else { 1.0 / ZOOM_STEP };
+            a.view = a.view.zoomed(factor, a.view.centre);
+        }
+        ArrangeMsg::WholeView => a.view = View::whole(a.canvas()),
+        ArrangeMsg::Preview => {
+            a.preview = !a.preview;
+            a.clock_ms = 0;
+        }
+        ArrangeMsg::Tick => a.clock_ms = a.clock_ms.wrapping_add(PREVIEW_TICK_MS),
+        ArrangeMsg::Role(role) => {
+            if let Some(id) = a.chosen.clone() {
+                a.remember();
+                if let Some(part) = a.parts.iter_mut().find(|p| p.id == id) {
+                    role.apply(part);
+                }
+            }
+        }
+        ArrangeMsg::Sway(on) => {
+            let side = a.archive.as_ref().map_or(1080, |x| {
+                x.manifest.canvas.width.max(x.manifest.canvas.height)
+            });
+            if let Some(id) = a.chosen.clone() {
+                a.remember();
+                if let Some(part) = a.parts.iter_mut().find(|p| p.id == id) {
+                    part.wobble = on.then(|| builder::sway(side));
+                }
+            }
+        }
         ArrangeMsg::Press(p) => a.press(p),
         ArrangeMsg::Drag(p) => a.drag(p),
         ArrangeMsg::Release => a.gesture = None,

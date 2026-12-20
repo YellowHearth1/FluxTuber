@@ -108,3 +108,27 @@ fn a_slide_is_one_undo_step() {
     edit(&mut a, ArrangeMsg::Restack(false));
     assert_eq!(a.parts[1].z, 0, "the mouth went under the body");
 }
+
+#[test]
+fn zooming_keeps_the_point_under_the_mouse_and_stays_in_bounds() {
+    let view = View::whole((400.0, 400.0));
+    let closer = view.zoomed(2.0, at(100.0, 100.0));
+    assert_eq!(closer.zoom, 2.0);
+    // The point was 100 px left and up of the middle; at twice the size it is 50 px away.
+    assert_eq!((closer.centre.x, closer.centre.y), (150.0, 150.0));
+    assert_eq!(view.zoomed(100.0, at(0.0, 0.0)).zoom, MAX_ZOOM);
+    assert_eq!(view.zoomed(0.01, at(0.0, 0.0)).zoom, MIN_ZOOM);
+}
+
+#[test]
+fn roles_and_sway_change_the_chosen_part() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::Choose("body".into()));
+    edit(&mut a, ArrangeMsg::Role(LayerRole::EyesClosed));
+    edit(&mut a, ArrangeMsg::Sway(true));
+    let body = a.chosen_part().expect("body");
+    assert_eq!(LayerRole::of(body), Some(LayerRole::EyesClosed));
+    assert!(body.wobble.is_some());
+    edit(&mut a, ArrangeMsg::Preview);
+    assert!(a.look_now().talking, "the preview starts mid-word");
+}

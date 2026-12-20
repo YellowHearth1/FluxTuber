@@ -49,11 +49,17 @@ pub(super) struct Fit {
 
 impl Fit {
     pub(super) fn new(bounds: Size, canvas: (f32, f32)) -> Self {
-        let scale = (bounds.width / canvas.0).min(bounds.height / canvas.1) * 0.95;
+        Self::zoomed(bounds, canvas, 1.0, (canvas.0 / 2.0, canvas.1 / 2.0))
+    }
+
+    /// `zoom` times closer than the whole picture, with the canvas point `centre` in the
+    /// middle of the widget.
+    pub(super) fn zoomed(bounds: Size, canvas: (f32, f32), zoom: f32, centre: (f32, f32)) -> Self {
+        let scale = (bounds.width / canvas.0).min(bounds.height / canvas.1) * 0.95 * zoom;
         Self {
             scale,
-            left: (bounds.width - canvas.0 * scale) / 2.0,
-            top: (bounds.height - canvas.1 * scale) / 2.0,
+            left: bounds.width / 2.0 - centre.0 * scale,
+            top: bounds.height / 2.0 - centre.1 * scale,
         }
     }
 
@@ -228,6 +234,9 @@ pub(super) struct Pictures<'a> {
     pub(super) pose: Vec<Placed>,
     pub(super) pictures: &'a HashMap<String, Picture>,
     pub(super) canvas: (f32, f32),
+    /// How close, and which canvas point is in the middle.
+    pub(super) zoom: f32,
+    pub(super) centre: (f32, f32),
     pub(super) colors: Colors,
 }
 
@@ -243,13 +252,16 @@ impl canvas::Program<Message> for Pictures<'_> {
         _cursor: Cursor,
     ) -> Vec<Geometry> {
         let mut frame = Frame::new(renderer, bounds.size());
-        let fit = Fit::new(bounds.size(), self.canvas);
+        let fit = Fit::zoomed(bounds.size(), self.canvas, self.zoom, self.centre);
         let (cw, ch) = self.canvas;
         let area = Rectangle::new(
             iced::Point::new(fit.left, fit.top),
             Size::new(cw * fit.scale, ch * fit.scale),
         );
-        checkerboard(&mut frame, area, self.colors);
+        // Zoomed in, only the part of the canvas inside the widget is worth drawing.
+        if let Some(seen) = area.intersection(&Rectangle::with_size(bounds.size())) {
+            checkerboard(&mut frame, seen, self.colors);
+        }
         frame.with_save(|f| {
             f.translate(Vector::new(fit.left, fit.top));
             f.scale(fit.scale);
@@ -343,6 +355,8 @@ pub fn view<'a>(points: &'a Points, app: &'a App) -> Element<'a, Message> {
         pose: points.pose.clone(),
         pictures: &points.pictures,
         canvas: points.canvas(),
+        zoom: 1.0,
+        centre: (points.canvas().0 / 2.0, points.canvas().1 / 2.0),
         colors: c,
     })
     .width(Length::Fill)

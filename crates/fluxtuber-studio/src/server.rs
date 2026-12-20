@@ -110,7 +110,7 @@ mod tests {
             Some("127.0.0.1:9000")
         );
         assert_eq!(local_listen_address("https://127.0.0.1:7878"), None);
-        assert_eq!(local_listen_address("http://192.168.1.5:7878"), None);
+        assert_eq!(local_listen_address("http://192.168.1.10:7878"), None);
         assert_eq!(local_listen_address("http://example.com:7878"), None);
     }
 }

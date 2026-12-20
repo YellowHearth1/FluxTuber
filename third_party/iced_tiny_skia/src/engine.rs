@@ -562,18 +562,34 @@ impl Engine {
     ) {
         match image {
             #[cfg(feature = "image")]
-            Image::Raster { image, bounds, .. } => {
+            Image::Raster {
+                image,
+                bounds,
+                clip_bounds,
+            } => {
                 let physical_bounds = *bounds * _transformation;
+                let radians = f32::from(image.rotation);
 
-                if !_clip_bounds.intersects(&physical_bounds) {
+                // FluxTuber change: keep the picture inside its own clip bounds too (a canvas
+                // keeps its pictures inside the canvas), and judge by the turned picture's
+                // extent, so a turned or zoomed picture never paints over other widgets.
+                let Some(clip) = _clip_bounds.intersection(&(*clip_bounds * _transformation))
+                else {
+                    return;
+                };
+                let extent = turned_extent(physical_bounds, radians);
+
+                if !clip.intersects(&extent) {
                     return;
                 }
 
-                let clip_mask = (!physical_bounds.is_within(&_clip_bounds))
-                    .then_some(_clip_mask as &_);
+                let narrowed = clip != _clip_bounds && !extent.is_within(&clip);
+                if narrowed {
+                    adjust_clip_mask(_clip_mask, clip);
+                }
+                let clip_mask = (!extent.is_within(&clip)).then_some(&*_clip_mask);
 
                 let center = physical_bounds.center();
-                let radians = f32::from(image.rotation);
 
                 let transform = into_transform(_transformation).post_rotate_at(
                     radians.to_degrees(),
@@ -590,6 +606,10 @@ impl Engine {
                     transform,
                     clip_mask,
                 );
+
+                if narrowed {
+                    adjust_clip_mask(_clip_mask, _clip_bounds);
+                }
             }
             #[cfg(feature = "svg")]
             Image::Vector { svg, bounds, .. } => {
@@ -831,6 +851,25 @@ fn rounded_box_sdf(
     let y = (to_center.y.abs() - size.height() + radius).max(0.0);
 
     (x.powf(2.0) + y.powf(2.0)).sqrt() - radius
+}
+
+/// The smallest upright rectangle around `bounds` turned by `radians` about its centre
+/// (FluxTuber change).
+#[cfg(feature = "image")]
+fn turned_extent(bounds: Rectangle, radians: f32) -> Rectangle {
+    if radians == 0.0 {
+        return bounds;
+    }
+    let (sin, cos) = radians.sin_cos();
+    let width = bounds.width * cos.abs() + bounds.height * sin.abs();
+    let height = bounds.width * sin.abs() + bounds.height * cos.abs();
+    let center = bounds.center();
+    Rectangle {
+        x: center.x - width / 2.0,
+        y: center.y - height / 2.0,
+        width,
+        height,
+    }
 }
 
 pub fn adjust_clip_mask(clip_mask: &mut tiny_skia::Mask, bounds: Rectangle) {

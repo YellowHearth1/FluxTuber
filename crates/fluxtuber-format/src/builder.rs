@@ -182,6 +182,14 @@ impl LayerRole {
         Self::Always
     }
 
+    /// The role a part has, when its settings are exactly one of the roles.
+    pub fn of(part: &Part) -> Option<Self> {
+        Self::ALL.into_iter().find(|role| {
+            let s = role.shown();
+            (part.mouth, part.eyes, part.mic, part.sound) == (s.mouth, s.eyes, s.mic, s.sound)
+        })
+    }
+
     /// Sets when a part shows: mouth, eyes, microphone and sound, by this role.
     pub fn apply(self, part: &mut Part) {
         let s = self.shown();
@@ -345,6 +353,15 @@ pub fn picture_size(bytes: &[u8]) -> Option<(u32, u32)> {
     }
 }
 
+/// The soft sway the editors give hair, ears or a tail, sized for a canvas of this side.
+pub fn sway(canvas: u32) -> Wobble {
+    Wobble {
+        x_amp: scaled(WOBBLE.x_amp, canvas),
+        y_amp: scaled(WOBBLE.y_amp, canvas),
+        ..WOBBLE
+    }
+}
+
 fn scaled(value: f32, canvas: u32) -> f32 {
     // Canvas sizes are at most 2160, exact in f32.
     #[allow(clippy::cast_precision_loss)]
@@ -425,11 +442,7 @@ fn layers(
     if list.len() > MAX_LAYERS {
         return Err(Problem::TooManyLayers);
     }
-    let wobble = Wobble {
-        x_amp: scaled(WOBBLE.x_amp, canvas),
-        y_amp: scaled(WOBBLE.y_amp, canvas),
-        ..WOBBLE
-    };
+    let wobble = sway(canvas);
     let mut parts = Vec::with_capacity(list.len());
     for (index, layer) in list.iter().enumerate() {
         let n = index + 1;

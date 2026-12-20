@@ -3,9 +3,11 @@
 //! top. Every change is given in canvas pixels and turned into the part's own numbers, which
 //! are relative to its parent, so a part inside a group lands where the mouse is.
 
-use fluxtuber_format::Part;
+use fluxtuber_format::{Blink, Bounce, Part};
 
 use crate::avatar_pose::{self, World};
+
+pub mod checks;
 
 /// Smallest and largest size a part can be given, as a multiple of its picture.
 pub const MIN_SCALE: f32 = 0.05;
@@ -119,6 +121,58 @@ pub fn top_down(parts: &[Part]) -> Vec<&Part> {
 pub fn depth(parts: &[Part], part: &Part) -> usize {
     let by_id = avatar_pose::index(parts);
     avatar_pose::chain(part, &by_id).len().saturating_sub(1)
+}
+
+/// A made-up stretch of speech for the live preview: short bursts with pauses, like syllables
+/// and breaths, repeating every few seconds. Each digit lasts [`SPEECH_STEP_MS`].
+const SPEECH: &[u8] = b"1101101110001011011110000110111011000000";
+const SPEECH_STEP_MS: u32 = 150;
+
+fn speech_step(step: u32) -> bool {
+    SPEECH[step as usize % SPEECH.len()] == b'1'
+}
+
+/// Whether the preview talks at this moment, in milliseconds since it started.
+pub fn talking_at(ms: u32) -> bool {
+    speech_step(ms / SPEECH_STEP_MS)
+}
+
+/// When the burst of speech going on at this moment began.
+fn talk_started(ms: u32) -> Option<u32> {
+    let mut step = ms / SPEECH_STEP_MS;
+    if !speech_step(step) {
+        return None;
+    }
+    let mut back = 0;
+    while step > 0 && back < SPEECH.len() && speech_step(step - 1) {
+        step -= 1;
+        back += 1;
+    }
+    Some(step * SPEECH_STEP_MS)
+}
+
+/// Whether the preview blinks at this moment: at the end of every blink interval.
+pub fn blinking_at(ms: u32, blink: Option<Blink>) -> bool {
+    blink.is_some_and(|b| {
+        b.interval_ms > b.duration_ms && ms % b.interval_ms >= b.interval_ms - b.duration_ms
+    })
+}
+
+/// How high the avatar jumps at this moment, in canvas pixels: once at the start of every
+/// burst of speech, like the overlay.
+pub fn lift_at(ms: u32, bounce: Option<Bounce>) -> f32 {
+    let (Some(b), Some(start)) = (bounce, talk_started(ms)) else {
+        return 0.0;
+    };
+    if b.duration_ms == 0 {
+        return 0.0;
+    }
+    let t = (ms - start) as f32 / b.duration_ms as f32;
+    if t < 1.0 {
+        (std::f32::consts::PI * t).sin() * b.height_px
+    } else {
+        0.0
+    }
 }
 
 #[cfg(test)]
