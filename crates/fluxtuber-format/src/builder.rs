@@ -154,6 +154,24 @@ impl LayerRole {
         Self::SoundOff,
     ];
 
+    /// The role's name in the server's replies and the web page.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Always => "always",
+            Self::MouthOpen => "mouth_open",
+            Self::MouthClosed => "mouth_closed",
+            Self::EyesOpen => "eyes_open",
+            Self::EyesClosed => "eyes_closed",
+            Self::MicOff => "mic_off",
+            Self::SoundOff => "sound_off",
+        }
+    }
+
+    /// The role with this [`key`](Self::key).
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|r| r.key() == key)
+    }
+
     /// Guesses the role from a file name, in English and Ukrainian, like the web editor.
     pub fn guess(file_name: &str) -> Self {
         let name = file_name.to_lowercase();

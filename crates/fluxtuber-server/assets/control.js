@@ -195,6 +195,7 @@ async function importFiles(files) {
     const done = document.createElement("p");
     done.textContent = t("importDone");
     result.append(done);
+    showFoundParts(result, reply.parts || []);
     if (reply.warnings.length) {
       const list = document.createElement("ul");
       for (const w of reply.warnings) {
@@ -208,6 +209,29 @@ async function importFiles(files) {
     showError(e);
   }
   $("upload").value = "";
+}
+
+// What the import found in a layered drawing: the roles guessed from the layer names, the
+// swaying parts, and what is still missing (src/report.rs in fluxtuber-import).
+function showFoundParts(result, parts) {
+  if (!parts.length) return;
+  const list = document.createElement("ul");
+  const line = (text) => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    list.append(item);
+  };
+  line(t("importParts") + parts.length);
+  const roles = ["mouth_open", "mouth_closed", "eyes_open", "eyes_closed", "mic_off", "sound_off"];
+  for (const role of roles) {
+    const names = parts.filter((p) => p.role === role).map((p) => p.name);
+    if (names.length) line(`${t("role_" + role)}: ${names.join(", ")}`);
+  }
+  const swaying = parts.filter((p) => p.sways).map((p) => p.name);
+  if (swaying.length) line(`${t("importSways")}: ${swaying.join(", ")}`);
+  if (!parts.some((p) => p.role === "mouth_open")) line(t("importNoMouth"));
+  if (!parts.some((p) => p.role === "eyes_closed")) line(t("importNoBlink"));
+  result.append(list);
 }
 
 // "Start with my computer": a .desktop file in the XDG autostart folder (src/autostart.rs).

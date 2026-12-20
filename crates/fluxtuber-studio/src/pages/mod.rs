@@ -2,6 +2,8 @@
 
 mod arrange;
 mod avatar_editor;
+
+pub(crate) use avatar_editor::role_name;
 mod avatar_preview;
 mod avatars;
 mod chroma;

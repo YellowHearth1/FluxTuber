@@ -55,7 +55,7 @@ fn frame_name(slot: FrameSlot) -> String {
     }
 }
 
-pub(super) fn role_name(role: LayerRole) -> String {
+pub(crate) fn role_name(role: LayerRole) -> String {
     match role {
         LayerRole::Always => t!("ed-role-always"),
         LayerRole::MouthOpen => t!("ed-role-mouth-open"),

@@ -97,6 +97,19 @@ pub struct Avatar {
 pub struct Imported {
     #[serde(default)]
     pub warnings: Vec<ImportWarning>,
+    /// The drawn parts the server found, for the report after an import.
+    #[serde(default)]
+    pub parts: Vec<FoundPart>,
+}
+
+/// One drawn part of an imported avatar: its name, the role guessed from it, whether it sways.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct FoundPart {
+    pub name: String,
+    #[serde(default)]
+    pub role: Option<String>,
+    #[serde(default)]
+    pub sways: bool,
 }
 
 /// One change the importer made, with the names it concerns.

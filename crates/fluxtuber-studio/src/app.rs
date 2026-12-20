@@ -8,6 +8,7 @@ mod editor;
 mod effects;
 mod fluxer;
 mod fx_editor;
+mod import_report;
 mod links;
 mod options;
 mod picture;
@@ -27,7 +28,7 @@ use iced::widget::{column, container, responsive, row, scrollable};
 use iced::{Element, Length, Subscription, Task};
 
 use crate::api::{ApiError, Client, Snapshot};
-use crate::i18n::{self, t};
+use crate::i18n::t;
 use crate::pages::{self, Page};
 use crate::prefs::{Mode, Prefs};
 use crate::server::{self, Found};
@@ -303,7 +304,7 @@ impl App {
             }
             Message::Imported(result) => {
                 match result {
-                    Ok(imported) => self.notice = Some(import_notice(&imported)),
+                    Ok(imported) => self.notice = Some(import_report::notice(&imported)),
                     Err(e) => self.error = Some(e),
                 }
                 self.refresh()
@@ -631,22 +632,4 @@ pub(crate) fn open_in_browser(url: &str) {
             let _ = child.wait();
         });
     }
-}
-
-/// «Аватар додано», then one line for each change the import made, with the names it concerns.
-fn import_notice(imported: &crate::api::Imported) -> String {
-    let mut lines = vec![t!("import-done")];
-    for w in &imported.warnings {
-        let id = format!("import-warn-{}", w.code.replace('_', "-"));
-        if !i18n::LOADER.has(&id) {
-            continue;
-        }
-        let what = i18n::LOADER.get(&id);
-        lines.push(if w.detail.is_empty() {
-            format!("• {what}")
-        } else {
-            format!("• {what}: {}", w.detail)
-        });
-    }
-    lines.join("\n")
 }

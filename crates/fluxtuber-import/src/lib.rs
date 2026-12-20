@@ -16,10 +16,12 @@ pub mod ora;
 pub mod png;
 pub mod rahituber;
 pub mod remix;
+pub mod report;
 mod rig;
 
 pub use bundle::{Source, import_any};
 pub use error::{ImportError, Warning, WarningCode};
+pub use report::{FoundPart, found_parts};
 
 use fluxtuber_format::AvatarArchive;
 

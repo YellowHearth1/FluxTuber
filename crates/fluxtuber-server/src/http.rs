@@ -309,11 +309,17 @@ async fn import_avatar(
         Ok(Err(e)) => return import_error(e),
         Err(e) => return api_error(StatusCode::INTERNAL_SERVER_ERROR, "server", e),
     };
+    let parts = fluxtuber_import::found_parts(&imported.archive);
     let added = state.library.write().await.add_archive(imported.archive);
     match added {
         Ok(id) => {
             state.hub.roster_changed();
-            let reply = json!({ "id": id, "source": source, "warnings": imported.warnings });
+            let reply = json!({
+                "id": id,
+                "source": source,
+                "warnings": imported.warnings,
+                "parts": parts,
+            });
             (StatusCode::CREATED, Json(reply)).into_response()
         }
         Err(e) => library_error(e),

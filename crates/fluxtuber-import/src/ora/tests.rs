@@ -143,3 +143,18 @@ fn broken_drawings_say_what_is_wrong() {
         Err(ImportError::NothingToShow)
     ));
 }
+
+#[test]
+fn the_import_report_names_the_roles_it_guessed() {
+    let Ok((_, imported)) = import_any(&drawing(), "Test") else {
+        panic!("the drawing imports");
+    };
+    let found = crate::found_parts(&imported.archive);
+    let role = |name: &str| found.iter().find(|p| p.name == name).and_then(|p| p.role);
+    assert_eq!(role("Рот відкритий"), Some("mouth_open"));
+    assert_eq!(role("Очі заплющені"), Some("eyes_closed"));
+    assert_eq!(role("Тіло"), Some("always"));
+    assert!(found.iter().any(|p| p.name == "Волосся" && p.sways));
+    // The group «Рот» has no picture of its own, so it is not a drawn part.
+    assert!(found.iter().all(|p| p.name != "Рот"));
+}
