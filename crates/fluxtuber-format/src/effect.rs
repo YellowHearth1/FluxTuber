@@ -17,7 +17,7 @@ use serde_json::Value;
 pub use check::{EASINGS, Problem, Report, check};
 pub use container::{EffectFile, EffectFileError, MediaKind, SoundKind, revision};
 pub use picture_size::{PictureSize, picture_size};
-pub use weight::{Heaviest, Weight, WeightReport, weigh};
+pub use weight::{Heaviest, Weight, WeightReport, weigh, weigh_json};
 
 /// The `format` value of every effect manifest.
 pub const FORMAT_ID: &str = "fluxtuber-effect";

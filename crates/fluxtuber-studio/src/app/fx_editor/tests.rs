@@ -76,3 +76,19 @@ fn broken_effects_are_not_saved() {
     assert!(!fx.problems().is_empty());
     assert!(fx.file().is_err());
 }
+
+#[test]
+fn the_weight_follows_unsaved_edits() {
+    let mut fx = editor();
+    assert_eq!(fx.weight().weight, effect::Weight::Light);
+    // Twenty tomatoes, each with its splat, are more than OBS should draw at once.
+    fx.set_field("count", serde_json::json!(20));
+    let report = fx.weight();
+    assert_eq!(report.weight, effect::Weight::Heavy, "{report:?}");
+    assert!(matches!(
+        report.heaviest,
+        Some(effect::Heaviest::Layer { index: 0, .. })
+    ));
+    fx.undo();
+    assert_eq!(fx.weight().weight, effect::Weight::Light);
+}

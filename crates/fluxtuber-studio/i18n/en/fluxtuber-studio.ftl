@@ -574,6 +574,7 @@ fx-json-object = A layer must be an object in curly braces.
 fx-timeline = What happens when
 fx-timeline-length = About { $seconds } s. Random values are taken at their middle.
 fx-ok = No problems found, the effect can be saved.
+fx-weight = This effect is { $weight }.
 fx-problems = What to fix before saving
 
 ## Where to hit

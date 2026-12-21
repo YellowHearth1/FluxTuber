@@ -8,6 +8,7 @@ mod avatar_preview;
 mod avatars;
 mod chroma;
 mod costumes;
+mod effect_weight;
 mod effect_wizard;
 mod effects;
 mod fx_editor;

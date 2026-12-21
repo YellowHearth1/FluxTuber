@@ -725,8 +725,8 @@ runs with plain Python 3 (`python3 -I tools/check_effects.py builtin examples`).
    at the top of their range, a throw's larger branch per projectile) and decoded animated
    megapixels from the picture headers alone (`effect::picture_size`, PNG/APNG, GIF, WebP);
    the server adds it to every effect summary and the «Ефекти» page shows it with the heaviest
-   picture or layer. The editor does not show it yet. Still open: the headless-browser
-   measurement, which needs a browser this work had no access to.
+   picture or layer; the editor shows it for the unsaved state under the check line. Still
+   open: the headless-browser measurement, which needs a browser this work had no access to.
 
 ## 13. Open questions (only those the maintainer decides)
 

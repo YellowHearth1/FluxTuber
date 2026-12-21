@@ -121,6 +121,17 @@ impl FxEditor {
             .collect()
     }
 
+    /// How heavy the effect would be for OBS as it stands now, saved or not (SPEC §7).
+    pub fn weight(&self) -> effect::WeightReport {
+        let params: Vec<effect::Param> = self
+            .manifest
+            .get("params")
+            .cloned()
+            .and_then(|p| serde_json::from_value(p).ok())
+            .unwrap_or_default();
+        effect::weigh_json(&self.manifest, &params, &self.media)
+    }
+
     /// Pictures the image field may pick: the overlay's shapes and the file's own.
     pub fn pictures(&self) -> Vec<String> {
         let mut out: Vec<String> = crate::effect_template::SHAPES

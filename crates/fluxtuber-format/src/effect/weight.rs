@@ -65,18 +65,23 @@ pub struct WeightReport {
 
 /// Weighs an effect with its pictures (`media` by path; built-in shapes weigh nothing).
 pub fn weigh(effect: &EffectManifest, media: &BTreeMap<String, Vec<u8>>) -> WeightReport {
-    let layers: &[Value] = effect
-        .json
+    weigh_json(&effect.json, &effect.params, media)
+}
+
+/// The same for a manifest still being edited, which need not pass every check yet.
+pub fn weigh_json(
+    json: &Value,
+    params: &[Param],
+    media: &BTreeMap<String, Vec<u8>>,
+) -> WeightReport {
+    let layers: &[Value] = json
         .get("layers")
         .and_then(Value::as_array)
         .map_or(&[], Vec::as_slice);
-    let per_layer: Vec<u32> = layers
-        .iter()
-        .map(|layer| nodes(layer, &effect.params))
-        .collect();
+    let per_layer: Vec<u32> = layers.iter().map(|layer| nodes(layer, params)).collect();
     let total: u32 = per_layer.iter().fold(0, |sum, n| sum.saturating_add(*n));
     let filter_at = layers.iter().position(has_filter);
-    let pictures = animated_pictures(&effect.json, media);
+    let pictures = animated_pictures(json, media);
     // A fold from +0.0: an empty `sum()` of floats is −0.0, which would show as "-0".
     let megapixels = pictures
         .iter()

@@ -1,7 +1,6 @@
 //! "Ефекти": every effect the server can play, with buttons to try it on stream, save its file
 //! and delete the streamer's own ones, and the ways to add an effect file.
 
-use fluxtuber_format::effect::{Heaviest, Weight, WeightReport};
 use fluxtuber_redeems::EffectId;
 use iced::Element;
 use iced::widget::{column, row};
@@ -9,8 +8,10 @@ use iced::widget::{column, row};
 use crate::api::{EffectSummary, Force};
 use crate::app::{App, EffectsMsg, Message};
 use crate::i18n::t;
-use crate::theme::{Colors, size};
+use crate::theme::size;
 use crate::widgets::{self, Pick, Tone, picks};
+
+use super::effect_weight;
 
 fn msg(m: EffectsMsg) -> Message {
     Message::Effects(m)
@@ -76,7 +77,7 @@ fn effect_card<'a>(effect: &EffectSummary, app: &'a App) -> Element<'a, Message>
         kind
     };
     if let Some(weight) = &effect.weight {
-        facts = format!("{facts} · {}", weight_word(weight.weight));
+        facts = format!("{facts} · {}", effect_weight::word(weight.weight));
     }
     let id = effect.id.clone();
     let mut buttons = vec![
@@ -129,63 +130,17 @@ fn effect_card<'a>(effect: &EffectSummary, app: &'a App) -> Element<'a, Message>
             widgets::body(widgets::short(&name, widgets::NAME_CHARS)),
             widgets::muted(facts, c),
         ]
-        .extend(effect.weight.as_ref().and_then(|w| weight_hint(w, c)))
+        .extend(
+            effect
+                .weight
+                .as_ref()
+                .and_then(|w| effect_weight::hint(w, c))
+        )
         .spacing(size::XS),
         widgets::actions(buttons),
     ]
     .spacing(size::S);
     widgets::card(line, c)
-}
-
-fn weight_word(weight: Weight) -> String {
-    match weight {
-        Weight::Light => t!("effects-weight-light"),
-        Weight::Medium => t!("effects-weight-medium"),
-        Weight::Heavy => t!("effects-weight-heavy"),
-    }
-}
-
-/// What makes a medium or heavy effect so, in the colour of its weight (SPEC §7).
-fn weight_hint<'a>(report: &WeightReport, c: Colors) -> Option<Element<'a, Message>> {
-    let hint = match report.heaviest.as_ref()? {
-        Heaviest::Picture {
-            path,
-            width,
-            height,
-            frames,
-        } => {
-            let file: &str = path.rsplit('/').next().unwrap_or(path);
-            let (width, height, frames): (u32, u32, u32) = (*width, *height, *frames);
-            t!(
-                "effects-heavy-picture",
-                file = file,
-                width = width,
-                height = height,
-                frames = frames
-            )
-        }
-        Heaviest::Layer {
-            index,
-            label,
-            nodes,
-        } => {
-            let layer = if label.trim().is_empty() {
-                let number: usize = index + 1;
-                t!("effects-layer-number", number = number)
-            } else {
-                widgets::short(label, widgets::NAME_CHARS)
-            };
-            let count: u32 = *nodes;
-            t!("effects-heavy-layer", layer = layer, count = count)
-        }
-        Heaviest::Filter { .. } => t!("effects-heavy-filter"),
-    };
-    let tone = if report.weight == Weight::Heavy {
-        Tone::Bad
-    } else {
-        Tone::Wait
-    };
-    Some(widgets::status(hint, tone, c))
 }
 
 /// Adding an effect file: a hint, the file window's button and, where nothing else works,

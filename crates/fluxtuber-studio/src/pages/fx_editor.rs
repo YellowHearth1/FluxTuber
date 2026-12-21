@@ -11,6 +11,8 @@ use crate::i18n::t;
 use crate::theme::size;
 use crate::widgets::{self, Kind, Pick, picks};
 
+use super::effect_weight;
+
 /// Text styles a text layer can have.
 const STYLES: [&str; 3] = ["caption", "bubble", "big"];
 
@@ -359,7 +361,12 @@ fn problems_card<'a>(fx: &FxEditor, app: &App) -> Element<'a, Message> {
     let c = app.colors();
     let problems = fx.problems();
     if problems.is_empty() {
-        return widgets::card(widgets::muted(t!("fx-ok"), c), c);
+        let weight = fx.weight();
+        let line = t!("fx-weight", weight = effect_weight::word(weight.weight));
+        let part = column![widgets::muted(t!("fx-ok"), c), widgets::muted(line, c)]
+            .extend(effect_weight::hint(&weight, c))
+            .spacing(size::XS);
+        return widgets::card(part, c);
     }
     let mut part = column![widgets::heading(t!("fx-problems"))].spacing(size::XS);
     for problem in problems.into_iter().take(8) {
