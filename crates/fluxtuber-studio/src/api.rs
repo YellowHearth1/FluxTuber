@@ -594,7 +594,7 @@ mod effects;
 mod moods;
 
 pub use effects::{CostumeChoice, EffectSummary, Force};
-pub use moods::{Look, Mood, ToggleLook};
+pub use moods::{Look, Mood, ToggleLook, commands as mood_commands};
 
 #[cfg(test)]
 mod tests;

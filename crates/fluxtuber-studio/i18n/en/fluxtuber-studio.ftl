@@ -140,6 +140,7 @@ moods-title = Expression and toggles
 moods-hint = Switch them here and OBS shows it at once. The avatar file sets which ones there are.
 moods-expression = Expression
 moods-as-drawn = as drawn
+moods-copy-commands = Copy commands for hotkeys
 costume-choice-title = Costumes in effects
 costume-choice-hint = What this person wears when an effect dresses the avatar up: the effect's costume, none, or one of their own costumes.
 costume-choice-hint-none = This person's avatar has no costumes of its own, so it can keep the effect's costume or go without.

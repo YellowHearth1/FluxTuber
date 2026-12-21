@@ -47,6 +47,7 @@ pub fn view<'a>(
     p: &Participant,
     avatar: &Avatar,
     mood: &Mood,
+    base: &str,
     c: Colors,
 ) -> Option<Element<'a, Message>> {
     if avatar.expressions.is_empty() && avatar.toggles.is_empty() {
@@ -82,5 +83,17 @@ pub fn view<'a>(
                 }),
         );
     }
+    let commands = crate::api::mood_commands(
+        base,
+        &p.fluxer_user_id,
+        &avatar.expressions,
+        &avatar.toggles,
+        &t!("moods-as-drawn"),
+    );
+    part = part.push(widgets::secondary(
+        t!("moods-copy-commands"),
+        Some(Message::CopyText(commands)),
+        c,
+    ));
     Some(part.into())
 }

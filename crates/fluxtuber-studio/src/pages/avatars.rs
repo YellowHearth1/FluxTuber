@@ -89,7 +89,7 @@ fn moods_of<'a>(p: &Participant, app: &'a App) -> Option<Element<'a, Message>> {
         .get(&p.fluxer_user_id)
         .cloned()
         .unwrap_or_default();
-    moods::view(p, avatar, &mood, app.colors())
+    moods::view(p, avatar, &mood, app.client.base(), app.colors())
 }
 
 /// What the person wears for costume effects: shown in «Вручну», or once a choice is made.
