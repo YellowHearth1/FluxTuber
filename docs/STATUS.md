@@ -55,7 +55,9 @@ Wayland compositors included:
 In order: the rest of the effects constructor (`docs/effects/SPEC.md` §12: slices 1 to 7, the guide and
 the weight are done; the browser measurement is left),
 then the stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md): the streamer's own microphone,
-expressions and hotkeys, richer animation, viewers on everyone's
+the rest of expressions (global hotkeys, a Stream Deck address per expression, RahiTuber
+states; expressions, toggles, rewards that switch them and Remix states are in), richer
+animation, viewers on everyone's
 avatar, rooms with guests' own microphones, physics, a full editor.
 
 ## Still missing for shared overlays

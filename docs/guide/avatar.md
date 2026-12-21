@@ -92,6 +92,29 @@ too; in Krita, turn a vector layer into a paint layer before saving.
 Escape closes the editor. Once pictures are added, press Escape twice, so nothing is lost by
 accident.
 
+## 4. Expressions and toggles
+
+An **expression** is a mood of the whole avatar: sleepy, angry, sad. One expression is on at a
+time, or none, and then the avatar looks as drawn. A **toggle** is something the avatar wears on
+its own: glasses, a cap, a crown. Only avatars made of parts have toggles.
+
+1. Draw what you need in your own program. For an avatar of whole pictures, that is new whole
+   pictures ("Silent", and "Talking" if you like). For an avatar of parts, that is separate
+   parts such as tears or glasses, or another picture for an existing part.
+2. On the Avatars page, in the "Avatar files" card, press "Costumes and expressions" next to the
+   avatar.
+3. Under "What to add", choose "an expression" or "a toggle".
+4. For an expression, type the "Name", add pictures, and for each part choose "as always",
+   "hide" or "only in this expression". Press "Add expression".
+5. For a toggle, type the "Name", tick the parts it shows and, if needed, "On when the avatar
+   appears". Toggles with the same "Group, if needed" take turns: switch the cap on and the crown
+   comes off. Press "Add toggle".
+
+Switch expressions and toggles on the Avatars page next to the person: "Expression" and the
+boxes under it. OBS shows the change at once. A viewer reward can switch them too, even for a few
+seconds ([rewards guide](rewards.md)). A PNGTuber Remix avatar with several states comes with
+expressions `state-2`, `state-3`… that show and hide the same parts as the states in Remix.
+
 ## If something is wrong
 
 - **"The picture … is … but the canvas is …".** The picture was drawn on another canvas size. The
