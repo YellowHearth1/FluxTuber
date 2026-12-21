@@ -63,8 +63,9 @@ the layers the same names as above ("mouth open", "eyes closed", "hair" and so o
 `.kra` file works as it is; from GIMP or MyPaint, save as OpenRaster (`.ora`); a layered `.psd` (8-bit RGB) works too. Then on the
 Avatars page press "Open an avatar file" and pick that file: every visible layer becomes a
 part in its place, groups stay groups, and the names choose "When to show it". Here layers do
-not have to be the size of the whole canvas. Hidden layers are left out, and layer opacity, blend modes and masks are not brought
-over, so merge such effects into the pictures first. Filter, fill and vector layers are left out
+not have to be the size of the whole canvas. Hidden layers are left out. Layer opacity and the
+blend modes Multiply, Screen, Add (Linear Dodge) and Overlay come along; other blend modes, the
+opacity of groups and masks do not, so merge such effects into the pictures first. Filter, fill and vector layers are left out
 too; in Krita, turn a vector layer into a paint layer before saving.
 
 ## 3. Put it together in the editor
