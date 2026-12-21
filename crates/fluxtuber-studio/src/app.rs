@@ -38,7 +38,7 @@ use crate::widgets::{self, Kind};
 
 pub use arrange::{Arrange, ArrangeMsg, LookFlag, Tool, ZOOM_STEP};
 pub use chroma::{ChromaMsg, Draft as ChromaDraft, SWATCHES};
-pub use costumes::{Chosen, Costumes, CostumesMsg, Target as CostumeTarget};
+pub use costumes::{Chosen, Costumes, CostumesMsg, LookKind, LookRef, Target as CostumeTarget};
 pub use editor::{
     EditorMsg, Form as EditorForm, Note as EditorNote, Skipped, Slot,
     problem_text as editor_problem,

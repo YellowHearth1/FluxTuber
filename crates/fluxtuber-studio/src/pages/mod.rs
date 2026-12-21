@@ -13,6 +13,7 @@ mod effect_wizard;
 mod effects;
 mod fx_editor;
 mod links;
+mod looks;
 mod obs;
 mod points;
 mod reward_log;

@@ -617,10 +617,40 @@ points-save = Save points
 points-saved = Points saved. Effects will aim at them.
 
 ## Avatar costumes
-costumes-button = Costumes
-costumes-close = Hide costumes
-costumes-title = Costumes
-costumes-intro = Another look of the avatar that an effect can put on for a while: a frog, a crown, a raincoat. Draw the pictures in your own program on the same canvas as the avatar and add them here. An effect calls a costume by the name under it.
+looks-new-expression = New expression
+looks-new-toggle = New toggle
+looks-name = Name
+looks-kind = What to add
+looks-kind-costume = a costume for effects
+looks-kind-expression = an expression
+looks-kind-toggle = a toggle
+looks-expressions = Expressions
+looks-toggles = Toggles
+looks-expression-hint = You switch an expression on the Avatars page, or a reward does. Give it its own pictures, or choose which parts it hides or shows only in it.
+looks-expression-frames-hint = An avatar made of whole pictures needs at least the "Silent" picture for an expression.
+looks-roles = Parts in this expression
+looks-role-keep = as always
+looks-role-hide = hide
+looks-role-only = only in this expression
+looks-toggle-hint = A toggle shows the chosen parts only while it is on: glasses, a cap, a crown.
+looks-toggle-parts = Which parts it switches on
+looks-toggle-on = On when the avatar appears
+looks-group = Group, if needed
+looks-group-hint = Toggles with the same group take turns: switching one on switches the others off. For example, "hats".
+looks-add-expression = Add expression
+looks-add-toggle = Add toggle
+looks-saved-expression = Expression added to the avatar. Switch it on the Avatars page.
+looks-saved-toggle = Toggle added to the avatar. Switch it on the Avatars page.
+looks-deleted = Taken out of the avatar.
+looks-parts = { $count ->
+    [one] { $count } part
+   *[other] { $count } parts
+}
+looks-starts-on = on at first
+costumes-button = Costumes and expressions
+costumes-close = Hide costumes and expressions
+costumes-title = Costumes, expressions and toggles
+costumes-intro = Another look of the avatar that an effect can put on for a while: a frog, a crown, a raincoat. Draw the pictures in your own program on the same canvas as the avatar and add them here. An effect calls a costume by the name under it. You switch expressions and toggles on the Avatars page, or a reward does.
 costumes-none = No costumes yet.
 costumes-whole = whole pictures
 costumes-parts = { $count ->

@@ -1,8 +1,9 @@
-//! «Костюми» on the Avatars page: the avatar's own costumes, which effects put on by name
-//! (docs/FORMAT.md `costumes`). The artist draws the costume pictures in their own drawing
-//! program and adds them here; nothing is drawn in FluxTuber.
+//! «Костюми й вирази» on the Avatars page: the avatar's own costumes, which effects put on by
+//! name (docs/FORMAT.md `costumes`), and its expressions and toggles, which the streamer or a
+//! reward switches ("Expressions and toggles"). The artist draws the pictures in their own
+//! drawing program and adds them here; nothing is drawn in FluxTuber.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
 use fluxtuber_format::{AvatarArchive, AvatarBody};
@@ -14,6 +15,7 @@ use super::{App, Message};
 use crate::api::ApiError;
 use crate::costume_edit::{self, NewCostume};
 use crate::i18n::t;
+use crate::look_edit::{self, PartRole};
 use crate::picker::Picker;
 
 /// Longest side of the small copies shown in the list.
@@ -26,6 +28,25 @@ pub enum Target {
     Frame(usize),
     /// The rig part chosen in the form.
     Part,
+}
+
+/// What the form adds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LookKind {
+    /// A costume effects put on by name.
+    #[default]
+    Costume,
+    /// A mood the streamer or a reward switches.
+    Expression,
+    /// Extra parts switched on and off (rigs only).
+    Toggle,
+}
+
+/// One costume, expression or toggle in the file, for deleting it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LookRef {
+    pub kind: LookKind,
+    pub name: String,
 }
 
 /// A picture read for the new costume: its file name and bytes, and a small copy.
@@ -53,11 +74,20 @@ pub struct Costumes {
     /// A file path typed by hand where no file window is installed.
     pub path: String,
     pub picker: Option<Picker>,
-    /// A costume asked to be deleted once; the second press deletes it.
-    pub confirm_delete: Option<String>,
+    /// What the form adds now.
+    pub kind: LookKind,
+    /// Expressions of a rig: what each part does, by part id.
+    pub roles: BTreeMap<String, PartRole>,
+    /// Toggles: the parts it shows, whether it starts on, and its group as typed.
+    pub toggle_parts: BTreeSet<String>,
+    pub toggle_on: bool,
+    pub group: String,
+    /// Something asked to be deleted once; the second press deletes it.
+    pub confirm_delete: Option<LookRef>,
     pub saving: bool,
-    /// The save under way adds a costume (and empties the form when done).
+    /// The save under way adds something (and empties the form when done), of this kind.
     adding: bool,
+    last_kind: LookKind,
 }
 
 impl Costumes {
@@ -72,9 +102,15 @@ impl Costumes {
             parts: Vec::new(),
             path: String::new(),
             picker: Picker::installed(),
+            kind: LookKind::Costume,
+            roles: BTreeMap::new(),
+            toggle_parts: BTreeSet::new(),
+            toggle_on: false,
+            group: String::new(),
             confirm_delete: None,
             saving: false,
             adding: false,
+            last_kind: LookKind::Costume,
         }
     }
 
@@ -94,11 +130,43 @@ impl Costumes {
         }
     }
 
-    /// The form has a name and the pictures it needs.
+    /// Every part of a rig, folders too, as (id, name shown); empty for frame avatars.
+    pub fn all_parts(&self) -> Vec<(String, String)> {
+        match self.archive.as_ref().map(|a| &a.manifest.avatar) {
+            Some(AvatarBody::Rig(rig)) => rig
+                .parts
+                .iter()
+                .map(|p| {
+                    let shown = if p.name.is_empty() { &p.id } else { &p.name };
+                    (p.id.clone(), shown.clone())
+                })
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The avatar is made of parts.
+    pub fn is_rig(&self) -> bool {
+        matches!(
+            self.archive.as_ref().map(|a| &a.manifest.avatar),
+            Some(AvatarBody::Rig(_))
+        )
+    }
+
+    /// The form has a name and what its kind needs.
     pub fn ready(&self) -> bool {
-        !self.label.trim().is_empty()
-            && (self.frames[0].is_some() || !self.parts.is_empty())
-            && !self.saving
+        if self.label.trim().is_empty() || self.saving {
+            return false;
+        }
+        let pictures = self.frames[0].is_some() || !self.parts.is_empty();
+        match self.kind {
+            LookKind::Costume => pictures,
+            LookKind::Expression if self.is_rig() => {
+                pictures || self.roles.values().any(|r| *r != PartRole::Keep)
+            }
+            LookKind::Expression => self.frames[0].is_some(),
+            LookKind::Toggle => !self.toggle_parts.is_empty(),
+        }
     }
 
     fn new_costume(&self) -> NewCostume {
@@ -119,6 +187,30 @@ impl Costumes {
         self.parts.clear();
         self.part = None;
         self.path.clear();
+        self.roles.clear();
+        self.toggle_parts.clear();
+        self.toggle_on = false;
+        self.group.clear();
+    }
+
+    /// The archive with the form's new costume, expression or toggle, and its name.
+    fn added(
+        &self,
+        archive: &AvatarArchive,
+    ) -> Result<(AvatarArchive, String), costume_edit::CostumeError> {
+        match self.kind {
+            LookKind::Costume => costume_edit::add(archive, self.new_costume()),
+            LookKind::Expression => {
+                look_edit::add_expression(archive, self.new_costume(), &self.roles)
+            }
+            LookKind::Toggle => look_edit::add_toggle(
+                archive,
+                &self.label,
+                &self.toggle_parts,
+                self.toggle_on,
+                &self.group,
+            ),
+        }
     }
 }
 
@@ -141,9 +233,17 @@ pub enum CostumesMsg {
     /// Take a chosen picture back out of the form.
     Forget(Target, usize),
     Part(String),
-    AskDelete(String),
+    /// What the form adds.
+    Kind(LookKind),
+    /// What a rig part does in the new expression.
+    Role(String, PartRole),
+    /// A part in or out of the new toggle.
+    TogglePart(String, bool),
+    ToggleOn(bool),
+    Group(String),
+    AskDelete(LookRef),
     KeepIt,
-    Delete(String),
+    Delete(LookRef),
     Add,
     Saved(Result<Box<Loaded>, ApiError>),
 }
@@ -161,17 +261,18 @@ fn thumb(bytes: &[u8]) -> Option<Handle> {
     ))
 }
 
-/// Small copies of the costume pictures: the silent one, or the first part picture.
+/// Small copies of the costume and expression pictures: the silent one, or the first part
+/// picture.
 fn thumbs_of(archive: &AvatarArchive) -> HashMap<String, Handle> {
-    archive
-        .manifest
-        .costumes
-        .iter()
-        .filter_map(|c| {
-            c.frames
-                .as_ref()
+    let m = &archive.manifest;
+    let costumes = m.costumes.iter().map(|c| (c.frames.as_ref(), &c.parts));
+    let expressions = m.expressions.iter().map(|e| (e.frames.as_ref(), &e.parts));
+    costumes
+        .chain(expressions)
+        .filter_map(|(frames, parts)| {
+            frames
                 .map(|f| f.idle.clone())
-                .or_else(|| c.parts.values().next().cloned())
+                .or_else(|| parts.values().next().cloned())
         })
         .filter_map(|path| {
             let handle = thumb(archive.images.get(&path)?)?;
@@ -257,10 +358,12 @@ impl App {
                 let (archive, thumbs) = *loaded;
                 if let Some(c) = self.costumes.as_mut() {
                     if c.saving {
-                        self.notice = Some(if c.adding {
-                            t!("costumes-saved")
-                        } else {
-                            t!("costumes-deleted")
+                        self.notice = Some(match (c.adding, c.last_kind) {
+                            (true, LookKind::Costume) => t!("costumes-saved"),
+                            (true, LookKind::Expression) => t!("looks-saved-expression"),
+                            (true, LookKind::Toggle) => t!("looks-saved-toggle"),
+                            (false, LookKind::Costume) => t!("costumes-deleted"),
+                            (false, _) => t!("looks-deleted"),
                         });
                     }
                     if c.adding {
@@ -350,24 +453,46 @@ impl App {
                 }
             }
             CostumesMsg::Part(part) => c.part = Some(part),
-            CostumesMsg::AskDelete(name) => c.confirm_delete = Some(name),
+            CostumesMsg::Kind(kind) => c.kind = kind,
+            CostumesMsg::Role(part, role) => {
+                if role == PartRole::Keep {
+                    c.roles.remove(&part);
+                } else {
+                    c.roles.insert(part, role);
+                }
+            }
+            CostumesMsg::TogglePart(part, true) => {
+                c.toggle_parts.insert(part);
+            }
+            CostumesMsg::TogglePart(part, false) => {
+                c.toggle_parts.remove(&part);
+            }
+            CostumesMsg::ToggleOn(on) => c.toggle_on = on,
+            CostumesMsg::Group(group) => c.group = group.chars().take(32).collect(),
+            CostumesMsg::AskDelete(look) => c.confirm_delete = Some(look),
             CostumesMsg::KeepIt => c.confirm_delete = None,
-            CostumesMsg::Delete(name) => {
+            CostumesMsg::Delete(look) => {
                 let Some(archive) = c.archive.as_ref() else {
                     return Task::none();
                 };
-                let changed = costume_edit::remove(archive, &name);
+                let changed = match look.kind {
+                    LookKind::Costume => costume_edit::remove(archive, &look.name),
+                    LookKind::Expression => look_edit::remove_expression(archive, &look.name),
+                    LookKind::Toggle => look_edit::remove_toggle(archive, &look.name),
+                };
                 c.saving = true;
+                c.last_kind = look.kind;
                 return self.send_costumes(changed);
             }
             CostumesMsg::Add => {
                 let Some(archive) = c.archive.as_ref() else {
                     return Task::none();
                 };
-                match costume_edit::add(archive, c.new_costume()) {
+                match c.added(archive) {
                     Ok((changed, _name)) => {
                         c.saving = true;
                         c.adding = true;
+                        c.last_kind = c.kind;
                         return self.send_costumes(changed);
                     }
                     Err(e) => {

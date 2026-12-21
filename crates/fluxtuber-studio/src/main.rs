@@ -10,6 +10,7 @@ mod costume_edit;
 mod effect_template;
 mod fx_layers;
 mod i18n;
+mod look_edit;
 mod pages;
 mod picker;
 mod prefs;

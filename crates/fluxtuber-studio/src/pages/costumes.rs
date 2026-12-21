@@ -4,7 +4,7 @@
 use iced::widget::{column, container, image, row};
 use iced::{Alignment, Element, Length};
 
-use crate::app::{App, Chosen, CostumeTarget, Costumes, CostumesMsg, Message};
+use crate::app::{App, Chosen, CostumeTarget, Costumes, CostumesMsg, LookKind, LookRef, Message};
 use crate::costume_edit::STATES;
 use crate::i18n::t;
 use crate::theme::size;
@@ -36,17 +36,73 @@ fn small<'a>(handle: Option<&image::Handle>) -> Element<'a, Message> {
     }
 }
 
-/// The costumes already in the file, each with a small copy and a delete button.
+/// One costume, expression or toggle in the file: a small copy, its name, what it holds,
+/// and the delete button that asks once more.
+fn saved_line<'a>(
+    picture: Option<&'a image::Handle>,
+    shown: &str,
+    detail: String,
+    look: LookRef,
+    c: &'a Costumes,
+    app: &'a App,
+) -> Element<'a, Message> {
+    let colors = app.colors();
+    let mut line = row![
+        small(picture),
+        container(
+            column![
+                widgets::body(widgets::short(shown, widgets::NAME_CHARS)),
+                widgets::muted(detail, colors),
+            ]
+            .spacing(size::XS)
+        )
+        .width(Length::Fill),
+    ]
+    .spacing(size::M)
+    .align_y(Alignment::Center);
+    if c.confirm_delete.as_ref() == Some(&look) {
+        line = line
+            .push(widgets::danger(
+                t!("effects-delete-sure"),
+                (!c.saving).then(|| msg(CostumesMsg::Delete(look))),
+                colors,
+            ))
+            .push(widgets::secondary(
+                t!("effects-keep"),
+                Some(msg(CostumesMsg::KeepIt)),
+                colors,
+            ));
+    } else {
+        line = line.push(widgets::danger(
+            t!("effects-delete"),
+            Some(msg(CostumesMsg::AskDelete(look))),
+            colors,
+        ));
+    }
+    line.into()
+}
+
+/// What a set of pictures holds: whole pictures, or so many parts.
+fn holds(frames: bool, parts: usize) -> String {
+    if frames {
+        t!("costumes-whole")
+    } else {
+        t!("costumes-parts", count = parts)
+    }
+}
+
+/// The costumes, expressions and toggles already in the file.
 fn saved_list<'a>(c: &'a Costumes, app: &'a App) -> Element<'a, Message> {
     let colors = app.colors();
     let Some(archive) = &c.archive else {
         return widgets::status(t!("loading"), widgets::Tone::Wait, colors);
     };
-    if archive.manifest.costumes.is_empty() {
-        return widgets::muted(t!("costumes-none"), colors);
-    }
+    let m = &archive.manifest;
     let mut list = column![].spacing(size::S);
-    for costume in &archive.manifest.costumes {
+    if m.costumes.is_empty() {
+        list = list.push(widgets::muted(t!("costumes-none"), colors));
+    }
+    for costume in &m.costumes {
         let picture = costume
             .frames
             .as_ref()
@@ -57,45 +113,55 @@ fn saved_list<'a>(c: &'a Costumes, app: &'a App) -> Element<'a, Message> {
             .label
             .clone()
             .unwrap_or_else(|| costume.name.clone());
-        let what = if costume.frames.is_some() {
+        let detail = format!(
+            "{} · {}",
+            holds(costume.frames.is_some(), costume.parts.len()),
+            costume.name
+        );
+        let look = LookRef {
+            kind: LookKind::Costume,
+            name: costume.name.clone(),
+        };
+        list = list.push(saved_line(picture, &shown, detail, look, c, app));
+    }
+    if !m.expressions.is_empty() {
+        list = list.push(widgets::body(t!("looks-expressions")));
+    }
+    for e in &m.expressions {
+        let picture = e
+            .frames
+            .as_ref()
+            .map(|f| f.idle.clone())
+            .or_else(|| e.parts.values().next().cloned())
+            .and_then(|path| c.thumbs.get(&path));
+        let shown = e.label.clone().unwrap_or_else(|| e.name.clone());
+        let changed: usize = e.parts.len() + e.hide.len() + e.show.len();
+        let what = if e.frames.is_some() {
             t!("costumes-whole")
         } else {
-            t!("costumes-parts", count = costume.parts.len())
+            t!("looks-parts", count = changed)
         };
-        let name = costume.name.clone();
-        let mut line = row![
-            small(picture),
-            container(
-                column![
-                    widgets::body(widgets::short(&shown, widgets::NAME_CHARS)),
-                    widgets::muted(format!("{what} · {}", costume.name), colors),
-                ]
-                .spacing(size::XS)
-            )
-            .width(Length::Fill),
-        ]
-        .spacing(size::M)
-        .align_y(Alignment::Center);
-        if c.confirm_delete.as_deref() == Some(costume.name.as_str()) {
-            line = line
-                .push(widgets::danger(
-                    t!("effects-delete-sure"),
-                    (!c.saving).then(|| msg(CostumesMsg::Delete(name))),
-                    colors,
-                ))
-                .push(widgets::secondary(
-                    t!("effects-keep"),
-                    Some(msg(CostumesMsg::KeepIt)),
-                    colors,
-                ));
-        } else {
-            line = line.push(widgets::danger(
-                t!("effects-delete"),
-                Some(msg(CostumesMsg::AskDelete(name))),
-                colors,
-            ));
+        let detail = format!("{what} · {}", e.name);
+        let look = LookRef {
+            kind: LookKind::Expression,
+            name: e.name.clone(),
+        };
+        list = list.push(saved_line(picture, &shown, detail, look, c, app));
+    }
+    if !m.toggles.is_empty() {
+        list = list.push(widgets::body(t!("looks-toggles")));
+    }
+    for t in &m.toggles {
+        let shown = t.label.clone().unwrap_or_else(|| t.name.clone());
+        let mut detail = format!("{} · {}", t!("looks-parts", count = t.parts.len()), t.name);
+        if t.on {
+            detail = format!("{detail} · {}", t!("looks-starts-on"));
         }
-        list = list.push(line);
+        let look = LookRef {
+            kind: LookKind::Toggle,
+            name: t.name.clone(),
+        };
+        list = list.push(saved_line(None, &shown, detail, look, c, app));
     }
     list.into()
 }
@@ -153,11 +219,33 @@ fn picture_line<'a>(
 /// The form for a new costume.
 fn add_form<'a>(c: &'a Costumes, app: &'a App) -> Element<'a, Message> {
     let colors = app.colors();
+    let (heading, hint, save) = match c.kind {
+        LookKind::Costume => (
+            t!("costumes-add"),
+            t!("costumes-add-hint"),
+            t!("costumes-save"),
+        ),
+        LookKind::Expression => (
+            t!("looks-new-expression"),
+            t!("looks-expression-hint"),
+            t!("looks-add-expression"),
+        ),
+        LookKind::Toggle => (
+            t!("looks-new-toggle"),
+            t!("looks-toggle-hint"),
+            t!("looks-add-toggle"),
+        ),
+    };
+    let name_label = match c.kind {
+        LookKind::Costume => t!("costumes-label"),
+        _ => t!("looks-name"),
+    };
     let mut form = column![
-        widgets::heading(t!("costumes-add")),
-        widgets::muted(t!("costumes-add-hint"), colors),
+        super::looks::kind_choice(c),
+        widgets::heading(heading),
+        widgets::muted(hint, colors),
         widgets::field(
-            t!("costumes-label"),
+            name_label,
             &c.label,
             |v| msg(CostumesMsg::Label(v)),
             None,
@@ -165,6 +253,16 @@ fn add_form<'a>(c: &'a Costumes, app: &'a App) -> Element<'a, Message> {
         ),
     ]
     .spacing(size::M);
+    if c.kind == LookKind::Toggle {
+        return form
+            .push(super::looks::toggle_form(c, app))
+            .push(widgets::actions(vec![widgets::primary(
+                save,
+                c.ready().then(|| msg(CostumesMsg::Add)),
+                colors,
+            )]))
+            .into();
+    }
     if c.picker.is_none() {
         form = form.push(widgets::field(
             t!("library-path"),
@@ -225,8 +323,11 @@ fn add_form<'a>(c: &'a Costumes, app: &'a App) -> Element<'a, Message> {
             ));
         }
     }
+    if c.kind == LookKind::Expression {
+        form = form.push(super::looks::roles(c, app));
+    }
     form.push(widgets::actions(vec![widgets::primary(
-        t!("costumes-save"),
+        save,
         c.ready().then(|| msg(CostumesMsg::Add)),
         colors,
     )]))

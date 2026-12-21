@@ -81,7 +81,11 @@ fn extension(bytes: &[u8]) -> Result<&'static str, CostumeError> {
 }
 
 /// Puts a picture into the archive under a new path and gives the path.
-fn store(archive: &mut AvatarArchive, stem: &str, bytes: Vec<u8>) -> Result<String, CostumeError> {
+pub(crate) fn store(
+    archive: &mut AvatarArchive,
+    stem: &str,
+    bytes: Vec<u8>,
+) -> Result<String, CostumeError> {
     let ext = extension(&bytes)?;
     let mut path = format!("images/{stem}.{ext}");
     let mut number = 2;
