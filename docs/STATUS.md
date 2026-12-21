@@ -12,8 +12,10 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   (`scripts/window-check.sh`: every page is compared with a full repaint, light and dark).
 - Avatar files (`.fluxtuber`), Remix and RahiTuber import, chroma key, the avatar editors, the
   rewards rules and the overlay logic have unit and integration tests.
-- The overlay, the control page and the web editor were driven in headless Chromium once
-  (`tools/browser/pages_check.js`, `tools/editor/browser_check.js`).
+- The overlay, the control page and the web editor were driven in headless Chromium 124
+  (`tools/browser/pages_check.js`, `tools/editor/browser_check.js`), last on 2026-12-21.
+  `tools/browser/moods_check.js` switches every expression and toggle through the local API
+  and checks the overlay's pictures.
 
 ## Not checked yet
 
