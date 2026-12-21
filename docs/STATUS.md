@@ -15,14 +15,15 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
 - The overlay, the control page and the web editor were driven in headless Chromium 124
   (`tools/browser/pages_check.js`, `tools/editor/browser_check.js`), last on 2026-12-21.
   `tools/browser/moods_check.js` switches every expression and toggle through the local API
-  and checks the overlay's pictures.
+  and checks the overlay's pictures; `tools/browser/effects_check.js` plays every effect and
+  checks, every 100 ms, that it shows and leaves nothing behind.
 
 ## Not checked yet
 
 - **Real services.** Twitch and SyrnykCast redeems were tested only against imitations of both
   services. Fluxer voice was tested only against a pretend instance; a real LiveKit room was never
   joined.
-- **Real OBS** and Firefox; effects frame by frame in a browser.
+- **Real OBS** and Firefox.
 - **RahiTuber import** on a real RahiTuber save (only own test files so far).
 - **Packages.** The PKGBUILD was never built with `makepkg`, and its package names were not
   checked against the Artix repositories. The dinit and OpenRC services are checked for syntax

@@ -19,7 +19,7 @@
       "kind": "motion",
       "duration_ms": 900,
       "easing": "cubic-bezier(0.5,0,0.3,1)",
-      "origin": "bottom",
+      "origin": "center",
       "keyframes": [
         {
           "rotate": 0
