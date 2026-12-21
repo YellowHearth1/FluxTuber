@@ -243,3 +243,33 @@ fn spins_and_breaths_are_set_and_move_the_live_preview() {
         "the switch was another"
     );
 }
+
+#[test]
+fn opacity_and_blend_change_the_chosen_part_and_undo() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::GrabLayer("body".into()));
+    edit(&mut a, ArrangeMsg::Opacity(0.4));
+    edit(&mut a, ArrangeMsg::Opacity(1.7));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    assert_eq!(a.chosen_part().expect("body").opacity, 1.0, "kept in 0..=1");
+    edit(&mut a, ArrangeMsg::Opacity(0.4));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    edit(&mut a, ArrangeMsg::Blend(fluxtuber_format::Blend::Multiply));
+    let body = a.chosen_part().expect("body");
+    assert!((body.opacity - 0.4).abs() < 1e-6);
+    assert_eq!(body.blend, fluxtuber_format::Blend::Multiply);
+    let shown = a
+        .pose()
+        .into_iter()
+        .find(|p| p.id == "body")
+        .expect("drawn");
+    assert!(
+        (shown.opacity - 0.4).abs() < 1e-6,
+        "the board shows it see-through"
+    );
+    edit(&mut a, ArrangeMsg::Undo);
+    assert_eq!(
+        a.chosen_part().expect("body").blend,
+        fluxtuber_format::Blend::Normal
+    );
+}

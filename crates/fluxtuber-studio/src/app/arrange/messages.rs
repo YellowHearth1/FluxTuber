@@ -50,6 +50,9 @@ pub enum ArrangeMsg {
     SwaySpeed(f32),
     /// Mirror the chosen part left to right (`true`) or top to bottom.
     Flip(bool, bool),
+    /// How see-through the chosen part is, 0 to 1, and how it mixes with the parts under it.
+    Opacity(f32),
+    Blend(fluxtuber_format::Blend),
     /// Whether the chosen part keeps turning, and how fast, in degrees per second.
     Spin(bool),
     SpinSpeed(f32),
