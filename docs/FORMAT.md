@@ -77,6 +77,8 @@ when there is no `deafened`. Without them the normal frames are shown. Older rea
 | `sound` | `any` | `open` = only while the owner hears the call, `closed` = only while their sound is off. |
 | `wobble` | none | `x_amp`, `x_freq`, `y_amp`, `y_freq` (pixels, cycles per second). |
 | `hop` | none | A hop when speech starts: `height_px` (0 to the largest canvas side), `squash` (0 to 0.9, how much the picture squashes at the top), `duration_ms` (1 to 5000, default 250). Children hop with the part; older readers ignore it. |
+| `spin` | none | Constant turning about the pivot: `deg_per_s` (−3600 to 3600, negative turns the other way). Children turn with the part. |
+| `breathe` | none | Size going up and down along a sine: `amount` (0 to 0.5 of the size), `period_ms` (100 to 60000, default 3000). Children follow. |
 | `flip_x`, `flip_y` | `false` | Mirror the picture around its own centre; children are not mirrored. |
 
 A hidden parent hides its children. `mic` and `sound` are left out of files when they are `any`,

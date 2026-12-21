@@ -283,6 +283,8 @@ impl Builder<'_, '_> {
             eyes: visibility(st, "should_blink", "open_eyes"),
             wobble: self.wobble(st),
             hop: None,
+            spin: None,
+            breathe: None,
             flip_x: sprite.flip_h,
             flip_y: sprite.flip_v,
             mic: Visibility::Any,

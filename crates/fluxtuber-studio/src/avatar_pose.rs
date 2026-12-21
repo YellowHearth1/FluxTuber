@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use fluxtuber_format::{AvatarBody, Hop, Manifest, Part, Visibility};
+use fluxtuber_format::{AvatarBody, Breathe, Hop, Manifest, Part, Visibility};
 
 /// One picture of the avatar as shown.
 #[derive(Debug, Clone, PartialEq)]
@@ -49,6 +49,12 @@ pub fn hop_at(hop: Hop, ms: Option<f32>) -> f32 {
     } else {
         0.0
     }
+}
+
+/// The size factor of a breathing part `seconds` into the clock, as the overlay draws it.
+pub fn breath_at(b: Breathe, seconds: f32) -> f32 {
+    let period = b.period_ms.max(1) as f32 / 1000.0;
+    1.0 + b.amount * (2.0 * std::f32::consts::PI * seconds / period).sin()
 }
 
 /// The picture's squash for a part's hop at this moment, as the overlay draws it.
@@ -141,11 +147,20 @@ impl World {
             }
         }
         let (x, y) = self.apply(lx, ly);
+        let (mut turn, mut size) = (part.rotation_deg, part.scale);
+        if let Some(c) = clock {
+            if let Some(s) = part.spin {
+                turn += (s.deg_per_s * c.seconds) % 360.0;
+            }
+            if let Some(b) = part.breathe {
+                size *= breath_at(b, c.seconds);
+            }
+        }
         World {
             x,
             y,
-            angle_deg: self.angle_deg + part.rotation_deg,
-            scale: self.scale * part.scale,
+            angle_deg: self.angle_deg + turn,
+            scale: self.scale * size,
         }
     }
 }

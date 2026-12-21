@@ -143,7 +143,7 @@ function buildView(participant, manifest) {
         canvas.append(img);
       }
       const chain = ancestors(part, byId);
-      if (chain.some((p) => p.wobble)) view.moving = true;
+      if (chain.some((p) => p.wobble || p.spin || p.breathe)) view.moving = true;
       for (const p of chain) if (p.hop) view.hopMs = Math.max(view.hopMs || 0, p.hop.duration_ms || 250);
       view.parts.push({ part, img, chain });
     }
@@ -266,8 +266,8 @@ function animate(view, id, now) {
       const rad = (angle * Math.PI) / 180;
       x += scale * (lx * Math.cos(rad) - ly * Math.sin(rad));
       y += scale * (lx * Math.sin(rad) + ly * Math.cos(rad));
-      angle += p.rotation_deg || 0;
-      scale *= p.scale ?? 1;
+      angle += (p.rotation_deg || 0) + (p.spin ? ((p.spin.deg_per_s || 0) * seconds) % 360 : 0);
+      scale *= (p.scale ?? 1) * breath(p.breathe, seconds);
     }
     put(img, "display", visible ? "" : "none");
     if (!visible) continue;
@@ -276,6 +276,12 @@ function animate(view, id, now) {
     put(img, "transform", `rotate(${angle}deg) scale(${scale})${squash(part, sinceTalk)}${mirror(part, img)}`);
   }
   return next;
+}
+
+// The size factor of a breathing part at this moment: 1 plus or minus its amount.
+function breath(b, seconds) {
+  if (!b || !b.amount) return 1;
+  return 1 + b.amount * Math.sin((2 * Math.PI * seconds * 1000) / (b.period_ms || 3000));
 }
 
 // How far through its arc a hop is, 0 to 1 and back to 0, `ms` after speech started.

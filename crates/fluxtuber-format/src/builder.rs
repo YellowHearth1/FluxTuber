@@ -501,6 +501,8 @@ fn layers(
             sound: shown.sound,
             wobble: layer.wobble.then_some(wobble),
             hop: None,
+            spin: None,
+            breathe: None,
             flip_x: false,
             flip_y: false,
         });

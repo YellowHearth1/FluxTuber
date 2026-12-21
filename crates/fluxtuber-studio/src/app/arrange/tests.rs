@@ -206,3 +206,40 @@ fn a_hop_is_set_sized_and_seen_in_the_live_preview() {
     );
     assert!(after.stretch.1 < 1.0, "squashed at the top");
 }
+
+#[test]
+fn spins_and_breaths_are_set_and_move_the_live_preview() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::GrabLayer("body".into()));
+    edit(&mut a, ArrangeMsg::Spin(true));
+    edit(&mut a, ArrangeMsg::SpinSpeed(90.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    edit(&mut a, ArrangeMsg::Breathe(true));
+    edit(&mut a, ArrangeMsg::BreathePeriod(2.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    let part = a.chosen_part().expect("body").clone();
+    assert_eq!(part.spin.expect("spins").deg_per_s, 90.0);
+    assert_eq!(part.breathe.expect("breathes").period_ms, 2_000);
+    a.preview = true;
+    a.clock_ms = 1_000;
+    let turned = a.pose();
+    assert!(
+        (turned[0].angle_deg - 90.0).abs() < 0.5,
+        "{}",
+        turned[0].angle_deg
+    );
+    // Half a breath in: back to its own size.
+    assert!((turned[0].scale - 1.0).abs() < 1e-3, "{}", turned[0].scale);
+    edit(&mut a, ArrangeMsg::Undo);
+    let slower = a
+        .chosen_part()
+        .expect("body")
+        .breathe
+        .expect("still breathes");
+    assert_eq!(slower.period_ms, 3_000, "the slider was one step");
+    edit(&mut a, ArrangeMsg::Undo);
+    assert!(
+        a.chosen_part().expect("body").breathe.is_none(),
+        "the switch was another"
+    );
+}

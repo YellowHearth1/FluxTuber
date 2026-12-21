@@ -1,7 +1,8 @@
-//! How the chosen part moves on its own: swaying like hair, and hopping when speech starts.
+//! How the chosen part moves on its own: swaying like hair, turning, breathing, and hopping when
+//! speech starts.
 
 use fluxtuber_format::Part;
-use fluxtuber_format::manifest::MAX_SQUASH;
+use fluxtuber_format::manifest::{BREATH_MS, MAX_SQUASH};
 use iced::Element;
 use iced::widget::{checkbox, column, slider};
 
@@ -87,6 +88,71 @@ pub(super) fn hop<'a>(part: &Part, side: u32, c: Colors) -> Element<'a, Message>
             |v| { msg(ArrangeMsg::HopSquash(v)) }
         )
         .step(0.01_f32)
+        .on_release(release),
+    ]
+    .spacing(size::XS)
+    .into()
+}
+
+/// Whether the chosen part keeps turning, and how fast.
+pub(super) fn spin<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
+    let toggle = checkbox(part.spin.is_some())
+        .label(t!("arrange-spin"))
+        .on_toggle(|on| msg(ArrangeMsg::Spin(on)));
+    let Some(s) = part.spin else {
+        return toggle.into();
+    };
+    // Two turns a second either way is plenty for a fan or a halo; the file takes more.
+    let most = 720.0;
+    column![
+        toggle,
+        widgets::muted(
+            t!("arrange-spin-speed", deg = format!("{:.0}", s.deg_per_s)),
+            c
+        ),
+        slider(-most..=most, s.deg_per_s.clamp(-most, most), |v| msg(
+            ArrangeMsg::SpinSpeed(v)
+        ))
+        .step(5.0_f32)
+        .on_release(msg(ArrangeMsg::SlideEnd)),
+    ]
+    .spacing(size::XS)
+    .into()
+}
+
+/// Whether the chosen part breathes, by how much and how slowly.
+pub(super) fn breathe<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
+    let toggle = checkbox(part.breathe.is_some())
+        .label(t!("arrange-breathe"))
+        .on_toggle(|on| msg(ArrangeMsg::Breathe(on)));
+    let Some(b) = part.breathe else {
+        return toggle.into();
+    };
+    let seconds = b.period_ms as f32 / 1000.0;
+    let (shortest, longest) = (
+        *BREATH_MS.start() as f32 / 1000.0,
+        (*BREATH_MS.end() as f32 / 1000.0).min(10.0),
+    );
+    let release = msg(ArrangeMsg::SlideEnd);
+    column![
+        toggle,
+        widgets::muted(
+            t!(
+                "arrange-breathe-amount",
+                pct = format!("{:.0}", b.amount * 100.0)
+            ),
+            c
+        ),
+        slider(0.0..=0.15, b.amount.min(0.15), |v| msg(
+            ArrangeMsg::BreatheAmount(v)
+        ))
+        .step(0.005_f32)
+        .on_release(release.clone()),
+        widgets::muted(t!("arrange-breathe-period", s = format!("{seconds:.1}")), c),
+        slider(shortest..=longest, seconds.clamp(shortest, longest), |v| {
+            msg(ArrangeMsg::BreathePeriod(v))
+        })
+        .step(0.1_f32)
         .on_release(release),
     ]
     .spacing(size::XS)

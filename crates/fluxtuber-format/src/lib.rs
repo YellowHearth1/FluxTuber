@@ -16,6 +16,6 @@ pub use archive::{AvatarArchive, ImageKind, check_image_name};
 pub use costume::{Anchors, Costume, CostumeFrames, Point, Rect};
 pub use error::{FormatError, Result};
 pub use manifest::{
-    AvatarBody, Blink, Bounce, Canvas, ChromaKey, Effects, FORMAT_ID, FORMAT_VERSION, Frames, Hop,
-    Manifest, Part, Rig, Visibility, Wobble,
+    AvatarBody, Blink, Bounce, Breathe, Canvas, ChromaKey, Effects, FORMAT_ID, FORMAT_VERSION,
+    Frames, Hop, Manifest, Part, Rig, Spin, Visibility, Wobble,
 };

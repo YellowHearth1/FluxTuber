@@ -365,3 +365,39 @@ fn part_hops_round_trip_and_broken_ones_are_refused() {
         );
     }
 }
+
+#[test]
+fn spins_and_breaths_are_kept_and_broken_ones_refused() {
+    let rig = AvatarArchive::read(RIG).expect("rig reads");
+    let mut m = serde_json::to_value(&rig.manifest).expect("json");
+    m["avatar"]["parts"][0]["spin"] = serde_json::json!({"deg_per_s": -90});
+    m["avatar"]["parts"][0]["breathe"] = serde_json::json!({"amount": 0.05});
+    let parsed = Manifest::from_json(m.to_string().as_bytes()).expect("both are fine");
+    let fluxtuber_format::AvatarBody::Rig(r) = &parsed.avatar else {
+        panic!("a rig");
+    };
+    assert_eq!(r.parts[0].spin.expect("spin").deg_per_s, -90.0);
+    assert_eq!(
+        r.parts[0].breathe.expect("breath").period_ms,
+        3_000,
+        "the default breath"
+    );
+    for (field, broken) in [
+        ("spin", serde_json::json!({"deg_per_s": 100_000})),
+        ("breathe", serde_json::json!({"amount": 0.9})),
+        (
+            "breathe",
+            serde_json::json!({"amount": 0.1, "period_ms": 10}),
+        ),
+    ] {
+        let mut m = serde_json::to_value(&rig.manifest).expect("json");
+        m["avatar"]["parts"][0][field] = broken.clone();
+        assert!(
+            matches!(
+                Manifest::from_json(m.to_string().as_bytes()),
+                Err(FormatError::InvalidValue(_))
+            ),
+            "{field}: {broken}"
+        );
+    }
+}

@@ -2,7 +2,8 @@
 //! the live preview, roles and the undo history.
 
 use fluxtuber_format::builder;
-use fluxtuber_format::manifest::MAX_SQUASH;
+use fluxtuber_format::manifest::{BREATH_MS, MAX_BREATHE, MAX_SPIN, MAX_SQUASH};
+use fluxtuber_format::{Breathe, Spin};
 
 use std::time::Instant;
 
@@ -84,26 +85,39 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 }
             });
         }
-        ArrangeMsg::Flip(across, on) => {
-            if let Some(id) = a.chosen.clone() {
-                a.remember();
-                if let Some(part) = a.parts.iter_mut().find(|p| p.id == id) {
-                    if across {
-                        part.flip_x = on;
-                    } else {
-                        part.flip_y = on;
-                    }
-                }
+        ArrangeMsg::Flip(across, on) => a.toggle(|part| {
+            if across {
+                part.flip_x = on;
+            } else {
+                part.flip_y = on;
             }
-        }
+        }),
+        ArrangeMsg::Spin(on) => a.toggle(|p| p.spin = on.then_some(Spin { deg_per_s: 45.0 })),
+        ArrangeMsg::SpinSpeed(deg) => a.slide(|p| {
+            if let Some(s) = p.spin.as_mut() {
+                s.deg_per_s = deg.clamp(-MAX_SPIN, MAX_SPIN);
+            }
+        }),
+        ArrangeMsg::Breathe(on) => a.toggle(|p| {
+            p.breathe = on.then_some(Breathe {
+                amount: 0.03,
+                period_ms: 3_000,
+            });
+        }),
+        ArrangeMsg::BreatheAmount(amount) => a.slide(|p| {
+            if let Some(b) = p.breathe.as_mut() {
+                b.amount = amount.clamp(0.0, MAX_BREATHE);
+            }
+        }),
+        ArrangeMsg::BreathePeriod(seconds) => a.slide(|p| {
+            if let Some(b) = p.breathe.as_mut() {
+                let ms = (seconds * 1000.0).round() as u32;
+                b.period_ms = ms.clamp(*BREATH_MS.start(), *BREATH_MS.end());
+            }
+        }),
         ArrangeMsg::Hop(on) => {
             let side = a.canvas_side();
-            if let Some(id) = a.chosen.clone() {
-                a.remember();
-                if let Some(part) = a.parts.iter_mut().find(|p| p.id == id) {
-                    part.hop = on.then(|| builder::hop(side));
-                }
-            }
+            a.toggle(|part| part.hop = on.then(|| builder::hop(side)));
         }
         ArrangeMsg::HopHeight(px) => a.slide(|p| {
             if let Some(h) = p.hop.as_mut() {
@@ -117,12 +131,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         }),
         ArrangeMsg::Sway(on) => {
             let side = a.canvas_side();
-            if let Some(id) = a.chosen.clone() {
-                a.remember();
-                if let Some(part) = a.parts.iter_mut().find(|p| p.id == id) {
-                    part.wobble = on.then(|| builder::sway(side));
-                }
-            }
+            a.toggle(|part| part.wobble = on.then(|| builder::sway(side)));
         }
         ArrangeMsg::Press(p) => a.press(p),
         ArrangeMsg::Drag(p) => a.drag(p),

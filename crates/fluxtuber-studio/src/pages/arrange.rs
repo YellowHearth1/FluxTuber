@@ -208,6 +208,8 @@ fn chosen<'a>(part: &Part, side: u32, c: Colors) -> Element<'a, Message> {
             .push(role(part, c))
             .push(moves::sway(part, side, c))
             .push(moves::hop(part, side, c))
+            .push(moves::spin(part, c))
+            .push(moves::breathe(part, c))
             // One per line: side by side, the longer label wraps in a narrow column.
             .push(
                 checkbox(part.flip_x)

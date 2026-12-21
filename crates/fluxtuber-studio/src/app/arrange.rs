@@ -234,12 +234,15 @@ impl Arrange {
 
     /// How often the live preview needs the clock now: often only while the avatar jumps.
     pub fn preview_tick(&self) -> Duration {
-        // Swaying parts, a jump and hopping parts move every frame.
+        // Swaying, turning and breathing parts, a jump and hopping parts move every frame.
         let hopping = self.preview
             && arrange::talking_at(self.clock_ms)
             && self.parts.iter().any(|p| p.hop.is_some());
-        let moving =
-            self.lift_now() > 0.0 || hopping || self.parts.iter().any(|p| p.wobble.is_some());
+        let always = self
+            .parts
+            .iter()
+            .any(|p| p.wobble.is_some() || p.spin.is_some() || p.breathe.is_some());
+        let moving = self.lift_now() > 0.0 || hopping || always;
         Duration::from_millis(if moving {
             PREVIEW_JUMP_TICK_MS
         } else {
@@ -386,6 +389,17 @@ impl Arrange {
 
     /// A slider changed one number of the chosen part; the first change of a slide is one
     /// undo step.
+    /// One undo step that changes the chosen part, such as a switch turned on or off.
+    fn toggle(&mut self, change: impl FnOnce(&mut Part)) {
+        let Some(id) = self.chosen.clone() else {
+            return;
+        };
+        self.remember();
+        if let Some(part) = self.parts.iter_mut().find(|p| p.id == id) {
+            change(part);
+        }
+    }
+
     fn slide(&mut self, change: impl FnOnce(&mut Part)) {
         if !self.sliding {
             self.remember();

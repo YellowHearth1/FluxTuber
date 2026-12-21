@@ -46,6 +46,13 @@ pub enum ArrangeMsg {
     SwaySpeed(f32),
     /// Mirror the chosen part left to right (`true`) or top to bottom.
     Flip(bool, bool),
+    /// Whether the chosen part keeps turning, and how fast, in degrees per second.
+    Spin(bool),
+    SpinSpeed(f32),
+    /// Whether the chosen part breathes, by how much of its size and how slowly (seconds).
+    Breathe(bool),
+    BreatheAmount(f32),
+    BreathePeriod(f32),
     /// Whether the chosen part hops when speech starts.
     Hop(bool),
     /// How high it hops, in canvas pixels.

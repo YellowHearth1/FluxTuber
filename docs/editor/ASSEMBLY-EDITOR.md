@@ -94,7 +94,9 @@ Status: sway is set per part (how far across, how far up and down, how fast) and
 preview shows it moving as the overlay does. A part can be mirrored left to right or upside
 down; the canvas draws mirrored copies of its pixels, since it cannot mirror while drawing.
 A part can also hop when speech starts, squashing a little at the top (`hop` in the avatar
-file; the overlay and the live preview draw it alike). Still to do: follow (a part trailing its
+file; the overlay and the live preview draw it alike). It can also keep turning (`spin`, like
+a fan or a halo) or breathe (`breathe`, growing and shrinking a little), with its children
+following. Still to do: follow (a part trailing its
 parent), which needs a small physics step in the overlay.
 
 - Movements as a list per part: sway, bounce on talk, squish, follow, with sliders and a live

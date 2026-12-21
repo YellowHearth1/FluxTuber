@@ -202,6 +202,8 @@ pub fn import(
                 eyes,
                 wobble: None,
                 hop: None,
+                spin: None,
+                breathe: None,
                 flip_x: false,
                 flip_y: false,
                 mic: Visibility::Any,

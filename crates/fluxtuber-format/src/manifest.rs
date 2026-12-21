@@ -233,6 +233,14 @@ pub struct Part {
     /// hop with the part.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hop: Option<Hop>,
+    /// Turning all the time about the pivot, like a fan or a halo. Optional; children turn
+    /// with the part.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spin: Option<Spin>,
+    /// Growing and shrinking a little all the time, like breathing. Optional; children
+    /// follow.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub breathe: Option<Breathe>,
     /// Mirror the picture left to right around its own centre. Children are not mirrored.
     #[serde(default, skip_serializing_if = "is_false")]
     pub flip_x: bool,
@@ -282,6 +290,34 @@ pub struct Hop {
     /// How long the hop lasts.
     #[serde(default = "hop_ms")]
     pub duration_ms: u32,
+}
+
+/// Constant turning, in degrees per second; negative turns the other way.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Spin {
+    #[serde(default)]
+    pub deg_per_s: f32,
+}
+
+/// Size going up and down along a sine: `amount` of the size (0.05 is five percent) over
+/// `period_ms`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Breathe {
+    #[serde(default)]
+    pub amount: f32,
+    #[serde(default = "breath_ms")]
+    pub period_ms: u32,
+}
+
+/// Fastest spin, in degrees per second: ten turns a second.
+pub const MAX_SPIN: f32 = 3600.0;
+/// Largest breathing amount, as a share of the size.
+pub const MAX_BREATHE: f32 = 0.5;
+/// Shortest and longest breath, in milliseconds.
+pub const BREATH_MS: std::ops::RangeInclusive<u32> = 100..=60_000;
+
+fn breath_ms() -> u32 {
+    3_000
 }
 
 /// Longest squash a part may have, so a picture never turns inside out.
@@ -516,6 +552,18 @@ fn validate_rig(rig: &Rig) -> Result<()> {
                 || !(1..=MAX_HOP_MS).contains(&h.duration_ms))
         {
             return bad(format!("part {:?} has a broken hop", part.id));
+        }
+        if let Some(s) = part.spin
+            && !(s.deg_per_s.is_finite() && s.deg_per_s.abs() <= MAX_SPIN)
+        {
+            return bad(format!("part {:?} has a broken spin", part.id));
+        }
+        if let Some(b) = part.breathe
+            && !(b.amount.is_finite()
+                && (0.0..=MAX_BREATHE).contains(&b.amount)
+                && BREATH_MS.contains(&b.period_ms))
+        {
+            return bad(format!("part {:?} has a broken breath", part.id));
         }
     }
     // Every parent must exist and the parent links must not loop. Walking up at most

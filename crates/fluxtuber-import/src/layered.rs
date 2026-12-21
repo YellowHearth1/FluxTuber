@@ -118,6 +118,8 @@ impl Layered {
             sound: Visibility::Any,
             wobble: None,
             hop: None,
+            spin: None,
+            breathe: None,
             flip_x: false,
             flip_y: false,
         };
