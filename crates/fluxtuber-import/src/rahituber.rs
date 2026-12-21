@@ -15,7 +15,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use fluxtuber_format::{Blink, Bounce, Effects, Part, Visibility};
+use fluxtuber_format::{Blink, Bounce, BounceKind, Effects, Part, Visibility};
 use roxmltree::{Document, Node};
 
 use crate::Imported;
@@ -31,8 +31,16 @@ mod defaults {
     pub const BOUNCE_TIME_S: f64 = 0.333;
 }
 
-/// RahiTuber bounce types that jump while talking: loudness, regular and once.
-const TALK_BOUNCE_TYPES: [i64; 3] = [1, 2, 3];
+/// What a RahiTuber bounce type becomes: 1 follows loudness, 2 jumps regularly, 3 jumps once.
+/// Other types do not jump while talking.
+fn bounce_kind(bounce_type: i64) -> Option<BounceKind> {
+    match bounce_type {
+        1 => Some(BounceKind::Loudness),
+        2 => Some(BounceKind::Rhythm),
+        3 => Some(BounceKind::Start),
+        _ => None,
+    }
+}
 
 /// Mouth pictures FluxTuber does not use, listed so the user hears they were skipped.
 const EXTRA_MOUTH_SPRITES: [&str; 11] = [
@@ -340,7 +348,7 @@ fn note_quirks(layer: Node, label: &str, place: Place, warnings: &mut Warnings) 
 /// The first layer that bounces or blinks sets the avatar's jump and blink timing.
 fn take_effects(layer: Node, effects: &mut Effects) {
     let bounce_type = number(layer, "bounceType", 0.0) as i64;
-    if effects.bounce_on_talk.is_none() && TALK_BOUNCE_TYPES.contains(&bounce_type) {
+    if let (None, Some(kind)) = (effects.bounce_on_talk, bounce_kind(bounce_type)) {
         let height = number(layer, "bounceHeight", defaults::BOUNCE_HEIGHT_PX)
             .abs()
             .min(1000.0);
@@ -348,6 +356,7 @@ fn take_effects(layer: Node, effects: &mut Effects) {
         effects.bounce_on_talk = Some(Bounce {
             height_px: round2(height) as f32,
             duration_ms: (seconds * 1000.0) as u32,
+            kind,
         });
     }
     if effects.blink.is_none() && flag(layer, "useBlink", false) {

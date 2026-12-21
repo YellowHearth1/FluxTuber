@@ -60,6 +60,8 @@ let speaking = new Set();
 let presence = { active: false, inVoice: new Set(), muted: new Set(), deafened: new Set(), pictures: new Map() };
 let known = new Set(); // every Fluxer ID on the list, hidden ones too
 let strangers = new Map(); // fluxer id -> { url, view } for people in voice who are not on the list
+// Loudness from 0 to 1 by Fluxer id, for people whose source reports it (the microphone page).
+const levels = new Map();
 let moods = {}; // fluxer id -> { expression, toggles } for avatars not shown as drawn
 
 function clampNumber(text, fallback, min, max) {
@@ -284,13 +286,7 @@ function animate(view, id, now) {
   }
   const eyesOpen = now >= view.blinkUntil;
 
-  let jump = 0;
-  let bouncing = false;
-  if (fx.bounce_on_talk) {
-    const t = (now - view.talkStartedAt) / fx.bounce_on_talk.duration_ms;
-    bouncing = t >= 0 && t < 1;
-    if (bouncing) jump = Math.sin(Math.PI * t) * fx.bounce_on_talk.height_px;
-  }
+  const { jump, moving: bouncing } = ftBounce.at(view, fx.bounce_on_talk, talking, levels.get(id), now);
   // A part's own hop keeps frames coming for as long as the longest hop lasts.
   const sinceTalk = now - view.talkStartedAt;
   const hopping = view.hopMs > 0 && sinceTalk >= 0 && sinceTalk < view.hopMs;
@@ -535,6 +531,7 @@ function connect() {
       if (view) ftEffects.play(view.root, ev.effect, ev.viewer, SHOW_NAMES, { seed: ev.seed, hits: ev.hits, params: ev.params, target: view.name, input: ev.input || "", costume: ev.costume }).catch(console.warn);
     }
     if (ev.t === "stop_effects") ftEffects.stopAll();
+    if (ev.t === "level") { levels.set(ev.fluxer_user_id, ev.level); wake(); }
     if (ev.t === "speaking") {
       if (ev.speaking) {
         speaking.add(ev.fluxer_user_id);

@@ -132,8 +132,12 @@ files" card, press "Place the parts" next to the avatar.
    hopping, turning, breathing, "Opacity", "How it mixes with the parts under it" (normal,
    multiply for shading, screen and add for light and glow, overlay), mirroring, turn and size.
    Blending shows in OBS; the window draws the part normally.
-5. "Live preview" shows how the avatar will talk, blink and hop.
-6. "Undo" and "Redo" step through changes, and "Save placing" writes them into the avatar.
+5. "The whole avatar" at the bottom says how the whole avatar jumps while talking: no jump, once
+   at the start, again and again while talking, or higher when louder. The last one works with
+   the microphone page (see the [OBS guide](obs.md)); with Fluxer voice the avatar then jumps
+   once at the start.
+6. "Live preview" shows how the avatar will talk, blink and hop.
+7. "Undo" and "Redo" step through changes, and "Save placing" writes them into the avatar.
 
 ## If something is wrong
 

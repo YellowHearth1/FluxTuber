@@ -102,6 +102,7 @@ fn the_preview_talks_in_bursts_blinks_and_jumps_once_per_burst() {
     let bounce = Some(Bounce {
         height_px: 12.0,
         duration_ms: 250,
+        kind: BounceKind::Start,
     });
     // The burst from 450 ms rises and falls within 250 ms, then stays down while talking.
     assert!(talking_at(450) && !talking_at(400));
@@ -164,4 +165,28 @@ fn a_layer_dropped_on_another_takes_its_place() {
     assert_eq!(order(&p), ["d", "b", "c", "a"]);
     move_to_place(&mut p, "d", "nobody");
     assert_eq!(order(&p), ["d", "b", "c", "a"]);
+}
+
+#[test]
+fn rhythm_jumps_again_and_loudness_stays_up_while_talking() {
+    let rhythm = Some(Bounce {
+        height_px: 10.0,
+        duration_ms: 100,
+        kind: BounceKind::Rhythm,
+    });
+    // The burst from 450 ms lasts 300 ms: a jump peaks at 500, 600 and 700 ms.
+    for peak in [500, 600, 700] {
+        assert!((lift_at(peak, rhythm) - 10.0).abs() < 0.1, "peak at {peak}");
+    }
+    assert_eq!(lift_at(300, rhythm), 0.0, "silent");
+    let loud = Some(Bounce {
+        height_px: 10.0,
+        duration_ms: 100,
+        kind: BounceKind::Loudness,
+    });
+    for ms in (450..750).step_by(10) {
+        let lift = lift_at(ms, loud);
+        assert!((3.0..=10.0).contains(&lift), "{lift} at {ms}");
+    }
+    assert_eq!(lift_at(300, loud), 0.0, "silent");
 }

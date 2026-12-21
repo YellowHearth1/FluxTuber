@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use crate::archive::{AvatarArchive, ImageKind};
 use crate::manifest::{
-    AvatarBody, Blink, Bounce, Canvas, Effects, FORMAT_ID, FORMAT_VERSION, Frames, Hop,
+    AvatarBody, Blink, Bounce, BounceKind, Canvas, Effects, FORMAT_ID, FORMAT_VERSION, Frames, Hop,
     MAX_NAME_CHARS, Manifest, Part, Rig, Visibility, Wobble,
 };
 
@@ -24,6 +24,15 @@ const BLINK_MS: u32 = 150;
 /// Offered blink intervals in milliseconds: often, usual, rarely.
 pub const BLINK_INTERVALS: [u32; 3] = [2500, 4000, 6000];
 const DEFAULT_BLINK_INTERVAL: u32 = 4000;
+/// The usual jump when speech starts, sized for a square canvas of this many pixels.
+pub fn bounce(canvas: u32) -> Bounce {
+    Bounce {
+        height_px: scaled(BOUNCE_HEIGHT, canvas),
+        duration_ms: BOUNCE_MS,
+        kind: BounceKind::Start,
+    }
+}
+
 /// A soft sway for hair, ears or a tail: a few pixels, slower than speech.
 const WOBBLE: Wobble = Wobble {
     x_amp: 4.0,
@@ -570,10 +579,7 @@ fn assemble(
         },
         avatar,
         effects: Effects {
-            bounce_on_talk: draft.bounce.then(|| Bounce {
-                height_px: scaled(BOUNCE_HEIGHT, canvas),
-                duration_ms: BOUNCE_MS,
-            }),
+            bounce_on_talk: draft.bounce.then(|| bounce(canvas)),
             brighten_on_talk: None,
             dim_when_silent: draft.dim.then_some(DIM_WHEN_SILENT),
             blink: can_blink.then_some(Blink {

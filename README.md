@@ -96,6 +96,8 @@ direct peer-to-peer links, are being built.
 - An OBS overlay with bounce, dimming, blinking and wobbling. The link can put the avatars at the
   left, in the middle or at the right, label them with names, cross-fade pictures, start GIFs
   from the first frame and leave someone out ([guide](docs/guide/obs.md)).
+- A **microphone page** for streaming without Fluxer voice: the avatar talks when the browser
+  hears your microphone, and can jump once, again and again, or higher when you are louder.
 - An **avatar editor** for beginners: choose 2–6 whole pictures or full-canvas layers (body, mouth,
   eyes, swaying hair), watch a preview, save it to FluxTuber or download one file for friends.
 - **Fluxer voice**: a bot follows you into a voice channel and the overlay shows who is talking.

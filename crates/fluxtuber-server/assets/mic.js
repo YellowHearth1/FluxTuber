@@ -1,7 +1,8 @@
 // Microphone page: listens to a microphone in this browser and tells FluxTuber when the chosen
 // person talks, for streaming without Fluxer voice. Loudness comes from mic-worklet.js on the
-// audio thread; the page turns it into "talking" with a threshold and a hold time, and sends a
-// change with POST /api/speaking.
+// audio thread; the page turns it into "talking" with a threshold and a hold time, and sends
+// who talks and how loud over the /api/mic socket. The server makes the person quiet when the
+// socket closes, so a closed or frozen tab does not leave the avatar talking.
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -10,8 +11,15 @@ const stored = (key) => localStorage.getItem(`fluxtuber-mic-${key}`);
 
 let context = null;
 let stream = null;
+let socket = null;
 let talking = false;
 let lastLoud = 0;
+let lastSent = 0;
+// The person the last message spoke for, so a change of person can make the old one quiet.
+let sentFor = "";
+
+// The shortest gap between two loudness messages while talking.
+const SEND_GAP_MS = 50;
 
 // Loudness as 0 (−60 dB and below) to 1 (full scale).
 function level(rms) {
@@ -19,26 +27,41 @@ function level(rms) {
   return Math.min(1, Math.max(0, (db + 60) / 60));
 }
 
-async function send(on) {
-  const person = $("mic-who").value;
-  if (!person) return;
-  try {
-    await fetch("/api/speaking", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fluxer_user_id: person, speaking: on }),
-      keepalive: true,
-    });
-  } catch (_) {
-    $("mic-status").textContent = t("errNetwork");
-  }
+function openSocket() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  socket = new WebSocket(`${proto}://${location.host}/api/mic`);
+  const mine = socket;
+  socket.onclose = () => {
+    if (socket !== mine) return;
+    socket = null;
+    // The server is back after a restart: carry on while the microphone is still listening.
+    if (context) {
+      $("mic-status").textContent = t("errNetwork");
+      setTimeout(() => { if (context && !socket) openSocket(); }, 2000);
+    }
+  };
+  socket.onopen = () => { if (context) $("mic-status").textContent = t("micOn"); };
 }
 
-function setTalking(on) {
+function send(person, on, loudness) {
+  if (!person || !socket || socket.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify({ t: "mic", fluxer_user_id: person, speaking: on, level: on ? loudness : 0 }));
+  lastSent = performance.now();
+  sentFor = person;
+}
+
+// How far the voice is above the talking threshold, from 0 to 1: quiet talk lifts an avatar a
+// little, shouting lifts it all the way.
+function aboveThreshold(value) {
+  const threshold = Number($("mic-threshold").value) / 100;
+  return threshold >= 1 ? 0 : Math.min(1, Math.max(0, (value - threshold) / (1 - threshold)));
+}
+
+function setTalking(on, value = 0) {
   if (on === talking) return;
   talking = on;
   $("mic-talking").textContent = t(on ? "micTalking" : "micQuiet");
-  send(on);
+  send($("mic-who").value, on, aboveThreshold(value));
 }
 
 function onLevel(rms) {
@@ -47,10 +70,11 @@ function onLevel(rms) {
   const now = performance.now();
   if (value * 100 >= Number($("mic-threshold").value)) {
     lastLoud = now;
-    setTalking(true);
+    setTalking(true, value);
   } else if (talking && now - lastLoud > Number($("mic-hold").value)) {
     setTalking(false);
   }
+  if (talking && now - lastSent >= SEND_GAP_MS) send($("mic-who").value, true, aboveThreshold(value));
 }
 
 async function listDevices() {
@@ -80,7 +104,7 @@ async function start() {
     const node = new AudioWorkletNode(context, "ft-level");
     node.port.onmessage = (e) => onLevel(e.data);
     context.createMediaStreamSource(stream).connect(node);
-    $("mic-status").textContent = t("micOn");
+    openSocket();
     $("mic-start").hidden = true;
     $("mic-stop").hidden = false;
     await listDevices();
@@ -96,6 +120,8 @@ async function stop() {
   stream = null;
   context = null;
   setTalking(false);
+  if (socket) socket.close();
+  socket = null;
   $("mic-bar").style.width = "0";
   $("mic-start").hidden = false;
   $("mic-stop").hidden = true;
@@ -120,12 +146,18 @@ async function init() {
   for (const p of state.participants) {
     who.append(new Option(`${p.display_name} (${p.fluxer_user_id})`, p.fluxer_user_id, false, p.fluxer_user_id === stored("who")));
   }
-  who.addEventListener("change", () => { setTalking(false); store("who", who.value); });
+  who.addEventListener("change", () => {
+    if (sentFor && sentFor !== who.value) send(sentFor, false, 0);
+    talking = false;
+    $("mic-talking").textContent = t("micQuiet");
+    store("who", who.value);
+  });
   $("mic-device").addEventListener("change", () => { store("device", $("mic-device").value); if (context) start(); });
   $("mic-start").addEventListener("click", start);
   $("mic-stop").addEventListener("click", stop);
-  // Closing the page must not leave the avatar talking.
-  window.addEventListener("pagehide", () => { if (talking) send(false); });
+  // Closing the page must not leave the avatar talking. The server does it too when the socket
+  // closes; this is quicker.
+  window.addEventListener("pagehide", () => { if (talking) send($("mic-who").value, false, 0); });
   if (navigator.mediaDevices) await listDevices().catch(() => {});
 }
 

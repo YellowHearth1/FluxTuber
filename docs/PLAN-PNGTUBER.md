@@ -35,7 +35,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Part **toggles / assets / costumes** (hat on, cycles, held) | ◐ (toggles with groups, costumes as effects; no held or cycle) |
 | Scream picture by loudness | ✘ |
 | **Phoneme mouths** | ✘ |
-| Bounce types (loudness, rhythm, once, on state change) | ◐ (jump on talk start) |
+| Bounce types (loudness, rhythm, once, on state change) | ◐ (start, rhythm, loudness; not on state change) |
 | Idle breathing, constant spin, squish on blink | ✘ |
 | GIF/APNG/WebP play modes, sprite sheets, frozen frame | ◐ (loop, restart on appearing, once then still: `gif=` in the overlay link; no sprite sheets) |
 | Tint, blend modes, rainbow, fade in/out | ◐ (part opacity and blend modes multiply, screen, add, overlay, kept from Krita, OpenRaster and PSD; cross-fade between pictures: `fade=`; no tint) |
@@ -201,9 +201,12 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   push-to-talk key (studio button first, global key when Stage B lands), mute after N s.
   First step done without a new dependency (2026-12-21): the `/mic` page listens in the
   browser (measured on the audio thread by an AudioWorklet; a background tab is not tested yet) with device, level, threshold
-  and close delay, and sends `POST /api/speaking`; `tools/browser/mic_check.js` checks it with
-  Chromium's fake microphone.
-- Hub carries level; overlay bounce-by-loudness uses it.
+  and close delay, and sends talk and loudness over the `/api/mic` WebSocket, which makes the
+  person quiet when it closes; `tools/browser/mic_check.js` checks it with Chromium's fake
+  microphone, including a closed and a crashed tab.
+- Hub carries level; overlay bounce-by-loudness uses it. Done 2026-12-21: hub event `level` in
+  50 steps; `bounce_on_talk.kind` `start | rhythm | loudness` (FORMAT.md), RahiTuber bounce types
+  1–3 import to them, the arrange editor picks the kind; `tools/browser/bounce_check.js`.
 - Studio first run asks: «Сам», «З друзями у Fluxer», «З друзями без Fluxer (кімната)»; each
   answer opens its checklist. «Вручну» panel shows device, sample rate, levels.
 - Checks: fake audio device in tests (feed samples into the analyser, not cpal); CPU and RSS

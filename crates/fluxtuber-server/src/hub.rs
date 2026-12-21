@@ -17,6 +17,10 @@ use tokio::sync::broadcast;
 /// channel produces a few events per second, so 256 covers about a minute of a stalled browser.
 const EVENT_BUFFER: usize = 256;
 
+/// How many loudness steps there are between silent and full. Smaller changes are not sent, so
+/// a steady voice does not keep the browsers busy.
+pub const LEVEL_STEPS: f32 = 50.0;
+
 /// One change pushed to every overlay.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "t", rename_all = "snake_case")]
@@ -27,6 +31,14 @@ pub enum Event {
         fluxer_user_id: String,
         /// `true` while the person talks.
         speaking: bool,
+    },
+    /// How loud a participant is, from 0 (silent) to 1, for sources that measure it, such as
+    /// the microphone page. Sent in steps of [`LEVEL_STEPS`], only when the step changes.
+    Level {
+        /// Fluxer user ID.
+        fluxer_user_id: String,
+        /// Loudness from 0 to 1.
+        level: f32,
     },
     /// Participants or avatars changed; the overlay should fetch the state again.
     Roster,
@@ -95,6 +107,8 @@ pub struct Worn {
 #[derive(Debug)]
 pub struct Hub {
     speaking: Mutex<BTreeSet<String>>,
+    /// The last loudness step sent per person, by Fluxer user ID. Silent people are left out.
+    levels: Mutex<BTreeMap<String, u8>>,
     presence: Mutex<Presence>,
     sender: broadcast::Sender<Event>,
     next_effect: AtomicU64,
@@ -117,6 +131,7 @@ impl Hub {
         let (sender, _) = broadcast::channel(EVENT_BUFFER);
         Self {
             speaking: Mutex::new(BTreeSet::new()),
+            levels: Mutex::new(BTreeMap::new()),
             presence: Mutex::new(Presence::default()),
             sender,
             next_effect: AtomicU64::new(1),
@@ -143,6 +158,27 @@ impl Hub {
                 speaking,
             });
         }
+    }
+
+    /// Records how loud someone is, from 0 to 1, and tells the overlays when it moved by a step.
+    pub fn set_level(&self, fluxer_user_id: &str, level: f32) {
+        let step = (level.clamp(0.0, 1.0) * LEVEL_STEPS).round() as u8;
+        {
+            let mut levels = self.levels.lock().unwrap_or_else(|p| p.into_inner());
+            let before = levels.get(fluxer_user_id).copied().unwrap_or(0);
+            if step == before {
+                return;
+            }
+            if step == 0 {
+                levels.remove(fluxer_user_id);
+            } else {
+                levels.insert(fluxer_user_id.to_owned(), step);
+            }
+        }
+        let _ = self.sender.send(Event::Level {
+            fluxer_user_id: fluxer_user_id.to_owned(),
+            level: f32::from(step) / LEVEL_STEPS,
+        });
     }
 
     /// Records who is in voice and tells the overlays when that changed.
@@ -242,6 +278,12 @@ impl Hub {
             .clone()
     }
 
+    /// Whether this person speaks right now.
+    pub fn is_speaking(&self, fluxer_user_id: &str) -> bool {
+        let set = self.speaking.lock().unwrap_or_else(|p| p.into_inner());
+        set.contains(fluxer_user_id)
+    }
+
     /// Everyone who speaks right now.
     pub fn speaking_now(&self) -> Vec<String> {
         let set = self.speaking.lock().unwrap_or_else(|p| p.into_inner());
@@ -281,6 +323,37 @@ mod tests {
         );
         assert!(rx.try_recv().is_err());
         assert!(hub.speaking_now().is_empty());
+    }
+
+    #[test]
+    fn levels_are_sent_in_steps_and_silence_once() {
+        let hub = Hub::new();
+        let mut rx = hub.subscribe();
+        hub.set_level("42", 0.5);
+        hub.set_level("42", 0.505);
+        hub.set_level("42", 0.0);
+        hub.set_level("42", -1.0);
+        assert_eq!(
+            rx.try_recv().ok(),
+            Some(Event::Level {
+                fluxer_user_id: "42".into(),
+                level: 0.5
+            })
+        );
+        assert_eq!(
+            rx.try_recv().ok(),
+            Some(Event::Level {
+                fluxer_user_id: "42".into(),
+                level: 0.0
+            })
+        );
+        assert!(rx.try_recv().is_err(), "the same step is not sent twice");
+        let json = serde_json::to_value(Event::Level {
+            fluxer_user_id: "42".into(),
+            level: 0.5,
+        })
+        .expect("json");
+        assert_eq!(json["t"], "level");
     }
 
     fn play(costume_ms: Option<u64>) -> Play {

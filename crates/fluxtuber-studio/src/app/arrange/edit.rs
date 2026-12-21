@@ -3,11 +3,11 @@
 
 use fluxtuber_format::builder;
 use fluxtuber_format::manifest::{BREATH_MS, MAX_BREATHE, MAX_SPIN, MAX_SQUASH};
-use fluxtuber_format::{Breathe, Spin};
+use fluxtuber_format::{Bounce, Breathe, Spin};
 
 use std::time::Instant;
 
-use super::{Arrange, ArrangeMsg, MAX_PART_NAME, View, ZOOM_STEP};
+use super::{Arrange, ArrangeMsg, JUMP_MS, MAX_JUMP_PX, MAX_PART_NAME, View, ZOOM_STEP};
 use crate::arrange;
 
 /// Changes that stay inside the open editor.
@@ -168,14 +168,28 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         }
         ArrangeMsg::Undo => {
             if let Some(before) = a.undo.pop() {
-                a.redo.push(std::mem::replace(&mut a.parts, before));
+                let left = a.restore(before);
+                a.redo.push(left);
             }
         }
         ArrangeMsg::Redo => {
             if let Some(after) = a.redo.pop() {
-                a.undo.push(std::mem::replace(&mut a.parts, after));
+                let left = a.restore(after);
+                a.undo.push(left);
             }
         }
+        ArrangeMsg::Jump(kind) => {
+            let side = a.canvas_side();
+            a.remember();
+            a.bounce = kind.map(|kind| Bounce {
+                kind,
+                ..a.bounce.unwrap_or_else(|| builder::bounce(side))
+            });
+        }
+        ArrangeMsg::JumpHeight(px) => a.slide_bounce(|b| b.height_px = px.clamp(0.0, MAX_JUMP_PX)),
+        ArrangeMsg::JumpMs(ms) => a.slide_bounce(|b| {
+            b.duration_ms = (ms.round() as u32).clamp(*JUMP_MS.start(), *JUMP_MS.end());
+        }),
         ArrangeMsg::Toggle(_) | ArrangeMsg::Loaded(_) | ArrangeMsg::Save => {}
     }
 }

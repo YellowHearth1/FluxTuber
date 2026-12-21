@@ -32,8 +32,9 @@ const ctx = {
   ftKeyedImageUrl: async (u) => u, navigator: { language: "en" },
   Math, Number, Set, Map, Object, JSON, Promise, Infinity, Boolean, Array,
 };
+ctx.window = ctx;
 vm.createContext(ctx);
-for (const file of ["costumes.js", "expressions.js"]) {
+for (const file of ["costumes.js", "expressions.js", "bounce.js"]) {
   vm.runInContext(fs.readFileSync(path.join(dir, file), "utf8"), ctx);
 }
 vm.runInContext(fs.readFileSync(path.join(dir, "overlay.js"), "utf8") +

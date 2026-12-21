@@ -411,6 +411,7 @@ impl Default for Effects {
             bounce_on_talk: Some(Bounce {
                 height_px: 12.0,
                 duration_ms: 250,
+                kind: BounceKind::Start,
             }),
             brighten_on_talk: None,
             dim_when_silent: Some(0.6),
@@ -422,13 +423,38 @@ impl Default for Effects {
     }
 }
 
-/// A single jump.
+/// A jump while talking.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Bounce {
-    /// Jump height in canvas pixels.
+    /// Jump height in canvas pixels. For [`BounceKind::Loudness`] this is the height at full
+    /// loudness.
     pub height_px: f32,
     /// Duration of the whole jump in milliseconds.
     pub duration_ms: u32,
+    /// When the avatar jumps. Not written when it is the default, one jump at speech start.
+    #[serde(default, skip_serializing_if = "BounceKind::is_start")]
+    pub kind: BounceKind,
+}
+
+/// When a [`Bounce`] happens.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BounceKind {
+    /// One jump when speech starts.
+    #[default]
+    Start,
+    /// The avatar rises with the voice: higher when louder. Needs a source that reports
+    /// loudness, such as the microphone page; with others it jumps once at speech start.
+    Loudness,
+    /// Jump again and again while talking, one jump every `duration_ms`.
+    Rhythm,
+}
+
+impl BounceKind {
+    /// `true` for the default kind, which is not written to the file.
+    pub fn is_start(&self) -> bool {
+        *self == Self::Start
+    }
 }
 
 /// Blink timing.

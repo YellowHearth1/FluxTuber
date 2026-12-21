@@ -66,6 +66,11 @@ pub enum ArrangeMsg {
     HopHeight(f32),
     /// How much its picture squashes at the top of the hop, 0 to [`MAX_SQUASH`].
     HopSquash(f32),
+    /// How the whole avatar jumps while talking; `None` turns the jump off.
+    Jump(Option<fluxtuber_format::BounceKind>),
+    /// How high it jumps, in canvas pixels, and how long one jump lasts, in milliseconds.
+    JumpHeight(f32),
+    JumpMs(f32),
     /// Moves the chosen part by this many canvas pixels (arrow keys).
     Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.

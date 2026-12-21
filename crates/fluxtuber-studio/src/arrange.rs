@@ -3,7 +3,7 @@
 //! top. Every change is given in canvas pixels and turned into the part's own numbers, which
 //! are relative to its parent, so a part inside a group lands where the mouse is.
 
-use fluxtuber_format::{Blink, Bounce, Part};
+use fluxtuber_format::{Blink, Bounce, BounceKind, Part};
 
 use crate::avatar_pose::{self, World};
 
@@ -176,8 +176,9 @@ pub fn blinking_at(ms: u32, blink: Option<Blink>) -> bool {
     })
 }
 
-/// How high the avatar jumps at this moment, in canvas pixels: once at the start of every
-/// burst of speech, like the overlay.
+/// How high the avatar jumps at this moment, in canvas pixels, the way the overlay does it:
+/// once at the start of every burst of speech, again and again while it lasts, or with a
+/// made-up loudness that rises and falls like a voice.
 pub fn lift_at(ms: u32, bounce: Option<Bounce>) -> f32 {
     let (Some(b), Some(start)) = (bounce, talk_started(ms)) else {
         return 0.0;
@@ -186,11 +187,18 @@ pub fn lift_at(ms: u32, bounce: Option<Bounce>) -> f32 {
         return 0.0;
     }
     let t = (ms - start) as f32 / b.duration_ms as f32;
-    if t < 1.0 {
-        (std::f32::consts::PI * t).sin() * b.height_px
-    } else {
-        0.0
+    match b.kind {
+        BounceKind::Start if t >= 1.0 => 0.0,
+        BounceKind::Start => (std::f32::consts::PI * t).sin() * b.height_px,
+        BounceKind::Rhythm => (std::f32::consts::PI * t.fract()).sin() * b.height_px,
+        BounceKind::Loudness => made_up_loudness(ms - start) * b.height_px,
     }
+}
+
+/// A pretend voice level between 0.3 and 1 for the preview, changing a few times a second.
+fn made_up_loudness(since_start_ms: u32) -> f32 {
+    let wave = (since_start_ms as f32 / 90.0).sin().abs();
+    0.3 + 0.7 * wave
 }
 
 #[cfg(test)]

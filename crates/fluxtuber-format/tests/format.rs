@@ -435,3 +435,31 @@ fn part_opacity_and_blend_round_trip_and_wrong_ones_are_refused() {
         );
     }
 }
+
+#[test]
+fn bounce_kind_round_trips_and_the_default_is_not_written() {
+    let rig = AvatarArchive::read(RIG).expect("rig reads");
+    let plain = serde_json::to_value(&rig.manifest).expect("json");
+    assert!(
+        plain["effects"]["bounce_on_talk"].get("kind").is_none(),
+        "one jump at the start is the default and is not written"
+    );
+    for (kind, want) in [
+        ("loudness", fluxtuber_format::BounceKind::Loudness),
+        ("rhythm", fluxtuber_format::BounceKind::Rhythm),
+        ("start", fluxtuber_format::BounceKind::Start),
+    ] {
+        let mut m = plain.clone();
+        m["effects"]["bounce_on_talk"] = serde_json::json!({
+            "height_px": 20, "duration_ms": 300, "kind": kind
+        });
+        let parsed = Manifest::from_json(m.to_string().as_bytes()).expect(kind);
+        let bounce = parsed.effects.bounce_on_talk.expect("a bounce");
+        assert_eq!(bounce.kind, want);
+    }
+    let mut m = plain;
+    m["effects"]["bounce_on_talk"] = serde_json::json!({
+        "height_px": 20, "duration_ms": 300, "kind": "wiggle"
+    });
+    assert!(Manifest::from_json(m.to_string().as_bytes()).is_err());
+}

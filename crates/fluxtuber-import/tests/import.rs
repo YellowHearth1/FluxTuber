@@ -233,6 +233,11 @@ fn rahituber_details() {
     let fx = &imported.archive.manifest.effects;
     let bounce = fx.bounce_on_talk.expect("fixture should load");
     assert_eq!((bounce.height_px, bounce.duration_ms), (30.0, 250));
+    assert_eq!(
+        bounce.kind,
+        fluxtuber_format::BounceKind::Loudness,
+        "bounce type 1 follows loudness"
+    );
     let blink = fx.blink.expect("fixture should load");
     assert_eq!((blink.interval_ms, blink.duration_ms), (3000, 100));
     let codes: Vec<_> = imported.warnings.iter().map(|w| w.code.clone()).collect();

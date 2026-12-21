@@ -6,12 +6,11 @@
 use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};
 
-use fluxtuber_format::{AvatarArchive, AvatarBody, Part, Point};
+use fluxtuber_format::{AvatarArchive, AvatarBody, Bounce, Part, Point};
 use iced::Task;
 
-use super::picture::{Picture, decode};
+use super::picture::Picture;
 use super::{App, Message};
-use crate::api::ApiError;
 use crate::arrange;
 use crate::avatar_pose::{self, Look, Placed};
 use crate::i18n::t;
@@ -27,6 +26,10 @@ pub const MIN_ZOOM: f32 = 0.5;
 pub const MAX_ZOOM: f32 = 8.0;
 /// One step of the zoom buttons.
 pub const ZOOM_STEP: f32 = 1.25;
+/// Highest jump the editor offers, in canvas pixels; the file allows up to 1000.
+pub const MAX_JUMP_PX: f32 = 400.0;
+/// Shortest and longest jump the editor offers, in milliseconds.
+pub const JUMP_MS: std::ops::RangeInclusive<u32> = 100..=1500;
 /// Longest part name kept, as in the simple editor.
 pub const MAX_PART_NAME: usize = 64;
 /// How often the live preview looks at the clock while the avatar jumps, in milliseconds: a
@@ -149,6 +152,9 @@ pub struct Arrange {
     archive: Option<AvatarArchive>,
     pub parts: Vec<Part>,
     saved: Vec<Part>,
+    /// How the whole avatar jumps while talking (`None`: it does not), and as saved.
+    pub bounce: Option<Bounce>,
+    saved_bounce: Option<Bounce>,
     pub pictures: HashMap<String, Picture>,
     pub look: Look,
     /// The expression shown on the board (`None`: as drawn) and the toggles that are on
@@ -169,9 +175,16 @@ pub struct Arrange {
     gesture: Option<Gesture>,
     /// A slider is being dragged: its first change was kept for undo.
     sliding: bool,
-    undo: Vec<Vec<Part>>,
-    redo: Vec<Vec<Part>>,
+    undo: Vec<Snapshot>,
+    redo: Vec<Snapshot>,
     pub saving: bool,
+}
+
+/// Everything one undo step brings back.
+#[derive(Debug, Clone)]
+struct Snapshot {
+    parts: Vec<Part>,
+    bounce: Option<Bounce>,
 }
 
 impl Arrange {
@@ -181,6 +194,8 @@ impl Arrange {
             archive: None,
             parts: Vec::new(),
             saved: Vec::new(),
+            bounce: None,
+            saved_bounce: None,
             pictures: HashMap::new(),
             look: Look::REST,
             mood: None,
@@ -206,7 +221,7 @@ impl Arrange {
     }
 
     pub fn changed(&self) -> bool {
-        self.parts != self.saved
+        self.parts != self.saved || self.bounce != self.saved_bounce
     }
 
     pub fn can_undo(&self) -> bool {
@@ -268,10 +283,13 @@ impl Arrange {
     }
 
     fn effects(&self) -> fluxtuber_format::Effects {
-        self.archive
+        let mut effects = self
+            .archive
             .as_ref()
             .map(|a| a.manifest.effects.clone())
-            .unwrap_or_default()
+            .unwrap_or_default();
+        effects.bounce_on_talk = self.bounce;
+        effects
     }
 
     /// The pictures shown now, bottom first; swaying parts sway while the live preview runs.
@@ -347,13 +365,43 @@ impl Arrange {
         })
     }
 
-    /// Keeps the parts before a change, for undo.
+    /// Keeps the parts and the jump before a change, for undo.
     fn remember(&mut self) {
-        self.undo.push(self.parts.clone());
+        let now = self.snapshot();
+        self.undo.push(now);
         if self.undo.len() > UNDO_STEPS {
             self.undo.remove(0);
         }
         self.redo.clear();
+    }
+
+    fn snapshot(&self) -> Snapshot {
+        Snapshot {
+            parts: self.parts.clone(),
+            bounce: self.bounce,
+        }
+    }
+
+    /// Goes back to a kept state and returns the state it leaves.
+    fn restore(&mut self, kept: Snapshot) -> Snapshot {
+        let left = self.snapshot();
+        self.parts = kept.parts;
+        self.bounce = kept.bounce;
+        left
+    }
+
+    /// A slider changed the avatar's jump; the first change of a slide is one undo step.
+    fn slide_bounce(&mut self, change: impl FnOnce(&mut Bounce)) {
+        if self.bounce.is_none() {
+            return;
+        }
+        if !self.sliding {
+            self.remember();
+            self.sliding = true;
+        }
+        if let Some(b) = self.bounce.as_mut() {
+            change(b);
+        }
     }
 
     /// A press on the canvas: picks a part with «Рухати», or starts the chosen tool.
@@ -451,55 +499,6 @@ impl Arrange {
     }
 }
 
-/// The avatar file and its decoded pictures, by path.
-pub type Loaded = (AvatarArchive, Vec<(String, Picture)>);
-
-async fn load(client: crate::api::Client, id: String) -> Result<Box<Loaded>, ApiError> {
-    let bytes = client.export_avatar(id).await?;
-    unpack(bytes).await
-}
-
-async fn unpack(bytes: Vec<u8>) -> Result<Box<Loaded>, ApiError> {
-    tokio::task::spawn_blocking(move || {
-        let archive = AvatarArchive::read(&bytes).map_err(|e| ApiError {
-            code: "bad_avatar_file".into(),
-            detail: e.to_string(),
-        })?;
-        let pictures = archive
-            .images
-            .iter()
-            .filter_map(|(path, bytes)| decode(bytes).map(|p| (path.clone(), p)))
-            .collect();
-        Ok(Box::new((archive, pictures)))
-    })
-    .await
-    .map_err(|e| ApiError {
-        code: "server".into(),
-        detail: e.to_string(),
-    })?
-}
-
-/// Writes the changed file, sends it, and reads it back as the server now has it.
-async fn save(
-    client: crate::api::Client,
-    id: String,
-    archive: AvatarArchive,
-) -> Result<Box<Loaded>, ApiError> {
-    let bytes = archive.write().map_err(|e| ApiError {
-        code: "bad_avatar_file".into(),
-        detail: e.to_string(),
-    })?;
-    client.replace_avatar(id, bytes.clone()).await?;
-    unpack(bytes).await
-}
-
-fn rig_parts(archive: &AvatarArchive) -> Vec<Part> {
-    match &archive.manifest.avatar {
-        AvatarBody::Rig(rig) => rig.parts.clone(),
-        AvatarBody::Frames(_) => Vec::new(),
-    }
-}
-
 impl App {
     pub(super) fn update_arrange(&mut self, message: ArrangeMsg) -> Task<Message> {
         match message {
@@ -527,6 +526,8 @@ impl App {
                     }
                     a.parts = rig_parts(&archive);
                     a.saved = a.parts.clone();
+                    a.bounce = archive.manifest.effects.bounce_on_talk;
+                    a.saved_bounce = a.bounce;
                     a.pictures = pictures.into_iter().collect();
                     a.archive = Some(archive);
                     if a.chosen_part().is_none() {
@@ -564,6 +565,7 @@ impl App {
         if let AvatarBody::Rig(rig) = &mut archive.manifest.avatar {
             rig.parts = a.parts.clone();
         }
+        archive.manifest.effects.bounce_on_talk = a.bounce;
         a.saving = true;
         self.error = None;
         Task::perform(save(self.client.clone(), a.avatar.clone(), archive), |r| {
@@ -573,9 +575,12 @@ impl App {
 }
 
 mod edit;
+mod files;
 mod messages;
 
 use edit::edit;
+pub use files::Loaded;
+use files::{load, rig_parts, save};
 pub use messages::ArrangeMsg;
 
 #[cfg(test)]

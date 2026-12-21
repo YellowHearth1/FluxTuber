@@ -69,6 +69,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/assets/expressions.js", get(|| asset(EXPRESSIONS_JS, JS)))
         .route("/assets/animation.js", get(|| asset(ANIMATION_JS, JS)))
         .route("/assets/mic.js", get(|| asset(MIC_JS, JS)))
+        .route("/assets/bounce.js", get(|| asset(BOUNCE_JS, JS)))
         .route("/assets/mic-worklet.js", get(|| asset(MIC_WORKLET_JS, JS)))
         .route(
             "/assets/effects-core.js",
@@ -112,6 +113,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::redeems_http::routes())
         .merge(crate::effects_http::routes())
         .merge(crate::moods_http::routes())
+        .merge(crate::mic_http::routes())
         .merge(crate::avatars_http::routes())
         .merge(crate::autostart_http::routes())
         .merge(crate::fluxer_http::routes())
@@ -136,6 +138,7 @@ const COSTUMES_JS: &str = include_str!("../assets/costumes.js");
 const EXPRESSIONS_JS: &str = include_str!("../assets/expressions.js");
 const ANIMATION_JS: &str = include_str!("../assets/animation.js");
 const MIC_JS: &str = include_str!("../assets/mic.js");
+const BOUNCE_JS: &str = include_str!("../assets/bounce.js");
 const MIC_WORKLET_JS: &str = include_str!("../assets/mic-worklet.js");
 const MIC_HTML: &str = include_str!("../assets/mic.html");
 const EFFECTS_CORE_JS: &str = include_str!("../assets/effects-core.js");

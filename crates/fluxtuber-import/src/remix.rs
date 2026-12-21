@@ -15,7 +15,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::f64::consts::TAU;
 
-use fluxtuber_format::{Blink, Bounce, Effects, Expression, Part, Visibility, Wobble};
+use fluxtuber_format::{Blink, Bounce, BounceKind, Effects, Expression, Part, Visibility, Wobble};
 
 use crate::Imported;
 use crate::error::{ImportError, WarningCode, Warnings};
@@ -471,6 +471,7 @@ fn read_effects(root: &Variant) -> Effects {
         (energy > 0.0 && gravity > 0.0).then(|| Bounce {
             height_px: round2((energy * energy / (2.0 * gravity)).min(MAX_IMPORTED_JUMP_PX)) as f32,
             duration_ms: (2000.0 * energy / gravity).clamp(100.0, MAX_IMPORTED_JUMP_MS) as u32,
+            kind: BounceKind::Start,
         })
     });
     let darken = settings

@@ -2,6 +2,7 @@ use fluxtuber_format::Manifest;
 use fluxtuber_format::builder::LayerRole;
 
 use super::*;
+use crate::app::picture::decode;
 
 /// A see-through 100×100 picture with a solid square from (40, 40) to (60, 60).
 fn square() -> Picture {
@@ -40,6 +41,8 @@ fn opened() -> Arrange {
     let mut a = Arrange::new("kit".into());
     a.parts = rig_parts(&archive);
     a.saved = a.parts.clone();
+    a.bounce = archive.manifest.effects.bounce_on_talk;
+    a.saved_bounce = a.bounce;
     a.archive = Some(archive);
     a.pictures.insert("images/sq.png".into(), square());
     a
@@ -272,4 +275,44 @@ fn opacity_and_blend_change_the_chosen_part_and_undo() {
         a.chosen_part().expect("body").blend,
         fluxtuber_format::Blend::Normal
     );
+}
+
+#[test]
+fn the_jump_changes_with_undo_and_counts_as_a_change() {
+    use fluxtuber_format::BounceKind;
+    let mut a = opened();
+    let usual = a.bounce.expect("the usual jump of a new file");
+    assert!(!a.changed());
+    edit(&mut a, ArrangeMsg::Jump(Some(BounceKind::Loudness)));
+    let b = a.bounce.expect("still jumps");
+    assert_eq!(b.kind, BounceKind::Loudness);
+    assert_eq!(b.height_px, usual.height_px, "the height stays");
+    assert!(a.changed(), "a changed jump can be saved");
+    edit(&mut a, ArrangeMsg::JumpHeight(30.0));
+    edit(&mut a, ArrangeMsg::JumpHeight(5000.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    assert_eq!(
+        a.bounce.expect("jumps").height_px,
+        MAX_JUMP_PX,
+        "kept in range"
+    );
+    edit(&mut a, ArrangeMsg::JumpMs(10.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    assert_eq!(a.bounce.expect("jumps").duration_ms, *JUMP_MS.start());
+    assert_eq!(a.effects().bounce_on_talk, a.bounce, "the preview uses it");
+    edit(&mut a, ArrangeMsg::Jump(None));
+    assert!(a.bounce.is_none() && a.lift_now() == 0.0);
+    edit(&mut a, ArrangeMsg::Undo);
+    edit(&mut a, ArrangeMsg::Undo);
+    edit(&mut a, ArrangeMsg::Undo);
+    assert_eq!(
+        a.bounce.map(|b| b.height_px),
+        Some(usual.height_px),
+        "one undo step per slide"
+    );
+    edit(&mut a, ArrangeMsg::Undo);
+    assert_eq!(a.bounce, Some(usual));
+    assert!(!a.changed());
+    edit(&mut a, ArrangeMsg::Redo);
+    assert_eq!(a.bounce.map(|b| b.kind), Some(BounceKind::Loudness));
 }

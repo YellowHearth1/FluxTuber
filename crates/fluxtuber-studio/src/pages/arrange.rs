@@ -23,6 +23,7 @@ use crate::theme::{Colors, size};
 use crate::widgets::{self, Kind};
 
 mod board;
+mod jump;
 mod mix;
 mod moves;
 
@@ -436,6 +437,7 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
                 container(layers(a, c)).width(Length::FillPortion(1)),
             ]
             .spacing(size::M),
+            jump::jump(a.bounce, a.canvas_side(), c),
             widgets::actions(vec![
                 widgets::primary(t!("arrange-save"), save.then_some(msg(ArrangeMsg::Save)), c),
                 widgets::secondary(

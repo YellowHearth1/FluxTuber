@@ -1,8 +1,9 @@
 // Checks the microphone page in a real Chromium started with a fake microphone
 // (--use-fake-ui-for-media-stream --use-fake-device-for-media-stream), which beeps about once a
 // second: the chosen person must start and stop talking on the server with the beeps, the
-// level bar must move, and stopping or closing the tab must leave them quiet. Not part of check.sh, for the same
-// reason as pages_check.js.
+// level bar and the loudness the overlays get must move, and stopping, closing the tab or a
+// crashed tab must leave them quiet. A page from another site must not get the microphone
+// socket. Not part of check.sh, for the same reason as pages_check.js.
 //
 // Needs a running FluxTuber with an empty data folder; it adds one person (Fluxer ID 990031)
 // and takes them off the list again at the end. Usage:
@@ -30,8 +31,26 @@ async function api(method, route, body) {
 
 const talkingNow = async () => (await api("GET", "/api/state")).speaking.includes(PERSON);
 
+// Loudness the overlays are told about, in order.
+const levels = [];
+function listen() {
+  const socket = new WebSocket(`${server.replace(/^http/, "ws")}/ws`);
+  socket.onmessage = (msg) => {
+    const ev = JSON.parse(msg.data);
+    if (ev.t === "level" && ev.fluxer_user_id === PERSON) levels.push(ev.level);
+  };
+  return new Promise((done) => { socket.onopen = () => done(socket); });
+}
+
+async function waitTalking(page) {
+  await page.click("#mic-start");
+  for (let i = 0; i < 40 && !(await talkingNow()); i++) await page.waitForTimeout(50);
+  assert.ok(await talkingNow(), "talking again");
+}
+
 async function main() {
   await api("PUT", `/api/participants/${PERSON}`, { display_name: "Mic", avatar: "example-rig", visible: true });
+  const overlay = await listen();
   const browser = await chromium.connectOverCDP(devtools);
   const context = await browser.newContext({ permissions: ["microphone"] });
   const page = await context.newPage();
@@ -55,19 +74,44 @@ async function main() {
     assert.ok(seen.includes(true) && seen.includes(false), `talking and quiet both seen: ${seen.join("")}`);
     assert.ok(changes >= 2, `talking follows the beeps: ${changes} changes`);
     assert.ok(widest > 40, `the level bar moves: ${widest} %`);
+    const loudest = Math.max(...levels);
+    assert.ok(levels.length >= 4 && loudest > 0.1, `the overlays get loudness: ${levels.length} updates, up to ${loudest}`);
+    assert.ok(levels.every((l) => l >= 0 && l <= 1), "loudness stays between 0 and 1");
     await page.click("#mic-stop");
     await page.waitForTimeout(300);
     assert.strictEqual(await talkingNow(), false, "stopping leaves the person quiet");
+    assert.strictEqual(levels.at(-1), 0, "stopping sets the loudness back to 0");
     // Closing the tab while talking must not leave the avatar talking.
-    await page.click("#mic-start");
-    for (let i = 0; i < 40 && !(await talkingNow()); i++) await page.waitForTimeout(50);
-    assert.ok(await talkingNow(), "talking again before the tab closes");
+    await waitTalking(page);
     await page.close({ runBeforeUnload: true });
     await new Promise((done) => setTimeout(done, 500));
     assert.strictEqual(await talkingNow(), false, "closing the tab leaves the person quiet");
+    // Nor must a tab that crashes, which says goodbye to nobody.
+    const second = await context.newPage();
+    second.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+    await second.goto(`${server}/mic`);
+    await waitTalking(second);
+    const cdp = await context.newCDPSession(second);
+    cdp.send("Page.crash").catch(() => {});
+    let quiet = false;
+    for (let i = 0; i < 40 && !quiet; i++) {
+      await new Promise((done) => setTimeout(done, 100));
+      quiet = !(await talkingNow());
+    }
+    assert.ok(quiet, "a crashed tab leaves the person quiet");
+    assert.strictEqual(levels.at(-1), 0, "and their loudness at 0");
+    // A page on another site must not get the microphone socket.
+    const other = await context.newPage();
+    const opened = await other.evaluate((url) => new Promise((done) => {
+      const s = new WebSocket(url);
+      s.onopen = () => done(true);
+      s.onerror = () => done(false);
+    }), `${server.replace(/^http/, "ws")}/api/mic`);
+    assert.strictEqual(opened, false, "a page from elsewhere is refused");
     assert.deepStrictEqual(problems, [], "the page reported errors");
-    console.log(`microphone page in the browser: all checks passed (${changes} changes, bar up to ${widest} %)`);
+    console.log(`microphone page in the browser: all checks passed (${changes} changes, bar up to ${widest} %, ${levels.length} loudness updates up to ${loudest})`);
   } finally {
+    overlay.close();
     await api("DELETE", `/api/participants/${PERSON}`);
     await browser.close();
   }

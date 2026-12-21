@@ -18,8 +18,10 @@ const ctx = {
   navigator: { language: "en" },
   Math, Number, Set, Map, Object, JSON, Promise, Infinity, Boolean,
 };
+ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "costumes.js"), "utf8"), ctx);
+vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "bounce.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "overlay.js"), "utf8") +
   "\n;globalThis.__t = { animate, setPresence: (p) => readPresence(p), setSpeaking: (s) => { speaking = new Set(s); } };", ctx);
 const t = ctx.__t;
@@ -74,6 +76,26 @@ rigCase("rig deafened counts as muted", { deafened: ["1"] }, "body,mic_off,deaf"
   say("costume filter", v.canvas.style.filter, "brightness(1.2) hue-rotate(90deg)");
   say("costume pictures beside the canvas", holder.style.filter, "brightness(1.2) hue-rotate(90deg)");
   say("effect pieces and the name keep their colours", v.root.style.filter, undefined);
+}
+
+// The kinds of jump (bounce.js): talk starts at 0 ms, one jump lasts 100 ms, 10 pixels high.
+{
+  const at = (kind, talking, level, now, view) => ctx.ftBounce.at(view, { height_px: 10, duration_ms: 100, kind }, talking, level, now);
+  const round = (r) => `${Math.round(r.jump)}${r.moving ? " moving" : ""}`;
+  const fresh = () => ({ talkStartedAt: 0 });
+  say("start: top of the jump", round(at(undefined, true, undefined, 50, fresh())), "10 moving");
+  say("start: still after it", round(at("start", true, undefined, 250, fresh())), "0");
+  say("rhythm: top of the third jump", round(at("rhythm", true, undefined, 250, fresh())), "10 moving");
+  const r = fresh();
+  at("rhythm", true, undefined, 260, r);
+  say("rhythm: finishes the jump after speech stops", round(at("rhythm", false, undefined, 270, r)), "8 moving");
+  say("rhythm: then stands", round(at("rhythm", false, undefined, 400, r)), "0");
+  say("loudness without a level jumps once", round(at("loudness", true, undefined, 50, fresh())), "10 moving");
+  const l = fresh();
+  for (let ms = 0; ms <= 1000; ms += 16) at("loudness", true, 0.6, ms, l);
+  say("loudness: stands at the level", round(at("loudness", true, 0.6, 1016, l)), "6");
+  for (let ms = 1016; ms <= 2000; ms += 16) at("loudness", false, 0.6, ms, l);
+  say("loudness: down when quiet", round(at("loudness", false, 0.6, 2016, l)), "0");
 }
 
 if (!process.exitCode) console.log("overlay voice: all checks passed");

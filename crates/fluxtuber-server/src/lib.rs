@@ -14,6 +14,7 @@ pub mod health;
 pub mod http;
 pub mod hub;
 pub mod library;
+pub mod mic_http;
 pub mod moods;
 pub mod moods_http;
 pub mod presence;

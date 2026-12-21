@@ -46,6 +46,10 @@ microphone through the browser:
 
 Keep this tab open for the whole stream. When the tab is closed, the avatar goes quiet.
 
+The microphone page also tells how loud you talk. An avatar whose jump in "Place the parts" is
+"higher when louder" rises with your voice: a little when you talk quietly, all the way when you
+shout.
+
 ## Extra settings in the link
 
 Add settings to the end of the link, each after an `&`. If the link has no `?` yet, put the first
