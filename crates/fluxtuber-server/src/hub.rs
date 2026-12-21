@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use fluxtuber_redeems::EffectId;
 
+use crate::moods::{Mood, Moods};
 use crate::presence::Presence;
 
 use serde::Serialize;
@@ -43,6 +44,12 @@ pub enum Event {
     StopEffects,
     /// Who is in the streamer's voice channel changed.
     Presence(Presence),
+    /// One avatar's expression or toggles changed.
+    Mood {
+        fluxer_user_id: String,
+        #[serde(flatten)]
+        mood: Mood,
+    },
 }
 
 /// One play of an effect, decided by the server before any overlay draws it, so every OBS
@@ -94,6 +101,8 @@ pub struct Hub {
     /// One costume per avatar, by Fluxer user ID, with when it comes off. Kept in memory only:
     /// a restarted server is a fresh start.
     costumes: Mutex<BTreeMap<String, (Play, Instant)>>,
+    /// Expressions and toggles switched away from the avatar as drawn, by Fluxer user ID.
+    moods: Mutex<Moods>,
 }
 
 impl Default for Hub {
@@ -112,6 +121,7 @@ impl Hub {
             sender,
             next_effect: AtomicU64::new(1),
             costumes: Mutex::new(BTreeMap::new()),
+            moods: Mutex::new(Moods::default()),
         }
     }
 
@@ -198,6 +208,38 @@ impl Hub {
                     .unwrap_or(u64::MAX),
             })
             .collect()
+    }
+
+    /// What one avatar shows now.
+    pub fn mood(&self, fluxer_user_id: &str) -> Mood {
+        self.moods
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(fluxer_user_id)
+    }
+
+    /// Changes what one avatar shows and tells the overlays, unless nothing changed.
+    pub fn set_mood(&self, fluxer_user_id: &str, mood: Mood) {
+        let changed = self
+            .moods
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .set(fluxer_user_id, mood.clone());
+        if changed {
+            let _ = self.sender.send(Event::Mood {
+                fluxer_user_id: fluxer_user_id.to_owned(),
+                mood,
+            });
+        }
+    }
+
+    /// Every avatar not shown as drawn.
+    pub fn moods_now(&self) -> BTreeMap<String, Mood> {
+        self.moods
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .all()
+            .clone()
     }
 
     /// Everyone who speaks right now.

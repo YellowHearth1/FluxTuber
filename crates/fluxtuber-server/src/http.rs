@@ -65,6 +65,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/assets/chroma.js", get(|| asset(CHROMA_JS, JS)))
         .route("/assets/effects.js", get(|| asset(EFFECTS_JS, JS)))
         .route("/assets/costumes.js", get(|| asset(COSTUMES_JS, JS)))
+        .route("/assets/expressions.js", get(|| asset(EXPRESSIONS_JS, JS)))
         .route(
             "/assets/effects-core.js",
             get(|| asset(EFFECTS_CORE_JS, JS)),
@@ -106,6 +107,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/ws", get(websocket))
         .merge(crate::redeems_http::routes())
         .merge(crate::effects_http::routes())
+        .merge(crate::moods_http::routes())
         .merge(crate::avatars_http::routes())
         .merge(crate::autostart_http::routes())
         .merge(crate::fluxer_http::routes())
@@ -127,6 +129,7 @@ const CHROMA_JS: &str = include_str!("../assets/chroma.js");
 const CHROMA_PANEL_JS: &str = include_str!("../assets/chroma-panel.js");
 const EFFECTS_JS: &str = include_str!("../assets/effects.js");
 const COSTUMES_JS: &str = include_str!("../assets/costumes.js");
+const EXPRESSIONS_JS: &str = include_str!("../assets/expressions.js");
 const EFFECTS_CORE_JS: &str = include_str!("../assets/effects-core.js");
 const REDEEMS_JS: &str = include_str!("../assets/redeems.js");
 const EDITOR_HTML: &str = include_str!("../assets/editor.html");
@@ -527,6 +530,7 @@ async fn send_snapshot(socket: &mut WebSocket, state: &AppState) -> Result<(), a
         "t": "snapshot",
         "speaking": state.hub.speaking_now(),
         "presence": state.hub.presence(),
+        "moods": state.hub.moods_now(),
     });
     send_json(socket, &snapshot).await?;
     send_json(socket, &Event::Roster).await

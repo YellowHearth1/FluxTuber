@@ -217,6 +217,7 @@ const ftCostumes = (() => {
     if (costume.holder) costume.holder.remove();
     for (const [img, src] of costume.saved) img.src = src;
     view.costume = null;
+    if (view.afterCostume) view.afterCostume();
   }
 
   // The costume frame for a state: the same fallbacks as avatar frames.

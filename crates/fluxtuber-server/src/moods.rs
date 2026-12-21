@@ -1,0 +1,177 @@
+//! Which expression and which toggles each avatar shows now (docs/PLAN-PNGTUBER.md Stage B).
+//! The server keeps this in memory and tells every overlay, so all OBS scenes that show one
+//! friend agree; a restarted server starts everyone as drawn.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use fluxtuber_format::expression::{self, Expression, Toggle};
+use serde::Serialize;
+
+/// What one avatar shows now. A missing `toggles` means "as the file starts them".
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+pub struct Mood {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expression: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub toggles: Option<BTreeSet<String>>,
+}
+
+impl Mood {
+    /// As drawn, with the file's own toggles.
+    pub fn is_plain(&self) -> bool {
+        self.expression.is_none() && self.toggles.is_none()
+    }
+}
+
+/// Why a change was refused.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum MoodError {
+    #[error("the avatar has no expression {0:?}")]
+    UnknownExpression(String),
+    #[error("the avatar has no toggle {0:?}")]
+    UnknownToggle(String),
+}
+
+/// The mood after switching to `name`, or back to the avatar as drawn with `None`.
+pub fn with_expression(
+    mood: &Mood,
+    expressions: &[Expression],
+    name: Option<&str>,
+) -> Result<Mood, MoodError> {
+    if let Some(name) = name
+        && !expressions.iter().any(|e| e.name == name)
+    {
+        return Err(MoodError::UnknownExpression(name.to_owned()));
+    }
+    Ok(Mood {
+        expression: name.map(str::to_owned),
+        toggles: mood.toggles.clone(),
+    })
+}
+
+/// The mood after a toggle changes: `on` sets it, `None` flips it. Switching one on switches
+/// the rest of its group off.
+pub fn with_toggle(
+    mood: &Mood,
+    toggles: &[Toggle],
+    name: &str,
+    on: Option<bool>,
+) -> Result<Mood, MoodError> {
+    if !toggles.iter().any(|t| t.name == name) {
+        return Err(MoodError::UnknownToggle(name.to_owned()));
+    }
+    let now = mood
+        .toggles
+        .clone()
+        .unwrap_or_else(|| expression::toggles_at_start(toggles));
+    let next = match on {
+        Some(wanted) if now.contains(name) == wanted => now,
+        _ => expression::flip(toggles, &now, name),
+    };
+    Ok(Mood {
+        expression: mood.expression.clone(),
+        toggles: Some(next),
+    })
+}
+
+/// Moods by Fluxer user ID; people shown as drawn are not stored.
+#[derive(Debug, Default)]
+pub struct Moods(BTreeMap<String, Mood>);
+
+impl Moods {
+    /// The mood of one person, plain when nothing was switched.
+    pub fn get(&self, id: &str) -> Mood {
+        self.0.get(id).cloned().unwrap_or_default()
+    }
+
+    /// Stores a mood; returns whether it changed.
+    pub fn set(&mut self, id: &str, mood: Mood) -> bool {
+        if self.get(id) == mood {
+            return false;
+        }
+        if mood.is_plain() {
+            self.0.remove(id);
+        } else {
+            self.0.insert(id.to_owned(), mood);
+        }
+        true
+    }
+
+    /// Everyone whose avatar is not shown as drawn.
+    pub fn all(&self) -> &BTreeMap<String, Mood> {
+        &self.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn toggle(name: &str, group: Option<&str>, on: bool) -> Toggle {
+        Toggle {
+            name: name.into(),
+            label: None,
+            parts: vec!["p".into()],
+            on,
+            group: group.map(str::to_owned),
+        }
+    }
+
+    fn names(list: &[&str]) -> Option<BTreeSet<String>> {
+        Some(list.iter().map(|s| (*s).to_owned()).collect())
+    }
+
+    #[test]
+    fn expressions_must_exist_and_none_goes_back() {
+        let moods = [Expression {
+            name: "sad".into(),
+            hide: vec!["p".into()],
+            ..Expression::default()
+        }];
+        let sad = with_expression(&Mood::default(), &moods, Some("sad")).expect("sad");
+        assert_eq!(sad.expression.as_deref(), Some("sad"));
+        assert_eq!(
+            with_expression(&sad, &moods, Some("glad")),
+            Err(MoodError::UnknownExpression("glad".into()))
+        );
+        assert!(
+            with_expression(&sad, &moods, None)
+                .expect("plain")
+                .is_plain()
+        );
+    }
+
+    #[test]
+    fn toggles_flip_set_and_take_turns() {
+        let list = [
+            toggle("glasses", None, true),
+            toggle("cap", Some("hats"), false),
+            toggle("crown", Some("hats"), false),
+        ];
+        let plain = Mood::default();
+        let m = with_toggle(&plain, &list, "cap", None).expect("cap");
+        assert_eq!(m.toggles, names(&["cap", "glasses"]));
+        let m = with_toggle(&m, &list, "crown", Some(true)).expect("crown");
+        assert_eq!(m.toggles, names(&["crown", "glasses"]));
+        // Asking for what is already so changes nothing.
+        let same = with_toggle(&m, &list, "crown", Some(true)).expect("crown again");
+        assert_eq!(same, m);
+        let m = with_toggle(&m, &list, "glasses", Some(false)).expect("glasses");
+        assert_eq!(m.toggles, names(&["crown"]));
+        assert!(with_toggle(&m, &list, "hat", None).is_err());
+    }
+
+    #[test]
+    fn plain_moods_are_not_stored() {
+        let mut moods = Moods::default();
+        let sad = Mood {
+            expression: Some("sad".into()),
+            toggles: None,
+        };
+        assert!(moods.set("1", sad.clone()));
+        assert!(!moods.set("1", sad), "the same mood twice is no change");
+        assert_eq!(moods.all().len(), 1);
+        assert!(moods.set("1", Mood::default()));
+        assert!(moods.all().is_empty());
+    }
+}

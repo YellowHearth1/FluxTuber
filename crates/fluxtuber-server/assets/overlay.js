@@ -45,6 +45,7 @@ let speaking = new Set();
 let presence = { active: false, inVoice: new Set(), muted: new Set(), deafened: new Set(), pictures: new Map() };
 let known = new Set(); // every Fluxer ID on the list, hidden ones too
 let strangers = new Map(); // fluxer id -> { url, view } for people in voice who are not on the list
+let moods = {}; // fluxer id -> { expression, toggles } for avatars not shown as drawn
 
 function clampNumber(text, fallback, min, max) {
   const n = Number(text);
@@ -115,6 +116,10 @@ function buildView(participant, manifest) {
     parts: [],
     // Wobbling parts move all the time; everything else changes only on blinks and talk.
     moving: false,
+    // Rig parts the expression and toggles hide now (expressions.js).
+    hidden: new Set(),
+    pictureUrl: (path) => imageUrl(participant.avatar, path),
+    showPicture: (img, url) => showPicture(img, url, manifest.chroma_key),
   };
   const body = manifest.avatar;
   if (body.kind === "frames") {
@@ -145,7 +150,7 @@ function buildView(participant, manifest) {
       const chain = ancestors(part, byId);
       if (chain.some((p) => p.wobble || p.spin || p.breathe)) view.moving = true;
       for (const p of chain) if (p.hop) view.hopMs = Math.max(view.hopMs || 0, p.hop.duration_ms || 250);
-      view.parts.push({ part, img, chain });
+      view.parts.push({ part, img, chain, appliedUrl: img ? imageUrl(participant.avatar, part.image) : null });
     }
   }
   ftCostumes.attach(
@@ -161,6 +166,11 @@ function buildView(participant, manifest) {
     },
     wake,
   );
+  if (!participant.picture) {
+    // A costume that comes off shows whatever mood came on meanwhile.
+    view.afterCostume = () => ftExpressions.apply(view, view.mood);
+    ftExpressions.apply(view, moods[participant.fluxer_user_id]);
+  }
   return view;
 }
 
@@ -246,7 +256,12 @@ function animate(view, id, now) {
     const wanted = (deafened && (f.deafened || f.muted))
       || (muted && f.muted)
       || (talking ? (!eyesOpen && f.talk_blink) || f.talk : (!eyesOpen && f.blink) || f.idle);
-    for (const img of Object.values(f)) put(img, "display", img === wanted ? "" : "none");
+    // An expression's pictures stand in for the avatar's own, except the muted ones.
+    const mood = view.moodFrames && !(wanted === f.muted || wanted === f.deafened)
+      ? ftCostumes.frameFor(view.moodFrames, talking, eyesOpen)
+      : null;
+    for (const img of Object.values(f)) put(img, "display", !mood && img === wanted ? "" : "none");
+    for (const img of Object.values(view.moodFrames || {})) put(img, "display", img === mood ? "" : "none");
     return next;
   }
   const seconds = now / 1000;
@@ -256,7 +271,7 @@ function animate(view, id, now) {
     let x = 0, y = 0, angle = 0, scale = 1;
     for (const p of chain) {
       visible = visible && shows(p.mouth, talking) && shows(p.eyes, eyesOpen)
-        && shows(p.mic, !muted) && shows(p.sound, !deafened);
+        && shows(p.mic, !muted) && shows(p.sound, !deafened) && !(view.hidden && view.hidden.has(p.id));
       let lx = p.x || 0, ly = p.y || 0;
       if (p.hop) ly -= hopAt(p.hop, sinceTalk) * (p.hop.height_px || 0);
       if (p.wobble) {
@@ -419,7 +434,18 @@ function connect() {
   const socket = new WebSocket(`${proto}://${location.host}/ws`);
   socket.onmessage = (msg) => {
     const ev = JSON.parse(msg.data);
-    if (ev.t === "snapshot") { speaking = new Set(ev.speaking); readPresence(ev.presence); showPresent(); }
+    if (ev.t === "snapshot") {
+      speaking = new Set(ev.speaking);
+      readPresence(ev.presence);
+      moods = ev.moods || {};
+      for (const [id, view] of people) ftExpressions.apply(view, moods[id]);
+      showPresent();
+    }
+    if (ev.t === "mood") {
+      moods[ev.fluxer_user_id] = { expression: ev.expression, toggles: ev.toggles };
+      const view = people.get(ev.fluxer_user_id);
+      if (view) { ftExpressions.apply(view, moods[ev.fluxer_user_id]); wake(); }
+    }
     if (ev.t === "presence") { readPresence(ev); showPresent(); }
     if (ev.t === "roster") { manifests.clear(); reloadRoster().catch(console.warn); }
     if (ev.t === "effect") {
