@@ -1,6 +1,7 @@
 //! Tests of the server client: addresses and replies.
 
 use super::*;
+use fluxtuber_redeems::Source;
 
 #[test]
 fn addresses_are_built_from_the_base() {

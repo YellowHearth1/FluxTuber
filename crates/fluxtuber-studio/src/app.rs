@@ -19,22 +19,22 @@ mod roster;
 mod rules;
 mod settings;
 mod thumbs;
+mod view;
 mod wizard;
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use futures_util::{SinkExt, StreamExt};
-use iced::widget::{column, container, responsive, row, scrollable};
-use iced::{Element, Length, Subscription, Task};
+use iced::widget::scrollable;
+use iced::{Subscription, Task};
 
 use crate::api::{ApiError, Client, Snapshot};
 use crate::i18n::t;
 use crate::pages::{self, Page};
 use crate::prefs::{Mode, Prefs};
 use crate::server::{self, Found};
-use crate::theme::{self, Colors, size};
-use crate::widgets::{self, Kind};
+use crate::theme::{self, Colors};
 
 pub use arrange::{Arrange, ArrangeMsg, LookFlag, Tool, ZOOM_STEP};
 pub use chroma::{ChromaMsg, Draft as ChromaDraft, SWATCHES};
@@ -503,110 +503,6 @@ impl App {
             }
         }
         Subscription::batch(subs)
-    }
-
-    /// The whole window: the menu, the "Просто / Вручну" switch and the page.
-    pub fn view(&self) -> Element<'_, Message> {
-        let c = self.colors();
-        responsive(move |space| {
-            let narrow = space.width < size::NARROW;
-            let page = container(
-                scrollable(
-                    container(pages::view(self))
-                        .padding(if narrow { size::L } else { size::XL })
-                        .max_width(size::READING)
-                        .width(Length::Fill),
-                )
-                // The scrollbar gets its own lane instead of lying over the cards.
-                .id(PAGE_SCROLL)
-                .direction(scrollable::Direction::Vertical(
-                    scrollable::Scrollbar::new().spacing(size::XS),
-                ))
-                .height(Length::Fill),
-            )
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .style(move |_| container::Style {
-                background: Some(c.background.into()),
-                text_color: Some(c.text),
-                ..container::Style::default()
-            });
-            if narrow {
-                column![self.menu(true), page].into()
-            } else {
-                row![self.menu(false), page].into()
-            }
-        })
-        .into()
-    }
-
-    fn menu(&self, narrow: bool) -> Element<'_, Message> {
-        let c = self.colors();
-        let items = Page::MENU.iter().map(|&page| {
-            widgets::button_with(
-                pages::menu_label(page),
-                Some(Message::Go(page)),
-                Kind::Menu {
-                    selected: page == self.page,
-                },
-                c,
-            )
-        });
-        let mode = row![
-            widgets::button_with(
-                t!("mode-simple"),
-                Some(Message::SetMode(Mode::Simple)),
-                Kind::Menu {
-                    selected: self.prefs.mode == Mode::Simple
-                },
-                c,
-            ),
-            widgets::button_with(
-                t!("mode-manual"),
-                Some(Message::SetMode(Mode::Manual)),
-                Kind::Menu {
-                    selected: self.prefs.mode == Mode::Manual
-                },
-                c,
-            ),
-        ]
-        .spacing(size::XS);
-        let surface = move |_: &iced::Theme| container::Style {
-            background: Some(c.surface.into()),
-            text_color: Some(c.text),
-            ..container::Style::default()
-        };
-        if narrow {
-            let list = scrollable(row(items).spacing(size::XS)).direction(
-                scrollable::Direction::Horizontal(
-                    scrollable::Scrollbar::new()
-                        .width(4)
-                        .scroller_width(4)
-                        .spacing(size::XS),
-                ),
-            );
-            container(column![list, mode].spacing(size::S))
-                .padding(size::S)
-                .width(Length::Fill)
-                .style(surface)
-                .into()
-        } else {
-            container(
-                column![
-                    widgets::heading(t!("app-name")),
-                    column(items).spacing(size::XS),
-                    iced::widget::space::vertical(),
-                    widgets::muted(t!("mode-hint"), c),
-                    mode,
-                ]
-                .spacing(size::M),
-            )
-            .padding(size::L)
-            .width(size::MENU)
-            .height(Length::Fill)
-            .style(surface)
-            .into()
-        }
     }
 }
 
