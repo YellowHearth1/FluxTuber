@@ -31,6 +31,21 @@ page has "Effect sounds on this overlay" and a volume slider.
 The link has a key that lets it hear voice. Do not show it to viewers. The overlay background is
 transparent, so the avatars sit right over the game or camera.
 
+## Without Fluxer: microphone in the browser
+
+If you stream on your own, without a Fluxer voice channel, the avatar can listen to your
+microphone through the browser:
+
+1. On the "OBS" page of the FluxTuber window press "Open the microphone page" (or open
+   <http://127.0.0.1:7878/mic>).
+2. In "Who talks into this microphone" choose yourself, in "Microphone" the microphone you use.
+3. Press "Listen to the microphone" and let the browser use the microphone.
+4. Talk and watch the loudness bar. Move "Loudness that counts as talking" so the bar reaches
+   the mark only while you talk. "How long to wait after words" keeps the mouth from closing
+   between words.
+
+Keep this tab open for the whole stream. When the tab is closed, the avatar goes quiet.
+
 ## Extra settings in the link
 
 Add settings to the end of the link, each after an `&`. If the link has no `?` yet, put the first

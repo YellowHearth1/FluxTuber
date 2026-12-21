@@ -145,6 +145,9 @@ obs-step-check = Check
 obs-listening = The overlay hears your voice channel.
 obs-waiting = Waiting for the overlay to open in OBS.
 obs-no-bot = Set up the Fluxer bot first, then the overlay hears who talks.
+obs-mic-title = Without Fluxer: microphone in the browser
+obs-mic-hint = A page in the browser listens to your microphone and tells the avatar when you talk. Keep the tab open while you stream.
+obs-mic-open = Open the microphone page
 
 avatars-title = Avatars
 avatars-intro = Who is on stream, and with which avatar.

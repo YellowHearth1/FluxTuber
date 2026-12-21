@@ -50,6 +50,7 @@ pub struct AppState {
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/", get(|| asset(CONTROL_HTML, "text/html; charset=utf-8")))
+        .route("/mic", get(|| asset(MIC_HTML, "text/html; charset=utf-8")))
         .route(
             "/overlay",
             get(|| asset(OVERLAY_HTML, "text/html; charset=utf-8")),
@@ -67,6 +68,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/assets/costumes.js", get(|| asset(COSTUMES_JS, JS)))
         .route("/assets/expressions.js", get(|| asset(EXPRESSIONS_JS, JS)))
         .route("/assets/animation.js", get(|| asset(ANIMATION_JS, JS)))
+        .route("/assets/mic.js", get(|| asset(MIC_JS, JS)))
+        .route("/assets/mic-worklet.js", get(|| asset(MIC_WORKLET_JS, JS)))
         .route(
             "/assets/effects-core.js",
             get(|| asset(EFFECTS_CORE_JS, JS)),
@@ -132,6 +135,9 @@ const EFFECTS_JS: &str = include_str!("../assets/effects.js");
 const COSTUMES_JS: &str = include_str!("../assets/costumes.js");
 const EXPRESSIONS_JS: &str = include_str!("../assets/expressions.js");
 const ANIMATION_JS: &str = include_str!("../assets/animation.js");
+const MIC_JS: &str = include_str!("../assets/mic.js");
+const MIC_WORKLET_JS: &str = include_str!("../assets/mic-worklet.js");
+const MIC_HTML: &str = include_str!("../assets/mic.html");
 const EFFECTS_CORE_JS: &str = include_str!("../assets/effects-core.js");
 const REDEEMS_JS: &str = include_str!("../assets/redeems.js");
 const EDITOR_HTML: &str = include_str!("../assets/editor.html");

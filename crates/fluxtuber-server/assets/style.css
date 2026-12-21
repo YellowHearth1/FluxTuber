@@ -66,3 +66,8 @@ fieldset.choice { border: 1px solid var(--border); border-radius: 8px; padding: 
 .layer-fields select, .layer-fields input[type="text"], .field select { width: 100%; box-sizing: border-box; min-width: 0; }
 /* A tick box keeps its words beside it on a narrow screen. */
 label.row { flex-wrap: nowrap; align-items: flex-start; }
+
+/* Microphone page: the loudness bar with the threshold mark. */
+.mic-meter { position: relative; height: 14px; border-radius: 7px; background: var(--border); overflow: hidden; }
+#mic-bar { height: 100%; width: 0; background: var(--accent); transition: width 60ms linear; }
+#mic-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: currentColor; }

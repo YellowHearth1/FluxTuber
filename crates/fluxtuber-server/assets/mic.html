@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FluxTuber</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1 data-t="micTitle"></h1>
+    <a href="/" data-t="micBack"></a>
+  </header>
+  <section aria-labelledby="mic-who-title">
+    <p class="muted" data-t="micIntro"></p>
+    <label class="field">
+      <span id="mic-who-title" data-t="micWho"></span>
+      <select id="mic-who"></select>
+    </label>
+    <label class="field">
+      <span data-t="micDevice"></span>
+      <select id="mic-device"><option value="" data-t="micDefault"></option></select>
+    </label>
+    <div class="row">
+      <button id="mic-start" class="primary" data-t="micStart"></button>
+      <button id="mic-stop" data-t="micStop" hidden></button>
+    </div>
+    <p id="mic-status" role="status"></p>
+  </section>
+  <section aria-labelledby="mic-level-title">
+    <h2 id="mic-level-title" data-t="micLevel"></h2>
+    <div class="mic-meter" aria-hidden="true"><div id="mic-bar"></div><div id="mic-mark"></div></div>
+    <p id="mic-talking" class="muted" data-t="micQuiet"></p>
+    <label class="field">
+      <span id="mic-threshold-label"></span>
+      <input id="mic-threshold" type="range" min="0" max="100" step="1" value="35">
+    </label>
+    <label class="field">
+      <span id="mic-hold-label"></span>
+      <input id="mic-hold" type="range" min="100" max="1500" step="50" value="300">
+    </label>
+    <p class="muted" data-t="micHint"></p>
+  </section>
+</main>
+<script src="/assets/i18n.js"></script>
+<script src="/assets/mic.js"></script>
+</body>
+</html>

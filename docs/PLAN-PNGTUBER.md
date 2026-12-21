@@ -199,6 +199,10 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
 - `Person` model with `me` and aliases; roster migration with a test on an old `roster.json`.
 - Local microphone in the server: device list, level meter, threshold, close delay, noise gate,
   push-to-talk key (studio button first, global key when Stage B lands), mute after N s.
+  First step done without a new dependency (2026-12-21): the `/mic` page listens in the
+  browser (measured on the audio thread by an AudioWorklet; a background tab is not tested yet) with device, level, threshold
+  and close delay, and sends `POST /api/speaking`; `tools/browser/mic_check.js` checks it with
+  Chromium's fake microphone.
 - Hub carries level; overlay bounce-by-loudness uses it.
 - Studio first run asks: «Сам», «З друзями у Fluxer», «З друзями без Fluxer (кімната)»; each
   answer opens its checklist. «Вручну» panel shows device, sample rate, levels.

@@ -139,6 +139,19 @@ pub fn view(app: &App) -> Element<'_, Message> {
             c
         ),
         widgets::step(3, listening, t!("obs-step-check"), status, c),
+        widgets::card(
+            column![
+                widgets::body(t!("obs-mic-title")),
+                widgets::muted(t!("obs-mic-hint"), c),
+                widgets::secondary(
+                    t!("obs-mic-open"),
+                    Some(Message::OpenUrl(format!("{}/mic", app.client.base()))),
+                    c
+                ),
+            ]
+            .spacing(size::S),
+            c
+        ),
     ]
     .spacing(size::M)
     .into()
