@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 
+use fluxtuber_format::expression::Shown;
 use fluxtuber_format::{AvatarBody, Breathe, Hop, Manifest, Part, Visibility};
 
 /// One picture of the avatar as shown.
@@ -193,18 +194,29 @@ pub fn pose(parts: &[Part], look: Look) -> Vec<Placed> {
 /// The same at a moment of the overlay's clock: swaying and hopping parts are where the
 /// overlay would draw them then. `None` stands still.
 pub fn pose_at(parts: &[Part], look: Look, clock: Option<Clock>) -> Vec<Placed> {
+    pose_shown(parts, look, clock, &Shown::default())
+}
+
+/// The same with an expression and toggles on: `shown` hides parts (with their children) and
+/// swaps pictures, as the overlay does.
+pub fn pose_shown(parts: &[Part], look: Look, clock: Option<Clock>, shown: &Shown) -> Vec<Placed> {
     let by_id = index(parts);
-    let mut shown: Vec<&Part> = parts.iter().filter(|p| p.image.is_some()).collect();
+    let mut drawn: Vec<&Part> = parts.iter().filter(|p| p.image.is_some()).collect();
     // A stable sort keeps file order among parts with the same z, as the overlay does.
-    shown.sort_by_key(|p| p.z);
-    shown
+    drawn.sort_by_key(|p| p.z);
+    drawn
         .into_iter()
-        .filter(|part| chain(part, &by_id).iter().all(|p| look.shows(p)))
+        .filter(|part| {
+            chain(part, &by_id)
+                .iter()
+                .all(|p| look.shows(p) && !shown.hidden.contains(&p.id))
+        })
         .filter_map(|part| {
             let w = world_at(part, &by_id, clock);
+            let image = shown.swaps.get(&part.id).or(part.image.as_ref())?;
             Some(Placed {
                 id: part.id.clone(),
-                image: part.image.clone()?,
+                image: image.clone(),
                 x: w.x,
                 y: w.y,
                 angle_deg: w.angle_deg,

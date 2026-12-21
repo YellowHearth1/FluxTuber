@@ -63,3 +63,27 @@ fn swaying_parts_move_with_the_clock_like_the_overlay() {
     );
     assert!((moved[0].x - 104.0).abs() < 1e-3 && (moved[0].y - 100.0).abs() < 1e-3);
 }
+
+#[test]
+fn expressions_hide_parts_with_children_and_swap_pictures() {
+    let m = rig(serde_json::json!([
+        { "id": "head", "image": "images/head.png" },
+        { "id": "hat", "image": "images/hat.png", "parent": "head" },
+        { "id": "eyes", "image": "images/eyes.png", "parent": "head" }
+    ]));
+    let AvatarBody::Rig(r) = &m.avatar else {
+        panic!("rig");
+    };
+    let mut shown = Shown::default();
+    shown.hidden.insert("hat".to_owned());
+    shown
+        .swaps
+        .insert("eyes".to_owned(), "images/sleepy.png".to_owned());
+    let images: Vec<String> = pose_shown(&r.parts, Look::REST, None, &shown)
+        .into_iter()
+        .map(|p| p.image)
+        .collect();
+    assert_eq!(images, ["images/head.png", "images/sleepy.png"]);
+    shown.hidden.insert("head".to_owned());
+    assert!(pose_shown(&r.parts, Look::REST, None, &shown).is_empty());
+}

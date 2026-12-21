@@ -3,7 +3,7 @@
 //! with the mouse, moves the point it turns about and changes which part lies on top. Saving
 //! writes the changed avatar file back under the same id.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};
 
 use fluxtuber_format::{AvatarArchive, AvatarBody, Part, Point};
@@ -15,6 +15,8 @@ use crate::api::ApiError;
 use crate::arrange;
 use crate::avatar_pose::{self, Look, Placed};
 use crate::i18n::t;
+use fluxtuber_format::expression::{self, Shown};
+use fluxtuber_format::{Expression, Toggle};
 
 /// Undo steps kept.
 const UNDO_STEPS: usize = 100;
@@ -149,6 +151,10 @@ pub struct Arrange {
     saved: Vec<Part>,
     pub pictures: HashMap<String, Picture>,
     pub look: Look,
+    /// The expression shown on the board (`None`: as drawn) and the toggles that are on
+    /// (`None`: as the file starts them). Only for looking; nothing of it is saved.
+    pub mood: Option<String>,
+    pub toggles: Option<BTreeSet<String>>,
     pub view: View,
     /// The live preview runs: the avatar talks and blinks on its own.
     pub preview: bool,
@@ -177,6 +183,8 @@ impl Arrange {
             saved: Vec::new(),
             pictures: HashMap::new(),
             look: Look::REST,
+            mood: None,
+            toggles: None,
             view: View::whole((1.0, 1.0)),
             preview: false,
             clock_ms: 0,
@@ -273,7 +281,36 @@ impl Arrange {
             since_talk_ms: arrange::talk_started(self.clock_ms)
                 .map(|start| (self.clock_ms - start) as f32),
         });
-        avatar_pose::pose_at(&self.parts, self.look_now(), clock)
+        avatar_pose::pose_shown(&self.parts, self.look_now(), clock, &self.shown())
+    }
+
+    /// The avatar file's expressions and toggles, empty while it loads.
+    pub fn moods(&self) -> (&[Expression], &[Toggle]) {
+        self.archive.as_ref().map_or((&[], &[]), |a| {
+            (
+                a.manifest.expressions.as_slice(),
+                a.manifest.toggles.as_slice(),
+            )
+        })
+    }
+
+    /// The toggles that are on in the preview.
+    pub fn toggles_on(&self) -> BTreeSet<String> {
+        let (_, toggles) = self.moods();
+        self.toggles
+            .clone()
+            .unwrap_or_else(|| expression::toggles_at_start(toggles))
+    }
+
+    /// What the chosen expression and toggles hide and swap on the board.
+    fn shown(&self) -> Shown {
+        let (expressions, toggles) = self.moods();
+        expression::shown(
+            expressions,
+            toggles,
+            self.mood.as_deref(),
+            &self.toggles_on(),
+        )
     }
 
     /// The longest side of the canvas, which sway sizes follow.

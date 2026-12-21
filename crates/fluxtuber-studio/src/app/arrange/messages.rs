@@ -18,6 +18,10 @@ pub enum ArrangeMsg {
     Loaded(Result<Box<Loaded>, ApiError>),
     Tool(Tool),
     Look(LookFlag),
+    /// Show an expression on the board (`None`: as drawn); only for looking.
+    Mood(Option<String>),
+    /// Switch a toggle on the board; only for looking.
+    MoodToggle(String),
     /// What part of the canvas shows.
     View(View),
     /// Zoom in (`true`) or out by one step around the middle.

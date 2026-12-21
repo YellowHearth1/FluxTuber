@@ -15,6 +15,14 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
     match message {
         ArrangeMsg::Tool(tool) => a.tool = tool,
         ArrangeMsg::Look(flag) => flag.flip(&mut a.look),
+        ArrangeMsg::Mood(name) => a.mood = name,
+        ArrangeMsg::MoodToggle(name) => {
+            let next = {
+                let (_, toggles) = a.moods();
+                fluxtuber_format::expression::flip(toggles, &a.toggles_on(), &name)
+            };
+            a.toggles = Some(next);
+        }
         ArrangeMsg::GrabLayer(id) => {
             a.chosen = Some(id.clone());
             a.sliding = false;

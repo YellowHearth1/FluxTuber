@@ -712,6 +712,7 @@ arrange-hint-turn = Drag around the yellow dot to turn the chosen part.
 arrange-hint-size = Drag away from the yellow dot or towards it to make the chosen part bigger or smaller.
 arrange-hint-pivot = Click where the part is attached, such as the base of an ear or of the hair. The part turns and sways about this point.
 arrange-look = What the picture shows:
+arrange-moods-hint = Expressions and toggles here are only a preview: they do not change the avatar file.
 arrange-talking = Talking
 arrange-eyes-closed = Eyes closed
 arrange-mic-off = Microphone off
