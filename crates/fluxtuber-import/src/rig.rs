@@ -80,6 +80,8 @@ pub fn finish(
         chroma_key: None,
         costumes: Vec::new(),
         anchors: None,
+        expressions: Vec::new(),
+        toggles: Vec::new(),
     };
     let archive = AvatarArchive { manifest, images };
     // Writing runs every check of the format; reading it back proves the file opens anywhere.

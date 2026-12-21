@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::costume::{Anchors, Costume, costume_paths, validate_costumes};
 use crate::error::{FormatError, Result};
+use crate::expression::{self, Expression, Toggle, expression_paths};
 
 /// Value of the `format` field. Lets a reader reject JSON that only looks similar.
 pub const FORMAT_ID: &str = "fluxtuber-avatar";
@@ -59,6 +60,12 @@ pub struct Manifest {
     /// Where effects aim on the canvas. Optional; missing points are guessed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anchors: Option<Anchors>,
+    /// Moods the streamer switches: other pictures, or parts swapped, shown or hidden.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub expressions: Vec<Expression>,
+    /// Extras a rig wears on its own, like glasses.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub toggles: Vec<Toggle>,
 }
 
 /// Chroma key: pixels close to `color` become transparent. The pictures in the file stay as
@@ -445,6 +452,7 @@ impl Manifest {
             AvatarBody::Rig(r) => out.extend(r.parts.iter().filter_map(|p| p.image.as_deref())),
         }
         out.extend(costume_paths(&self.costumes));
+        out.extend(expression_paths(&self.expressions));
         out
     }
 
@@ -479,6 +487,7 @@ impl Manifest {
             validate_rig(rig)?;
         }
         validate_costumes(&self.costumes, &self.avatar)?;
+        expression::validate(&self.expressions, &self.toggles, &self.avatar)?;
         if let Some(anchors) = &self.anchors {
             anchors.validate(self.canvas)?;
         }

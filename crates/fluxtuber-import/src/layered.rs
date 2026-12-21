@@ -192,6 +192,8 @@ impl Layered {
             chroma_key: None,
             costumes: Vec::new(),
             anchors: None,
+            expressions: Vec::new(),
+            toggles: Vec::new(),
         };
         let archive = AvatarArchive {
             manifest,

@@ -145,6 +145,52 @@ can wear their own drawn version of the same costume.
 
 Every picture they name must be in `images/`, like the avatar's own.
 
+### `expressions` and `toggles`
+
+Optional. Moods and extras the streamer switches by hand, by a key or by a reward. The keys and
+rewards themselves live in the streamer's settings, never in the file, so a friend's avatar
+stays safe to share.
+
+```json
+"expressions": [
+  { "name": "sad", "label": "Сум", "parts": { "smile": "images/frown.png" }, "show": ["tears"] },
+  { "name": "sleepy", "hide": ["eyes-open"] }
+],
+"toggles": [
+  { "name": "glasses", "label": "Окуляри", "parts": ["glasses"], "on": true },
+  { "name": "cap", "parts": ["cap"], "group": "hats" },
+  { "name": "crown", "parts": ["crown"], "group": "hats" }
+]
+```
+
+An **expression** is a mood of the whole avatar. At most one is on; none means the avatar as
+drawn. At most 32.
+
+| Field | Meaning |
+|---|---|
+| `name` | 1–32 of `a-z`, `0-9`, `-`, `_`; unique among expressions. |
+| `label` | Optional name shown in the program, 1–60 characters. |
+| `frames` | Frames avatars: the mood's pictures, like costume frames (`idle` required). Required for them. |
+| `parts` | Rigs: part id → picture drawn instead of the part's own. |
+| `show` | Rigs: parts that appear only while a mood that lists them is on. |
+| `hide` | Rigs: parts hidden while this mood is on. A part may not be in both lists. |
+
+A rig expression needs at least one of `frames`, `parts`, `show`, `hide`.
+
+A **toggle** is an extra a rig wears on its own, independent of the mood. At most 32; rigs only.
+
+| Field | Meaning |
+|---|---|
+| `name` | As for expressions; unique among toggles. |
+| `label` | Optional name shown in the program. |
+| `parts` | 1–128 part ids that show only while the toggle is on. |
+| `on` | `true` when the toggle starts on. Default `false`. |
+| `group` | Optional, same characters as a name. Toggles of one group take turns: switching one on switches the others off. At most one per group may start on. |
+
+A toggle that is on shows its parts even if an off toggle lists them too; only the mood's own
+`hide` wins over it. A costume that is on still replaces pictures on top of all this. The rules
+are in `crates/fluxtuber-format/src/expression.rs` (`shown`, `flip`).
+
 ### `anchors`
 
 Optional. Where effects aim, in canvas pixels. Every field is optional; the overlay guesses a

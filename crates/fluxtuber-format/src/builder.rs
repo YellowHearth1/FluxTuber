@@ -582,6 +582,8 @@ fn assemble(
         chroma_key: None,
         costumes: Vec::new(),
         anchors: None,
+        expressions: Vec::new(),
+        toggles: Vec::new(),
     };
     manifest
         .validate()
