@@ -137,5 +137,19 @@ const captions = (root) => root.children.filter((c) => c.className === "fx-viewe
   assert.deepStrictEqual(worn, ["frog:frog", "off"], "and taken off when the time left runs out");
   await ftEffects.resume(olya, "bonk", { seed: 3 }, 20000);
   assert.strictEqual(worn.length, 2, "an effect with no costume puts nothing on");
+
+  // The streamer's per-person choice (SPEC §6.4): another of the person's costumes, or none.
+  worn.length = 0;
+  await ftEffects.play(olya, "frog", "Ann", false, { costume: { costume: "crown" } });
+  assert.deepStrictEqual(worn, ["frog:crown"], "the chosen costume is worn instead");
+  ftEffects.stopAll();
+  worn.length = 0;
+  await ftEffects.play(olya, "frog", "Ann", false, { costume: { skip: true } });
+  await new Promise((r) => setTimeout(r, 80));
+  assert.deepStrictEqual(worn, [], "a skipped costume puts nothing on");
+  await ftEffects.resume(olya, "frog", { seed: 3, costume: { costume: "crown" } }, 20);
+  assert.deepStrictEqual(worn, ["frog:crown"], "a reload keeps the chosen costume");
+  await ftEffects.resume(olya, "bonk", { seed: 3, costume: { costume: "crown" } }, 20000);
+  assert.strictEqual(worn.length, 1, "a choice adds no costume to an effect without one");
   console.log("effects player: all checks passed");
 })().catch((e) => { console.error(e); process.exit(1); });

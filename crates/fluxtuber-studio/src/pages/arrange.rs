@@ -160,7 +160,7 @@ fn layer_row<'a>(
 
 /// When the chosen part shows. A part whose settings match no single role shows an empty
 /// choice until one is picked.
-fn role<'a>(part: &Part) -> Element<'a, Message> {
+fn role<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
     let options = widgets::picks(&LayerRole::ALL, super::avatar_editor::role_name);
     let now = LayerRole::of(part);
     let chosen = options.iter().find(|p| Some(p.value) == now).cloned();
@@ -172,8 +172,22 @@ fn role<'a>(part: &Part) -> Element<'a, Message> {
         .padding(size::S)
         .width(Length::Fill),
     ]
+    .push(now.map(|r| widgets::muted(role_hint(r), c)))
     .spacing(size::XS)
     .into()
+}
+
+/// What a role does and which movements suit parts with it.
+fn role_hint(role: LayerRole) -> String {
+    match role {
+        LayerRole::Always => t!("arrange-role-hint-always"),
+        LayerRole::MouthOpen => t!("arrange-role-hint-mouth-open"),
+        LayerRole::MouthClosed => t!("arrange-role-hint-mouth-closed"),
+        LayerRole::EyesOpen => t!("arrange-role-hint-eyes-open"),
+        LayerRole::EyesClosed => t!("arrange-role-hint-eyes-closed"),
+        LayerRole::MicOff => t!("arrange-role-hint-mic-off"),
+        LayerRole::SoundOff => t!("arrange-role-hint-sound-off"),
+    }
 }
 
 /// The chosen part's numbers and layer buttons.
@@ -191,7 +205,7 @@ fn chosen<'a>(part: &Part, side: u32, c: Colors) -> Element<'a, Message> {
     // Groups only hold other parts: they have no picture to show, sway or mirror.
     if part.image.is_some() {
         settings = settings
-            .push(role(part))
+            .push(role(part, c))
             .push(moves::sway(part, side, c))
             .push(moves::hop(part, side, c))
             // One per line: side by side, the longer label wraps in a narrow column.

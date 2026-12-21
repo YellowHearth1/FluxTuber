@@ -428,3 +428,82 @@ async fn syrnykcast_pairing_keeps_the_token_private_and_plays_redemptions() {
             .contains("sca_site")
     );
 }
+
+#[tokio::test]
+async fn per_person_costume_choices_go_with_the_play_and_survive_a_restart() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (host, _state) = start_in(dir.path()).await;
+    let http = reqwest::Client::new();
+    let mut ws = overlay_with_people(&host).await;
+    let url = |effect: &str, person: &str| {
+        format!("http://{host}/api/redeems/costumes/{effect}/{person}")
+    };
+
+    let r = http
+        .put(url("bonk", "42"))
+        .json(&json!({"costume": "frog"}))
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(r.status(), 204);
+    let r = http
+        .put(url("bonk", "43"))
+        .json(&json!({"skip": true}))
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(r.status(), 204);
+    let r = http
+        .put(url("explode", "42"))
+        .json(&json!({"skip": true}))
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(r.status(), 400, "unknown effects are refused");
+    let r = http
+        .put(url("bonk", "42"))
+        .json(&json!({"costume": "frog", "skip": true}))
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(r.status(), 400, "a choice says one thing");
+
+    for (person, wanted) in [
+        ("42", json!({"costume": "frog"})),
+        ("43", json!({"skip": true})),
+    ] {
+        let r = http
+            .post(format!("http://{host}/api/effects"))
+            .json(&json!({"effect": "bonk", "fluxer_user_id": person}))
+            .send()
+            .await
+            .expect("play");
+        assert_eq!(r.status(), 204);
+        let played = next_effect(&mut ws).await;
+        assert_eq!(played["costume"], wanted, "{played}");
+    }
+
+    let r = http.delete(url("bonk", "43")).send().await.expect("delete");
+    assert_eq!(r.status(), 204);
+    let view: Value = http
+        .get(format!("http://{host}/api/redeems"))
+        .send()
+        .await
+        .expect("view")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(
+        view["costume_overrides"],
+        json!({"bonk": {"42": {"costume": "frog"}}})
+    );
+    let reopened = Redeems::open(dir.path(), Endpoints::default()).expect("reopen");
+    assert_eq!(
+        reopened
+            .costume_choice("bonk", "42")
+            .and_then(|c| c.costume)
+            .as_deref(),
+        Some("frog"),
+        "kept in redeems.json"
+    );
+}

@@ -156,12 +156,42 @@ pub fn costume_ms(
     longest.map(|ms| ms.min(UNTIL_STOPPED_MS as f64).round() as u64)
 }
 
+/// Whether any layer of the effect, also inside a throw's `on_hit` or `on_miss`, can put a
+/// costume on. The streamer picks per-person costumes only for such effects (SPEC §6.4).
+pub fn has_costume(effect: &EffectManifest) -> bool {
+    let is_costume = |layer: &Value| layer.get("kind").and_then(Value::as_str) == Some("costume");
+    effect
+        .json
+        .get("layers")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .any(|layer| {
+            is_costume(layer)
+                || ["on_hit", "on_miss"].into_iter().any(|branch| {
+                    layer
+                        .get(branch)
+                        .and_then(Value::as_array)
+                        .is_some_and(|children| children.iter().any(is_costume))
+                })
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::effect::read_manifest;
 
     const RAIN: &str = include_str!("../../../../docs/effects/examples/gif-tomato-rain.json");
+    const FROG: &str = include_str!("../../../../docs/effects/examples/frog-costume.json");
+
+    #[test]
+    fn effects_that_put_a_costume_on_are_told_apart() {
+        let frog = read_manifest(FROG.as_bytes()).expect("frog");
+        let rain = read_manifest(RAIN.as_bytes()).expect("rain");
+        assert!(has_costume(&frog));
+        assert!(!has_costume(&rain));
+    }
 
     #[test]
     fn mulberry32_matches_the_overlay() {

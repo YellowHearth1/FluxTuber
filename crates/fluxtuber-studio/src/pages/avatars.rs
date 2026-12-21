@@ -15,6 +15,8 @@ use crate::prefs::Mode;
 use crate::theme::size;
 use crate::widgets::{self, Tone};
 
+mod costume_choices;
+
 fn msg(m: RosterMsg) -> Message {
     Message::Roster(m)
 }
@@ -63,12 +65,32 @@ fn person<'a>(p: &'a Participant, options: &[Choice], app: &'a App) -> Element<'
             ]
             .spacing(size::M)
             .align_y(iced::Alignment::Center),
-            // On its own line, so it never gets squeezed next to a long name.
-            widgets::danger(t!("remove"), Some(msg(RosterMsg::Remove(remove_id))), c),
         ]
+        .push(costumes(p, app))
+        // On its own line, so it never gets squeezed next to a long name.
+        .push(widgets::danger(
+            t!("remove"),
+            Some(msg(RosterMsg::Remove(remove_id))),
+            c,
+        ))
         .spacing(size::S),
         c,
     )
+}
+
+/// What the person wears for costume effects: shown in «Вручну», or once a choice is made.
+fn costumes<'a>(p: &Participant, app: &'a App) -> Option<Element<'a, Message>> {
+    let data = app.data.as_ref()?;
+    let rewards = &data.rewards;
+    if app.prefs.mode != Mode::Manual && !costume_choices::has_choices(rewards, &p.fluxer_user_id) {
+        return None;
+    }
+    let own = data
+        .avatars
+        .iter()
+        .find(|a| a.id == p.avatar)
+        .map_or(&[][..], |a| a.costumes.as_slice());
+    costume_choices::view(p, own, rewards, app.colors())
 }
 
 fn add_person(app: &App) -> Element<'_, Message> {

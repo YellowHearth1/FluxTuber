@@ -98,6 +98,8 @@ pub struct AvatarSummary {
     pub chroma_key: Option<ChromaKey>,
     /// Picture to preview settings on: the idle frame, or the first always-visible part.
     pub preview: Option<String>,
+    /// Names of the avatar's own costumes, for per-person costume choices.
+    pub costumes: Vec<String>,
 }
 
 /// Picks the picture the control page shows when the avatar's settings are changed.
@@ -225,6 +227,7 @@ impl Library {
                 builtin: id.starts_with("example-"),
                 chroma_key: a.manifest.chroma_key.clone(),
                 preview: preview_picture(&a.manifest),
+                costumes: a.manifest.costumes.iter().map(|c| c.name.clone()).collect(),
             })
             .collect();
         list.sort_by_key(|a| !a.builtin);

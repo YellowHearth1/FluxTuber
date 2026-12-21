@@ -64,6 +64,10 @@ pub struct Play {
     /// What the viewer typed with the reward, for texts with `{input}`.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub input: String,
+    /// What this person wears instead of the effect's own costume, when the streamer chose
+    /// (SPEC §6.4).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub costume: Option<crate::costume_choice::CostumeChoice>,
     /// How long the costume this play puts on lasts, in milliseconds. The server remembers
     /// such plays, so an overlay that reloads puts the costume back on (SPEC §6.3).
     #[serde(skip)]
@@ -245,6 +249,7 @@ mod tests {
             hits: BTreeMap::new(),
             params: BTreeMap::new(),
             input: String::new(),
+            costume: None,
             costume_ms,
         }
     }

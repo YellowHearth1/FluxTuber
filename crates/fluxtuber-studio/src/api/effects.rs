@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use fluxtuber_format::effect::{LocalText, Param};
 use fluxtuber_redeems::EffectId;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value, json};
 
 use super::{ApiError, Client};
@@ -24,6 +24,38 @@ pub struct EffectSummary {
     /// Knobs a rule may set, like how often it hits.
     #[serde(default)]
     pub params: Vec<Param>,
+    /// Puts a costume on, so the streamer may pick another one per person.
+    #[serde(default)]
+    pub costume: bool,
+}
+
+/// What one person wears when an effect puts a costume on, as the streamer chose.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct CostumeChoice {
+    /// One of the person's own avatar costumes, by name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub costume: Option<String>,
+    /// No costume for this person.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub skip: bool,
+}
+
+impl Client {
+    /// Sets or (with `None`) clears what one person wears for an effect's costume.
+    pub async fn set_costume_choice(
+        self,
+        effect: String,
+        person: String,
+        choice: Option<CostumeChoice>,
+    ) -> Result<(), ApiError> {
+        // Effect ids and Fluxer IDs hold only letters, digits, `-`, `@` and dots.
+        let url = format!("{}/api/redeems/costumes/{effect}/{person}", self.base);
+        let request = match choice {
+            Some(c) => self.http.put(url).json(&c),
+            None => self.http.delete(url),
+        };
+        Self::no_content(request.send().await).await
+    }
 }
 
 /// How thrown things land when an effect is tried out.

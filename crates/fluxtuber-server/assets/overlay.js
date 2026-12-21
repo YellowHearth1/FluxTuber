@@ -350,7 +350,7 @@ async function resumeCostumes() {
   for (const item of worn) {
     const view = people.get(item.fluxer_user_id);
     if (!view) continue;
-    const extra = { seed: item.seed, hits: item.hits, params: item.params, target: view.name, input: item.input || "" };
+    const extra = { seed: item.seed, hits: item.hits, params: item.params, target: view.name, input: item.input || "", costume: item.costume };
     ftEffects.resume(view.root, item.effect, extra, item.remaining_ms).catch(console.warn);
   }
 }
@@ -415,7 +415,7 @@ function connect() {
     if (ev.t === "roster") { manifests.clear(); reloadRoster().catch(console.warn); }
     if (ev.t === "effect") {
       const view = shown.get(ev.fluxer_user_id);
-      if (view) ftEffects.play(view.root, ev.effect, ev.viewer, SHOW_NAMES, { seed: ev.seed, hits: ev.hits, params: ev.params, target: view.name, input: ev.input || "" }).catch(console.warn);
+      if (view) ftEffects.play(view.root, ev.effect, ev.viewer, SHOW_NAMES, { seed: ev.seed, hits: ev.hits, params: ev.params, target: view.name, input: ev.input || "", costume: ev.costume }).catch(console.warn);
     }
     if (ev.t === "stop_effects") ftEffects.stopAll();
     if (ev.t === "speaking") {

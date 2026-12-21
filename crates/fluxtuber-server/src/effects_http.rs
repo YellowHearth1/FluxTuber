@@ -128,7 +128,13 @@ async fn replace(
 async fn delete(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
     let used_by = state.redeems.rules_using(&id);
     match state.redeems.effects.delete(&id, used_by) {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Ok(()) => {
+            // Costume choices for a deleted effect would only sit in the file.
+            if let Err(e) = state.redeems.forget_costume_choices(&id) {
+                tracing::warn!("costume choices of {id}: {e}");
+            }
+            StatusCode::NO_CONTENT.into_response()
+        }
         Err(e) => effects_error(e),
     }
 }

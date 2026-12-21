@@ -1,6 +1,7 @@
 //! The `fluxtuber` program's local API, as the window sees it. Only the fields the window shows
 //! are read; the server's own types stay in the server.
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use fluxtuber_format::ChromaKey;
@@ -90,6 +91,9 @@ pub struct Avatar {
     /// Background removal, when it is on.
     #[serde(default)]
     pub chroma_key: Option<ChromaKey>,
+    /// Names of the avatar's own costumes.
+    #[serde(default)]
+    pub costumes: Vec<String>,
 }
 
 /// What the server says after an import: the new avatar and what it changed or left out.
@@ -218,6 +222,9 @@ pub struct Rewards {
     /// Every effect the server can play: the built-ins first, then the streamer's own.
     #[serde(default)]
     pub effects: Vec<EffectSummary>,
+    /// Costumes picked per person, by effect id and then Fluxer ID.
+    #[serde(default)]
+    pub costume_overrides: BTreeMap<String, BTreeMap<String, CostumeChoice>>,
 }
 
 /// One redemption the server handled.
@@ -568,7 +575,7 @@ impl Client {
 mod avatars;
 mod effects;
 
-pub use effects::{EffectSummary, Force};
+pub use effects::{CostumeChoice, EffectSummary, Force};
 
 #[cfg(test)]
 mod tests;

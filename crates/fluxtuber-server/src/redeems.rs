@@ -22,9 +22,12 @@ use tokio::sync::{mpsc, watch};
 use tokio::task::AbortHandle;
 use tracing::{info, warn};
 
+use crate::costume_choice::{self, CostumeChoices};
 use crate::http::AppState;
 use crate::library::{LibraryError, valid_fluxer_id};
 use crate::store::{read_json, write_json};
+
+mod costumes;
 
 /// Redemptions waiting for the dispatcher. Effects are quick to decide, so a small queue is
 /// plenty; when it is full the platform client simply waits.
@@ -44,6 +47,9 @@ pub struct Settings {
     /// Client id of the streamer's Twitch app.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub twitch_client_id: Option<String>,
+    /// Costumes picked per person for effects that put one on (SPEC §6.4).
+    #[serde(default, skip_serializing_if = "CostumeChoices::is_empty")]
+    pub costume_overrides: CostumeChoices,
 }
 
 /// Tokens, kept in `secrets.json` with owner-only permissions and never sent to a browser.
@@ -152,6 +158,7 @@ impl Redeems {
                 "link": *self.twitch_state.borrow(),
             },
             "log": inner.log,
+            "costume_overrides": inner.settings.costume_overrides,
         })
     }
 
@@ -224,7 +231,10 @@ impl Redeems {
                 Target::FromText { fallback: None } | Target::Everyone => {}
             }
         }
-        if settings.rules != inner.settings.rules {
+        settings.costume_overrides = costume_choice::rehomed(&settings.costume_overrides, |id| {
+            fluxtuber_fluxer::identity::rehome(id, old_host, new_host)
+        });
+        if settings != inner.settings {
             write_json(&self.dir.join("redeems.json"), &settings, false)?;
             inner.settings = settings;
         }
@@ -346,7 +356,7 @@ async fn dispatch(state: Arc<AppState>, mut receiver: mpsc::Receiver<Redemption>
                 );
                 // What the viewer typed, for effect texts with `{input}` (SPEC §3.3).
                 play.input = fluxtuber_redeems::dispatch::shorten(&redemption.input, 60);
-                state.hub.play_effect(target, play);
+                state.redeems.play_on(&state.hub, target, play);
             }
             if fired.mark_done && redemption.source == Source::Syrnykcast {
                 mark_syrnykcast_done(&state, &redemption.id);

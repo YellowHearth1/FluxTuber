@@ -154,6 +154,7 @@ impl EffectLibrary {
             hits,
             params,
             input: String::new(),
+            costume: None,
             costume_ms,
         }
     }
@@ -314,6 +315,7 @@ fn summary(e: &EffectManifest, rev: &str, builtin: bool) -> Value {
         "builtin": builtin,
         "rev": rev,
         "params": e.params,
+        "costume": fluxtuber_format::effect::roll::has_costume(e),
     })
 }
 

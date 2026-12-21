@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use iced::Task;
 
 use super::{App, Message};
-use crate::api::{ApiError, MAX_IMPORT_BYTES, Participant};
+use crate::api::{ApiError, CostumeChoice, MAX_IMPORT_BYTES, Participant};
 use crate::i18n::t;
 
 /// Longest Fluxer ID with its server address: 20 digits, `@` and a host name.
@@ -45,6 +45,9 @@ pub enum RosterMsg {
     NewName(String),
     /// Add the typed person.
     Add,
+    /// What a person wears for an effect's costume: effect id, Fluxer ID, and the choice
+    /// (`None` goes back to the effect's own costume).
+    Costume(String, String, Option<CostumeChoice>),
 }
 
 fn find(app: &App, id: &str) -> Option<Participant> {
@@ -72,6 +75,9 @@ impl App {
                 None => Task::none(),
             },
             RosterMsg::Remove(id) => self.act(client.delete_participant(id)),
+            RosterMsg::Costume(effect, person, choice) => {
+                self.act(client.set_costume_choice(effect, person, choice))
+            }
             RosterMsg::Path(value) => {
                 self.roster.path = value;
                 Task::none()

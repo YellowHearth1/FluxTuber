@@ -24,6 +24,10 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/api/redeems/rules", put(set_rules))
         .route("/api/redeems/rules/{id}/test", post(test_rule))
         .route(
+            "/api/redeems/costumes/{effect}/{person}",
+            put(set_costume).delete(clear_costume),
+        )
+        .route(
             "/api/redeems/syrnykcast",
             post(connect_syrnykcast).delete(disconnect_syrnykcast),
         )
@@ -37,6 +41,34 @@ pub fn routes() -> Router<Arc<AppState>> {
 
 async fn view(State(state): State<Arc<AppState>>) -> Response {
     Json(state.redeems.view()).into_response()
+}
+
+/// What one person wears when this effect puts a costume on (SPEC §6.4).
+async fn set_costume(
+    State(state): State<Arc<AppState>>,
+    Path((effect, person)): Path<(String, String)>,
+    Json(choice): Json<crate::costume_choice::CostumeChoice>,
+) -> Response {
+    let person = stored_id(&state, person);
+    match state
+        .redeems
+        .set_costume_choice(&effect, &person, Some(choice))
+    {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => library_error(e),
+    }
+}
+
+/// Back to the effect's own costume for this person.
+async fn clear_costume(
+    State(state): State<Arc<AppState>>,
+    Path((effect, person)): Path<(String, String)>,
+) -> Response {
+    let person = stored_id(&state, person);
+    match state.redeems.set_costume_choice(&effect, &person, None) {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => library_error(e),
+    }
 }
 
 async fn set_rules(
@@ -88,7 +120,7 @@ async fn test_rule(
             .redeems
             .effects
             .prepare(&rule.effect, "", &rule.params, None);
-        state.hub.play_effect(target, play);
+        state.redeems.play_on(&state.hub, target, play);
     }
     Json(json!({ "targets": targets })).into_response()
 }
@@ -161,7 +193,7 @@ async fn play(State(state): State<Arc<AppState>>, Json(body): Json<PlayBody>) ->
             &body.params,
             body.force.and_then(Force::hits),
         );
-        state.hub.play_effect(target, play);
+        state.redeems.play_on(&state.hub, target, play);
     }
     StatusCode::NO_CONTENT.into_response()
 }

@@ -708,8 +708,12 @@ runs with plain Python 3 (`python3 -I tools/check_effects.py builtin examples`).
    and an optional own picture for avatars without that costume. Then the server remembers
    worn costumes in memory (`roll::costume_ms` from the play's knobs and hits; `GET
    /api/costumes` with what is left; «Зупинити все» forgets them), and the overlay puts them
-   back at once after a reload or a roster change. Still open: per-person costume choices (§6.4) and the drawn box from picture alpha (§4).
-7. **Sound and text layers**, per-person costume choices, `?sound=`/`?volume=` link options,
+   back at once after a reload or a roster change. Per-person costume choices (§6.4) are in:
+   `redeems.json` keeps `costume_overrides`, `PUT`/`DELETE /api/redeems/costumes/{effect}/{person}`
+   set them, every play carries the person's choice to the overlay (also after a reload), and
+   the Avatars page in «Вручну» offers one list per costume effect. Still open: the drawn box
+   from picture alpha (§4).
+7. **Sound and text layers**, `?sound=`/`?volume=` link options,
    OBS audio note.
 8. **Measurements** (§7), guide `docs/guide/effects.uk.md` / `effects.md`, FORMAT.md section
    for `.fluxtuber-effect`, REQUIREMENTS row, docs/STATUS.md.

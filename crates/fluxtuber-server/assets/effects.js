@@ -190,14 +190,23 @@ const ftEffects = (() => {
     } else if (a.kind === "sprite") sprite(entry, a);
     else if (a.kind === "text") text(entry, a);
     else if (a.kind === "sound") sound(entry, a);
-    else if (a.kind === "costume") costume(entry.root, entry.effect.id, a);
+    else if (a.kind === "costume") costume(entry.root, entry.effect.id, chosen(a, entry.job.extra.costume));
+  }
+
+  // The streamer's per-person choice (SPEC §6.4): one of the person's own avatar costumes in
+  // place of what the effect puts on, or no costume at all (`null`, so nothing is worn).
+  function chosen(a, choice) {
+    if (!a || !choice) return a;
+    if (choice.skip) return null;
+    if (typeof choice.costume !== "string") return a;
+    return { ...a, source: { from: "avatar", costume: choice.costume }, fallback: "skip" };
   }
 
   // Costumes (SPEC §3.3): one per avatar, outliving the effect that put it on. A new costume
   // replaces the running one; the same transition plays when it comes and when it goes.
   function costume(root, effectId, a) {
     const avatar = root.ftAvatar;
-    if (!avatar) return;
+    if (!avatar || !a) return;
     const old = costumes.get(root);
     if (old) clearTimeout(old);
     let worn = false;
@@ -348,7 +357,7 @@ const ftEffects = (() => {
         params: extra.params,
         words: { lang: settings.lang, viewer: "", target: extra.target || "", input: extra.input || "" },
       });
-      const worn = plan.actions.filter((a) => a.kind === "costume").pop();
+      const worn = chosen(plan.actions.filter((a) => a.kind === "costume").pop(), extra.costume);
       if (!worn) return;
       costume(root, effectId, { ...worn, duration: Math.min(worn.duration, remainingMs / settings.timeScale), transition: { kind: "cut", ms: 0 } });
     });
