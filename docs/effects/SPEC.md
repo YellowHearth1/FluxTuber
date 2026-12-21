@@ -715,7 +715,9 @@ runs with plain Python 3 (`python3 -I tools/check_effects.py builtin examples`).
    measured by the overlay when the avatar file has none (`costumes.js`, `autoDrawn`): parts by
    their rectangles, frames by their see-through pixels on a copy at most 128 px wide.
 7. **Sound and text layers**, `?sound=`/`?volume=` link options,
-   OBS audio note.
+   OBS audio note. Done 2026-12-21: the overlay reads `?sound=0` and `?volume=` (0 to 1) and
+   hands them to the player; the «OBS» page has a sound switch and a volume slider that go
+   into the link, and the OBS guide and page say to tick «Control audio via OBS».
 8. **Measurements** (§7), guide `docs/guide/effects.uk.md` / `effects.md`, FORMAT.md section
    for `.fluxtuber-effect`, REQUIREMENTS row, docs/STATUS.md.
 

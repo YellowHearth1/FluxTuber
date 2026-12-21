@@ -15,7 +15,7 @@ fn addresses_are_built_from_the_base() {
     let both = ObsOptions {
         everyone: true,
         marks: true,
-        no_pictures: false,
+        ..plain
     };
     assert_eq!(
         c.obs_url("", both),
@@ -32,6 +32,23 @@ fn addresses_are_built_from_the_base() {
     assert_eq!(
         c.obs_url("", no_pictures),
         "http://127.0.0.1:7878/overlay?pictures=0"
+    );
+    let quiet = ObsOptions {
+        volume_pct: Some(40),
+        ..plain
+    };
+    assert_eq!(
+        c.obs_url("", quiet),
+        "http://127.0.0.1:7878/overlay?volume=0.40"
+    );
+    let muted = ObsOptions {
+        no_sound: true,
+        ..quiet
+    };
+    assert_eq!(
+        c.obs_url("", muted),
+        "http://127.0.0.1:7878/overlay?sound=0",
+        "no sound needs no volume"
     );
     assert_eq!(
         Client::new("https://x.example").events_url(),

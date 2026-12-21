@@ -120,6 +120,9 @@ obs-copy = Copy the OBS link
 obs-everyone = Show everyone on the list, also people who are not in the voice channel
 obs-marks = Put a mark on the avatar when someone turns their microphone or sound off
 obs-pictures = Show the Fluxer profile picture of people who are not on the list
+obs-sound = Effect sounds on this overlay
+obs-volume = Effect volume: { $pct }%
+obs-sound-hint = For effect sounds to reach the stream, turn on "Control audio via OBS" in the Browser source's properties in OBS.
 obs-after = Changed the boxes above? Copy the link again and put it in OBS instead of the old one.
 obs-options = Add &size=300 for bigger avatars, &gap=40 for more space, &only=ID1,ID2 for just some people.
 obs-step-add = Add it in OBS

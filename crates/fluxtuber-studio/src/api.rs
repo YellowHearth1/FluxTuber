@@ -370,6 +370,11 @@ impl Client {
         if options.no_pictures {
             query.push("pictures=0".to_owned());
         }
+        if options.no_sound {
+            query.push("sound=0".to_owned());
+        } else if let Some(pct) = options.volume_pct.filter(|p| *p < 100) {
+            query.push(format!("volume={:.2}", f32::from(pct) / 100.0));
+        }
         if query.is_empty() {
             format!("{}/overlay", self.base)
         } else {

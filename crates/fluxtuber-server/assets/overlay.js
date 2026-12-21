@@ -20,7 +20,10 @@ const MARKS = params.get("marks") === "1";
 const PICTURES = params.get("pictures") !== "0";
 // Language of effect texts: ?lang=uk or ?lang=en, else the browser's own.
 const LANG = (params.get("lang") || navigator.language || "en").toLowerCase().startsWith("uk") ? "uk" : "en";
-ftEffects.configure({ lang: LANG });
+// Effect sounds: ?sound=0 mutes them, ?volume=0.5 makes them quieter (SPEC §3.3).
+const SOUND = params.get("sound") !== "0";
+const VOLUME = clampNumber(params.get("volume"), 1, 0, 1);
+ftEffects.configure({ lang: LANG, sound: SOUND, volume: VOLUME });
 // A profile picture stands in for an avatar: a round picture that bounces and lights up on talk.
 const PICTURE_MANIFEST = {
   canvas: { width: 320, height: 400 },

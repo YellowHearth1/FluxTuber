@@ -21,6 +21,10 @@ it from Fluxer's picture server. To stop that, untick "Show the Fluxer profile p
 who are not on the list". After changing these boxes, copy the link again and put it in OBS
 instead of the old one.
 
+Reward effects can have sound. For it to reach the stream, open the Browser source's properties
+in OBS and tick "Control audio via OBS"; the volume is then set in the OBS mixer. The "OBS"
+page has "Effect sounds on this overlay" and a volume slider.
+
 The link has a key that lets it hear voice. Do not show it to viewers. The overlay background is
 transparent, so the avatars sit right over the game or camera.
 
@@ -38,6 +42,8 @@ one after a `?`, for example `/overlay?size=360`.
 | `&all=1` | show everyone on the list, also people who are not in the voice channel |
 | `&marks=1` | put a mark on the avatar when someone turns their microphone or sound off |
 | `&pictures=0` | do not show the Fluxer profile picture of people who are not on the list |
+| `&sound=0` | no reward effect sounds on this overlay |
+| `&volume=0.5` | quieter effect sounds: 0 to 1, 1 by default |
 
 ## When FluxTuber runs on another computer
 

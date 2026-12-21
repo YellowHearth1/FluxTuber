@@ -65,6 +65,12 @@ pub struct ObsOptions {
     /// Leave out the Fluxer profile picture of people who are not on the list (`pictures=0`).
     #[serde(default)]
     pub no_pictures: bool,
+    /// No effect sounds on this overlay (`sound=0`).
+    #[serde(default)]
+    pub no_sound: bool,
+    /// Effect sounds quieter than they are made, in percent (`volume=0.5`); `None` is 100.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volume_pct: Option<u8>,
 }
 
 fn default_server() -> String {

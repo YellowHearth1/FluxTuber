@@ -1,13 +1,29 @@
 //! OBS page: copy the overlay link and put it in a browser source.
 
 use iced::Element;
-use iced::widget::{checkbox, column, text_input};
+use iced::widget::{checkbox, column, slider, text_input};
 
 use crate::app::{App, Message};
 use crate::i18n::t;
 use crate::prefs::{Mode, ObsOptions};
 use crate::theme::size;
 use crate::widgets::{self, Tone};
+
+/// How loud effect sounds are on this overlay, and where OBS lets them through.
+fn volume<'a>(options: ObsOptions, c: crate::theme::Colors) -> Element<'a, Message> {
+    let pct = options.volume_pct.unwrap_or(100).min(100);
+    column![
+        widgets::muted(t!("obs-volume", pct = pct), c),
+        slider(0..=100_u8, pct, move |v| Message::ObsOptions(ObsOptions {
+            volume_pct: (v < 100).then_some(v),
+            ..options
+        }))
+        .step(5_u8),
+        widgets::muted(t!("obs-sound-hint"), c),
+    ]
+    .spacing(size::XS)
+    .into()
+}
 
 pub fn view(app: &App) -> Element<'_, Message> {
     let c = app.colors();
@@ -34,8 +50,15 @@ pub fn view(app: &App) -> Element<'_, Message> {
                 no_pictures: !on,
                 ..options
             })),
-        widgets::primary(t!("obs-copy"), Some(Message::CopyObs), c),
+        checkbox(!options.no_sound)
+            .label(t!("obs-sound"))
+            .on_toggle(move |on| Message::ObsOptions(ObsOptions {
+                no_sound: !on,
+                ..options
+            })),
     ]
+    .push((!options.no_sound).then(|| volume(options, c)))
+    .push(widgets::primary(t!("obs-copy"), Some(Message::CopyObs), c))
     .spacing(size::S);
     if app.prefs.obs_link_copied {
         copy = copy.push(widgets::muted(t!("obs-after"), c));
