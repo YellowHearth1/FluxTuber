@@ -116,6 +116,25 @@ boxes under it. OBS shows the change at once. A viewer reward can switch them to
 seconds ([rewards guide](rewards.md)). A PNGTuber Remix avatar with several states comes with
 expressions `state-2`, `state-3`… that show and hide the same parts as the states in Remix.
 
+## 5. Place the parts with the mouse
+
+An avatar made of parts (built from layers, or opened from Krita, OpenRaster, PSD, PNGTuber
+Remix or RahiTuber) can be adjusted right in the window. On the Avatars page, in the "Avatar
+files" card, press "Place the parts" next to the avatar.
+
+1. Click a part on the picture or in the layer list on the right.
+2. Choose what the mouse does: "Move", "Turn", "Size" or "Pivot point". Put the pivot point at
+   the base of the part, such as the root of the hair or an ear: the part turns and sways
+   around it.
+3. "What the picture shows" shows the avatar talking, blinking or with the microphone off. Below
+   it you can look at the expressions and toggles; the avatar file does not change.
+4. Under the picture is everything about the chosen part: its name, when it shows, swaying,
+   hopping, turning, breathing, "Opacity", "How it mixes with the parts under it" (normal,
+   multiply for shading, screen and add for light and glow, overlay), mirroring, turn and size.
+   Blending shows in OBS; the window draws the part normally.
+5. "Live preview" shows how the avatar will talk, blink and hop.
+6. "Undo" and "Redo" step through changes, and "Save placing" writes them into the avatar.
+
 ## If something is wrong
 
 - **"The picture … is … but the canvas is …".** The picture was drawn on another canvas size. The
@@ -128,8 +147,8 @@ expressions `state-2`, `state-3`… that show and hide the same parts as the sta
 
 ## What the editor does not do
 
-The editor does not draw or crop pictures, does not move layers with the mouse, and does not open a
-saved avatar for changes. In the program's window it shows small copies of the pictures and a
+The editor does not draw or crop pictures and does not open a saved avatar for changes; to move
+or turn the parts of a saved avatar there is "Place the parts" (section 5). In the program's window it shows small copies of the pictures and a
 "How it will look" card where the avatar can talk, close its eyes or have its microphone or sound
 turned off.
 Draw in any drawing program (Krita, GIMP, Procreate and so on); the editor only puts finished
