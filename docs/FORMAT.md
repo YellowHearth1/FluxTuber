@@ -80,6 +80,8 @@ when there is no `deafened`. Without them the normal frames are shown. Older rea
 | `spin` | none | Constant turning about the pivot: `deg_per_s` (−3600 to 3600, negative turns the other way). Children turn with the part. |
 | `breathe` | none | Size going up and down along a sine: `amount` (0 to 0.5 of the size), `period_ms` (100 to 60000, default 3000). Children follow. |
 | `flip_x`, `flip_y` | `false` | Mirror the picture around its own centre; children are not mirrored. |
+| `opacity` | `1` | How see-through the picture is, from `0` (not seen) to `1` (as drawn); children keep their own. |
+| `blend` | `"normal"` | How the picture mixes with the parts drawn under it: `normal`, `multiply` (shading), `screen` (soft light), `add` (glow, also called Linear Dodge) or `overlay`. The importers keep these from Krita, OpenRaster and PSD layers. |
 
 A hidden parent hides its children. `mic` and `sound` are left out of files when they are `any`,
 and older readers ignore them, so such parts are then always shown.

@@ -8,7 +8,7 @@
     html, body { margin: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
     #stage { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: flex-end; }
     .avatar { position: relative; flex: none; }
-    .avatar .canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .avatar .canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; isolation: isolate; }
     .avatar img { position: absolute; left: 0; top: 0; user-select: none; pointer-events: none; }
     /* ?marks=1: a small round mark in the top corner, crossed microphone or crossed headphones. */
     body.marks .avatar[data-mark]::after { content: ""; position: absolute; right: 4%; top: 4%; width: 15%; aspect-ratio: 1;

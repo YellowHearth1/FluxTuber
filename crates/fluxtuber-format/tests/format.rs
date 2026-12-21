@@ -401,3 +401,37 @@ fn spins_and_breaths_are_kept_and_broken_ones_refused() {
         );
     }
 }
+
+#[test]
+fn part_opacity_and_blend_round_trip_and_wrong_ones_are_refused() {
+    let rig = AvatarArchive::read(RIG).expect("rig reads");
+    let plain = serde_json::to_value(&rig.manifest).expect("json");
+    assert!(
+        plain["avatar"]["parts"][0].get("opacity").is_none()
+            && plain["avatar"]["parts"][0].get("blend").is_none(),
+        "defaults are not written, so older files stay byte for byte"
+    );
+    let mut m = plain.clone();
+    m["avatar"]["parts"][0]["opacity"] = serde_json::json!(0.25);
+    m["avatar"]["parts"][0]["blend"] = serde_json::json!("multiply");
+    let parsed = Manifest::from_json(m.to_string().as_bytes()).expect("both are fine");
+    let fluxtuber_format::AvatarBody::Rig(r) = &parsed.avatar else {
+        panic!("a rig");
+    };
+    assert_eq!(r.parts[0].opacity, 0.25);
+    assert_eq!(r.parts[0].blend, fluxtuber_format::Blend::Multiply);
+    let again = serde_json::to_value(&parsed).expect("json");
+    assert_eq!(again["avatar"]["parts"][0]["blend"], "multiply");
+    for (field, wrong) in [
+        ("opacity", serde_json::json!(1.5)),
+        ("opacity", serde_json::json!(-0.1)),
+        ("blend", serde_json::json!("difference")),
+    ] {
+        let mut m = plain.clone();
+        m["avatar"]["parts"][0][field] = wrong.clone();
+        assert!(
+            Manifest::from_json(m.to_string().as_bytes()).is_err(),
+            "{field}: {wrong}"
+        );
+    }
+}

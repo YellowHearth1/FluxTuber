@@ -8,13 +8,13 @@
 //! channel pixels follow the records, layer by layer, raw or PackBits-compressed. Written from
 //! Adobe's published file format description; no other program's code is used.
 
-use fluxtuber_format::Canvas;
 use fluxtuber_format::manifest::MAX_CANVAS_SIDE;
+use fluxtuber_format::{Blend, Canvas};
 
 use crate::Imported;
 use crate::drawn::trim;
 use crate::error::{ImportError, WarningCode};
-use crate::layered::{Layered, bad};
+use crate::layered::{Layered, Mix, bad};
 
 mod read;
 mod records;
@@ -147,12 +147,16 @@ fn picture(out: &mut Layered, layer: &Record<'_>, parent: Option<&str>) -> Resul
     if w == 0 || h == 0 {
         return Ok(());
     }
-    if layer.opacity < u8::MAX || layer.fill < u8::MAX {
-        out.warn(WarningCode::OpacityIgnored, name);
-    }
-    if &layer.blend != b"norm" && &layer.blend != b"pass" {
-        out.warn(WarningCode::BlendModeIgnored, name);
-    }
+    let opacity = f64::from(layer.opacity) / 255.0 * f64::from(layer.fill) / 255.0;
+    let blend = match &layer.blend {
+        b"norm" | b"pass" => Some(Blend::Normal),
+        b"mul " => Some(Blend::Multiply),
+        b"scrn" => Some(Blend::Screen),
+        b"lddg" => Some(Blend::Add),
+        b"over" => Some(Blend::Overlay),
+        _ => None,
+    };
+    let mix = Mix::new(out, name, opacity, blend);
     if layer.masked() {
         out.warn(WarningCode::MasksIgnored, name);
     }
@@ -165,7 +169,7 @@ fn picture(out: &mut Layered, layer: &Record<'_>, parent: Option<&str>) -> Resul
     };
     let at = (f64::from(drawn.left), f64::from(drawn.top));
     let size = (drawn.width, drawn.height);
-    out.picture(name, parent, at, drawn.png()?, size)
+    out.picture(name, parent, at, drawn.png()?, size, mix)
 }
 
 /// Converts a PSD drawing into an avatar on the drawing's own canvas.

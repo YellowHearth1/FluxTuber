@@ -4,13 +4,16 @@
 //! here must be documented there, and the Python reference encoder in `tools/format/` must be able
 //! to produce it.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
 use crate::costume::{Anchors, Costume, costume_paths, validate_costumes};
 use crate::error::{FormatError, Result};
 use crate::expression::{self, Expression, Toggle, expression_paths};
+
+mod rig_check;
+use rig_check::validate_rig;
 
 /// Value of the `format` field. Lets a reader reject JSON that only looks similar.
 pub const FORMAT_ID: &str = "fluxtuber-avatar";
@@ -254,6 +257,41 @@ pub struct Part {
     /// Mirror the picture top to bottom around its own centre. Children are not mirrored.
     #[serde(default, skip_serializing_if = "is_false")]
     pub flip_y: bool,
+    /// How see-through the picture is, from 0 (not seen) to 1 (as drawn). Children keep their
+    /// own.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub opacity: f32,
+    /// How the picture mixes with the parts drawn under it, like a layer's blend mode in a
+    /// drawing program.
+    #[serde(default, skip_serializing_if = "Blend::is_normal")]
+    pub blend: Blend,
+}
+
+/// How a part's picture mixes with the parts drawn under it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Blend {
+    /// Drawn over them.
+    #[default]
+    Normal,
+    /// Darkens: shading drawn in colour.
+    Multiply,
+    /// Lightens: soft light and glow.
+    Screen,
+    /// Adds light: strong glow (Linear Dodge, Add).
+    Add,
+    /// Darkens the dark and lightens the light under it.
+    Overlay,
+}
+
+impl Blend {
+    pub fn is_normal(&self) -> bool {
+        *self == Blend::Normal
+    }
+}
+
+fn is_one(value: &f32) -> bool {
+    *value == 1.0
 }
 
 fn is_false(value: &bool) -> bool {
@@ -518,82 +556,4 @@ impl Effects {
         }
         Ok(())
     }
-}
-
-fn validate_rig(rig: &Rig) -> Result<()> {
-    let bad = |msg: String| Err(FormatError::InvalidValue(msg));
-    if rig.parts.is_empty() {
-        return bad("the rig has no parts".into());
-    }
-    if rig.parts.len() > MAX_PARTS {
-        return bad(format!("the rig has more than {MAX_PARTS} parts"));
-    }
-    let mut by_id: HashMap<&str, &Part> = HashMap::new();
-    for part in &rig.parts {
-        if part.id.is_empty() || part.id.len() > 64 {
-            return bad("part id must be 1 to 64 characters".into());
-        }
-        if by_id.insert(part.id.as_str(), part).is_some() {
-            return bad(format!("part id {:?} is used twice", part.id));
-        }
-        let numbers = [
-            part.x,
-            part.y,
-            part.pivot_x,
-            part.pivot_y,
-            part.rotation_deg,
-            part.scale,
-        ];
-        if numbers.iter().any(|n| !n.is_finite()) || part.scale <= 0.0 {
-            return bad(format!("part {:?} has a broken number", part.id));
-        }
-        if let Some(w) = part.wobble
-            && [w.x_amp, w.x_freq, w.y_amp, w.y_freq]
-                .iter()
-                .any(|n| !n.is_finite() || *n < 0.0)
-        {
-            return bad(format!("part {:?} has a broken wobble", part.id));
-        }
-        if let Some(h) = part.hop
-            && (!h.height_px.is_finite()
-                || !(0.0..=MAX_CANVAS_SIDE as f32).contains(&h.height_px)
-                || !(0.0..=MAX_SQUASH).contains(&h.squash)
-                || !(1..=MAX_HOP_MS).contains(&h.duration_ms))
-        {
-            return bad(format!("part {:?} has a broken hop", part.id));
-        }
-        if let Some(s) = part.spin
-            && !(s.deg_per_s.is_finite() && s.deg_per_s.abs() <= MAX_SPIN)
-        {
-            return bad(format!("part {:?} has a broken spin", part.id));
-        }
-        if let Some(b) = part.breathe
-            && !(b.amount.is_finite()
-                && (0.0..=MAX_BREATHE).contains(&b.amount)
-                && BREATH_MS.contains(&b.period_ms))
-        {
-            return bad(format!("part {:?} has a broken breath", part.id));
-        }
-    }
-    // Every parent must exist and the parent links must not loop. Walking up at most
-    // `parts.len()` steps is enough: a longer walk can only mean a cycle.
-    for part in &rig.parts {
-        let mut current = part;
-        for _ in 0..=rig.parts.len() {
-            let Some(parent_id) = current.parent.as_deref() else {
-                break;
-            };
-            let Some(parent) = by_id.get(parent_id) else {
-                return bad(format!(
-                    "part {:?} has unknown parent {parent_id:?}",
-                    current.id
-                ));
-            };
-            if parent.id == part.id {
-                return bad(format!("part {:?} is its own ancestor", part.id));
-            }
-            current = parent;
-        }
-    }
-    Ok(())
 }

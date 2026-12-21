@@ -15,6 +15,8 @@ enum Layer {
     },
     Divider,
     Folder(&'static str),
+    /// A small grey square with a blend mode and an opacity.
+    Blended(&'static str, &'static [u8; 4], u8),
 }
 
 fn pixels(name: &'static str, at: (i32, i32), size: (i32, i32), colour: [u8; 4]) -> Layer {
@@ -100,6 +102,7 @@ struct Written {
     channels: Vec<(i16, Vec<u8>)>,
     hidden: bool,
     blend: &'static [u8; 4],
+    opacity: u8,
     section: Option<u32>,
 }
 
@@ -131,9 +134,23 @@ fn written(layer: &Layer) -> Written {
                 channels,
                 hidden: *hidden,
                 blend: b"norm",
+                opacity: 255,
                 section: None,
             }
         }
+        Layer::Blended(name, blend, opacity) => Written {
+            name,
+            at: (0, 0),
+            size: (2, 2),
+            channels: [-1, 0, 1, 2]
+                .into_iter()
+                .map(|id| (id, channel(if id < 0 { 255 } else { 128 }, 2, 2, false)))
+                .collect(),
+            hidden: false,
+            blend,
+            opacity: *opacity,
+            section: None,
+        },
         Layer::Divider => Written {
             name: "</Layer group>",
             at: (0, 0),
@@ -141,6 +158,7 @@ fn written(layer: &Layer) -> Written {
             channels: empty(),
             hidden: false,
             blend: b"norm",
+            opacity: 255,
             section: Some(3),
         },
         Layer::Folder(name) => Written {
@@ -150,6 +168,7 @@ fn written(layer: &Layer) -> Written {
             channels: empty(),
             hidden: false,
             blend: b"pass",
+            opacity: 255,
             section: Some(1),
         },
     }
@@ -171,7 +190,7 @@ fn psd(width: u32, height: u32, layers: &[Layer]) -> Vec<u8> {
         }
         records.extend_from_slice(b"8BIM");
         records.extend_from_slice(l.blend);
-        records.extend_from_slice(&[255, 0, if l.hidden { 2 } else { 0 }, 0]);
+        records.extend_from_slice(&[l.opacity, 0, if l.hidden { 2 } else { 0 }, 0]);
         let extra = extra(l.name, l.section);
         be32(&mut records, extra.len() as u32);
         records.extend_from_slice(&extra);
@@ -325,4 +344,29 @@ fn a_file_with_only_the_merged_picture_says_so() {
         import_any(&file, "Test"),
         Err(ImportError::BadDrawing(_))
     ));
+}
+
+#[test]
+fn blend_modes_and_opacity_come_along() {
+    let file = psd(
+        10,
+        10,
+        &[
+            Layer::Blended("shade", b"mul ", 255),
+            Layer::Blended("glow", b"lddg", 128),
+            Layer::Blended("light", b"scrn", 255),
+            Layer::Blended("odd", b"diff", 255),
+        ],
+    );
+    let parts = parts(&file);
+    let by = |name: &str| parts.iter().find(|p| p.name == name).expect(name);
+    assert_eq!(by("shade").blend, fluxtuber_format::Blend::Multiply);
+    assert_eq!(by("glow").blend, fluxtuber_format::Blend::Add);
+    assert!((by("glow").opacity - 128.0 / 255.0).abs() < 1e-6);
+    assert_eq!(by("light").blend, fluxtuber_format::Blend::Screen);
+    assert_eq!(
+        by("odd").blend,
+        fluxtuber_format::Blend::Normal,
+        "difference is not drawn"
+    );
 }

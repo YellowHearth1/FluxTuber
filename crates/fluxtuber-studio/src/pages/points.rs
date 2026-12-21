@@ -283,7 +283,8 @@ impl canvas::Program<Message> for Pictures<'_> {
                             Size::new(picture.width, picture.height),
                         ),
                         // A mirrored part flips around its own centre, as the overlay draws it.
-                        canvas::Image::new(picture.drawn(placed.flip_x, placed.flip_y).clone()),
+                        canvas::Image::new(picture.drawn(placed.flip_x, placed.flip_y).clone())
+                            .opacity(placed.opacity),
                     );
                 });
             }

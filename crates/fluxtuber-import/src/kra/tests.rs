@@ -64,8 +64,8 @@ const MAINDOC: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
  <IMAGE width="400" height="300" name="Кіт" colorspacename="RGBA">
   <layers>
    <layer name="рот відкритий" nodetype="paintlayer" filename="layer3" x="100" y="200"
-          visible="1" opacity="255" compositeop="normal" colorspacename="RGBA"/>
-   <layer name="голова" nodetype="grouplayer" x="0" y="0" visible="1">
+          visible="1" opacity="255" compositeop="color_dodge" colorspacename="RGBA"/>
+   <layer name="голова" nodetype="grouplayer" x="0" y="0" visible="1" opacity="200">
     <layers>
      <layer name="ескіз" nodetype="paintlayer" filename="layer5" x="0" y="0" visible="0"
             colorspacename="RGBA"/>
@@ -124,8 +124,19 @@ fn a_krita_drawing_becomes_parts_where_they_were_drawn() {
     assert_eq!((body.x, body.y), (20.0, 30.0));
     let mouth = &rig.parts[3];
     assert_eq!(mouth.mouth, fluxtuber_format::Visibility::Open);
+    assert_eq!(
+        mouth.blend,
+        fluxtuber_format::Blend::Normal,
+        "an unknown mode is normal"
+    );
     assert_eq!((mouth.x, mouth.y), (132.0, 204.0));
     let eyes = &rig.parts[2];
+    assert_eq!(eyes.blend, fluxtuber_format::Blend::Multiply);
+    assert!(
+        (eyes.opacity - 128.0 / 255.0).abs() < 1e-6,
+        "{}",
+        eyes.opacity
+    );
     assert_eq!(eyes.parent.as_deref(), Some(rig.parts[1].id.as_str()));
     assert_eq!((eyes.x, eyes.y), (66.0, 96.0));
     let png = &imported.archive.images[body.image.as_deref().expect("picture")];

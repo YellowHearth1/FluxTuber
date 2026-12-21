@@ -97,9 +97,10 @@ pub enum WarningCode {
     PictureNotPng,
     /// Hidden layers of a drawing file (sketches, references) were left out.
     HiddenLayersSkipped,
-    /// See-through layers are drawn fully opaque.
+    /// See-through groups of layers are drawn fully opaque (layers keep their own opacity).
     OpacityIgnored,
-    /// Layers with another blend mode than normal are drawn normally.
+    /// Layers with a blend mode FluxTuber cannot draw are drawn normally (multiply, screen,
+    /// add and overlay are kept).
     BlendModeIgnored,
     /// Layers FluxTuber cannot read (filters, fills, vectors, clones, deeper colour) were left
     /// out.

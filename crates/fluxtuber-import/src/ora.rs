@@ -7,15 +7,15 @@
 
 use std::io::Cursor;
 
-use fluxtuber_format::Canvas;
 use fluxtuber_format::archive::{MAX_ARCHIVE_BYTES, MAX_IMAGE_BYTES};
 use fluxtuber_format::manifest::MAX_CANVAS_SIDE;
+use fluxtuber_format::{Blend, Canvas};
 use roxmltree::{Document, Node};
 use zip::ZipArchive;
 
 use crate::drawn::{MAX_LAYER_PIXELS, trim};
 use crate::error::{ImportError, WarningCode};
-use crate::layered::{Layered, bad, canvas_side, has_mimetype, read};
+use crate::layered::{Layered, Mix, bad, canvas_side, has_mimetype, read, see_through};
 use crate::{Imported, png};
 
 /// What `mimetype` holds in an OpenRaster file.
@@ -44,6 +44,9 @@ fn stack(
         let at = (dx + number(child, "x"), dy + number(child, "y"));
         match child.tag_name().name() {
             "stack" => {
+                if see_through(child.attribute("opacity"), 1.0) {
+                    out.warn(WarningCode::OpacityIgnored, name);
+                }
                 let id = out.group(name, parent);
                 stack(zip, out, child, Some(&id), at)?;
             }
@@ -78,19 +81,19 @@ fn layer(
             "a layer is bigger than the canvas allows".into(),
         ));
     }
-    if node
+    let opacity = node
         .attribute("opacity")
-        .and_then(|o| o.parse::<f64>().ok())
-        .is_some_and(|o| o < 0.99)
-    {
-        out.warn(WarningCode::OpacityIgnored, name);
-    }
-    if node
-        .attribute("composite-op")
-        .is_some_and(|op| op != "svg:src-over")
-    {
-        out.warn(WarningCode::BlendModeIgnored, name);
-    }
+        .and_then(|o| o.trim().parse::<f64>().ok())
+        .unwrap_or(1.0);
+    let blend = match node.attribute("composite-op").unwrap_or("svg:src-over") {
+        "svg:src-over" => Some(Blend::Normal),
+        "svg:multiply" => Some(Blend::Multiply),
+        "svg:screen" => Some(Blend::Screen),
+        "svg:plus" => Some(Blend::Add),
+        "svg:overlay" => Some(Blend::Overlay),
+        _ => None,
+    };
+    let mix = Mix::new(out, name, opacity, blend);
     // Many programs save every layer as big as the canvas: keep only what is drawn, so the
     // part's pivot sits on the drawing and an empty layer adds no part.
     let Ok(picture) = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png) else {
@@ -104,7 +107,7 @@ fn layer(
     let at = (at.0 + f64::from(drawn.left), at.1 + f64::from(drawn.top));
     let size = (drawn.width, drawn.height);
     let png = if size == (w, h) { bytes } else { drawn.png()? };
-    out.picture(name, parent, at, png, size)
+    out.picture(name, parent, at, png, size, mix)
 }
 
 fn number(node: Node, attribute: &str) -> f64 {

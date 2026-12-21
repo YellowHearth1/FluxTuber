@@ -38,7 +38,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Bounce types (loudness, rhythm, once, on state change) | ◐ (jump on talk start) |
 | Idle breathing, constant spin, squish on blink | ✘ |
 | GIF/APNG/WebP play modes, sprite sheets, frozen frame | ◐ (loop, restart on appearing, once then still: `gif=` in the overlay link; no sprite sheets) |
-| Tint, blend modes, rainbow, fade in/out | ◐ (cross-fade between pictures: `fade=`; no tint or blend modes) |
+| Tint, blend modes, rainbow, fade in/out | ◐ (part opacity and blend modes multiply, screen, add, overlay, kept from Krita, OpenRaster and PSD; cross-fade between pictures: `fade=`; no tint) |
 | Clip masks | ✘ |
 | Drag / spring / stretch physics, motion parent | ✘ |
 | Appendages (tails, hair, ropes) | ✘ (imported as plain pictures) |

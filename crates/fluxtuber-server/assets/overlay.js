@@ -172,6 +172,11 @@ function buildView(participant, manifest) {
         img = new Image();
         showPicture(img, imageUrl(participant.avatar, part.image), manifest.chroma_key);
         img.style.transformOrigin = `${part.pivot_x || 0}px ${part.pivot_y || 0}px`;
+        // How the part mixes with those under it, like a layer in a drawing program. The
+        // avatar's canvas is its own group, so a part never mixes with the game behind OBS.
+        img.style.mixBlendMode = BLENDS[part.blend] || "normal";
+        img.ftOpacity = Number.isFinite(part.opacity) ? Math.min(1, Math.max(0, part.opacity)) : 1;
+        if (img.ftOpacity < 1) img.style.opacity = String(img.ftOpacity);
         canvas.append(img);
       }
       const chain = ancestors(part, byId);
@@ -233,6 +238,9 @@ function shows(visibility, isOpen) {
 // style only when the value changes: a still avatar then costs the browser almost nothing.
 const written = new WeakMap();
 
+// The CSS for the blend modes of rig parts (docs/FORMAT.md, `blend`).
+const BLENDS = { multiply: "multiply", screen: "screen", add: "plus-lighter", overlay: "overlay" };
+
 // Shows or hides one picture of an avatar: at once, or with a cross-fade under ?fade=.
 function showImg(img, on) {
   if (img.ftAnimated && on && img.ftShown !== true) ftAnimation.start(img, GIF_MODE === "once");
@@ -243,7 +251,7 @@ function showImg(img, on) {
   }
   put(img, "display", "");
   put(img, "transition", `opacity ${FADE}ms linear`);
-  put(img, "opacity", on ? "1" : "0");
+  put(img, "opacity", on ? String(img.ftOpacity ?? 1) : "0");
 }
 
 function put(el, prop, value) {

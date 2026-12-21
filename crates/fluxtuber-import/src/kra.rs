@@ -9,15 +9,15 @@
 
 use std::io::Cursor;
 
-use fluxtuber_format::Canvas;
 use fluxtuber_format::archive::{MAX_ARCHIVE_BYTES, MAX_IMAGE_BYTES};
 use fluxtuber_format::manifest::MAX_CANVAS_SIDE;
+use fluxtuber_format::{Blend, Canvas};
 use roxmltree::{Document, Node, ParsingOptions};
 use zip::ZipArchive;
 
 use crate::Imported;
 use crate::error::{ImportError, WarningCode};
-use crate::layered::{Layered, bad, canvas_side, has_mimetype, read};
+use crate::layered::{Layered, Mix, bad, canvas_side, has_mimetype, read, see_through};
 
 mod tiles;
 
@@ -54,6 +54,9 @@ fn layers(
         let at = (dx + number(node, "x"), dy + number(node, "y"));
         match node.attribute("nodetype") {
             Some("grouplayer") => {
+                if see_through(node.attribute("opacity"), 255.0) {
+                    out.warn(WarningCode::OpacityIgnored, name);
+                }
                 let id = out.group(name, parent);
                 if let Some(inner) = node.children().find(|n| n.has_tag_name("layers")) {
                     layers(zip, out, folder, inner, Some(&id), at)?;
@@ -86,19 +89,19 @@ fn paint_layer(
     if file.contains(['/', '\\']) || file.starts_with('.') {
         return Err(bad("a layer file name is not a plain name"));
     }
-    if node
+    let opacity = node
         .attribute("opacity")
-        .and_then(|o| o.parse::<u32>().ok())
-        .is_some_and(|o| o < 255)
-    {
-        out.warn(WarningCode::OpacityIgnored, name);
-    }
-    if node
-        .attribute("compositeop")
-        .is_some_and(|op| op != "normal")
-    {
-        out.warn(WarningCode::BlendModeIgnored, name);
-    }
+        .and_then(|o| o.trim().parse::<f64>().ok())
+        .map_or(1.0, |o| o / 255.0);
+    let blend = match node.attribute("compositeop").unwrap_or("normal") {
+        "normal" => Some(Blend::Normal),
+        "multiply" => Some(Blend::Multiply),
+        "screen" => Some(Blend::Screen),
+        "add" | "linear_dodge" => Some(Blend::Add),
+        "overlay" => Some(Blend::Overlay),
+        _ => None,
+    };
+    let mix = Mix::new(out, name, opacity, blend);
     let data = read(zip, &format!("{folder}/layers/{file}"), MAX_IMAGE_BYTES)?;
     let Some(drawn) = tiles::decode(&data, 2 * MAX_CANVAS_SIDE)? else {
         // An empty layer: nothing drawn on it.
@@ -106,7 +109,7 @@ fn paint_layer(
     };
     let at = (x + f64::from(drawn.left), y + f64::from(drawn.top));
     let size = (drawn.width, drawn.height);
-    out.picture(name, parent, at, drawn.png()?, size)
+    out.picture(name, parent, at, drawn.png()?, size, mix)
 }
 
 fn number(node: Node, attribute: &str) -> f64 {

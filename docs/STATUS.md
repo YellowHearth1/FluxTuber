@@ -20,7 +20,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   an expression, also across a reload of the overlay, was checked by hand the same day.
   `tools/browser/chroma_check.js` removes a green background with the control page's panel
   and checks the preview and the overlay pixel by pixel; `tools/browser/gif_check.js` checks
-  `gif=restart` and `gif=once` with GIFs that turn from red to blue.
+  `gif=restart` and `gif=once` with GIFs that turn from red to blue; `tools/browser/blend_check.js`
+  checks part opacity and blend modes by the colour of the pixels.
 
 ## Not checked yet
 

@@ -10,13 +10,47 @@ use fluxtuber_format::archive::MAX_TOTAL_BYTES;
 use fluxtuber_format::builder::{LayerRole, guess_sway, sway};
 use fluxtuber_format::manifest::{MAX_CANVAS_SIDE, MAX_PARTS};
 use fluxtuber_format::{
-    AvatarArchive, AvatarBody, Canvas, Effects, FORMAT_ID, FORMAT_VERSION, Manifest, Part, Rig,
-    Visibility,
+    AvatarArchive, AvatarBody, Blend, Canvas, Effects, FORMAT_ID, FORMAT_VERSION, Manifest, Part,
+    Rig, Visibility,
 };
 use zip::ZipArchive;
 
 use crate::Imported;
 use crate::error::{ImportError, WarningCode, Warnings};
+
+/// Whether a group's `opacity` attribute (out of `full`) makes it see-through: FluxTuber
+/// draws groups fully, so the importer warns.
+pub(crate) fn see_through(opacity: Option<&str>, full: f64) -> bool {
+    opacity
+        .and_then(|o| o.trim().parse::<f64>().ok())
+        .is_some_and(|o| o < full * 0.99)
+}
+
+/// How a layer mixes into the parts under it: how see-through it is and its blend mode.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Mix {
+    pub opacity: f32,
+    pub blend: Blend,
+}
+
+impl Mix {
+    /// A layer's mix from its opacity (0 to 1, anything else is clamped) and blend mode,
+    /// `None` for a mode FluxTuber cannot draw: that layer is drawn normally, with a warning.
+    pub(crate) fn new(out: &mut Layered, name: &str, opacity: f64, blend: Option<Blend>) -> Self {
+        if blend.is_none() {
+            out.warn(WarningCode::BlendModeIgnored, name);
+        }
+        let opacity = if opacity.is_finite() {
+            opacity.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        Self {
+            opacity: opacity as f32,
+            blend: blend.unwrap_or_default(),
+        }
+    }
+}
 
 /// Longest part name kept.
 const MAX_NAME_CHARS: usize = 64;
@@ -122,6 +156,8 @@ impl Layered {
             breathe: None,
             flip_x: false,
             flip_y: false,
+            opacity: 1.0,
+            blend: Blend::Normal,
         };
         LayerRole::guess(&name).apply(&mut part);
         if guess_sway(&name) {
@@ -139,7 +175,8 @@ impl Layered {
         id
     }
 
-    /// A drawn layer: a PNG of `size` whose top left corner is at `x`, `y` on the canvas.
+    /// A drawn layer: a PNG of `size` whose top left corner is at `x`, `y` on the canvas,
+    /// mixed into the parts under it as `mix` says.
     pub(crate) fn picture(
         &mut self,
         name: &str,
@@ -147,6 +184,7 @@ impl Layered {
         (x, y): (f64, f64),
         png: Vec<u8>,
         (w, h): (u32, u32),
+        mix: Mix,
     ) -> Result<(), ImportError> {
         self.total += png.len();
         if self.total > MAX_TOTAL_BYTES {
@@ -165,6 +203,8 @@ impl Layered {
         part.x = (x + cx) as f32;
         part.y = (y + cy) as f32;
         part.image = Some(path.clone());
+        part.opacity = mix.opacity;
+        part.blend = mix.blend;
         self.images.insert(path, png);
         self.parts.push(part);
         Ok(())

@@ -334,6 +334,8 @@ impl Builder<'_, '_> {
             breathe: None,
             flip_x: sprite.flip_h,
             flip_y: sprite.flip_v,
+            opacity: 1.0,
+            blend: fluxtuber_format::Blend::Normal,
             mic: Visibility::Any,
             sound: Visibility::Any,
         };

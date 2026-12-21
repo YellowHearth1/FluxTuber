@@ -206,6 +206,8 @@ pub fn import(
                 breathe: None,
                 flip_x: false,
                 flip_y: false,
+                opacity: 1.0,
+                blend: fluxtuber_format::Blend::Normal,
                 mic: Visibility::Any,
                 sound: Visibility::Any,
             };

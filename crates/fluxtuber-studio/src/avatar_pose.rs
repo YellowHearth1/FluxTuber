@@ -29,6 +29,9 @@ pub struct Placed {
     /// The picture's own squash while it hops, across and down: 1 at rest. Children keep
     /// their shape.
     pub stretch: (f32, f32),
+    /// How see-through the picture is, 0 to 1. Blend modes are drawn normally here; the
+    /// overlay draws them.
+    pub opacity: f32,
 }
 
 /// A moment of the live preview: how far into the sway clock, and how long ago speech started.
@@ -180,6 +183,7 @@ pub fn rest(manifest: &Manifest) -> Vec<Placed> {
             pivot_y: 0.0,
             flip_x: false,
             flip_y: false,
+            opacity: 1.0,
             stretch: (1.0, 1.0),
         }],
         AvatarBody::Rig(rig) => pose(&rig.parts, Look::REST),
@@ -226,6 +230,7 @@ pub fn pose_shown(parts: &[Part], look: Look, clock: Option<Clock>, shown: &Show
                 flip_x: part.flip_x,
                 flip_y: part.flip_y,
                 stretch: stretch(part, clock),
+                opacity: part.opacity.clamp(0.0, 1.0),
             })
         })
         .collect()

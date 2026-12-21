@@ -37,12 +37,12 @@ const STACK: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <image w="1000" h="800" version="0.0.5">
   <stack>
     <layer name="Ескіз" src="data/sketch.png" visibility="hidden" x="0" y="0"/>
-    <stack name="Рот" x="10" y="20">
+    <stack name="Рот" x="10" y="20" opacity="0.8">
       <layer name="Рот відкритий" src="data/open.png" x="400" y="500"/>
       <layer name="Рот закритий" src="data/shut.png" x="400" y="500" opacity="0.5"/>
     </stack>
     <layer name="Очі заплющені" src="data/blink.png" x="300" y="300" composite-op="svg:multiply"/>
-    <layer name="Волосся" src="data/hair.png" x="100" y="50"/>
+    <layer name="Волосся" src="data/hair.png" x="100" y="50" composite-op="svg:color-dodge"/>
     <layer name="Тіло" src="data/body.png" x="0" y="0"/>
   </stack>
 </image>"#;
@@ -101,6 +101,14 @@ fn layers_keep_their_places_roles_and_order() {
     );
     assert_eq!(by("Рот закритий").mouth, Visibility::Closed);
     assert!(by("Рот").image.is_none(), "groups are folders");
+    assert_eq!(by("Рот закритий").opacity, 0.5, "layer opacity is kept");
+    assert_eq!(by("Очі заплющені").blend, fluxtuber_format::Blend::Multiply);
+    assert_eq!(
+        by("Волосся").blend,
+        fluxtuber_format::Blend::Normal,
+        "an unknown mode is normal"
+    );
+    assert_eq!(by("Тіло").opacity, 1.0);
     let codes: Vec<&WarningCode> = imported.warnings.iter().map(|w| &w.code).collect();
     assert_eq!(codes.len(), 3, "{codes:?}");
     for code in [
