@@ -71,6 +71,18 @@ async function main() {
   await control.waitForFunction(() => document.getElementById("rd-status").textContent.length > 0);
   await overlay.waitForTimeout(800);
 
+  // The row of avatars can stand at the left or the right of the scene.
+  for (const [align, side] of [["left", "left"], ["right", "right"]]) {
+    await overlay.goto(`${server}/overlay?align=${align}`);
+    await overlay.waitForSelector("#stage .avatar");
+    const box = await overlay.$eval("#stage", (stage) => {
+      const first = stage.firstElementChild.getBoundingClientRect();
+      const last = stage.lastElementChild.getBoundingClientRect();
+      return { left: first.left, right: innerWidth - last.right };
+    });
+    assert.ok(box[side] < 1, `align=${align} puts the avatars at the ${side}: ${JSON.stringify(box)}`);
+  }
+
   assert.deepStrictEqual(problems, [], "the pages reported errors");
   if (process.env.FT_SCREENSHOT) {
     await control.setViewportSize({ width: 900, height: 2000 });

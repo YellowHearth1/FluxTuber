@@ -5,7 +5,7 @@ use iced::widget::{checkbox, column, slider, text_input};
 
 use crate::app::{App, Message};
 use crate::i18n::t;
-use crate::prefs::{Mode, ObsOptions};
+use crate::prefs::{Align, Mode, ObsOptions};
 use crate::theme::size;
 use crate::widgets::{self, Tone};
 
@@ -23,6 +23,14 @@ fn volume<'a>(options: ObsOptions, c: crate::theme::Colors) -> Element<'a, Messa
     ]
     .spacing(size::XS)
     .into()
+}
+
+fn align_name(align: Align) -> String {
+    match align {
+        Align::Left => t!("obs-align-left"),
+        Align::Centre => t!("obs-align-centre"),
+        Align::Right => t!("obs-align-right"),
+    }
 }
 
 pub fn view(app: &App) -> Element<'_, Message> {
@@ -58,6 +66,12 @@ pub fn view(app: &App) -> Element<'_, Message> {
             })),
     ]
     .push((!options.no_sound).then(|| volume(options, c)))
+    .push(widgets::choose(
+        t!("obs-align"),
+        widgets::picks(&Align::ALL, align_name),
+        options.align,
+        move |align| Message::ObsOptions(ObsOptions { align, ..options }),
+    ))
     .push(widgets::primary(t!("obs-copy"), Some(Message::CopyObs), c))
     .spacing(size::S);
     if app.prefs.obs_link_copied {

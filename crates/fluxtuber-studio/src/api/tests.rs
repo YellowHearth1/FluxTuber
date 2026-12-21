@@ -50,6 +50,16 @@ fn addresses_are_built_from_the_base() {
         "http://127.0.0.1:7878/overlay?sound=0",
         "no sound needs no volume"
     );
+    for (align, query) in [
+        (crate::prefs::Align::Left, "?align=left"),
+        (crate::prefs::Align::Centre, ""),
+        (crate::prefs::Align::Right, "?align=right"),
+    ] {
+        assert_eq!(
+            c.obs_url("", ObsOptions { align, ..plain }),
+            format!("http://127.0.0.1:7878/overlay{query}")
+        );
+    }
     assert_eq!(
         Client::new("https://x.example").events_url(),
         "wss://x.example/ws"

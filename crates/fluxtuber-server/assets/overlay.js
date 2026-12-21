@@ -22,6 +22,8 @@ const PICTURES = params.get("pictures") !== "0";
 const LANG = (params.get("lang") || navigator.language || "en").toLowerCase().startsWith("uk") ? "uk" : "en";
 // Effect sounds: ?sound=0 mutes them, ?volume=0.5 makes them quieter (SPEC §3.3).
 const SOUND = params.get("sound") !== "0";
+// Where the row of avatars stands: left, right or (by default) in the middle.
+const ALIGN = { left: "flex-start", right: "flex-end" }[params.get("align")] || "center";
 const VOLUME = clampNumber(params.get("volume"), 1, 0, 1);
 ftEffects.configure({ lang: LANG, sound: SOUND, volume: VOLUME });
 // A profile picture stands in for an avatar: a round picture that bounces and lights up on talk.
@@ -35,6 +37,7 @@ const PICTURE_MANIFEST = {
 const BLINK_JITTER = 0.5;
 
 const stage = document.getElementById("stage");
+stage.style.justifyContent = ALIGN;
 stage.style.gap = `${GAP}px`;
 const manifests = new Map(); // avatar id -> manifest
 let people = new Map(); // fluxer id -> view, everyone on the list in list order

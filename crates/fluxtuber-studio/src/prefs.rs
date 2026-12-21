@@ -71,6 +71,32 @@ pub struct ObsOptions {
     /// Effect sounds quieter than they are made, in percent (`volume=0.5`); `None` is 100.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub volume_pct: Option<u8>,
+    /// Where the row of avatars stands at the bottom of the scene (`align=left|right`).
+    #[serde(default)]
+    pub align: Align,
+}
+
+/// Where the row of avatars stands at the bottom of the OBS scene.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Align {
+    Left,
+    #[default]
+    Centre,
+    Right,
+}
+
+impl Align {
+    pub const ALL: [Align; 3] = [Align::Left, Align::Centre, Align::Right];
+
+    /// The value in the overlay link; `None` for the overlay's own default.
+    pub fn query(self) -> Option<&'static str> {
+        match self {
+            Align::Left => Some("left"),
+            Align::Centre => None,
+            Align::Right => Some("right"),
+        }
+    }
 }
 
 fn default_server() -> String {
