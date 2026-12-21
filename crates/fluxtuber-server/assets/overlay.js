@@ -141,6 +141,7 @@ function buildView(participant, manifest) {
       }
       const chain = ancestors(part, byId);
       if (chain.some((p) => p.wobble)) view.moving = true;
+      for (const p of chain) if (p.hop) view.hopMs = Math.max(view.hopMs || 0, p.hop.duration_ms || 250);
       view.parts.push({ part, img, chain });
     }
   }
@@ -215,7 +216,10 @@ function animate(view, id, now) {
     bouncing = t >= 0 && t < 1;
     if (bouncing) jump = Math.sin(Math.PI * t) * fx.bounce_on_talk.height_px;
   }
-  const next = view.moving || bouncing
+  // A part's own hop keeps frames coming for as long as the longest hop lasts.
+  const sinceTalk = now - view.talkStartedAt;
+  const hopping = view.hopMs > 0 && sinceTalk >= 0 && sinceTalk < view.hopMs;
+  const next = view.moving || bouncing || hopping
     ? now
     : Math.min(view.nextBlinkAt, view.blinkUntil > now ? view.blinkUntil : Infinity);
   put(view.canvas, "transform", `translateY(${-jump * view.scale}px) scale(${view.scale})`);
@@ -251,6 +255,7 @@ function animate(view, id, now) {
       visible = visible && shows(p.mouth, talking) && shows(p.eyes, eyesOpen)
         && shows(p.mic, !muted) && shows(p.sound, !deafened);
       let lx = p.x || 0, ly = p.y || 0;
+      if (p.hop) ly -= hopAt(p.hop, sinceTalk) * (p.hop.height_px || 0);
       if (p.wobble) {
         lx += p.wobble.x_amp * Math.sin(2 * Math.PI * p.wobble.x_freq * seconds);
         ly += p.wobble.y_amp * Math.sin(2 * Math.PI * p.wobble.y_freq * seconds);
@@ -265,9 +270,24 @@ function animate(view, id, now) {
     if (!visible) continue;
     put(img, "left", `${x - (part.pivot_x || 0)}px`);
     put(img, "top", `${y - (part.pivot_y || 0)}px`);
-    put(img, "transform", `rotate(${angle}deg) scale(${scale})${mirror(part, img)}`);
+    put(img, "transform", `rotate(${angle}deg) scale(${scale})${squash(part, sinceTalk)}${mirror(part, img)}`);
   }
   return next;
+}
+
+// How far through its arc a hop is, 0 to 1 and back to 0, `ms` after speech started.
+function hopAt(hop, ms) {
+  const t = ms / (hop.duration_ms || 250);
+  return t >= 0 && t < 1 ? Math.sin(Math.PI * t) : 0;
+}
+
+// A hopping part's picture squashes at the top of its hop: a little wider, a little shorter,
+// about its pivot. Its children keep their shape.
+function squash(part, ms) {
+  if (!part.hop || !part.hop.squash) return "";
+  const s = part.hop.squash * hopAt(part.hop, ms);
+  if (s === 0) return "";
+  return ` scale(${1 + s / 2}, ${1 - s})`;
 }
 
 // Mirrors a picture around its own centre. The transform origin is the pivot, so the mirror line

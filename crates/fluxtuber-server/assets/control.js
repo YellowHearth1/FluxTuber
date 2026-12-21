@@ -268,6 +268,8 @@ function setup() {
   ftTranslatePage();
   for (const el of document.querySelectorAll("[data-t-placeholder]")) el.placeholder = t(el.dataset.tPlaceholder);
   $("lang").value = ftLanguage();
+  // The drawing template's layer names follow the page's language.
+  $("template-link").href = `/api/drawing-template?lang=${ftLanguage()}`;
   $("lang").addEventListener("change", () => { localStorage.setItem("fluxtuber-lang", $("lang").value); location.reload(); });
 
   // The voice key lets the OBS page listen to the Fluxer voice channel, so it is part of the link.

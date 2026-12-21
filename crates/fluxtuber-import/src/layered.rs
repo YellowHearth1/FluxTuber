@@ -117,6 +117,7 @@ impl Layered {
             mic: Visibility::Any,
             sound: Visibility::Any,
             wobble: None,
+            hop: None,
             flip_x: false,
             flip_y: false,
         };

@@ -1,10 +1,10 @@
 //! Where every picture of an avatar sits, the same way the overlay places them, so the window
-//! can draw the avatar on a canvas. Wobble and bounce are left out: a pose to place points or
-//! parts on should stand still.
+//! can draw the avatar on a canvas. A pose to place points or parts on stands still; the live
+//! preview passes a [`Clock`] to add swaying and hops as the overlay draws them.
 
 use std::collections::HashMap;
 
-use fluxtuber_format::{AvatarBody, Manifest, Part, Visibility};
+use fluxtuber_format::{AvatarBody, Hop, Manifest, Part, Visibility};
 
 /// One picture of the avatar as shown.
 #[derive(Debug, Clone, PartialEq)]
@@ -25,6 +25,39 @@ pub struct Placed {
     /// Mirrored around the picture's own centre.
     pub flip_x: bool,
     pub flip_y: bool,
+    /// The picture's own squash while it hops, across and down: 1 at rest. Children keep
+    /// their shape.
+    pub stretch: (f32, f32),
+}
+
+/// A moment of the live preview: how far into the sway clock, and how long ago speech started.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Clock {
+    pub seconds: f32,
+    /// `None` while silent.
+    pub since_talk_ms: Option<f32>,
+}
+
+/// How far through its arc a hop is at `ms` after speech started: 0, up to 1, and back to 0.
+pub fn hop_at(hop: Hop, ms: Option<f32>) -> f32 {
+    let Some(ms) = ms else {
+        return 0.0;
+    };
+    let t = ms / hop.duration_ms.max(1) as f32;
+    if (0.0..1.0).contains(&t) {
+        (std::f32::consts::PI * t).sin()
+    } else {
+        0.0
+    }
+}
+
+/// The picture's squash for a part's hop at this moment, as the overlay draws it.
+fn stretch(part: &Part, clock: Option<Clock>) -> (f32, f32) {
+    let (Some(hop), Some(c)) = (part.hop, clock) else {
+        return (1.0, 1.0);
+    };
+    let s = hop.squash * hop_at(hop, c.since_talk_ms);
+    (1.0 + s / 2.0, 1.0 - s)
 }
 
 /// What the avatar is doing: decides which parts show.
@@ -94,13 +127,18 @@ impl World {
         (dx * cos + dy * sin, -dx * sin + dy * cos)
     }
 
-    /// The frame of a child part placed in this one, `seconds` into its sway, if any.
-    fn child(self, part: &Part, seconds: Option<f32>) -> World {
+    /// The frame of a child part placed in this one at this moment of the preview, if any.
+    fn child(self, part: &Part, clock: Option<Clock>) -> World {
         let (mut lx, mut ly) = (part.x, part.y);
-        if let (Some(t), Some(w)) = (seconds, part.wobble) {
-            let turn = 2.0 * std::f32::consts::PI * t;
-            lx += w.x_amp * (turn * w.x_freq).sin();
-            ly += w.y_amp * (turn * w.y_freq).sin();
+        if let Some(c) = clock {
+            if let Some(w) = part.wobble {
+                let turn = 2.0 * std::f32::consts::PI * c.seconds;
+                lx += w.x_amp * (turn * w.x_freq).sin();
+                ly += w.y_amp * (turn * w.y_freq).sin();
+            }
+            if let Some(h) = part.hop {
+                ly -= h.height_px * hop_at(h, c.since_talk_ms);
+            }
         }
         let (x, y) = self.apply(lx, ly);
         World {
@@ -126,6 +164,7 @@ pub fn rest(manifest: &Manifest) -> Vec<Placed> {
             pivot_y: 0.0,
             flip_x: false,
             flip_y: false,
+            stretch: (1.0, 1.0),
         }],
         AvatarBody::Rig(rig) => pose(&rig.parts, Look::REST),
     }
@@ -136,9 +175,9 @@ pub fn pose(parts: &[Part], look: Look) -> Vec<Placed> {
     pose_at(parts, look, None)
 }
 
-/// The same `seconds` into the overlay's clock: swaying parts are where the overlay would
-/// draw them then. `None` stands still.
-pub fn pose_at(parts: &[Part], look: Look, seconds: Option<f32>) -> Vec<Placed> {
+/// The same at a moment of the overlay's clock: swaying and hopping parts are where the
+/// overlay would draw them then. `None` stands still.
+pub fn pose_at(parts: &[Part], look: Look, clock: Option<Clock>) -> Vec<Placed> {
     let by_id = index(parts);
     let mut shown: Vec<&Part> = parts.iter().filter(|p| p.image.is_some()).collect();
     // A stable sort keeps file order among parts with the same z, as the overlay does.
@@ -147,7 +186,7 @@ pub fn pose_at(parts: &[Part], look: Look, seconds: Option<f32>) -> Vec<Placed> 
         .into_iter()
         .filter(|part| chain(part, &by_id).iter().all(|p| look.shows(p)))
         .filter_map(|part| {
-            let w = world_at(part, &by_id, seconds);
+            let w = world_at(part, &by_id, clock);
             Some(Placed {
                 id: part.id.clone(),
                 image: part.image.clone()?,
@@ -159,6 +198,7 @@ pub fn pose_at(parts: &[Part], look: Look, seconds: Option<f32>) -> Vec<Placed> 
                 pivot_y: part.pivot_y,
                 flip_x: part.flip_x,
                 flip_y: part.flip_y,
+                stretch: stretch(part, clock),
             })
         })
         .collect()
@@ -190,10 +230,10 @@ pub fn world(part: &Part, by_id: &HashMap<&str, &Part>) -> World {
     world_at(part, by_id, None)
 }
 
-fn world_at(part: &Part, by_id: &HashMap<&str, &Part>, seconds: Option<f32>) -> World {
+fn world_at(part: &Part, by_id: &HashMap<&str, &Part>, clock: Option<Clock>) -> World {
     chain(part, by_id)
         .into_iter()
-        .fold(World::ORIGIN, |w, p| w.child(p, seconds))
+        .fold(World::ORIGIN, |w, p| w.child(p, clock))
 }
 
 /// The frame the part's own x, y, rotation and size are given in: its parent's, or the canvas.

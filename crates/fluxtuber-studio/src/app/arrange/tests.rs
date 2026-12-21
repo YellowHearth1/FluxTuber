@@ -1,4 +1,5 @@
 use fluxtuber_format::Manifest;
+use fluxtuber_format::builder::LayerRole;
 
 use super::*;
 
@@ -174,4 +175,34 @@ fn sway_sliders_and_mirrors_change_the_chosen_part() {
     assert!(a.chosen_part().expect("body").flip_x);
     edit(&mut a, ArrangeMsg::Undo);
     assert!(!a.chosen_part().expect("body").flip_x);
+}
+
+#[test]
+fn a_hop_is_set_sized_and_seen_in_the_live_preview() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::GrabLayer("body".into()));
+    edit(&mut a, ArrangeMsg::Hop(true));
+    edit(&mut a, ArrangeMsg::HopHeight(30.0));
+    edit(&mut a, ArrangeMsg::HopSquash(2.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    let hop = a.chosen_part().expect("body").hop.expect("hops");
+    assert_eq!(hop.height_px, 30.0);
+    assert_eq!(
+        hop.squash,
+        fluxtuber_format::manifest::MAX_SQUASH,
+        "kept in range"
+    );
+    // Speech in the preview starts at 0 ms; 125 ms later the hop is at its top.
+    let still = a.pose();
+    a.preview = true;
+    a.clock_ms = 125;
+    let moving = a.pose();
+    let (before, after) = (&still[0], &moving[0]);
+    assert!(
+        (before.y - after.y - 30.0).abs() < 0.5,
+        "{} {}",
+        before.y,
+        after.y
+    );
+    assert!(after.stretch.1 < 1.0, "squashed at the top");
 }

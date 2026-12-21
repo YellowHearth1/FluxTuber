@@ -1,0 +1,73 @@
+//! The messages of «Розставити частини».
+
+use std::time::Instant;
+
+use fluxtuber_format::Point;
+use fluxtuber_format::builder::LayerRole;
+#[cfg(doc)]
+use fluxtuber_format::manifest::MAX_SQUASH;
+
+use super::{Loaded, LookFlag, Tool, View};
+use crate::api::ApiError;
+
+/// «Розставити частини» messages.
+#[derive(Debug, Clone)]
+pub enum ArrangeMsg {
+    /// Open or close it for an avatar.
+    Toggle(String),
+    Loaded(Result<Box<Loaded>, ApiError>),
+    Tool(Tool),
+    Look(LookFlag),
+    /// What part of the canvas shows.
+    View(View),
+    /// Zoom in (`true`) or out by one step around the middle.
+    ZoomStep(bool),
+    WholeView,
+    /// Start or stop the live preview.
+    Preview,
+    /// The clock, while the live preview runs.
+    Tick(Instant),
+    /// When the chosen part shows.
+    Role(LayerRole),
+    /// Whether the chosen part sways.
+    Sway(bool),
+    /// The mouse went down on a layer in the list: it is chosen and may be dragged.
+    GrabLayer(String),
+    /// The mouse is over this layer in the list.
+    OverLayer(String),
+    /// The mouse came up over this layer: a dragged layer takes its place.
+    DropLayer(String),
+    /// The chosen part's name, as typed; typing is one undo step until Enter or another part.
+    Rename(String),
+    /// How far the chosen part sways sideways and up and down, in canvas pixels.
+    SwayX(f32),
+    SwayY(f32),
+    /// How fast it sways, as a multiple of the usual speed.
+    SwaySpeed(f32),
+    /// Mirror the chosen part left to right (`true`) or top to bottom.
+    Flip(bool, bool),
+    /// Whether the chosen part hops when speech starts.
+    Hop(bool),
+    /// How high it hops, in canvas pixels.
+    HopHeight(f32),
+    /// How much its picture squashes at the top of the hop, 0 to [`MAX_SQUASH`].
+    HopSquash(f32),
+    /// Moves the chosen part by this many canvas pixels (arrow keys).
+    Nudge(f32, f32),
+    /// The mouse on the canvas, in canvas pixels.
+    Press(Point),
+    Drag(Point),
+    Release,
+    /// The chosen part's own turn, in degrees.
+    Angle(f32),
+    /// The chosen part's own size.
+    Scale(f32),
+    SlideEnd,
+    /// One step up or down among the layers.
+    Restack(bool),
+    /// No turn and the picture's own size for the chosen part.
+    Straighten,
+    Undo,
+    Redo,
+    Save,
+}

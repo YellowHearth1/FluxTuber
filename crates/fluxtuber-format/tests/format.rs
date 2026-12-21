@@ -335,3 +335,33 @@ fn reads_voice_pictures_and_parts_from_python_encoder() {
     assert_eq!(json.matches("\"mic\"").count(), 1, "{json}");
     assert_eq!(json.matches("\"sound\"").count(), 1, "{json}");
 }
+
+#[test]
+fn part_hops_round_trip_and_broken_ones_are_refused() {
+    let rig = AvatarArchive::read(RIG).expect("rig reads");
+    let mut m = serde_json::to_value(&rig.manifest).expect("json");
+    m["avatar"]["parts"][0]["hop"] = serde_json::json!({"height_px": 20, "squash": 0.2});
+    let parsed = Manifest::from_json(m.to_string().as_bytes()).expect("a hop is fine");
+    let fluxtuber_format::AvatarBody::Rig(parts) = &parsed.avatar else {
+        panic!("a rig");
+    };
+    let hop = parts.parts[0].hop.expect("the hop is kept");
+    assert_eq!(hop.duration_ms, 250, "the default length");
+    let again = serde_json::to_value(&parsed).expect("json");
+    assert_eq!(again["avatar"]["parts"][0]["hop"]["squash"], 0.2_f32 as f64);
+    for broken in [
+        serde_json::json!({"height_px": -1}),
+        serde_json::json!({"height_px": 5, "squash": 2.0}),
+        serde_json::json!({"height_px": 5, "duration_ms": 0}),
+    ] {
+        let mut m = serde_json::to_value(&rig.manifest).expect("json");
+        m["avatar"]["parts"][0]["hop"] = broken.clone();
+        assert!(
+            matches!(
+                Manifest::from_json(m.to_string().as_bytes()),
+                Err(FormatError::InvalidValue(_))
+            ),
+            "{broken}"
+        );
+    }
+}

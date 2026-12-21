@@ -6,7 +6,6 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use fluxtuber_format::builder::LayerRole;
 use fluxtuber_format::{AvatarArchive, AvatarBody, Part, Point};
 use iced::Task;
 
@@ -235,8 +234,12 @@ impl Arrange {
 
     /// How often the live preview needs the clock now: often only while the avatar jumps.
     pub fn preview_tick(&self) -> Duration {
-        // Swaying parts and a jump both move every frame.
-        let moving = self.lift_now() > 0.0 || self.parts.iter().any(|p| p.wobble.is_some());
+        // Swaying parts, a jump and hopping parts move every frame.
+        let hopping = self.preview
+            && arrange::talking_at(self.clock_ms)
+            && self.parts.iter().any(|p| p.hop.is_some());
+        let moving =
+            self.lift_now() > 0.0 || hopping || self.parts.iter().any(|p| p.wobble.is_some());
         Duration::from_millis(if moving {
             PREVIEW_JUMP_TICK_MS
         } else {
@@ -262,8 +265,12 @@ impl Arrange {
 
     /// The pictures shown now, bottom first; swaying parts sway while the live preview runs.
     pub fn pose(&self) -> Vec<Placed> {
-        let seconds = self.preview.then(|| self.clock_ms as f32 / 1000.0);
-        avatar_pose::pose_at(&self.parts, self.look_now(), seconds)
+        let clock = self.preview.then(|| avatar_pose::Clock {
+            seconds: self.clock_ms as f32 / 1000.0,
+            since_talk_ms: arrange::talk_started(self.clock_ms)
+                .map(|start| (self.clock_ms - start) as f32),
+        });
+        avatar_pose::pose_at(&self.parts, self.look_now(), clock)
     }
 
     /// The longest side of the canvas, which sway sizes follow.
@@ -393,62 +400,6 @@ impl Arrange {
     }
 }
 
-/// «Розставити частини» messages.
-#[derive(Debug, Clone)]
-pub enum ArrangeMsg {
-    /// Open or close it for an avatar.
-    Toggle(String),
-    Loaded(Result<Box<Loaded>, ApiError>),
-    Tool(Tool),
-    Look(LookFlag),
-    /// What part of the canvas shows.
-    View(View),
-    /// Zoom in (`true`) or out by one step around the middle.
-    ZoomStep(bool),
-    WholeView,
-    /// Start or stop the live preview.
-    Preview,
-    /// The clock, while the live preview runs.
-    Tick(Instant),
-    /// When the chosen part shows.
-    Role(LayerRole),
-    /// Whether the chosen part sways.
-    Sway(bool),
-    /// The mouse went down on a layer in the list: it is chosen and may be dragged.
-    GrabLayer(String),
-    /// The mouse is over this layer in the list.
-    OverLayer(String),
-    /// The mouse came up over this layer: a dragged layer takes its place.
-    DropLayer(String),
-    /// The chosen part's name, as typed; typing is one undo step until Enter or another part.
-    Rename(String),
-    /// How far the chosen part sways sideways and up and down, in canvas pixels.
-    SwayX(f32),
-    SwayY(f32),
-    /// How fast it sways, as a multiple of the usual speed.
-    SwaySpeed(f32),
-    /// Mirror the chosen part left to right (`true`) or top to bottom.
-    Flip(bool, bool),
-    /// Moves the chosen part by this many canvas pixels (arrow keys).
-    Nudge(f32, f32),
-    /// The mouse on the canvas, in canvas pixels.
-    Press(Point),
-    Drag(Point),
-    Release,
-    /// The chosen part's own turn, in degrees.
-    Angle(f32),
-    /// The chosen part's own size.
-    Scale(f32),
-    SlideEnd,
-    /// One step up or down among the layers.
-    Restack(bool),
-    /// No turn and the picture's own size for the chosen part.
-    Straighten,
-    Undo,
-    Redo,
-    Save,
-}
-
 /// The avatar file and its decoded pictures, by path.
 pub type Loaded = (AvatarArchive, Vec<(String, Picture)>);
 
@@ -571,7 +522,10 @@ impl App {
 }
 
 mod edit;
+mod messages;
+
 use edit::edit;
+pub use messages::ArrangeMsg;
 
 #[cfg(test)]
 mod tests;

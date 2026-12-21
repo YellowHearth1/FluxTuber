@@ -53,6 +53,13 @@ fn swaying_parts_move_with_the_clock_like_the_overlay() {
     let still = pose_at(&r.parts, Look::REST, None);
     assert_eq!((still[0].x, still[0].y), (100.0, 100.0));
     // A quarter of the x cycle and half of the y cycle: x at its widest, y back in the middle.
-    let moved = pose_at(&r.parts, Look::REST, Some(1.0));
+    let moved = pose_at(
+        &r.parts,
+        Look::REST,
+        Some(Clock {
+            seconds: 1.0,
+            since_talk_ms: None,
+        }),
+    );
     assert!((moved[0].x - 104.0).abs() < 1e-3 && (moved[0].y - 100.0).abs() < 1e-3);
 }

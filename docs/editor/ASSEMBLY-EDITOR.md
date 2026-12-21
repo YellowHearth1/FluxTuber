@@ -93,8 +93,9 @@ words are in the editor (A1). Still to do: per-part hints by role.
 Status: sway is set per part (how far across, how far up and down, how fast) and the live
 preview shows it moving as the overlay does. A part can be mirrored left to right or upside
 down; the canvas draws mirrored copies of its pixels, since it cannot mirror while drawing.
-Still to do: bounce, squish and follow per part, which need changes to the avatar file and the
-overlay first.
+A part can also hop when speech starts, squashing a little at the top (`hop` in the avatar
+file; the overlay and the live preview draw it alike). Still to do: follow (a part trailing its
+parent), which needs a small physics step in the overlay.
 
 - Movements as a list per part: sway, bounce on talk, squish, follow, with sliders and a live
   preview; physics and appendages (PLAN-PNGTUBER Stage F) in the same panel under «Додатково».

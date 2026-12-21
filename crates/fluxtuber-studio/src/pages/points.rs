@@ -273,6 +273,10 @@ impl canvas::Program<Message> for Pictures<'_> {
                     f.translate(Vector::new(placed.x, placed.y));
                     f.rotate(placed.angle_deg.to_radians());
                     f.scale(placed.scale);
+                    // A hopping part squashes about its pivot; its children keep their shape.
+                    if placed.stretch != (1.0, 1.0) {
+                        f.scale_nonuniform(Vector::new(placed.stretch.0, placed.stretch.1));
+                    }
                     f.draw_image(
                         Rectangle::new(
                             iced::Point::new(-placed.pivot_x, -placed.pivot_y),

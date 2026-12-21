@@ -2,6 +2,7 @@
 //! the live preview, roles and the undo history.
 
 use fluxtuber_format::builder;
+use fluxtuber_format::manifest::MAX_SQUASH;
 
 use std::time::Instant;
 
@@ -95,6 +96,25 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 }
             }
         }
+        ArrangeMsg::Hop(on) => {
+            let side = a.canvas_side();
+            if let Some(id) = a.chosen.clone() {
+                a.remember();
+                if let Some(part) = a.parts.iter_mut().find(|p| p.id == id) {
+                    part.hop = on.then(|| builder::hop(side));
+                }
+            }
+        }
+        ArrangeMsg::HopHeight(px) => a.slide(|p| {
+            if let Some(h) = p.hop.as_mut() {
+                h.height_px = px.max(0.0);
+            }
+        }),
+        ArrangeMsg::HopSquash(s) => a.slide(|p| {
+            if let Some(h) = p.hop.as_mut() {
+                h.squash = s.clamp(0.0, MAX_SQUASH);
+            }
+        }),
         ArrangeMsg::Sway(on) => {
             let side = a.canvas_side();
             if let Some(id) = a.chosen.clone() {

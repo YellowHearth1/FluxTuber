@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 
 use crate::archive::{AvatarArchive, ImageKind};
 use crate::manifest::{
-    AvatarBody, Blink, Bounce, Canvas, Effects, FORMAT_ID, FORMAT_VERSION, Frames, MAX_NAME_CHARS,
-    Manifest, Part, Rig, Visibility, Wobble,
+    AvatarBody, Blink, Bounce, Canvas, Effects, FORMAT_ID, FORMAT_VERSION, Frames, Hop,
+    MAX_NAME_CHARS, Manifest, Part, Rig, Visibility, Wobble,
 };
 
 /// Square canvas sizes offered by the editors, smallest first.
@@ -371,6 +371,16 @@ pub fn picture_size(bytes: &[u8]) -> Option<(u32, u32)> {
     }
 }
 
+/// The hop the editors give a part when it is first asked to hop: about two percent of the
+/// canvas high, squashing a tenth, a quarter of a second long.
+pub fn hop(canvas: u32) -> Hop {
+    Hop {
+        height_px: scaled(20.0, canvas),
+        squash: 0.1,
+        duration_ms: 250,
+    }
+}
+
 /// The soft sway the editors give hair, ears or a tail, sized for a canvas of this side.
 pub fn sway(canvas: u32) -> Wobble {
     Wobble {
@@ -490,6 +500,7 @@ fn layers(
             mic: shown.mic,
             sound: shown.sound,
             wobble: layer.wobble.then_some(wobble),
+            hop: None,
             flip_x: false,
             flip_y: false,
         });

@@ -229,6 +229,10 @@ pub struct Part {
     /// Gentle constant swaying. Optional.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wobble: Option<Wobble>,
+    /// A hop when speech starts, with the picture squashing a little. Optional; children
+    /// hop with the part.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hop: Option<Hop>,
     /// Mirror the picture left to right around its own centre. Children are not mirrored.
     #[serde(default, skip_serializing_if = "is_false")]
     pub flip_x: bool,
@@ -263,6 +267,30 @@ impl Visibility {
     pub fn is_any(&self) -> bool {
         *self == Self::Any
     }
+}
+
+/// A hop of one part when speech starts: up and back down along a half sine, squashing the
+/// picture at the top.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Hop {
+    /// How high the part goes, in canvas pixels.
+    #[serde(default)]
+    pub height_px: f32,
+    /// How much the picture squashes at the top of the hop: 0 none, 0.5 to half its height.
+    #[serde(default)]
+    pub squash: f32,
+    /// How long the hop lasts.
+    #[serde(default = "hop_ms")]
+    pub duration_ms: u32,
+}
+
+/// Longest squash a part may have, so a picture never turns inside out.
+pub const MAX_SQUASH: f32 = 0.9;
+/// Longest hop, in milliseconds.
+pub const MAX_HOP_MS: u32 = 5_000;
+
+fn hop_ms() -> u32 {
+    250
 }
 
 /// Sine-wave swaying in canvas pixels and cycles per second.
@@ -480,6 +508,14 @@ fn validate_rig(rig: &Rig) -> Result<()> {
                 .any(|n| !n.is_finite() || *n < 0.0)
         {
             return bad(format!("part {:?} has a broken wobble", part.id));
+        }
+        if let Some(h) = part.hop
+            && (!h.height_px.is_finite()
+                || !(0.0..=MAX_CANVAS_SIDE as f32).contains(&h.height_px)
+                || !(0.0..=MAX_SQUASH).contains(&h.squash)
+                || !(1..=MAX_HOP_MS).contains(&h.duration_ms))
+        {
+            return bad(format!("part {:?} has a broken hop", part.id));
         }
     }
     // Every parent must exist and the parent links must not loop. Walking up at most

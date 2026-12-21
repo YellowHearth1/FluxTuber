@@ -156,7 +156,7 @@ pub fn talking_at(ms: u32) -> bool {
 }
 
 /// When the burst of speech going on at this moment began.
-fn talk_started(ms: u32) -> Option<u32> {
+pub fn talk_started(ms: u32) -> Option<u32> {
     let mut step = ms / SPEECH_STEP_MS;
     if !speech_step(step) {
         return None;
