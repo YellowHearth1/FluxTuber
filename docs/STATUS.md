@@ -16,7 +16,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   (`tools/browser/pages_check.js`, `tools/editor/browser_check.js`), last on 2026-12-21.
   `tools/browser/moods_check.js` switches every expression and toggle through the local API
   and checks the overlay's pictures; `tools/browser/effects_check.js` plays every effect and
-  checks, every 100 ms, that it shows and leaves nothing behind.
+  checks, every 100 ms, that it shows and leaves nothing behind. A costume worn together with
+  an expression, also across a reload of the overlay, was checked by hand the same day.
 
 ## Not checked yet
 
