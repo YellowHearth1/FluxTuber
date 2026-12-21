@@ -347,8 +347,8 @@ reward (40 % hit) and an expensive one (100 %).
 - Avatar box: the avatar element's size on the overlay (`root.offsetWidth/Height`).
 - **Drawn box** (`hit_box`): the part of the avatar that has pixels. Default: computed by the
   overlay once per avatar picture set, from the alpha channel of the idle frame (frames) or the
-  union of the visible parts' rectangles at rest (rigs), on an offscreen canvas downscaled to
-  ≤ 128 px; cached with the manifest. Fallback when the picture can not be read
+  union of the visible parts' rectangles as shown (rigs), on an offscreen canvas downscaled to
+  ≤ 128 px; cached per picture. An avatar's own `anchors.hit_box` wins. Fallback when the picture can not be read
   (tainted canvas, error): the whole box.
 - Anchors inside the drawn box (fractions of it, from the top): `head` 0.18, `face` 0.30,
   `body` 0.60, `feet` 0.95, horizontally centred. An avatar may override them (§8).
@@ -711,8 +711,9 @@ runs with plain Python 3 (`python3 -I tools/check_effects.py builtin examples`).
    back at once after a reload or a roster change. Per-person costume choices (§6.4) are in:
    `redeems.json` keeps `costume_overrides`, `PUT`/`DELETE /api/redeems/costumes/{effect}/{person}`
    set them, every play carries the person's choice to the overlay (also after a reload), and
-   the Avatars page in «Вручну» offers one list per costume effect. Still open: the drawn box
-   from picture alpha (§4).
+   the Avatars page in «Вручну» offers one list per costume effect. The drawn box (§4) is
+   measured by the overlay when the avatar file has none (`costumes.js`, `autoDrawn`): parts by
+   their rectangles, frames by their see-through pixels on a copy at most 128 px wide.
 7. **Sound and text layers**, `?sound=`/`?volume=` link options,
    OBS audio note.
 8. **Measurements** (§7), guide `docs/guide/effects.uk.md` / `effects.md`, FORMAT.md section

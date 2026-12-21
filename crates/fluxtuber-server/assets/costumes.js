@@ -76,6 +76,86 @@ const ftCostumes = (() => {
     return null;
   }
 
+  // The drawn box when the avatar file gives none (SPEC §4): the part of the avatar's own
+  // pictures that has pixels, as fractions of the avatar element. Parts count with their
+  // rectangles; whole-canvas frames are measured by their see-through pixels, on a copy at
+  // most 128 pixels wide, kept per picture. `null` when nothing can be measured yet.
+  const ALPHA_SIDE = 128;
+  const ALPHA_SOLID = 16;
+  const alphaBoxes = new Map();
+
+  function alphaBox(img) {
+    const key = img.currentSrc || img.src;
+    if (alphaBoxes.has(key)) return alphaBoxes.get(key);
+    let box = null;
+    try {
+      const s = Math.min(1, ALPHA_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * s));
+      const h = Math.max(1, Math.round(img.naturalHeight * s));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const g = canvas.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0, w, h);
+      const data = g.getImageData(0, 0, w, h).data;
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] <= ALPHA_SOLID) continue;
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      }
+      if (x1 >= 0) box = { x: x0 / w, y: y0 / h, w: (x1 - x0 + 1) / w, h: (y1 - y0 + 1) / h };
+    } catch (e) {
+      // A picture the page may not read (another site's): its whole rectangle counts.
+      box = null;
+    }
+    if (alphaBoxes.size >= 64) alphaBoxes.clear();
+    alphaBoxes.set(key, box);
+    return box;
+  }
+
+  function autoDrawn(view) {
+    if (typeof document === "undefined" || !view.root.getBoundingClientRect) return null;
+    const outer = view.root.getBoundingClientRect();
+    if (!outer.width || !outer.height) return null;
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    for (const img of view.canvas.querySelectorAll("img")) {
+      if (img.style.display === "none" || !img.naturalWidth || img.closest(".costume")) continue;
+      const r = img.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      // Frames cover the whole canvas, so only their pixels tell where the avatar is.
+      const inner = view.frames ? alphaBox(img) : null;
+      const b = inner
+        ? { left: r.left + r.width * inner.x, top: r.top + r.height * inner.y, w: r.width * inner.w, h: r.height * inner.h }
+        : { left: r.left, top: r.top, w: r.width, h: r.height };
+      left = Math.min(left, b.left);
+      top = Math.min(top, b.top);
+      right = Math.max(right, b.left + b.w);
+      bottom = Math.max(bottom, b.top + b.h);
+    }
+    if (!(right > left && bottom > top)) return null;
+    const clamp = (v) => Math.min(1, Math.max(0, v));
+    const x = clamp((left - outer.left) / outer.width);
+    const y = clamp((top - outer.top) / outer.height);
+    const w = clamp((right - outer.left) / outer.width) - x;
+    const h = clamp((bottom - outer.top) / outer.height) - y;
+    return w > 0 && h > 0 ? { x, y, w, h } : null;
+  }
+
+  // The avatar's points: its file's own, with the measured drawn box when the file has none.
+  function pointsOf(view) {
+    const own = points(view.manifest) || { anchors: {} };
+    if (!own.drawn) {
+      const measured = autoDrawn(view);
+      if (measured) own.drawn = measured;
+    }
+    return own;
+  }
+
   function map(object, url) {
     const out = {};
     for (const [key, path] of Object.entries(object)) out[key] = url(path);
@@ -93,7 +173,7 @@ const ftCostumes = (() => {
       holder.style.cssText = `position:absolute;left:0;top:0;width:${view.manifest.canvas.width}px;height:${view.manifest.canvas.height}px`;
       view.canvas.append(holder);
     } else {
-      const box = (points(view.manifest) || {}).drawn || { x: 0, y: 0, w: 1, h: 1 };
+      const box = pointsOf(view).drawn || { x: 0, y: 0, w: 1, h: 1 };
       holder.style.cssText = `position:absolute;left:${box.x * 100}%;top:${box.y * 100}%;width:${box.w * 100}%;height:${box.h * 100}%`;
       view.root.append(holder);
     }
@@ -151,7 +231,7 @@ const ftCostumes = (() => {
   function attach(view, urls, show, changed) {
     view.costume = null;
     view.root.ftAvatar = {
-      points: () => points(view.manifest),
+      points: () => pointsOf(view),
       wear(a, effectId) {
         const found = look(view, a, { avatar: urls.avatar, effect: (path) => urls.effect(effectId, path) });
         if (!found) return false;

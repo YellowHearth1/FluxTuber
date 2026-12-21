@@ -79,4 +79,51 @@ assert.deepStrictEqual(byName, { parts: { hat: "e/images/top.png" } });
 assert.strictEqual(ftCostumes.filterOf({ hue_deg: 120, saturate: 1.5, invert: "$x" }), "hue-rotate(120deg) saturate(1.5)");
 assert.strictEqual(ftCostumes.look(view(), { source: { from: "filter" } }, urls), null);
 
+// With no drawn box in the file, the overlay measures one from the avatar's own pictures
+// (SPEC §4): parts by their rectangles, frames by their see-through pixels.
+function measured(kind, pictures, alphaRows) {
+  const rect = (left, top, width, height) => () => ({ left, top, width, height });
+  const root = new FakeNode("div");
+  root.getBoundingClientRect = rect(100, 0, 400, 500);
+  const canvas = new FakeNode("div");
+  root.append(canvas);
+  const imgs = pictures.map(([l, t, w, h, hidden]) => {
+    const img = new Image();
+    img.src = `pic-${l}-${t}`;
+    img.naturalWidth = 8;
+    img.naturalHeight = 8;
+    img.style.display = hidden ? "none" : "";
+    img.getBoundingClientRect = rect(l, t, w, h);
+    img.closest = () => null;
+    return img;
+  });
+  canvas.querySelectorAll = () => imgs;
+  const bare = { ...manifest, anchors: undefined };
+  const v = { root, canvas, manifest: bare, parts: [] };
+  if (kind === "frames") v.frames = { idle: imgs[0] };
+  ftCostumes.attach(v, urls, show, () => {});
+  global.document.createElement = (tag) => {
+    const node = new FakeNode(tag);
+    // An 8 × 8 picture whose rows 2 to 5 have pixels in columns 2 to 5.
+    node.getContext = () => ({
+      drawImage() {},
+      getImageData: (x, y, w, h) => {
+        const data = new Uint8ClampedArray(w * h * 4);
+        for (const [row, from, to] of alphaRows) for (let c = from; c <= to; c++) data[(row * w + c) * 4 + 3] = 255;
+        return { data };
+      },
+    });
+    return node;
+  };
+  const drawn = v.root.ftAvatar.points().drawn;
+  global.document.createElement = (tag) => new FakeNode(tag);
+  return drawn;
+}
+const near = (a, b) => Object.keys(b).every((k) => Math.abs(a[k] - b[k]) < 1e-9);
+const parts = measured("rig", [[200, 100, 100, 50], [150, 200, 50, 100], [100, 0, 400, 500, true]], []);
+assert.ok(near(parts, { x: 0.125, y: 0.2, w: 0.375, h: 0.4 }), JSON.stringify(parts));
+const frames = measured("frames", [[100, 0, 400, 500]], [[2, 2, 5], [5, 2, 5]]);
+assert.ok(near(frames, { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }), JSON.stringify(frames));
+assert.strictEqual(ftCostumes.points(manifest).drawn.x, 0.1, "the file's own box still wins");
+
 console.log("costumes: all checks passed");
