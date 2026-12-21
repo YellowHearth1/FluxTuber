@@ -297,3 +297,87 @@ async fn a_reward_switches_an_expression_for_a_while() {
     );
     assert_eq!(state.hub.moods_now().len(), 1, "43 was left alone");
 }
+
+#[tokio::test]
+async fn another_avatar_is_put_on_as_drawn() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let host = start(dir.path()).await;
+    let http = reqwest::Client::new();
+    let base = format!("http://{host}");
+    let r = http
+        .post(format!("{base}/api/avatars"))
+        .header("content-type", UPLOAD_CONTENT_TYPE)
+        .body(moody_rig())
+        .send()
+        .await
+        .expect("upload");
+    let moody = r.json::<Value>().await.expect("json")["id"].clone();
+    let r = http
+        .put(format!("{base}/api/participants/42"))
+        .json(&json!({ "display_name": "Друг", "avatar": moody }))
+        .send()
+        .await
+        .expect("participant");
+    assert_eq!(r.status(), 204);
+    let r = http
+        .put(format!("{base}/api/people/42/expression"))
+        .json(&json!({ "expression": "sleepy" }))
+        .send()
+        .await
+        .expect("sleepy");
+    assert_eq!(r.status(), 200);
+
+    let wear = |who: &str, avatar: Value| {
+        http.put(format!("{base}/api/people/{who}/avatar"))
+            .json(&json!({ "avatar": avatar }))
+            .send()
+    };
+    let r = wear("42", json!("example-rig")).await.expect("wear");
+    assert_eq!(r.status(), 204);
+    let state: Value = http
+        .get(format!("{base}/api/state"))
+        .send()
+        .await
+        .expect("state")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(state["participants"][0]["avatar"], "example-rig");
+    assert_eq!(
+        state["participants"][0]["display_name"], "Друг",
+        "the rest stays"
+    );
+    assert_eq!(
+        state["moods"],
+        json!({}),
+        "the old expression does not carry over"
+    );
+
+    assert_eq!(
+        wear("42", json!("example-rig"))
+            .await
+            .expect("same")
+            .status(),
+        204
+    );
+    assert_eq!(
+        wear("7", json!("example-rig"))
+            .await
+            .expect("nobody")
+            .status(),
+        404
+    );
+    let r = wear("42", json!("no-such-avatar")).await.expect("unknown");
+    assert!(r.status().is_client_error(), "{}", r.status());
+    let r = http
+        .put(format!("{base}/api/people/42/avatar"))
+        .body(r#"{"avatar":"example-rig"}"#)
+        .send()
+        .await
+        .expect("not json");
+    assert_eq!(
+        r.status(),
+        415,
+        "only JSON, so other websites can not send it"
+    );
+}

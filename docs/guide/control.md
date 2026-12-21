@@ -56,6 +56,19 @@ For a button that always turns it on or always off, write `{"on":true}` or `{"on
 instead of `{}`. When toggles share a group (say, all hats), turning one on takes the others
 in that group off.
 
+## Another avatar
+
+A person can keep several avatars in the library and switch between them with a button. Put on
+the avatar `kit-summer`:
+
+```sh
+curl -s -X PUT -H 'Content-Type: application/json' \
+  -d '{"avatar":"kit-summer"}' http://127.0.0.1:7878/api/people/42/avatar
+```
+
+`curl -s http://127.0.0.1:7878/api/avatars` lists the avatar names (after `"id"`). The new
+avatar appears as drawn: the expression and toggles of the old one do not carry over.
+
 ## Effect
 
 Play "Shake" on person `42`:

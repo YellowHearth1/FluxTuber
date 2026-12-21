@@ -3,7 +3,9 @@
 //! - `GET /api/moods`: every avatar not shown as drawn;
 //! - `PUT /api/people/{id}/expression` with `{"expression": "sad"}`, or `null` for the avatar
 //!   as drawn;
-//! - `POST /api/people/{id}/toggles/{name}` with `{}` to flip it, or `{"on": true}` to set it.
+//! - `POST /api/people/{id}/toggles/{name}` with `{}` to flip it, or `{"on": true}` to set it;
+//! - `PUT /api/people/{id}/avatar` with `{"avatar": "<avatar id>"}` to wear another avatar
+//!   from the library, shown as drawn.
 //!
 //! Bodies must be JSON, which a plain form on another website can not send.
 
@@ -17,7 +19,7 @@ use axum::{Json, Router};
 use fluxtuber_format::Manifest;
 use serde::Deserialize;
 
-use crate::http::{AppState, api_error, bad_fluxer_id, stored_id};
+use crate::http::{AppState, api_error, bad_fluxer_id, library_error, stored_id};
 use crate::library::valid_fluxer_id;
 use crate::moods::{self, MoodError};
 
@@ -26,6 +28,54 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/api/moods", get(list))
         .route("/api/people/{id}/expression", put(set_expression))
         .route("/api/people/{id}/toggles/{name}", post(set_toggle))
+        .route("/api/people/{id}/avatar", put(set_avatar))
+}
+
+#[derive(Deserialize)]
+struct AvatarBody {
+    avatar: String,
+}
+
+/// Puts another avatar from the library on someone on the list. The old avatar's expression
+/// and toggles do not carry over.
+async fn set_avatar(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+    Json(body): Json<AvatarBody>,
+) -> Response {
+    let id = stored_id(&state, id);
+    if !valid_fluxer_id(&id) {
+        return bad_fluxer_id();
+    }
+    let mut library = state.library.write().await;
+    let Some(now) = library
+        .roster()
+        .iter()
+        .find(|p| p.fluxer_user_id == id)
+        .cloned()
+    else {
+        return api_error(
+            StatusCode::NOT_FOUND,
+            "unknown_person",
+            "nobody on the list has this Fluxer ID",
+        );
+    };
+    if now.avatar == body.avatar {
+        return StatusCode::NO_CONTENT.into_response();
+    }
+    let result = library.upsert_participant(crate::library::Participant {
+        avatar: body.avatar,
+        ..now
+    });
+    drop(library);
+    match result {
+        Ok(()) => {
+            state.hub.set_mood(&id, moods::Mood::default());
+            state.hub.roster_changed();
+            StatusCode::NO_CONTENT.into_response()
+        }
+        Err(e) => library_error(e),
+    }
 }
 
 async fn list(State(state): State<Arc<AppState>>) -> Response {

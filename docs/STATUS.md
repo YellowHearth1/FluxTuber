@@ -72,7 +72,8 @@ avatar, rooms with guests' own microphones, physics, a full editor.
 
 - Friends keep their own avatars: a friend uploads once and every streamer who has them sees
   the update.
-- An avatar library per person with one active, switched by a reward, a hotkey or a local API.
+- An avatar library per person with one active, switched by a reward or a hotkey (the local API
+  `PUT /api/people/{id}/avatar` is in).
 - GIF playback "once" (stop on the last frame); "from the start each time it appears" is in
   (`gif=restart`).
 - Per-stream overrides of a friend's picture or effects.
