@@ -725,8 +725,12 @@ runs with plain Python 3 (`python3 -I tools/check_effects.py builtin examples`).
    at the top of their range, a throw's larger branch per projectile) and decoded animated
    megapixels from the picture headers alone (`effect::picture_size`, PNG/APNG, GIF, WebP);
    the server adds it to every effect summary and the «Ефекти» page shows it with the heaviest
-   picture or layer; the editor shows it for the unsaved state under the check line. Still
-   open: the headless-browser measurement, which needs a browser this work had no access to.
+   picture or layer; the editor shows it for the unsaved state under the check line. The
+   headless-browser measurement is in too (`tools/browser/effects_load.js`, 2026-12-21,
+   Chromium 124 without a GPU): three picture avatars, eight throws of a 1.4 MiB animated GIF
+   in ten seconds and a 60 s colour costume took 2.0 to 2.3 % of the main thread during the
+   burst, 0.25 to 0.33 % two seconds after (0.17 to 0.53 % at rest, from blinking), 2.4 MB of
+   JS heap, and left no page element or object URL behind.
 
 ## 13. Open questions (only those the maintainer decides)
 

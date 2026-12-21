@@ -60,9 +60,8 @@ Wayland compositors included:
 
 ## Next
 
-In order: the rest of the effects constructor (`docs/effects/SPEC.md` §12: slices 1 to 7, the guide and
-the weight are done; the browser measurement is left),
-then the stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md): the streamer's own microphone,
+In order: the effects constructor is done (`docs/effects/SPEC.md` §12, measured in a browser
+with `tools/browser/effects_load.js`); next are the stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md): the streamer's own microphone,
 the rest of expressions (global hotkeys and RahiTuber states; expressions, toggles, rewards that
 switch them, Remix states and control by HTTP from hotkeys or a Stream Deck,
 [guide](guide/control.md), are in), richer
