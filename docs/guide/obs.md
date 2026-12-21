@@ -41,6 +41,7 @@ one after a `?`, for example `/overlay?size=360`.
 | `&size=360` | height of one avatar in pixels (32 to 2160, 240 by default) |
 | `&gap=40` | space between avatars in pixels (24 by default) |
 | `&only=123,456` | show only the people with these Fluxer IDs, for example one scene per friend |
+| `&hide=123` | never show these people (Fluxer IDs with commas), for example yourself on a scene for guests |
 | `&names=0` | do not show the viewer's name while a reward effect plays |
 | `&all=1` | show everyone on the list, also people who are not in the voice channel |
 | `&marks=1` | put a mark on the avatar when someone turns their microphone or sound off |

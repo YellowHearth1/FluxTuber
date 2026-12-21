@@ -134,7 +134,7 @@ obs-fade-quick = quick cross-fade
 obs-fade-soft = soft cross-fade
 obs-fade-slow = slow cross-fade
 obs-after = Changed the boxes above? Copy the link again and put it in OBS instead of the old one.
-obs-options = Add &size=300 for bigger avatars, &gap=40 for more space, &only=ID1,ID2 for just some people.
+obs-options = Add &size=300 for bigger avatars, &gap=40 for more space, &only=ID1,ID2 for just some people, &hide=ID to leave someone out.
 obs-step-add = Add it in OBS
 obs-step-add-hint = In OBS under “Sources” press “+”, pick “Browser”, then “OK”. Paste the link into “URL”, set width 1920 and height 1080, and press “OK”.
 obs-step-check = Check

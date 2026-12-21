@@ -72,9 +72,9 @@ avatar, rooms with guests' own microphones, physics, a full editor.
 - Friends keep their own avatars: a friend uploads once and every streamer who has them sees
   the update.
 - An avatar library per person with one active, switched by a reward, a hotkey or a local API.
-- Overlay link options: hiding yourself from the group.
 - A choice of GIF playback: always, from the start when someone talks, or once.
 - Per-stream overrides of a friend's picture or effects.
 
 Already done: only people in voice are shown, muted people are marked and can have their own
-pictures, and people who are not on the list show their Fluxer profile picture.
+pictures, people who are not on the list show their Fluxer profile picture, and the link can
+place the row, name everyone, cross-fade pictures and leave people out (`hide=`).

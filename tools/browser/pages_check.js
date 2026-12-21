@@ -88,6 +88,12 @@ async function main() {
   await overlay.waitForSelector("#stage .avatar");
   assert.strictEqual(await overlay.locator(".ft-name").count(), people, "labels=1 names everyone");
 
+  // hide= leaves people out, for example the streamer on a scene for guests.
+  const firstId = await control.locator("#people .participant").first().getAttribute("data-id");
+  await overlay.goto(`${server}/overlay?hide=${encodeURIComponent(firstId)}`);
+  await overlay.waitForTimeout(800);
+  assert.strictEqual(await overlay.locator("#stage .avatar").count(), people - 1, "hide= leaves one out");
+
   // With fade=, talking cross-fades: half-way the pictures are part-way, at the end the same
   // as without it.
   await overlay.goto(`${server}/overlay?fade=400`);

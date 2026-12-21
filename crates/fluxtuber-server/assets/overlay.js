@@ -13,7 +13,10 @@
 const params = new URLSearchParams(location.search);
 const SIZE = clampNumber(params.get("size"), 240, 32, 2160);
 const GAP = clampNumber(params.get("gap"), 24, 0, 1000);
-const ONLY = params.get("only") ? new Set(params.get("only").split(",").map((s) => s.trim())) : null;
+const idList = (name) => new Set((params.get(name) || "").split(",").map((s) => s.trim()).filter(Boolean));
+const ONLY = params.get("only") ? idList("only") : null;
+// ?hide=ID1,ID2: never these people, for example yourself on a scene for guests.
+const HIDE = idList("hide");
 const SHOW_NAMES = params.get("names") !== "0";
 const SHOW_ALL = params.get("all") === "1";
 const MARKS = params.get("marks") === "1";
@@ -385,7 +388,7 @@ async function reloadRoster() {
   const next = new Map();
   known = new Set(state.participants.map((p) => p.fluxer_user_id));
   for (const p of state.participants) {
-    if (!p.visible || (ONLY && !ONLY.has(p.fluxer_user_id))) continue;
+    if (!p.visible || (ONLY && !ONLY.has(p.fluxer_user_id)) || HIDE.has(p.fluxer_user_id)) continue;
     try {
       next.set(p.fluxer_user_id, buildView(p, await manifestFor(p.avatar)));
     } catch (e) {
@@ -428,7 +431,7 @@ function strangerViews() {
   if (!presence.active || !PICTURES) { strangers = next; return next; }
   for (const id of presence.inVoice) {
     const url = presence.pictures.get(id);
-    if (known.has(id) || !url || (ONLY && !ONLY.has(id))) continue;
+    if (known.has(id) || !url || (ONLY && !ONLY.has(id)) || HIDE.has(id)) continue;
     const old = strangers.get(id);
     next.set(id, old && old.url === url ? old : { url, view: buildView({ picture: url }, PICTURE_MANIFEST) });
   }
