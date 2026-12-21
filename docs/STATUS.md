@@ -18,6 +18,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   and checks the overlay's pictures; `tools/browser/effects_check.js` plays every effect and
   checks, every 100 ms, that it shows and leaves nothing behind. A costume worn together with
   an expression, also across a reload of the overlay, was checked by hand the same day.
+  `tools/browser/chroma_check.js` removes a green background with the control page's panel
+  and checks the preview and the overlay pixel by pixel.
 
 ## Not checked yet
 
