@@ -34,12 +34,20 @@ fn summary(rule: &Rule, people: &[Participant], effects: &[EffectSummary]) -> St
             widgets::short(&person_label(fluxer_user_id, people), widgets::NAME_CHARS)
         }
     };
-    format!(
-        "{} · {} · {}",
-        effect_name(&rule.effect, effects),
-        source_name(rule.source),
-        who
-    )
+    let mood = rule.mood.as_ref().map(|m| {
+        let name = crate::app::mood_name(Some(m)).to_owned();
+        match crate::app::MoodKind::of(Some(m)) {
+            crate::app::MoodKind::ToggleOff => t!("rule-mood-summary-off", name = name),
+            crate::app::MoodKind::ToggleOn => t!("rule-mood-summary-on", name = name),
+            _ => t!("rule-mood-summary", name = name),
+        }
+    });
+    let what = match mood {
+        None => effect_name(&rule.effect, effects),
+        Some(m) if rule.effect.is_none() => m,
+        Some(m) => format!("{} + {m}", effect_name(&rule.effect, effects)),
+    };
+    format!("{} · {} · {}", what, source_name(rule.source), who)
 }
 
 fn rule_line<'a>(

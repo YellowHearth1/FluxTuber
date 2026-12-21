@@ -20,6 +20,9 @@ fn msg(m: RulesMsg) -> Message {
 /// The name an effect file gives itself, in the window's language: from the server's list,
 /// else from the built-ins. An effect nobody knows shows its id.
 pub fn effect_name(effect: &EffectId, known: &[EffectSummary]) -> String {
+    if effect.is_none() {
+        return t!("rule-no-effect");
+    }
     let lang = crate::i18n::current();
     known
         .iter()
@@ -33,22 +36,29 @@ pub fn effect_name(effect: &EffectId, known: &[EffectSummary]) -> String {
 /// built-ins.
 fn effect_picks(known: &[EffectSummary]) -> Vec<Pick<EffectId>> {
     let lang = crate::i18n::current();
-    if known.is_empty() {
-        return effect::builtins()
+    // "No effect" comes first, for rules that only change an expression or a toggle.
+    let none = Pick {
+        value: EffectId::default(),
+        label: t!("rule-no-effect"),
+    };
+    let effects: Vec<Pick<EffectId>> = if known.is_empty() {
+        effect::builtins()
             .iter()
             .map(|e| Pick {
                 value: EffectId::new(e.id.clone()),
                 label: e.name.get(lang).to_owned(),
             })
-            .collect();
-    }
-    known
-        .iter()
-        .map(|e| Pick {
-            value: EffectId::new(e.id.clone()),
-            label: e.name.get(lang).to_owned(),
-        })
-        .collect()
+            .collect()
+    } else {
+        known
+            .iter()
+            .map(|e| Pick {
+                value: EffectId::new(e.id.clone()),
+                label: e.name.get(lang).to_owned(),
+            })
+            .collect()
+    };
+    std::iter::once(none).chain(effects).collect()
 }
 
 /// The knobs of an effect, from the server's list, else from the built-ins.
@@ -62,10 +72,14 @@ fn params_of(effect: &EffectId, known: &[EffectSummary]) -> Vec<Param> {
 }
 
 /// One slider per knob of the chosen effect, set to the rule's value or the effect's own.
-fn param_sliders<'a>(open: &Open, app: &'a App) -> Element<'a, Message> {
+fn param_sliders<'a>(open: &Open, app: &'a App) -> Option<Element<'a, Message>> {
     let lang = crate::i18n::current();
+    let params = params_of(&open.rule.effect, known_effects(app));
+    if params.is_empty() {
+        return None;
+    }
     let mut part = column![].spacing(size::S);
-    for p in params_of(&open.rule.effect, known_effects(app)) {
+    for p in params {
         let (lo, hi) = p.range();
         let value = open
             .rule
@@ -96,7 +110,7 @@ fn param_sliders<'a>(open: &Open, app: &'a App) -> Element<'a, Message> {
             .spacing(size::XS),
         );
     }
-    part.into()
+    Some(part.into())
 }
 
 /// The server's list of effects, empty until it has answered.
@@ -135,6 +149,8 @@ fn problem_text(problem: Problem) -> String {
             max = fluxtuber_redeems::rules::MAX_COOLDOWN_SECONDS
         ),
         Problem::NoPerson => t!("rule-problem-person"),
+        Problem::NoAction => t!("rule-problem-action"),
+        Problem::NoMoodName => t!("rule-problem-mood-name"),
     }
 }
 
@@ -250,16 +266,17 @@ pub fn view<'a>(open: &Open, app: &'a App) -> Element<'a, Message> {
             rule.effect.clone(),
             RulesMsg::Effect
         ),
-        param_sliders(open, app),
-        who(open, app),
-        widgets::field(
-            t!("rule-cooldown"),
-            &open.cooldown,
-            |s| msg(RulesMsg::Cooldown(s)),
-            None,
-            false
-        ),
     ]
+    .push(param_sliders(open, app))
+    .push(super::rule_mood::view(open, app))
+    .push(who(open, app))
+    .push(widgets::field(
+        t!("rule-cooldown"),
+        &open.cooldown,
+        |s| msg(RulesMsg::Cooldown(s)),
+        None,
+        false,
+    ))
     .spacing(size::M);
     if rule.source != SourceFilter::Twitch {
         form = form.push(

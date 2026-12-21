@@ -10,7 +10,7 @@ pub const MAX_EFFECT_ID_LEN: usize = 64;
 /// Which effect a rule plays: the id of a built-in effect (`tomato`) or of one in the effects
 /// library (docs/effects/SPEC.md). Saved as a plain string, the same JSON the earlier list of
 /// eight effects used, so old `redeems.json` files keep loading.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct EffectId(String);
 
@@ -21,6 +21,11 @@ impl EffectId {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    /// No effect: a rule that only changes the avatar's expression or a toggle.
+    pub fn is_none(&self) -> bool {
+        self.0.is_empty()
     }
 
     /// 1–64 of `a-z 0-9 - _`, as effect files require.

@@ -116,6 +116,12 @@ async fn test_rule(
         );
     }
     for target in &targets {
+        if let Some(action) = &rule.mood {
+            crate::redeems::apply_mood(&state, target, action).await;
+        }
+        if rule.effect.is_none() {
+            continue;
+        }
         let play = state
             .redeems
             .effects

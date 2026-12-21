@@ -51,8 +51,11 @@ pub struct OnStream {
 pub struct Fired {
     /// Rule that matched.
     pub rule_id: String,
-    /// What plays.
+    /// What plays; empty when the rule only changes the expression or a toggle.
     pub effect: EffectId,
+    /// What the rule does to the expression or toggles.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mood: Option<crate::rules::MoodAction>,
     /// Fluxer IDs of everyone it plays on.
     pub targets: Vec<String>,
     /// Viewer name, shortened.
@@ -147,6 +150,7 @@ impl Dispatcher {
         Outcome::Fired(Fired {
             rule_id: rule.id.clone(),
             effect: rule.effect.clone(),
+            mood: rule.mood.clone(),
             targets,
             viewer: shorten(&redemption.viewer, MAX_VIEWER_NAME_CHARS),
             mark_done: rule.mark_done,

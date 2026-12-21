@@ -28,6 +28,7 @@ use crate::library::{LibraryError, valid_fluxer_id};
 use crate::store::{read_json, write_json};
 
 mod costumes;
+mod moods;
 
 /// Redemptions waiting for the dispatcher. Effects are quick to decide, so a small queue is
 /// plenty; when it is full the platform client simply waits.
@@ -191,7 +192,7 @@ impl Redeems {
         for rule in &mut rules {
             rule.validate(valid_fluxer_id)
                 .map_err(LibraryError::Invalid)?;
-            if !self.effects.knows(rule.effect.as_str()) {
+            if !rule.effect.is_none() && !self.effects.knows(rule.effect.as_str()) {
                 return Err(LibraryError::Invalid(format!(
                     "unknown effect {}",
                     rule.effect
@@ -348,6 +349,12 @@ async fn dispatch(state: Arc<AppState>, mut receiver: mpsc::Receiver<Redemption>
         };
         if let Outcome::Fired(fired) = &outcome {
             for target in &fired.targets {
+                if let Some(action) = &fired.mood {
+                    moods::apply(&state, target, action).await;
+                }
+                if fired.effect.is_none() {
+                    continue;
+                }
                 let mut play = state.redeems.effects.prepare(
                     &fired.effect,
                     &fired.viewer,
@@ -364,6 +371,15 @@ async fn dispatch(state: Arc<AppState>, mut receiver: mpsc::Receiver<Redemption>
         }
         state.redeems.remember(&redemption, &outcome);
     }
+}
+
+/// Applies a rule's expression or toggle change to one person (see `redeems/moods.rs`).
+pub async fn apply_mood(
+    state: &Arc<AppState>,
+    target: &str,
+    action: &fluxtuber_redeems::MoodAction,
+) {
+    moods::apply(state, target, action).await;
 }
 
 fn mark_syrnykcast_done(state: &Arc<AppState>, redemption_id: &str) {

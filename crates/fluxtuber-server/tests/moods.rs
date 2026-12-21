@@ -21,6 +21,10 @@ use tokio_tungstenite::tungstenite::Message;
 const RIG: &[u8] = include_bytes!("../../fluxtuber-format/tests/fixtures/rig_basic.fluxtuber");
 
 async fn start(dir: &std::path::Path) -> String {
+    start_with_state(dir).await.0
+}
+
+async fn start_with_state(dir: &std::path::Path) -> (String, Arc<AppState>) {
     let state = Arc::new(AppState {
         library: RwLock::new(Library::open(dir).expect("library")),
         hub: Hub::new(),
@@ -30,10 +34,12 @@ async fn start(dir: &std::path::Path) -> String {
         fluxer: fluxtuber_server::fluxer::Fluxer::open(dir).expect("fluxer"),
         autostart: Err(Unavailable::Container),
     });
+    fluxtuber_server::redeems::start(&state);
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = listener.local_addr().expect("addr");
-    tokio::spawn(async move { axum::serve(listener, router(state)).await.expect("serve") });
-    format!("127.0.0.1:{}", addr.port())
+    let serving = state.clone();
+    tokio::spawn(async move { axum::serve(listener, router(serving)).await.expect("serve") });
+    (format!("127.0.0.1:{}", addr.port()), state)
 }
 
 async fn next_json<S>(ws: &mut S) -> Value
@@ -204,4 +210,90 @@ async fn moods_switch_and_reach_every_overlay() {
         moody["toggles"][1],
         json!({ "name": "crown", "on": false, "group": "hats" })
     );
+}
+
+#[tokio::test]
+async fn a_reward_switches_an_expression_for_a_while() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (host, state) = start_with_state(dir.path()).await;
+    let http = reqwest::Client::new();
+    let base = format!("http://{host}");
+    let r = http
+        .post(format!("{base}/api/avatars"))
+        .header("content-type", UPLOAD_CONTENT_TYPE)
+        .body(moody_rig())
+        .send()
+        .await
+        .expect("upload");
+    let avatar = r.json::<Value>().await.expect("json")["id"].clone();
+    for id in ["42", "43"] {
+        // 43 wears an avatar without moods: the rule leaves it alone.
+        let wears = if id == "42" {
+            avatar.clone()
+        } else {
+            json!("example-rig")
+        };
+        http.put(format!("{base}/api/participants/{id}"))
+            .json(&json!({ "display_name": id, "avatar": wears }))
+            .send()
+            .await
+            .expect("participant");
+    }
+    let r = http
+        .put(format!("{base}/api/redeems/rules"))
+        .json(&json!([
+            { "reward": "Сонний", "effect": "", "target": { "kind": "everyone" },
+              "mood": { "expression": "sleepy", "seconds": 1 } },
+            { "reward": "Корона", "effect": "", "target": { "kind": "everyone" },
+              "mood": { "toggle": "crown" } },
+            { "reward": "Нічого", "effect": "", "target": { "kind": "everyone" } }
+        ]))
+        .send()
+        .await
+        .expect("rules");
+    assert_eq!(
+        r.status(),
+        400,
+        "a rule with no effect and no mood does nothing"
+    );
+    let r = http
+        .put(format!("{base}/api/redeems/rules"))
+        .json(&json!([
+            { "reward": "Сонний", "effect": "", "target": { "kind": "everyone" },
+              "mood": { "expression": "sleepy", "seconds": 1 } },
+            { "reward": "Корона", "effect": "", "target": { "kind": "everyone" },
+              "mood": { "toggle": "crown" } }
+        ]))
+        .send()
+        .await
+        .expect("rules");
+    assert_eq!(r.status(), 200);
+
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://{host}/ws"))
+        .await
+        .expect("ws");
+    next_json(&mut ws).await;
+    next_json(&mut ws).await;
+    let send = fluxtuber_server::redeems::sender(&state);
+    let redeem = |id: &str, title: &str| fluxtuber_redeems::Redemption {
+        source: fluxtuber_redeems::Source::Twitch,
+        id: id.into(),
+        reward_id: "R".into(),
+        reward_title: title.into(),
+        viewer: "Ann".into(),
+        input: String::new(),
+    };
+    send.send(redeem("1", "Сонний")).await.expect("send");
+    assert_eq!(
+        next_json(&mut ws).await,
+        json!({ "t": "mood", "fluxer_user_id": "42", "expression": "sleepy" })
+    );
+    send.send(redeem("2", "Корона")).await.expect("send");
+    assert_eq!(next_json(&mut ws).await["toggles"], json!(["crown"]));
+    // A second later the expression goes back; the crown, set for good, stays.
+    assert_eq!(
+        next_json(&mut ws).await,
+        json!({ "t": "mood", "fluxer_user_id": "42", "toggles": ["crown"] })
+    );
+    assert_eq!(state.hub.moods_now().len(), 1, "43 was left alone");
 }

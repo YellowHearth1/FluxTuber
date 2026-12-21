@@ -45,19 +45,24 @@ A rule says which reward, which effect and on whom.
 2. "Reward name": exactly as on Twitch or in SyrnykCast. Upper and lower case do not matter.
 3. "From": Twitch, SyrnykCast or both.
 4. "Effect": one of the eight built-in ones ("Shake", "Tomato", "Bonk" and so on) or your own.
-   The [effects guide](effects.md) shows how to make your own.
-5. "On whom":
+   The [effects guide](effects.md) shows how to make your own. "no effect" suits a rule that
+   only changes an expression or a toggle.
+5. "Expression or toggle" (optional): the reward switches the avatar to an expression
+   ("Sleepy"), or switches a toggle (a crown, glasses) on or off. "How long" chooses when it goes
+   back, or "until switched again". The avatar file sets which expressions and toggles there
+   are; avatars without that name stay as they are. The "Avatars" page switches them by hand.
+6. "On whom":
    - "everyone on stream";
    - "one person", then pick them in "Who";
    - "whoever the viewer names". The viewer types a name or Fluxer ID in the reward's text. On
      Twitch, the reward must ask the viewer to enter text. "If the name is not found" chooses who
      gets the effect then.
-6. "Pause between effects, seconds": how long the rule rests after it fires.
-7. "Mark the SyrnykCast reward as done": the reward is marked done by itself once the effect has
+7. "Pause between effects, seconds": how long the rule rests after it fires.
+8. "Mark the SyrnykCast reward as done": the reward is marked done by itself once the effect has
    played.
-8. To watch it in OBS without a purchase, press "Try it". For "whoever the viewer names", first
+9. To watch it in OBS without a purchase, press "Try it". For "whoever the viewer names", first
    type a name into "What the viewer types".
-9. Press "Save". Escape closes the rule without saving.
+10. Press "Save". Escape closes the rule without saving.
 
 "Rule is on" switches a rule off without deleting it. "Change" next to a rule opens it again.
 

@@ -10,7 +10,7 @@ pub mod rules;
 
 pub use dispatch::{Dispatcher, Fired, OnStream, Outcome, Redemption, Skipped};
 pub use effect::EffectId;
-pub use rules::{Rule, Source, SourceFilter, Target};
+pub use rules::{MoodAction, Rule, Source, SourceFilter, Target};
 pub mod link;
 pub mod syrnykcast;
 pub mod twitch;

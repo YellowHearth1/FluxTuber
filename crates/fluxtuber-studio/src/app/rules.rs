@@ -3,7 +3,7 @@
 
 use fluxtuber_redeems::dispatch::resolve_targets;
 use fluxtuber_redeems::rules::{MAX_COOLDOWN_SECONDS, MAX_REWARD_LEN, MAX_RULES};
-use fluxtuber_redeems::{EffectId, OnStream, Rule, SourceFilter, Target};
+use fluxtuber_redeems::{EffectId, MoodAction, OnStream, Rule, SourceFilter, Target};
 use iced::Task;
 
 use super::{App, Message};
@@ -74,6 +74,72 @@ impl TargetKind {
     }
 }
 
+/// What a rule does to the expression or toggles, as the editor offers it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MoodKind {
+    Nothing,
+    Expression,
+    ToggleOn,
+    ToggleOff,
+}
+
+impl MoodKind {
+    pub const ALL: [MoodKind; 4] = [
+        MoodKind::Nothing,
+        MoodKind::Expression,
+        MoodKind::ToggleOn,
+        MoodKind::ToggleOff,
+    ];
+
+    pub fn of(mood: Option<&MoodAction>) -> Self {
+        match mood {
+            None => MoodKind::Nothing,
+            Some(m) if m.toggle.is_none() => MoodKind::Expression,
+            Some(m) if m.on => MoodKind::ToggleOn,
+            Some(_) => MoodKind::ToggleOff,
+        }
+    }
+}
+
+/// The name a rule's mood change uses, empty until one is picked.
+pub fn mood_name(mood: Option<&MoodAction>) -> &str {
+    mood.and_then(|m| m.expression.as_deref().or(m.toggle.as_deref()))
+        .unwrap_or("")
+}
+
+/// The rule's mood after another kind is picked: the seconds stay, and the name stays while
+/// it is still the same kind of thing.
+pub fn remood(mood: Option<&MoodAction>, kind: MoodKind) -> Option<MoodAction> {
+    let seconds = mood.map_or(0, |m| m.seconds);
+    let was = MoodKind::of(mood);
+    let same_thing = matches!(
+        (was, kind),
+        (
+            MoodKind::ToggleOn | MoodKind::ToggleOff,
+            MoodKind::ToggleOn | MoodKind::ToggleOff
+        )
+    ) || was == kind;
+    let name = if same_thing {
+        mood_name(mood).to_owned()
+    } else {
+        String::new()
+    };
+    match kind {
+        MoodKind::Nothing => None,
+        MoodKind::Expression => Some(MoodAction {
+            expression: Some(name),
+            seconds,
+            ..MoodAction::default()
+        }),
+        MoodKind::ToggleOn | MoodKind::ToggleOff => Some(MoodAction {
+            toggle: Some(name),
+            on: kind == MoodKind::ToggleOn,
+            seconds,
+            ..MoodAction::default()
+        }),
+    }
+}
+
 /// Rule editor messages.
 #[derive(Debug, Clone)]
 pub enum RulesMsg {
@@ -91,6 +157,12 @@ pub enum RulesMsg {
     Effect(EffectId),
     /// One knob of the chosen effect, like how often it hits.
     Param(String, f64),
+    /// What the rule does to the expression or toggles.
+    MoodKind(MoodKind),
+    /// Which expression or toggle.
+    MoodName(String),
+    /// How long it stays; 0 keeps it.
+    MoodSeconds(u32),
     Target(TargetKind),
     /// The chosen person, or the fallback of a "from text" rule (`None`: nobody).
     Person(Option<String>),
@@ -118,6 +190,7 @@ fn blank_rule() -> Rule {
         source: SourceFilter::Any,
         reward: String::new(),
         effect: EffectId::new("tomato"),
+        mood: None,
         target: Target::FromText { fallback: None },
         cooldown_seconds: 0,
         mark_done: true,
@@ -137,6 +210,10 @@ pub enum Problem {
     Cooldown,
     /// "One person" with nobody picked.
     NoPerson,
+    /// No effect and no expression or toggle: the rule would do nothing.
+    NoAction,
+    /// An expression or toggle change with no name picked.
+    NoMoodName,
 }
 
 /// Why an open rule cannot be saved yet; `None` when it can. The editor shows it under a
@@ -158,6 +235,12 @@ pub fn problem(open: &Open) -> Option<Problem> {
         && fluxer_user_id.is_empty()
     {
         return Some(Problem::NoPerson);
+    }
+    if open.rule.effect.is_none() && open.rule.mood.is_none() {
+        return Some(Problem::NoAction);
+    }
+    if open.rule.mood.is_some() && mood_name(open.rule.mood.as_ref()).is_empty() {
+        return Some(Problem::NoMoodName);
     }
     None
 }
@@ -186,6 +269,35 @@ fn finished(open: &Open) -> Rule {
         cooldown_seconds: open.cooldown.trim().parse().unwrap_or(0),
         reward: open.rule.reward.trim().to_owned(),
         ..open.rule.clone()
+    }
+}
+
+/// Shows a rule's expression or toggle change on one person now, to try it. It stays until
+/// changed again: only a real reward puts it back after the rule's seconds. An avatar that
+/// has no such name is skipped, as the server does for rewards.
+async fn try_mood(
+    client: &crate::api::Client,
+    id: &str,
+    mood: &MoodAction,
+) -> Result<(), ApiError> {
+    let result = match (&mood.expression, &mood.toggle) {
+        (Some(name), _) => {
+            client
+                .clone()
+                .set_expression(id.to_owned(), Some(name.clone()))
+                .await
+        }
+        (None, Some(name)) => {
+            client
+                .clone()
+                .set_toggle(id.to_owned(), name.clone(), mood.on)
+                .await
+        }
+        (None, None) => Ok(()),
+    };
+    match result {
+        Err(e) if e.code == "unknown_expression" || e.code == "unknown_toggle" => Ok(()),
+        other => other,
     }
 }
 
@@ -350,6 +462,20 @@ impl App {
                 };
                 rule.params.insert(key.clone(), number);
             }
+            RulesMsg::MoodKind(kind) => rule.mood = remood(rule.mood.as_ref(), *kind),
+            RulesMsg::MoodName(name) => {
+                if let Some(m) = &mut rule.mood {
+                    match (&mut m.expression, &mut m.toggle) {
+                        (Some(n), _) | (None, Some(n)) => n.clone_from(name),
+                        (None, None) => {}
+                    }
+                }
+            }
+            RulesMsg::MoodSeconds(s) => {
+                if let Some(m) = &mut rule.mood {
+                    m.seconds = *s;
+                }
+            }
             RulesMsg::Target(kind) => rule.target = retarget(&rule.target, *kind),
             RulesMsg::Person(id) => match &mut rule.target {
                 Target::Person { fluxer_user_id } => {
@@ -384,13 +510,19 @@ impl App {
         }
         let effect = open.rule.effect.clone();
         let params = open.rule.params.clone();
+        let mood = open.rule.mood.clone();
         let client = self.client.clone();
         let play = async move {
             for id in targets {
-                client
-                    .clone()
-                    .play(effect.clone(), Some(id), params.clone())
-                    .await?;
+                if let Some(m) = &mood {
+                    try_mood(&client, &id, m).await?;
+                }
+                if !effect.is_none() {
+                    client
+                        .clone()
+                        .play(effect.clone(), Some(id), params.clone())
+                        .await?;
+                }
             }
             Ok(())
         };
@@ -474,5 +606,39 @@ mod tests {
             Target::FromText { fallback: None }
         );
         assert_eq!(TargetKind::of(&person), TargetKind::Person);
+    }
+
+    #[test]
+    fn mood_changes_keep_what_still_fits_and_need_a_name() {
+        let toggle_on = remood(None, MoodKind::ToggleOn).expect("toggle");
+        assert_eq!(
+            (toggle_on.toggle.as_deref(), toggle_on.on),
+            (Some(""), true)
+        );
+        let named = MoodAction {
+            toggle: Some("crown".into()),
+            seconds: 60,
+            ..MoodAction::default()
+        };
+        let off = remood(Some(&named), MoodKind::ToggleOff).expect("off");
+        assert_eq!(
+            (off.toggle.as_deref(), off.on, off.seconds),
+            (Some("crown"), false, 60)
+        );
+        let expression = remood(Some(&named), MoodKind::Expression).expect("expression");
+        assert_eq!(
+            (expression.expression.as_deref(), expression.seconds),
+            (Some(""), 60)
+        );
+        assert_eq!(remood(Some(&named), MoodKind::Nothing), None);
+        assert_eq!(MoodKind::of(Some(&off)), MoodKind::ToggleOff);
+
+        let mut o = open("Корона", "", Target::Everyone);
+        o.rule.effect = EffectId::default();
+        assert_eq!(problem(&o), Some(Problem::NoAction));
+        o.rule.mood = Some(expression);
+        assert_eq!(problem(&o), Some(Problem::NoMoodName));
+        o.rule.mood = Some(named);
+        assert_eq!(problem(&o), None);
     }
 }

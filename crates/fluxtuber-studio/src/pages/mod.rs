@@ -18,6 +18,7 @@ mod points;
 mod reward_log;
 mod rewards;
 mod rule_editor;
+mod rule_mood;
 mod settings;
 mod start;
 mod voice;

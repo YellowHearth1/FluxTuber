@@ -14,6 +14,61 @@ pub const MAX_COOLDOWN_SECONDS: u32 = 3600;
 pub const MAX_RULES: usize = 100;
 /// Most effect settings a rule may keep; an effect has at most this many knobs.
 pub const MAX_PARAMS: usize = 8;
+/// Longest time a rule's expression or toggle stays before going back: one hour.
+pub const MAX_MOOD_SECONDS: u32 = 3600;
+
+/// What a rule does to the avatar's expression or toggles (docs/PLAN-PNGTUBER.md §3.5): one
+/// of the two, by the name the avatar file gives it. Avatars without such a name stay as they
+/// are, so one rule can serve friends whose files differ.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MoodAction {
+    /// Switch to this expression.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expression: Option<String>,
+    /// Switch this toggle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub toggle: Option<String>,
+    /// For a toggle: switch it on (`true`, the default) or off.
+    #[serde(default = "yes")]
+    pub on: bool,
+    /// Go back to how it was after this many seconds; 0 keeps the change.
+    #[serde(default)]
+    pub seconds: u32,
+}
+
+impl Default for MoodAction {
+    fn default() -> Self {
+        Self {
+            expression: None,
+            toggle: None,
+            on: true,
+            seconds: 0,
+        }
+    }
+}
+
+impl MoodAction {
+    fn validate(&self) -> Result<(), String> {
+        let name_ok = |n: &str| {
+            (1..=32).contains(&n.len())
+                && n.bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+        };
+        match (&self.expression, &self.toggle) {
+            (Some(n), None) | (None, Some(n)) if name_ok(n) => {}
+            (Some(_), Some(_)) => {
+                return Err("a rule changes an expression or a toggle, not both".into());
+            }
+            _ => return Err("expression or toggle name is 1–32 of a-z 0-9 - _".into()),
+        }
+        if self.seconds > MAX_MOOD_SECONDS {
+            return Err(format!(
+                "an expression or toggle stays at most {MAX_MOOD_SECONDS} seconds"
+            ));
+        }
+        Ok(())
+    }
+}
 
 /// Where a redemption came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -82,8 +137,12 @@ pub struct Rule {
     pub source: SourceFilter,
     /// Reward title (any letter case) or the reward's id.
     pub reward: String,
-    /// What plays.
+    /// What plays; empty when the rule only changes the expression or a toggle.
+    #[serde(default)]
     pub effect: EffectId,
+    /// What it does to the avatar's expression or toggles, besides the effect.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mood: Option<MoodAction>,
     /// On whom.
     pub target: Target,
     /// Seconds before this rule may play again. Redemptions in between are skipped.
@@ -120,8 +179,14 @@ impl Rule {
                 "reward name is longer than {MAX_REWARD_LEN} characters"
             ));
         }
-        if !self.effect.is_well_formed() {
+        if self.effect.is_none() && self.mood.is_none() {
+            return Err("a rule needs an effect, an expression or a toggle".into());
+        }
+        if !self.effect.is_none() && !self.effect.is_well_formed() {
             return Err("effect id is 1–64 of a-z 0-9 - _".into());
+        }
+        if let Some(mood) = &self.mood {
+            mood.validate()?;
         }
         if self.params.len() > MAX_PARAMS
             || self.params.keys().any(|k| !(1..=32).contains(&k.len()))

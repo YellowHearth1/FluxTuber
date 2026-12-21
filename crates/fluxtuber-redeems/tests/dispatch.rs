@@ -30,6 +30,7 @@ fn rule(id: &str, reward: &str, effect: &str, target: Target) -> Rule {
         source: SourceFilter::Any,
         reward: reward.into(),
         effect: effect.into(),
+        mood: None,
         target,
         cooldown_seconds: 0,
         mark_done: false,
@@ -287,4 +288,67 @@ fn rules_saved_before_effect_files_still_load() {
     let mut odd = rule.clone();
     odd.effect = "Tomato!".into();
     assert!(odd.validate(numeric).is_err());
+}
+
+#[test]
+fn rules_may_change_an_expression_or_toggle_instead_of_an_effect() {
+    use fluxtuber_redeems::MoodAction;
+    let valid = |_: &str| true;
+    let mut r = rule("m", "Сонний", "", Target::Everyone);
+    assert!(
+        r.validate(valid).is_err(),
+        "no effect and no mood does nothing"
+    );
+    r.mood = Some(MoodAction {
+        expression: Some("sleepy".into()),
+        seconds: 60,
+        ..MoodAction::default()
+    });
+    assert_eq!(r.validate(valid), Ok(()));
+    let json = serde_json::to_value(&r).expect("json");
+    assert_eq!(
+        json["mood"],
+        serde_json::json!({ "expression": "sleepy", "on": true, "seconds": 60 })
+    );
+    for bad in [
+        MoodAction {
+            expression: Some("Sleepy".into()),
+            ..MoodAction::default()
+        },
+        MoodAction {
+            expression: Some("a".into()),
+            toggle: Some("b".into()),
+            ..MoodAction::default()
+        },
+        MoodAction::default(),
+        MoodAction {
+            toggle: Some("hat".into()),
+            seconds: 4000,
+            ..MoodAction::default()
+        },
+    ] {
+        r.mood = Some(bad.clone());
+        assert!(r.validate(valid).is_err(), "{bad:?}");
+    }
+    // The toggle switches on unless the rule says off; old rules without a mood still load.
+    let read: Rule = serde_json::from_value(serde_json::json!({
+        "reward": "Корона", "effect": "", "target": { "kind": "everyone" },
+        "mood": { "toggle": "crown", "seconds": 30 }
+    }))
+    .expect("rule");
+    assert!(read.mood.as_ref().is_some_and(|m| m.on));
+
+    let mut d = Dispatcher::default();
+    let rules = vec![read];
+    let out = d.handle(
+        &rules,
+        &redemption("1", Source::Twitch, "Корона", ""),
+        &people(),
+        Instant::now(),
+    );
+    let Outcome::Fired(fired) = out else {
+        panic!("{out:?}")
+    };
+    assert!(fired.effect.is_none());
+    assert_eq!(fired.mood.and_then(|m| m.toggle).as_deref(), Some("crown"));
 }
