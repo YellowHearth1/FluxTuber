@@ -83,19 +83,26 @@ direct peer-to-peer links, are being built.
   also lets you click the background on a preview): pick the colour, move the sliders, save.
   Works for green screens with shadows and for white paper.
 - **Viewer rewards** from Twitch and SyrnykCast: a rule says "reward → effect → on whom" (one
-  person, everyone, or whoever the viewer names). Effects: shake, spin, jump, grow, hearts,
-  tomato, hammer bonk and pat. Each rule has a pause, the overall pace is limited, and there is a
+  person, everyone, or whoever the viewer names). Eight built-in effects (shake, spin, jump,
+  grow, hearts, tomato, hammer bonk and pat), your own effects from the effects editor, and
+  costumes for a while. A reward can also change the expression or turn a toggle on for some
+  seconds. Each rule has a pause, the overall pace is limited, and there is a
   "Stop all effects" button and a list of recent rewards. Twitch connects with a code typed on
   any phone; SyrnykCast is approved in its creator panel. Tested against imitations of both
   services; not yet tried live.
-- An OBS overlay with bounce, dimming, blinking and wobbling.
+- **Expressions and toggles**: an avatar can have several expressions (sleepy, grinning) and
+  things that switch on their own (a cap, glasses). They are switched in the window, on the
+  control page, by a reward or from [hotkeys, a Stream Deck or a script](docs/guide/control.md).
+- An OBS overlay with bounce, dimming, blinking and wobbling. The link can put the avatars at the
+  left, in the middle or at the right, label them with names, cross-fade pictures, start GIFs
+  from the first frame and leave someone out ([guide](docs/guide/obs.md)).
 - An **avatar editor** for beginners: choose 2–6 whole pictures or full-canvas layers (body, mouth,
   eyes, swaying hair), watch a preview, save it to FluxTuber or download one file for friends.
 - **Fluxer voice**: a bot follows you into a voice channel and the overlay shows who is talking.
 - A **settings window** (`fluxtuber-studio`, Rust + iced) in Ukrainian and English, with a simple
   step-by-step mode for beginners and a manual mode: the Fluxer bot, friends and avatars, the OBS
-  link, rewards and a drawing guide. The rule editor and the avatar editor still open in the
-  browser for now.
+  link, rewards and a drawing guide. It also has the reward rule editor, the effects editor,
+  building an avatar from pictures and arranging parts with the mouse.
 - Two example avatars, so you see it working before you draw anything.
 - Installing as an Arch or Artix package, in Docker or Podman, services for dinit, OpenRC and
   systemd, and a "Start FluxTuber when I log in" switch on the control page.
