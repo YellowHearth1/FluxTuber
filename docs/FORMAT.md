@@ -159,6 +159,13 @@ missing one from the part of the canvas that has pixels.
 Points must lie on the canvas; `hit_box` must have a positive size and fit on the canvas.
 Throws aim at a point and miss outside the hit box.
 
+## Effect files
+
+Effects that play on an avatar when a viewer redeems a reward have their own file,
+`.fluxtuber-effect`: a zip with `effect.json` and its pictures and sounds. It is described in
+[effects/SPEC.md](effects/SPEC.md) §3. An avatar only names its costumes and aim points for those
+effects (the `costumes` and `anchors` fields above).
+
 ## Planned for later versions
 
 Expressions switched by hotkeys or redeems, mouth shapes (phonemes), scream pictures,

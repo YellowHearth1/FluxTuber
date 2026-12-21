@@ -17,7 +17,7 @@ Source: the maintainer's requests, from 2026-12-17 on.
 | R6 | Avatar kinds: **2 frames** (silent, talking), **4 frames** (+ blink), and **multi-part rigs** like PNGTuber Remix and RahiTuber. | done in format and overlay; editor planned |
 | R7 | Effects: bounce on talk, brighten on talk, dim when silent, blink, wobble; more animations later. | partly |
 | R8 | **Chroma key**: remove a green background from uploaded pictures. | done ("Remove background" panel with live preview; `chroma_key` in the format; also white paper) |
-| R9 | Redeem effects (pet the avatar, throw a tomato, …) drawn on top of the right avatar wherever it is on the scene. | done (8 effects, queued per avatar, "stop all") |
+| R9 | Redeem effects (pet the avatar, throw a tomato, …) drawn on top of the right avatar wherever it is on the scene. | done (8 built-in effects plus own ones from the wizard, the editor or a `.fluxtuber-effect` file; costumes; queued per avatar, "stop all") |
 | R10 | Redeems from **Twitch** (EventSub) and **SyrnykCast** (app API). | done against mocks; live test with the maintainer's accounts pending |
 | R11 | The streamer can use FluxTuber for their own PNGTuber (local microphone) or not use it for themselves at all. | planned |
 | R12 | Import **PNGTuber Remix** (`.pngRemix`) and **RahiTuber** (XML) avatars. | done (`fluxtuber-import`, "Import an avatar" button); first state only, see RESEARCH §3–4 |

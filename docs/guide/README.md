@@ -9,6 +9,7 @@ say so where it matters.
 2. [Showing the avatars in OBS](obs.md)
 3. [Viewer rewards: Twitch, SyrnykCast and rules](rewards.md)
 4. [The Fluxer bot: creating it and connecting it](fluxer.md)
+5. [Effects: built-in ones, your own, costumes and sharing](effects.md)
 
 Installing the program itself: [install guide](../INSTALL.md).
 

@@ -44,7 +44,8 @@ A rule says which reward, which effect and on whom.
 1. Press "Add a rule".
 2. "Reward name": exactly as on Twitch or in SyrnykCast. Upper and lower case do not matter.
 3. "From": Twitch, SyrnykCast or both.
-4. "Effect": shake, spin, jump, grow, hearts, tomato, hammer bonk, pat.
+4. "Effect": one of the eight built-in ones ("Shake", "Tomato", "Bonk" and so on) or your own.
+   The [effects guide](effects.md) shows how to make your own.
 5. "On whom":
    - "everyone on stream";
    - "one person", then pick them in "Who";

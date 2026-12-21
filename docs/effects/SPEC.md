@@ -707,7 +707,7 @@ runs with plain Python 3 (`python3 -I tools/check_effects.py builtin examples`).
    in the avatars, how long (10 s to 30 min, or until «Зупинити все»), how it comes and goes,
    and an optional own picture for avatars without that costume. Then the server remembers
    worn costumes in memory (`roll::costume_ms` from the play's knobs and hits; `GET
-   /api/costumes` with what is left; «Зупинити все» forgets them), and the overlay puts them
+   /api/costumes` with what is left; «Зупинити всі ефекти» forgets them), and the overlay puts them
    back at once after a reload or a roster change. Per-person costume choices (§6.4) are in:
    `redeems.json` keeps `costume_overrides`, `PUT`/`DELETE /api/redeems/costumes/{effect}/{person}`
    set them, every play carries the person's choice to the overlay (also after a reload), and
@@ -719,7 +719,9 @@ runs with plain Python 3 (`python3 -I tools/check_effects.py builtin examples`).
    hands them to the player; the «OBS» page has a sound switch and a volume slider that go
    into the link, and the OBS guide and page say to tick «Control audio via OBS».
 8. **Measurements** (§7), guide `docs/guide/effects.uk.md` / `effects.md`, FORMAT.md section
-   for `.fluxtuber-effect`, REQUIREMENTS row, docs/STATUS.md.
+   for `.fluxtuber-effect`, REQUIREMENTS row, docs/STATUS.md. Done 2026-12-21: both guides,
+   the FORMAT.md pointer, the REQUIREMENTS row and STATUS. Still open: the weight (§7) and the
+   headless-browser measurement, which needs a browser this work had no access to.
 
 ## 13. Open questions (only those the maintainer decides)
 
