@@ -71,6 +71,9 @@ pub struct ObsOptions {
     /// Effect sounds quieter than they are made, in percent (`volume=0.5`); `None` is 100.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub volume_pct: Option<u8>,
+    /// Each person's name under their avatar (`labels=1`).
+    #[serde(default)]
+    pub labels: bool,
     /// Where the row of avatars stands at the bottom of the scene (`align=left|right`).
     #[serde(default)]
     pub align: Align,

@@ -57,19 +57,23 @@ rigCase("rig muted", { muted: ["1"] }, "body,mic_off");
 rigCase("rig deafened counts as muted", { deafened: ["1"] }, "body,mic_off,deaf");
 
 // A costume with whole pictures hides the avatar's own frames, follows talking, and adds its
-// colour filter after the brightness.
+// colour filter after the brightness, on the avatar's pictures only.
 {
   t.setPresence({ active: true, in_voice: ["1"] }); t.setSpeaking(["1"]);
   const v = framesView(["idle", "talk"]);
   v.manifest.effects = { brighten_on_talk: 1.2 };
   const idle = el("img"), talk = el("img");
   idle.name = "frog idle"; talk.name = "frog talk";
-  v.costume = { frames: { idle, talk }, filter: "hue-rotate(90deg)" };
+  const holder = el("div");
+  holder.parentNode = v.root;
+  v.costume = { frames: { idle, talk }, filter: "hue-rotate(90deg)", holder };
   v.parts = [];
   t.animate(v, "1", 10);
   say("costume hides own frames", shown(v), "");
   say("costume talks", [idle, talk].filter((i) => i.style.display === "").map((i) => i.name).join(","), "frog talk");
-  say("costume filter", v.root.style.filter, "brightness(1.2) hue-rotate(90deg)");
+  say("costume filter", v.canvas.style.filter, "brightness(1.2) hue-rotate(90deg)");
+  say("costume pictures beside the canvas", holder.style.filter, "brightness(1.2) hue-rotate(90deg)");
+  say("effect pieces and the name keep their colours", v.root.style.filter, undefined);
 }
 
 if (!process.exitCode) console.log("overlay voice: all checks passed");

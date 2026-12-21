@@ -82,6 +82,11 @@ async function main() {
     });
     assert.ok(box[side] < 1, `align=${align} puts the avatars at the ${side}: ${JSON.stringify(box)}`);
   }
+  // Names under the avatars only when the link asks for them.
+  assert.strictEqual(await overlay.locator(".ft-name").count(), 0, "no names by default");
+  await overlay.goto(`${server}/overlay?labels=1`);
+  await overlay.waitForSelector("#stage .avatar");
+  assert.strictEqual(await overlay.locator(".ft-name").count(), people, "labels=1 names everyone");
 
   assert.deepStrictEqual(problems, [], "the pages reported errors");
   if (process.env.FT_SCREENSHOT) {

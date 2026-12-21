@@ -385,6 +385,9 @@ impl Client {
         } else if let Some(pct) = options.volume_pct.filter(|p| *p < 100) {
             query.push(format!("volume={:.2}", f32::from(pct) / 100.0));
         }
+        if options.labels {
+            query.push("labels=1".to_owned());
+        }
         if let Some(align) = options.align.query() {
             query.push(format!("align={align}"));
         }

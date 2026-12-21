@@ -22,6 +22,8 @@ const PICTURES = params.get("pictures") !== "0";
 const LANG = (params.get("lang") || navigator.language || "en").toLowerCase().startsWith("uk") ? "uk" : "en";
 // Effect sounds: ?sound=0 mutes them, ?volume=0.5 makes them quieter (SPEC §3.3).
 const SOUND = params.get("sound") !== "0";
+// ?labels=1: each person's name under their avatar.
+const LABELS = params.get("labels") === "1";
 // Where the row of avatars stands: left, right or (by default) in the middle.
 const ALIGN = { left: "flex-start", right: "flex-end" }[params.get("align")] || "center";
 const VOLUME = clampNumber(params.get("volume"), 1, 0, 1);
@@ -108,6 +110,16 @@ function buildView(participant, manifest) {
   canvas.style.width = `${manifest.canvas.width}px`;
   canvas.style.height = `${manifest.canvas.height}px`;
   root.append(canvas);
+  if (LABELS && participant.display_name) {
+    const label = document.createElement("div");
+    label.className = "ft-name";
+    // Names come from the streamer's list: text only, never HTML.
+    label.textContent = participant.display_name;
+    label.style.fontSize = `${Math.round(Math.min(32, Math.max(12, SIZE * 0.07)))}px`;
+    // Wider than a narrow avatar, but never over the next one.
+    label.style.maxWidth = `${Math.max(manifest.canvas.width * scale + GAP, 80)}px`;
+    root.append(label);
+  }
 
   const view = {
     root, canvas, scale, manifest,
@@ -242,7 +254,10 @@ function animate(view, id, now) {
   const brightness = talking ? (fx.brighten_on_talk ?? 1) : (fx.dim_when_silent ?? 1);
   const costume = view.costume;
   const filters = [brightness === 1 ? "" : `brightness(${brightness})`, costume ? costume.filter : ""];
-  put(view.root, "filter", filters.filter(Boolean).join(" "));
+  // Only the avatar's own pictures: effect pieces and the name stay as they are drawn.
+  const filter = filters.filter(Boolean).join(" ");
+  put(view.canvas, "filter", filter);
+  if (costume && costume.holder && costume.holder.parentNode === view.root) put(costume.holder, "filter", filter);
 
   // A costume with whole pictures hides the avatar's own and follows talk and blinks.
   if (costume && costume.frames) {

@@ -58,6 +58,9 @@ pub fn view(app: &App) -> Element<'_, Message> {
                 no_pictures: !on,
                 ..options
             })),
+        checkbox(options.labels)
+            .label(t!("obs-labels"))
+            .on_toggle(move |labels| Message::ObsOptions(ObsOptions { labels, ..options })),
         checkbox(!options.no_sound)
             .label(t!("obs-sound"))
             .on_toggle(move |on| Message::ObsOptions(ObsOptions {

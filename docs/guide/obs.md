@@ -18,7 +18,8 @@ not in the voice channel" on the "OBS" page. "Put a mark on the avatar when some
 microphone or sound off" adds a small crossed-out microphone or headphones. Someone who joins
 the channel but is not on your list shows up with their round Fluxer profile picture; OBS loads
 it from Fluxer's picture server. To stop that, untick "Show the Fluxer profile picture of people
-who are not on the list". "Where the avatars stand at the bottom of the scene" puts the row of
+who are not on the list". "Names of people under their avatars" labels everyone. "Where the avatars
+stand at the bottom of the scene" puts the row of
 avatars at the left, in the middle or at the right. After changing these settings, copy the link
 again and put it in OBS instead of the old one.
 
@@ -45,6 +46,7 @@ one after a `?`, for example `/overlay?size=360`.
 | `&pictures=0` | do not show the Fluxer profile picture of people who are not on the list |
 | `&sound=0` | no reward effect sounds on this overlay |
 | `&volume=0.5` | quieter effect sounds: 0 to 1, 1 by default |
+| `&labels=1` | each person's name at the bottom of their avatar |
 | `&align=left` | the row of avatars at the left (`right` at the right; the middle by default) |
 
 ## When FluxTuber runs on another computer
