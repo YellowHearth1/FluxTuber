@@ -10,8 +10,8 @@ use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use fluxtuber_format::effect::{
-    self, EffectFile, EffectFileError, EffectManifest, MediaKind, container::FILE_EXTENSION,
-    revision, roll,
+    self, EffectFile, EffectFileError, EffectManifest, MediaKind, WeightReport,
+    container::FILE_EXTENSION, revision, roll, weigh,
 };
 use fluxtuber_redeems::EffectId;
 use serde_json::{Value, json};
@@ -29,6 +29,8 @@ const TRASH_DIR: &str = ".trash";
 struct Stored {
     manifest: Arc<EffectManifest>,
     rev: String,
+    /// How heavy the effect is for OBS, weighed once when the file is read or saved.
+    weight: Arc<WeightReport>,
 }
 
 /// Why an effect request was refused.
@@ -106,12 +108,12 @@ impl EffectLibrary {
     pub fn list(&self) -> Vec<Value> {
         let mut out: Vec<Value> = effect::builtins()
             .iter()
-            .map(|e| summary(e, &builtin_rev(e), true))
+            .map(|e| summary(e, &builtin_rev(e), true, &weigh(e, &BTreeMap::new())))
             .collect();
         out.extend(
             self.read()
                 .values()
-                .map(|s| summary(&s.manifest, &s.rev, false)),
+                .map(|s| summary(&s.manifest, &s.rev, false, &s.weight)),
         );
         out
     }
@@ -225,6 +227,7 @@ impl EffectLibrary {
         Ok(Stored {
             manifest: Arc::new(file.manifest.clone()),
             rev: revision(&bytes),
+            weight: Arc::new(weigh(&file.manifest, &file.media)),
         })
     }
 
@@ -289,6 +292,7 @@ fn read_stored(path: &Path) -> Result<(String, Stored), EffectsError> {
     Ok((
         id,
         Stored {
+            weight: Arc::new(weigh(&file.manifest, &file.media)),
             manifest: Arc::new(file.manifest),
             rev: revision(&bytes),
         },
@@ -307,7 +311,7 @@ fn builtin_rev(e: &EffectManifest) -> String {
     revision(e.json.to_string().as_bytes())
 }
 
-fn summary(e: &EffectManifest, rev: &str, builtin: bool) -> Value {
+fn summary(e: &EffectManifest, rev: &str, builtin: bool, weight: &WeightReport) -> Value {
     json!({
         "id": e.id,
         "name": e.name,
@@ -316,6 +320,7 @@ fn summary(e: &EffectManifest, rev: &str, builtin: bool) -> Value {
         "rev": rev,
         "params": e.params,
         "costume": fluxtuber_format::effect::roll::has_costume(e),
+        "weight": weight,
     })
 }
 

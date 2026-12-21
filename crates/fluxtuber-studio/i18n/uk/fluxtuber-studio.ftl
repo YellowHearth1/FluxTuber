@@ -514,6 +514,13 @@ effects-copied = Копію збережено: «{ $name }».
 
 ## Ручний редактор ефектів
 effects-edit = Змінити
+effects-weight-light = легкий для OBS
+effects-weight-medium = середній для OBS
+effects-weight-heavy = важкий для OBS
+effects-layer-number = № { $number }
+effects-heavy-picture = Найважче тут { $file }: { $width } × { $height }, кадрів: { $frames }. Зменш картинку або кількість кадрів, і OBS стане легше.
+effects-heavy-layer = Найважче тут шар «{ $layer }»: до { $count } картинок разом. Зменш «Скільки разів» або «Скільки штук», і OBS стане легше.
+effects-heavy-filter = Ефект перефарбовує весь аватар, тож OBS працює трохи більше. На слабкому комп'ютері спробуй його перед стрімом.
 fx-title = Редактор ефекту
 fx-intro = Шари ефекту, їхні налаштування і текст. Зміни потрапляють на сервер лише після «Зберегти».
 fx-save = Зберегти

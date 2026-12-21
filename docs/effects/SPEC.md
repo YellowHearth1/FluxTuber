@@ -720,8 +720,13 @@ runs with plain Python 3 (`python3 -I tools/check_effects.py builtin examples`).
    into the link, and the OBS guide and page say to tick «Control audio via OBS».
 8. **Measurements** (§7), guide `docs/guide/effects.uk.md` / `effects.md`, FORMAT.md section
    for `.fluxtuber-effect`, REQUIREMENTS row, docs/STATUS.md. Done 2026-12-21: both guides,
-   the FORMAT.md pointer, the REQUIREMENTS row and STATUS. Still open: the weight (§7) and the
-   headless-browser measurement, which needs a browser this work had no access to.
+   the FORMAT.md pointer, the REQUIREMENTS row and STATUS. The weight (§7) is in too:
+   `effect::weigh` counts live pictures at the peak (every layer as if they overlapped, counts
+   at the top of their range, a throw's larger branch per projectile) and decoded animated
+   megapixels from the picture headers alone (`effect::picture_size`, PNG/APNG, GIF, WebP);
+   the server adds it to every effect summary and the «Ефекти» page shows it with the heaviest
+   picture or layer. The editor does not show it yet. Still open: the headless-browser
+   measurement, which needs a browser this work had no access to.
 
 ## 13. Open questions (only those the maintainer decides)
 

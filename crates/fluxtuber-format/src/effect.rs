@@ -4,7 +4,9 @@
 
 pub mod check;
 pub mod container;
+pub mod picture_size;
 pub mod roll;
+pub mod weight;
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -14,6 +16,8 @@ use serde_json::Value;
 
 pub use check::{EASINGS, Problem, Report, check};
 pub use container::{EffectFile, EffectFileError, MediaKind, SoundKind, revision};
+pub use picture_size::{PictureSize, picture_size};
+pub use weight::{Heaviest, Weight, WeightReport, weigh};
 
 /// The `format` value of every effect manifest.
 pub const FORMAT_ID: &str = "fluxtuber-effect";

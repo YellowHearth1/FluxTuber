@@ -125,6 +125,26 @@ async fn import_play_protect_and_delete_effects() {
     assert_eq!(r.json::<Value>().await.expect("json")["id"], "tomato-2");
     assert_eq!(ids(&http, &base).await.len(), 11);
 
+    // Every effect says how heavy it is for OBS; built-ins are light.
+    let list: Vec<Value> = http
+        .get(format!("{base}/api/effects"))
+        .send()
+        .await
+        .expect("list")
+        .json()
+        .await
+        .expect("json");
+    let weight = |id: &str| {
+        list.iter()
+            .find(|e| e["id"] == id)
+            .map(|e| e["weight"].clone())
+            .expect("listed")
+    };
+    assert_eq!(weight("tomato")["weight"], "light");
+    let rain = weight("gif-tomato-rain");
+    assert!(rain["nodes"].as_u64().expect("nodes") > 1, "{rain}");
+    assert!(["light", "medium", "heavy"].contains(&rain["weight"].as_str().expect("weight")));
+
     // The overlay reads the manifest and the media.
     let r = http
         .get(format!("{base}/api/effects/gif-tomato-rain"))

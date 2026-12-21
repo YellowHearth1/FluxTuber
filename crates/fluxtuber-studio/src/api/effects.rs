@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use fluxtuber_format::effect::{LocalText, Param};
+use fluxtuber_format::effect::{LocalText, Param, WeightReport};
 use fluxtuber_redeems::EffectId;
 use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value, json};
@@ -27,6 +27,9 @@ pub struct EffectSummary {
     /// Puts a costume on, so the streamer may pick another one per person.
     #[serde(default)]
     pub costume: bool,
+    /// How heavy it is for OBS; an older server sends none.
+    #[serde(default)]
+    pub weight: Option<WeightReport>,
 }
 
 /// What one person wears when an effect puts a costume on, as the streamer chose.

@@ -512,6 +512,13 @@ effects-copied = Copy saved: "{ $name }".
 
 ## Manual effect editor
 effects-edit = Edit
+effects-weight-light = light for OBS
+effects-weight-medium = medium for OBS
+effects-weight-heavy = heavy for OBS
+effects-layer-number = no. { $number }
+effects-heavy-picture = The heaviest part is { $file }: { $width } × { $height }, { $frames } frames. A smaller picture or fewer frames makes it lighter for OBS.
+effects-heavy-layer = The heaviest part is the layer "{ $layer }": up to { $count } pictures at once. A lower "How many" or "How many times" makes it lighter for OBS.
+effects-heavy-filter = The effect recolours the whole avatar, so OBS works a little harder. On a slow computer, try it before the stream.
 fx-title = Effect editor
 fx-intro = The effect's layers, their settings and their text. Changes reach the server only after "Save".
 fx-save = Save

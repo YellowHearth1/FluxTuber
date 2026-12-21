@@ -19,6 +19,10 @@ To see an effect without a reward:
 "How throws land" only applies to these tries: "always hit" and "always miss" show both cases
 without waiting for luck.
 
+Under each effect's name you see how heavy it is for OBS: "light", "medium" or "heavy". A heavy
+effect shows many pictures at once or a big animated picture with many frames. A red line under
+it then says what is heaviest and what to make smaller.
+
 ## A new effect in a few steps
 
 "New effect" opens a short wizard. It asks "What should happen?":

@@ -52,8 +52,8 @@ Wayland compositors included:
 
 ## Next
 
-In order: the rest of the effects constructor (`docs/effects/SPEC.md` §12: slices 1 to 7 and
-the guide are done; the weight and the browser measurement are left),
+In order: the rest of the effects constructor (`docs/effects/SPEC.md` §12: slices 1 to 7, the guide and
+the weight are done; the browser measurement is left),
 then the stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md): the streamer's own microphone,
 expressions and hotkeys, richer animation, viewers on everyone's
 avatar, rooms with guests' own microphones, physics, a full editor.
