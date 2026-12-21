@@ -124,7 +124,7 @@ const ftCostumes = (() => {
     if (!outer.width || !outer.height) return null;
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
     for (const img of view.canvas.querySelectorAll("img")) {
-      if (img.style.display === "none" || !img.naturalWidth || img.closest(".costume")) continue;
+      if (img.style.display === "none" || img.style.opacity === "0" || !img.naturalWidth || img.closest(".costume")) continue;
       const r = img.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       // Frames cover the whole canvas, so only their pixels tell where the avatar is.

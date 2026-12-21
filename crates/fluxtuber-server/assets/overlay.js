@@ -27,6 +27,9 @@ const LABELS = params.get("labels") === "1";
 // Where the row of avatars stands: left, right or (by default) in the middle.
 const ALIGN = { left: "flex-start", right: "flex-end" }[params.get("align")] || "center";
 const VOLUME = clampNumber(params.get("volume"), 1, 0, 1);
+// ?fade=120: pictures that swap (talking, blinking, expressions, costumes) cross-fade over
+// this many milliseconds instead of switching at once.
+const FADE = clampNumber(params.get("fade"), 0, 0, 1000);
 ftEffects.configure({ lang: LANG, sound: SOUND, volume: VOLUME });
 // A profile picture stands in for an avatar: a round picture that bounces and lights up on talk.
 const PICTURE_MANIFEST = {
@@ -214,6 +217,17 @@ function shows(visibility, isOpen) {
 // style only when the value changes: a still avatar then costs the browser almost nothing.
 const written = new WeakMap();
 
+// Shows or hides one picture of an avatar: at once, or with a cross-fade under ?fade=.
+function showImg(img, on) {
+  if (!FADE) {
+    put(img, "display", on ? "" : "none");
+    return;
+  }
+  put(img, "display", "");
+  put(img, "transition", `opacity ${FADE}ms linear`);
+  put(img, "opacity", on ? "1" : "0");
+}
+
 function put(el, prop, value) {
   let last = written.get(el);
   if (!last) { last = {}; written.set(el, last); }
@@ -262,9 +276,9 @@ function animate(view, id, now) {
   // A costume with whole pictures hides the avatar's own and follows talk and blinks.
   if (costume && costume.frames) {
     const wanted = ftCostumes.frameFor(costume.frames, talking, eyesOpen);
-    for (const img of Object.values(costume.frames)) put(img, "display", img === wanted ? "" : "none");
-    for (const img of Object.values(view.frames || {})) put(img, "display", "none");
-    for (const { img } of view.parts) if (img) put(img, "display", "none");
+    for (const img of Object.values(costume.frames)) showImg(img, img === wanted);
+    for (const img of Object.values(view.frames || {})) showImg(img, false);
+    for (const { img } of view.parts) if (img) showImg(img, false);
     return next;
   }
 
@@ -278,8 +292,8 @@ function animate(view, id, now) {
     const mood = view.moodFrames && !(wanted === f.muted || wanted === f.deafened)
       ? ftCostumes.frameFor(view.moodFrames, talking, eyesOpen)
       : null;
-    for (const img of Object.values(f)) put(img, "display", !mood && img === wanted ? "" : "none");
-    for (const img of Object.values(view.moodFrames || {})) put(img, "display", img === mood ? "" : "none");
+    for (const img of Object.values(f)) showImg(img, !mood && img === wanted);
+    for (const img of Object.values(view.moodFrames || {})) showImg(img, img === mood);
     return next;
   }
   const seconds = now / 1000;
@@ -302,8 +316,8 @@ function animate(view, id, now) {
       angle += (p.rotation_deg || 0) + (p.spin ? ((p.spin.deg_per_s || 0) * seconds) % 360 : 0);
       scale *= (p.scale ?? 1) * breath(p.breathe, seconds);
     }
-    put(img, "display", visible ? "" : "none");
-    if (!visible) continue;
+    showImg(img, visible);
+    if (!visible && !FADE) continue;
     put(img, "left", `${x - (part.pivot_x || 0)}px`);
     put(img, "top", `${y - (part.pivot_y || 0)}px`);
     put(img, "transform", `rotate(${angle}deg) scale(${scale})${squash(part, sinceTalk)}${mirror(part, img)}`);

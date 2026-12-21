@@ -5,7 +5,7 @@ use iced::widget::{checkbox, column, slider, text_input};
 
 use crate::app::{App, Message};
 use crate::i18n::t;
-use crate::prefs::{Align, Mode, ObsOptions};
+use crate::prefs::{Align, Fade, Mode, ObsOptions};
 use crate::theme::size;
 use crate::widgets::{self, Tone};
 
@@ -30,6 +30,15 @@ fn align_name(align: Align) -> String {
         Align::Left => t!("obs-align-left"),
         Align::Centre => t!("obs-align-centre"),
         Align::Right => t!("obs-align-right"),
+    }
+}
+
+fn fade_name(fade: Fade) -> String {
+    match fade {
+        Fade::Off => t!("obs-fade-off"),
+        Fade::Quick => t!("obs-fade-quick"),
+        Fade::Soft => t!("obs-fade-soft"),
+        Fade::Slow => t!("obs-fade-slow"),
     }
 }
 
@@ -74,6 +83,12 @@ pub fn view(app: &App) -> Element<'_, Message> {
         widgets::picks(&Align::ALL, align_name),
         options.align,
         move |align| Message::ObsOptions(ObsOptions { align, ..options }),
+    ))
+    .push(widgets::choose(
+        t!("obs-fade"),
+        widgets::picks(&Fade::ALL, fade_name),
+        options.fade,
+        move |fade| Message::ObsOptions(ObsOptions { fade, ..options }),
     ))
     .push(widgets::primary(t!("obs-copy"), Some(Message::CopyObs), c))
     .spacing(size::S);

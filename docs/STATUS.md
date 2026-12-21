@@ -72,8 +72,7 @@ avatar, rooms with guests' own microphones, physics, a full editor.
 - Friends keep their own avatars: a friend uploads once and every streamer who has them sees
   the update.
 - An avatar library per person with one active, switched by a reward, a hotkey or a local API.
-- Overlay link options: cross-fade between silent and talking,
-  hiding yourself from the group.
+- Overlay link options: hiding yourself from the group.
 - A choice of GIF playback: always, from the start when someone talks, or once.
 - Per-stream overrides of a friend's picture or effects.
 

@@ -77,6 +77,35 @@ pub struct ObsOptions {
     /// Where the row of avatars stands at the bottom of the scene (`align=left|right`).
     #[serde(default)]
     pub align: Align,
+    /// How pictures swap when someone talks or blinks (`fade=…`).
+    #[serde(default)]
+    pub fade: Fade,
+}
+
+/// How an avatar's pictures swap when someone talks, blinks or changes expression.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Fade {
+    /// At once, like a drawn PNGTuber.
+    #[default]
+    Off,
+    Quick,
+    Soft,
+    Slow,
+}
+
+impl Fade {
+    pub const ALL: [Fade; 4] = [Fade::Off, Fade::Quick, Fade::Soft, Fade::Slow];
+
+    /// The cross-fade in milliseconds for the overlay link; `None` swaps at once.
+    pub fn ms(self) -> Option<u16> {
+        match self {
+            Fade::Off => None,
+            Fade::Quick => Some(80),
+            Fade::Soft => Some(150),
+            Fade::Slow => Some(300),
+        }
+    }
 }
 
 /// Where the row of avatars stands at the bottom of the OBS scene.

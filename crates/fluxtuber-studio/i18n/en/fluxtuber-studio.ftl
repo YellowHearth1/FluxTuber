@@ -128,6 +128,11 @@ obs-align = Where the avatars stand at the bottom of the scene
 obs-align-left = left
 obs-align-centre = in the middle
 obs-align-right = right
+obs-fade = How pictures change when someone talks or blinks
+obs-fade-off = at once, as drawn
+obs-fade-quick = quick cross-fade
+obs-fade-soft = soft cross-fade
+obs-fade-slow = slow cross-fade
 obs-after = Changed the boxes above? Copy the link again and put it in OBS instead of the old one.
 obs-options = Add &size=300 for bigger avatars, &gap=40 for more space, &only=ID1,ID2 for just some people.
 obs-step-add = Add it in OBS

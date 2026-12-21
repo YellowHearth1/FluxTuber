@@ -88,6 +88,21 @@ async function main() {
   await overlay.waitForSelector("#stage .avatar");
   assert.strictEqual(await overlay.locator(".ft-name").count(), people, "labels=1 names everyone");
 
+  // With fade=, talking cross-fades: half-way the pictures are part-way, at the end the same
+  // as without it.
+  await overlay.goto(`${server}/overlay?fade=400`);
+  await overlay.waitForFunction((n) => document.querySelectorAll("#stage .avatar").length === n, people);
+  await overlay.waitForTimeout(800);
+  assert.deepStrictEqual(await overlayLook(overlay), silent, "fade: the same silent look");
+  for (let i = 0; i < people; i++) await talk.nth(i).dispatchEvent("pointerdown");
+  await overlay.waitForTimeout(150);
+  const fading = await overlay.$$eval("#stage .avatar img", (imgs) =>
+    imgs.map((img) => Number(getComputedStyle(img).opacity)).filter((o) => o > 0.02 && o < 0.98).length);
+  assert.ok(fading > 0, "fade: pictures are part-way through the cross-fade");
+  await overlay.waitForTimeout(800);
+  assert.deepStrictEqual(await overlayLook(overlay), talking, "fade: the same talking look");
+  for (let i = 0; i < people; i++) await talk.nth(i).dispatchEvent("pointerup");
+
   assert.deepStrictEqual(problems, [], "the pages reported errors");
   if (process.env.FT_SCREENSHOT) {
     await control.setViewportSize({ width: 900, height: 2000 });

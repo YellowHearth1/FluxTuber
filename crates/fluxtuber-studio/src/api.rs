@@ -388,6 +388,9 @@ impl Client {
         if options.labels {
             query.push("labels=1".to_owned());
         }
+        if let Some(ms) = options.fade.ms() {
+            query.push(format!("fade={ms}"));
+        }
         if let Some(align) = options.align.query() {
             query.push(format!("align={align}"));
         }
