@@ -30,6 +30,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .participant { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
 .participant:first-of-type { border-top: none; }
 .participant .who { font-weight: 600; }
+.participant .moods { grid-column: 1 / -1; }
+.participant .moods:empty { display: none; }
 .participant.talking .who::after { content: " 🔊"; }
 .error { color: var(--danger); min-height: 1.4em; }
 .lang { margin-left: auto; }

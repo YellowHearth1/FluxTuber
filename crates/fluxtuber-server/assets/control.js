@@ -5,6 +5,9 @@
 const $ = (id) => document.getElementById(id);
 let avatars = [];
 let speaking = new Set();
+// Fluxer ID → the expression and toggles the avatar shows now; Fluxer ID → participant.
+let moods = {};
+const people = new Map();
 
 async function api(method, path, body, contentType = "application/json") {
   let response;
@@ -92,11 +95,48 @@ function talkButton(p) {
   return button;
 }
 
+// The avatar's expression and toggles, switched at once on every OBS scene. Empty for avatars
+// that have none, so a live update can always replace it.
+function moodBox(p) {
+  const box = document.createElement("div");
+  box.className = "row moods";
+  const avatar = avatars.find((a) => a.id === p.avatar);
+  if (!avatar) return box;
+  const mood = moods[p.fluxer_user_id] || {};
+  const person = encodeURIComponent(p.fluxer_user_id);
+  const send = (method, path, body) => api(method, path, body).then(() => showError(null), showError);
+  if ((avatar.expressions || []).length) {
+    const label = document.createElement("label");
+    const select = document.createElement("select");
+    const choices = [["", t("moodAsDrawn")], ...avatar.expressions.map((e) => [e.name, e.label || e.name])];
+    for (const [value, text] of choices) {
+      select.append(new Option(text, value, false, (mood.expression || "") === value));
+    }
+    select.addEventListener("change", () =>
+      send("PUT", `/api/people/${person}/expression`, { expression: select.value || null }));
+    label.append(t("moodExpression"), " ", select);
+    box.append(label);
+  }
+  for (const toggle of avatar.toggles || []) {
+    const label = document.createElement("label");
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = Array.isArray(mood.toggles) ? mood.toggles.includes(toggle.name) : toggle.on;
+    check.addEventListener("change", () =>
+      send("POST", `/api/people/${person}/toggles/${encodeURIComponent(toggle.name)}`, { on: check.checked }));
+    label.append(check, " ", toggle.label || toggle.name);
+    box.append(label);
+  }
+  return box;
+}
+
 function renderPeople(participants) {
   const box = $("people");
   box.replaceChildren();
+  people.clear();
   $("empty").hidden = participants.length > 0;
   for (const p of participants) {
+    people.set(p.fluxer_user_id, p);
     const row = document.createElement("div");
     row.className = "participant" + (speaking.has(p.fluxer_user_id) ? " talking" : "");
     row.dataset.id = p.fluxer_user_id;
@@ -127,7 +167,7 @@ function renderPeople(participants) {
       try { await api("DELETE", `/api/participants/${p.fluxer_user_id}`); showError(null); } catch (e) { showError(e); }
     });
     controls.append(select, label, talkButton(p), remove);
-    row.append(info, controls);
+    row.append(info, controls, moodBox(p));
     box.append(row);
   }
 }
@@ -150,6 +190,7 @@ async function refresh() {
     avatars = await api("GET", "/api/avatars");
     const state = await api("GET", "/api/state");
     speaking = new Set(state.speaking);
+    moods = state.moods || {};
     renderAvatars();
     renderPeople(state.participants);
     ftRedeems.rosterChanged(state.participants);
@@ -168,6 +209,12 @@ function connectEvents() {
       if (ev.speaking) speaking.add(ev.fluxer_user_id); else speaking.delete(ev.fluxer_user_id);
       const row = document.querySelector(`.participant[data-id="${CSS.escape(ev.fluxer_user_id)}"]`);
       if (row) row.classList.toggle("talking", ev.speaking);
+    }
+    if (ev.t === "mood") {
+      moods[ev.fluxer_user_id] = { expression: ev.expression, toggles: ev.toggles };
+      const row = document.querySelector(`.participant[data-id="${CSS.escape(ev.fluxer_user_id)}"]`);
+      const p = people.get(ev.fluxer_user_id);
+      if (row && p) row.querySelector(".moods").replaceWith(moodBox(p));
     }
   };
   socket.onclose = () => setTimeout(connectEvents, 2000);

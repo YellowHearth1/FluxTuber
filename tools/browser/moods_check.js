@@ -1,5 +1,6 @@
-// Switches an avatar's expression and toggles through the local API and checks, in a real
-// Chromium, that the overlay shows the right pictures: the same rules as expressions.js and
+// Switches an avatar's expression and toggles through the local API and the control page and
+// checks, in a real Chromium, that the overlay shows the right pictures and the control page
+// follows: the same rules as expressions.js and
 // crates/fluxtuber-format/src/expression.rs. Not part of check.sh, for the same reason as
 // pages_check.js.
 //
@@ -83,6 +84,36 @@ async function main() {
   await page.waitForTimeout(400);
   assert.strictEqual(await visible(page), drawn, "toggles back as they were");
   assert.ok(new Set(seen.map((s) => s.split(": ")[1])).size > 1, `some mood changes the picture: ${seen}`);
+
+  // The control page switches the same moods and follows changes made elsewhere.
+  const control = await page.context().newPage();
+  control.on("pageerror", (e) => problems.push(`control page error: ${e.message}`));
+  await control.goto(`${server}/`);
+  const row = control.locator(`.participant[data-id="${person}"]`);
+  await row.locator(".moods").waitFor();
+  if (avatar.expressions.length) {
+    const first = avatar.expressions[0];
+    await row.locator(".moods select").selectOption(first.name);
+    await page.waitForTimeout(400);
+    assert.strictEqual(`${first.name}: ${await visible(page)}`, seen[1], "the control page sets the expression");
+    await api("PUT", `/api/people/${person}/expression`, { expression: null });
+    await control.waitForFunction((id) =>
+      document.querySelector(`.participant[data-id="${id}"] .moods select`).value === "", person);
+  }
+  for (const t of avatar.toggles) {
+    const box = row.locator(".moods label", { hasText: t.label || t.name }).locator("input");
+    await box.click();
+    await page.waitForTimeout(300);
+    const now = await api("GET", "/api/moods");
+    assert.strictEqual(now[person].toggles.includes(t.name), !t.on, `the control page flips ${t.name}`);
+    await asDrawn(avatar);
+    await control.waitForFunction(([id, name, on]) =>
+      [...document.querySelectorAll(`.participant[data-id="${id}"] .moods label`)]
+        .find((l) => l.textContent.trim() === name).querySelector("input").checked === on,
+    [person, t.label || t.name, t.on]);
+  }
+  await page.waitForTimeout(400);
+  assert.strictEqual(await visible(page), drawn, "back as drawn after the control page");
   assert.deepStrictEqual(problems, [], "the overlay reported errors");
   if (process.env.FT_SCREENSHOT) await page.screenshot({ path: process.env.FT_SCREENSHOT });
   await browser.close();
