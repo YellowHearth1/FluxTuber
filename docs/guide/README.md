@@ -10,6 +10,7 @@ say so where it matters.
 3. [Viewer rewards: Twitch, SyrnykCast and rules](rewards.md)
 4. [The Fluxer bot: creating it and connecting it](fluxer.md)
 5. [Effects: built-in ones, your own, costumes and sharing](effects.md)
+6. [Control from other programs: hotkeys, Stream Deck, scripts](control.md)
 
 Installing the program itself: [install guide](../INSTALL.md).
 

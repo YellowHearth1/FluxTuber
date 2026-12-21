@@ -1,0 +1,96 @@
+# Control from other programs: hotkeys, Stream Deck, scripts
+
+The expression, toggles (a cap, glasses), effects and "speaking" can be switched not only with
+buttons in the **FluxTuber** window, but from any program that can run a command or send an
+HTTP request: desktop hotkeys, a Stream Deck or a similar button panel, your own script. OBS
+shows the change at once, just as after a button in the window.
+
+All examples below use `curl` on the same computer as FluxTuber, at `http://127.0.0.1:7878`.
+If FluxTuber runs with another `--listen`, use your address.
+
+## What to know first
+
+**The person's Fluxer ID.** It is the number on the card on the "Avatars" page (the "Fluxer ID"
+line). The examples use `42`.
+
+**Expression and toggle names.** The window shows labels ("Sleepy", "Cap"), while a command
+needs the short name from the avatar file. The list for every avatar:
+
+```sh
+curl -s http://127.0.0.1:7878/api/avatars
+```
+
+Each avatar has `"expressions"` and `"toggles"`; you need what follows `"name"`. For example,
+`{"name":"sleepy","label":"Sleepy"}` means the name `sleepy`.
+
+## Expression
+
+Set the expression `sleepy`:
+
+```sh
+curl -s -X PUT -H 'Content-Type: application/json' \
+  -d '{"expression":"sleepy"}' http://127.0.0.1:7878/api/people/42/expression
+```
+
+Back to "as drawn":
+
+```sh
+curl -s -X PUT -H 'Content-Type: application/json' \
+  -d '{"expression":null}' http://127.0.0.1:7878/api/people/42/expression
+```
+
+## Toggle
+
+Flip the cap (off becomes on, and back):
+
+```sh
+curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{}' http://127.0.0.1:7878/api/people/42/toggles/cap
+```
+
+For a button that always turns it on or always off, write `{"on":true}` or `{"on":false}`
+instead of `{}`. When toggles share a group (say, all hats), turning one on takes the others
+in that group off.
+
+## Effect
+
+Play "Shake" on person `42`:
+
+```sh
+curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{"effect":"shake","fluxer_user_id":"42"}' http://127.0.0.1:7878/api/effects
+```
+
+Without `"fluxer_user_id"` the effect plays on everyone on stream now. Effect names (after
+`"id"`) are listed by `curl -s http://127.0.0.1:7878/api/effects`. Stop all effects:
+
+```sh
+curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{}' http://127.0.0.1:7878/api/effects/stop
+```
+
+## Speaking and quiet
+
+When the voice does not come through Fluxer, you can say yourself when someone speaks:
+
+```sh
+curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{"fluxer_user_id":"42","speaking":true}' http://127.0.0.1:7878/api/speaking
+```
+
+Send the same with `false` afterwards, or the mouth stays open.
+
+## When it does not work
+
+- `415` means the command lacks `-H 'Content-Type: application/json'` or `-d`. FluxTuber takes
+  only such requests on purpose: this way a web page from another site cannot quietly poke
+  your avatar.
+- `{"error":"unknown_expression"...}` or `unknown_toggle`: the name is wrong. Check it with
+  `curl -s http://127.0.0.1:7878/api/avatars`.
+- `unknown_person`: nobody with this Fluxer ID is on the "Avatars" page, or they have no avatar
+  chosen.
+- An answer like `{"expression":"sleepy","toggles":["cap"]}` means it worked: it is what the
+  avatar shows now.
+
+By default FluxTuber listens to this computer only, and it has no password. Do not open port `7878` to your
+network or the internet, so strangers cannot change your avatar.

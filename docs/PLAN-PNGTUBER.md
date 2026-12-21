@@ -31,8 +31,8 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Push-to-talk, close delay, noise gate | ✘ |
 | 2–4 frame avatars | ✔ |
 | Layered rigs: parent tree, pivot, z, wobble, blink, mouth | ✔ |
-| Several **expressions / states** with hotkeys | ✘ |
-| Part **toggles / assets / costumes** (hat on, cycles, held) | ✘ |
+| Several **expressions / states** with hotkeys | ◐ (studio buttons, rewards, local API; no global keys yet) |
+| Part **toggles / assets / costumes** (hat on, cycles, held) | ◐ (toggles with groups, costumes as effects; no held or cycle) |
 | Scream picture by loudness | ✘ |
 | **Phoneme mouths** | ✘ |
 | Bounce types (loudness, rhythm, once, on state change) | ◐ (jump on talk start) |
@@ -47,7 +47,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Normal-map light, meshes | ✘ |
 | Thrown objects hitting the avatar with physics | ◐ (tomato, bonk as drawn effects) |
 | Move/scale/shake one **part** from outside | ✘ |
-| Local API for Stream Deck / bots | ◐ (`POST /api/speaking`) |
+| Local API for Stream Deck / bots | ◐ (speaking, expression, toggles, effects; [guide](guide/control.md)) |
 | MIDI / gamepad triggers | ✘ |
 | PSD import, auto-crop, file manager | ✘ |
 | Import Remix / RahiTuber | ✔ (first state only) |
