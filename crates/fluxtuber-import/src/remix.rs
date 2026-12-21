@@ -15,7 +15,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::f64::consts::TAU;
 
-use fluxtuber_format::{Blink, Bounce, Effects, Part, Visibility, Wobble};
+use fluxtuber_format::{Blink, Bounce, Effects, Expression, Part, Visibility, Wobble};
 
 use crate::Imported;
 use crate::error::{ImportError, WarningCode, Warnings};
@@ -57,6 +57,8 @@ struct Sprite<'a> {
     flip_v: bool,
     quarter_turns: i64,
     state: &'a Variant,
+    /// Every state of the sprite; the first is `state`.
+    states: &'a [Variant],
 }
 
 /// Converts a `.pngRemix` file. `name` becomes the avatar name, usually the file name.
@@ -87,6 +89,7 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
         image_paths: HashMap::new(),
         done: HashSet::new(),
         first_index: HashMap::new(),
+        shown_in: Vec::new(),
     };
     for (index, sprite) in sprites.iter().enumerate() {
         builder.first_index.entry(sprite.id).or_insert(index);
@@ -101,9 +104,12 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
             builder.add(index, None, 0)?;
         }
     }
+    let expressions = state_expressions(&builder.shown_in);
     let (drafts, images) = (builder.drafts, builder.images);
     let effects = read_effects(&root);
-    let archive = finish(name, drafts, images, effects)?;
+    let mut archive = finish(name, drafts, images, effects)?;
+    archive.manifest.expressions = expressions;
+    archive.manifest.validate()?;
     Ok(Imported {
         archive,
         warnings: warnings.into_vec(),
@@ -158,6 +164,7 @@ fn read_sprites<'a>(
                 .unwrap_or(false),
             quarter_turns: item.get("rotated").and_then(Variant::as_i64).unwrap_or(0),
             state,
+            states,
         });
     }
     Ok(out)
@@ -211,6 +218,45 @@ struct Builder<'s, 'w> {
     done: HashSet<usize>,
     /// First sprite with each id; children hang from that one.
     first_index: HashMap<i64, usize>,
+    /// Every part added, with whether its own sprite is visible in each Remix state.
+    shown_in: Vec<(String, Vec<bool>)>,
+}
+
+/// Whether a sprite itself is visible in each of its states.
+fn visible_in(sprite: &Sprite<'_>) -> Vec<bool> {
+    sprite
+        .states
+        .iter()
+        .map(|s| s.get("visible").and_then(Variant::as_bool).unwrap_or(true))
+        .collect()
+}
+
+/// Remix states after the first, as FluxTuber expressions: which parts each one hides and
+/// which parts appear only in it. A part with fewer states keeps its first state's look.
+/// States that change no part's visibility give no expression.
+fn state_expressions(shown_in: &[(String, Vec<bool>)]) -> Vec<Expression> {
+    let states = shown_in.iter().map(|(_, v)| v.len()).max().unwrap_or(0);
+    (1..states)
+        .filter_map(|k| {
+            let at = |v: &[bool], i: usize| v.get(i).or(v.first()).copied().unwrap_or(true);
+            let mut hide = Vec::new();
+            let mut show = Vec::new();
+            for (id, v) in shown_in {
+                match (at(v, 0), at(v, k)) {
+                    (true, false) => hide.push(id.clone()),
+                    (false, true) => show.push(id.clone()),
+                    _ => {}
+                }
+            }
+            (!hide.is_empty() || !show.is_empty()).then(|| Expression {
+                name: format!("state-{}", k + 1),
+                hide,
+                show,
+                ..Expression::default()
+            })
+        })
+        .take(fluxtuber_format::expression::MAX_EXPRESSIONS)
+        .collect()
 }
 
 /// Where a child hangs in its parent's frame and the parent's draw order.
@@ -237,8 +283,9 @@ impl Builder<'_, '_> {
             ));
         }
         let st = sprite.state;
-        if !st.get("visible").and_then(Variant::as_bool).unwrap_or(true) {
-            return Ok(()); // Hidden in Remix: the part and its children are not shown.
+        let visible = visible_in(sprite);
+        if visible.iter().all(|v| !v) {
+            return Ok(()); // Hidden in every state: the part and its children are never shown.
         }
         let num = |key: &str| st.get(key).and_then(Variant::as_f64).unwrap_or(0.0);
         let pair = |key: &str| st.get(key).and_then(Variant::as_vec2).unwrap_or((0.0, 0.0));
@@ -291,6 +338,7 @@ impl Builder<'_, '_> {
             sound: Visibility::Any,
         };
         self.drafts.push(Draft { part, size });
+        self.shown_in.push((id.clone(), visible));
         let me = ParentInfo { id, offset, z };
         let parent_of_children = self.first_index.get(&sprite.id) == Some(&index);
         let children: Vec<usize> = if parent_of_children {
@@ -444,5 +492,29 @@ fn read_effects(root: &Variant) -> Effects {
             interval_ms: 4000,
             duration_ms: 150,
         }),
+    }
+}
+
+#[cfg(test)]
+mod state_tests {
+    use super::state_expressions;
+
+    #[test]
+    fn other_states_become_expressions_of_what_shows() {
+        let parts = vec![
+            ("p1".to_owned(), vec![true, true, true]),
+            ("p2".to_owned(), vec![true, false, true]),
+            ("p3".to_owned(), vec![false, true, false]),
+            // Only one state: it keeps its look in the others.
+            ("p4".to_owned(), vec![false]),
+        ];
+        let e = state_expressions(&parts);
+        assert_eq!(e.len(), 1, "state 3 looks like state 1");
+        assert_eq!(e[0].name, "state-2");
+        assert_eq!(
+            (e[0].hide.clone(), e[0].show.clone()),
+            (vec!["p2".into()], vec!["p3".into()])
+        );
+        assert!(state_expressions(&[("p".into(), vec![true])]).is_empty());
     }
 }

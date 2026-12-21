@@ -74,7 +74,8 @@ impl From<DecodeError> for ImportError {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum WarningCode {
-    /// Only the first of several avatar states was taken.
+    /// The avatar has several states: the first is the avatar as drawn, the others became
+    /// expressions that carry only which parts show.
     ExtraStatesIgnored,
     /// A part mirrors its children, which FluxTuber cannot do; it is drawn unmirrored.
     MirroredChildrenIgnored,

@@ -96,7 +96,9 @@ marks what comes from general knowledge only.
     is false.
   - Bounce comes from `settings_dict.states[0]`: `current_mo_anim = "Bouncy"` with
     `bounce_energy` E and `bounce_gravity` g, so height = E²/2g and time = 2E/g.
-  - Only state 0 is imported; sprite sheets (`hframes`/`vframes` > 1) and `WiggleApp` tails are
+  - State 0 is the avatar as drawn. Since 2026-12-21 the other states become expressions
+    named `state-2`, `state-3`… that carry only which parts show (`visible` per state); their
+    positions, pictures and motion are not carried over. Sprite sheets (`hframes`/`vframes` > 1) and `WiggleApp` tails are
     simplified with a warning. The five demo models convert; renders of *PickleModel* and
     *PicklesModelJoypad* matched Remix's layout by eye.
 
