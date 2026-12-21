@@ -80,9 +80,35 @@ pub struct ObsOptions {
     /// How pictures swap when someone talks or blinks (`fade=…`).
     #[serde(default)]
     pub fade: Fade,
-    /// Animated pictures start from their first frame each time they appear (`gif=restart`).
+    /// How animated pictures play (`gif=restart|once`).
     #[serde(default)]
-    pub gif_restart: bool,
+    pub gif: Gif,
+}
+
+/// How animated GIF, WebP and APNG pictures play in the overlay.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Gif {
+    /// Round and round, as the browser plays them.
+    #[default]
+    Loop,
+    /// From the first frame each time the picture appears.
+    Restart,
+    /// From the first frame each time, once, then still on the last frame.
+    Once,
+}
+
+impl Gif {
+    pub const ALL: [Gif; 3] = [Gif::Loop, Gif::Restart, Gif::Once];
+
+    /// The value in the overlay link; `None` for the overlay's own default.
+    pub fn query(self) -> Option<&'static str> {
+        match self {
+            Gif::Loop => None,
+            Gif::Restart => Some("restart"),
+            Gif::Once => Some("once"),
+        }
+    }
 }
 
 /// How an avatar's pictures swap when someone talks, blinks or changes expression.

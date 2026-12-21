@@ -5,7 +5,7 @@ use iced::widget::{checkbox, column, slider, text_input};
 
 use crate::app::{App, Message};
 use crate::i18n::t;
-use crate::prefs::{Align, Fade, Mode, ObsOptions};
+use crate::prefs::{Align, Fade, Gif, Mode, ObsOptions};
 use crate::theme::size;
 use crate::widgets::{self, Tone};
 
@@ -30,6 +30,14 @@ fn align_name(align: Align) -> String {
         Align::Left => t!("obs-align-left"),
         Align::Centre => t!("obs-align-centre"),
         Align::Right => t!("obs-align-right"),
+    }
+}
+
+fn gif_name(gif: Gif) -> String {
+    match gif {
+        Gif::Loop => t!("obs-gif-loop"),
+        Gif::Restart => t!("obs-gif-restart"),
+        Gif::Once => t!("obs-gif-once"),
     }
 }
 
@@ -70,12 +78,6 @@ pub fn view(app: &App) -> Element<'_, Message> {
         checkbox(options.labels)
             .label(t!("obs-labels"))
             .on_toggle(move |labels| Message::ObsOptions(ObsOptions { labels, ..options })),
-        checkbox(options.gif_restart)
-            .label(t!("obs-gif-restart"))
-            .on_toggle(move |gif_restart| Message::ObsOptions(ObsOptions {
-                gif_restart,
-                ..options
-            })),
         checkbox(!options.no_sound)
             .label(t!("obs-sound"))
             .on_toggle(move |on| Message::ObsOptions(ObsOptions {
@@ -95,6 +97,12 @@ pub fn view(app: &App) -> Element<'_, Message> {
         widgets::picks(&Fade::ALL, fade_name),
         options.fade,
         move |fade| Message::ObsOptions(ObsOptions { fade, ..options }),
+    ))
+    .push(widgets::choose(
+        t!("obs-gif"),
+        widgets::picks(&Gif::ALL, gif_name),
+        options.gif,
+        move |gif| Message::ObsOptions(ObsOptions { gif, ..options }),
     ))
     .push(widgets::primary(t!("obs-copy"), Some(Message::CopyObs), c))
     .spacing(size::S);

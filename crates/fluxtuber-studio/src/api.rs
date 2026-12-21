@@ -318,8 +318,8 @@ impl Client {
         if let Some(ms) = options.fade.ms() {
             query.push(format!("fade={ms}"));
         }
-        if options.gif_restart {
-            query.push("gif=restart".to_owned());
+        if let Some(gif) = options.gif.query() {
+            query.push(format!("gif={gif}"));
         }
         if let Some(align) = options.align.query() {
             query.push(format!("align={align}"));

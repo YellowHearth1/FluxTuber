@@ -66,6 +66,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/assets/effects.js", get(|| asset(EFFECTS_JS, JS)))
         .route("/assets/costumes.js", get(|| asset(COSTUMES_JS, JS)))
         .route("/assets/expressions.js", get(|| asset(EXPRESSIONS_JS, JS)))
+        .route("/assets/animation.js", get(|| asset(ANIMATION_JS, JS)))
         .route(
             "/assets/effects-core.js",
             get(|| asset(EFFECTS_CORE_JS, JS)),
@@ -130,6 +131,7 @@ const CHROMA_PANEL_JS: &str = include_str!("../assets/chroma-panel.js");
 const EFFECTS_JS: &str = include_str!("../assets/effects.js");
 const COSTUMES_JS: &str = include_str!("../assets/costumes.js");
 const EXPRESSIONS_JS: &str = include_str!("../assets/expressions.js");
+const ANIMATION_JS: &str = include_str!("../assets/animation.js");
 const EFFECTS_CORE_JS: &str = include_str!("../assets/effects-core.js");
 const REDEEMS_JS: &str = include_str!("../assets/redeems.js");
 const EDITOR_HTML: &str = include_str!("../assets/editor.html");
