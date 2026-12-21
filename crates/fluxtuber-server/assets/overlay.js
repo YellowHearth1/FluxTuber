@@ -180,7 +180,11 @@ function buildView(participant, manifest) {
         canvas.append(img);
       }
       const chain = ancestors(part, byId);
-      if (chain.some((p) => p.wobble || p.spin || p.breathe)) view.moving = true;
+      if (chain.some((p) => p.wobble || p.spin || p.breathe)) {
+        view.moving = true;
+        // Moves every frame: its own compositor layer saves repainting the avatar.
+        if (img) img.style.willChange = "transform";
+      }
       for (const p of chain) if (p.hop) view.hopMs = Math.max(view.hopMs || 0, p.hop.duration_ms || 250);
       view.parts.push({ part, img, chain, appliedUrl: img ? imageUrl(participant.avatar, part.image) : null });
     }
@@ -238,6 +242,9 @@ function shows(visibility, isOpen) {
 // style only when the value changes: a still avatar then costs the browser almost nothing.
 const written = new WeakMap();
 
+// How often a swaying, turning or breathing avatar is drawn while nobody talks.
+const SWAY_FRAME_MS = 33;
+
 // The CSS for the blend modes of rig parts (docs/FORMAT.md, `blend`).
 const BLENDS = { multiply: "multiply", screen: "screen", add: "plus-lighter", overlay: "overlay" };
 
@@ -287,9 +294,10 @@ function animate(view, id, now) {
   // A part's own hop keeps frames coming for as long as the longest hop lasts.
   const sinceTalk = now - view.talkStartedAt;
   const hopping = view.hopMs > 0 && sinceTalk >= 0 && sinceTalk < view.hopMs;
-  const next = view.moving || bouncing || hopping
-    ? now
-    : Math.min(view.nextBlinkAt, view.blinkUntil > now ? view.blinkUntil : Infinity);
+  // Talking moves need every frame; a slow sway, turn or breath looks as smooth at about 30
+  // frames a second and costs half as much.
+  const still = Math.min(view.nextBlinkAt, view.blinkUntil > now ? view.blinkUntil : Infinity);
+  const next = bouncing || hopping ? now : view.moving ? Math.min(now + SWAY_FRAME_MS, still) : still;
   put(view.canvas, "transform", `translateY(${-jump * view.scale}px) scale(${view.scale})`);
   const brightness = talking ? (fx.brighten_on_talk ?? 1) : (fx.dim_when_silent ?? 1);
   const costume = view.costume;
@@ -344,9 +352,10 @@ function animate(view, id, now) {
     }
     showImg(img, visible);
     if (!visible && !FADE) continue;
-    put(img, "left", `${x - (part.pivot_x || 0)}px`);
-    put(img, "top", `${y - (part.pivot_y || 0)}px`);
-    put(img, "transform", `rotate(${angle}deg) scale(${scale})${squash(part, sinceTalk)}${mirror(part, img)}`);
+    // Only the transform changes, never left and top, so a swaying part needs no layout and,
+    // on its own compositor layer, no repaint either.
+    const at = `translate(${x - (part.pivot_x || 0)}px, ${y - (part.pivot_y || 0)}px)`;
+    put(img, "transform", `${at} rotate(${angle}deg) scale(${scale})${squash(part, sinceTalk)}${mirror(part, img)}`);
   }
   return next;
 }
@@ -387,19 +396,34 @@ function mirror(part, img) {
 // for none, so an OBS scene with resting friends costs next to nothing.
 let frameRequested = false;
 let wakeTimer = null;
+// When the avatars next need drawing; frames before then are skipped. Events reset it.
+let dueAt = 0;
 
 function wake() {
+  dueAt = 0;
   if (wakeTimer !== null) { clearTimeout(wakeTimer); wakeTimer = null; }
   if (!frameRequested) { frameRequested = true; requestAnimationFrame(frame); }
 }
 
 function frame(now) {
   frameRequested = false;
+  // A frame that comes too early for a slow sway draws nothing, so the screen's own frame
+  // rate, not a timer, keeps the sway even.
+  if (now < dueAt - 4) {
+    frameRequested = true;
+    requestAnimationFrame(frame);
+    return;
+  }
   let next = Infinity;
   for (const [id, view] of shown) next = Math.min(next, animate(view, id, now));
-  // A frame is about 16 ms; anything sooner than two frames away just takes the next one.
-  if (next - now < 32) wake();
-  else if (next !== Infinity) wakeTimer = setTimeout(wake, next - now - 16);
+  dueAt = next;
+  // Anything sooner than about four frames away waits frame by frame; later, a timer.
+  if (next - now < 64) {
+    frameRequested = true;
+    requestAnimationFrame(frame);
+  } else if (next !== Infinity) {
+    wakeTimer = setTimeout(wake, next - now - 16);
+  }
 }
 
 async function reloadRoster() {

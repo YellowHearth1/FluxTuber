@@ -135,7 +135,9 @@ Measured on 2026-12-17 on a 4-core 2.3 GHz processor, release builds:
 | Overlay page, rig avatar with swaying parts | 2 MB of JavaScript | 3–5 % of the page's thread |
 
 The overlay draws a new frame only when an avatar changes, so resting friends cost almost
-nothing. Swaying parts move every frame; OBS limits that to your stream's frame rate.
+nothing. Swaying parts move about 30 times a second while nobody talks (every frame while
+someone talks), with transforms only. On 2026-12-21 that halved the cost of a swaying rig in
+headless Chromium on another test machine (6.3 % → 3.4 % of the page's thread).
 
 ## Plans
 
