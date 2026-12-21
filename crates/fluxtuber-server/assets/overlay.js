@@ -33,6 +33,9 @@ const VOLUME = clampNumber(params.get("volume"), 1, 0, 1);
 // ?fade=120: pictures that swap (talking, blinking, expressions, costumes) cross-fade over
 // this many milliseconds instead of switching at once.
 const FADE = clampNumber(params.get("fade"), 0, 0, 1000);
+// ?gif=restart: an animated GIF, WebP or APNG starts from its first frame each time it
+// appears, for example a talking picture when someone starts to talk.
+const GIF_RESTART = params.get("gif") === "restart";
 ftEffects.configure({ lang: LANG, sound: SOUND, volume: VOLUME });
 // A profile picture stands in for an avatar: a round picture that bounces and lights up on talk.
 const PICTURE_MANIFEST = {
@@ -86,6 +89,8 @@ function showPicture(img, url, chromaKey) {
   img.addEventListener("load", wake);
   if (!chromaKey) {
     img.src = url;
+    // A keyed picture is drawn once, so only an unkeyed one can start again.
+    img.ftAnimated = GIF_RESTART && isAnimated(url) ? url : null;
     return;
   }
   const cacheKey = `${url}|${JSON.stringify(chromaKey)}`;
@@ -181,6 +186,8 @@ function buildView(participant, manifest) {
       effect: (effectId, path) => `/api/effects/${encodeURIComponent(effectId)}/media?path=${encodeURIComponent(path)}`,
     },
     (img, url, keyed) => {
+      // A costume's picture never starts again; afterCostume gives the part its own back.
+      img.ftAnimated = null;
       if (keyed) return showPicture(img, url, manifest.chroma_key);
       img.addEventListener("load", wake);
       img.src = url;
@@ -189,7 +196,12 @@ function buildView(participant, manifest) {
   );
   if (!participant.picture) {
     // A costume that comes off shows whatever mood came on meanwhile.
-    view.afterCostume = () => ftExpressions.apply(view, view.mood);
+    view.afterCostume = () => {
+      for (const e of view.parts) {
+        if (e.img && !manifest.chroma_key) e.img.ftAnimated = GIF_RESTART && e.appliedUrl && isAnimated(e.appliedUrl) ? e.appliedUrl : null;
+      }
+      ftExpressions.apply(view, view.mood);
+    };
     ftExpressions.apply(view, moods[participant.fluxer_user_id]);
   }
   return view;
@@ -220,8 +232,32 @@ function shows(visibility, isOpen) {
 // style only when the value changes: a still avatar then costs the browser almost nothing.
 const written = new WeakMap();
 
+// Whether a picture address names a file kind that can be animated.
+function isAnimated(url) {
+  const path = new URLSearchParams(url.split("?")[1] || "").get("path") || url;
+  return /\.(gif|webp|apng)$/i.test(path);
+}
+
+// The bytes of animated pictures, so starting one again needs no new download.
+const animatedBytes = new Map();
+
+// Starts an animated picture from its first frame: the browser restarts a picture only when
+// it gets a new address, so each start gets a fresh object URL for the same bytes.
+function restart(img) {
+  const url = img.ftAnimated;
+  if (!animatedBytes.has(url)) animatedBytes.set(url, fetch(url).then((r) => r.blob()));
+  animatedBytes.get(url).then((blob) => {
+    if (img.ftAnimated !== url) return;
+    if (img.ftRestartUrl) URL.revokeObjectURL(img.ftRestartUrl);
+    img.ftRestartUrl = URL.createObjectURL(blob);
+    img.src = img.ftRestartUrl;
+  }, () => {});
+}
+
 // Shows or hides one picture of an avatar: at once, or with a cross-fade under ?fade=.
 function showImg(img, on) {
+  if (img.ftAnimated && on && img.ftShown === false) restart(img);
+  img.ftShown = on;
   if (!FADE) {
     put(img, "display", on ? "" : "none");
     return;

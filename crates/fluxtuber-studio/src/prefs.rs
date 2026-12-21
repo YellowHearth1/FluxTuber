@@ -80,6 +80,9 @@ pub struct ObsOptions {
     /// How pictures swap when someone talks or blinks (`fade=…`).
     #[serde(default)]
     pub fade: Fade,
+    /// Animated pictures start from their first frame each time they appear (`gif=restart`).
+    #[serde(default)]
+    pub gif_restart: bool,
 }
 
 /// How an avatar's pictures swap when someone talks, blinks or changes expression.

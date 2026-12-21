@@ -19,7 +19,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   checks, every 100 ms, that it shows and leaves nothing behind. A costume worn together with
   an expression, also across a reload of the overlay, was checked by hand the same day.
   `tools/browser/chroma_check.js` removes a green background with the control page's panel
-  and checks the preview and the overlay pixel by pixel.
+  and checks the preview and the overlay pixel by pixel; `tools/browser/gif_check.js` checks
+  `gif=restart` with a GIF that turns from red to blue.
 
 ## Not checked yet
 
@@ -72,7 +73,8 @@ avatar, rooms with guests' own microphones, physics, a full editor.
 - Friends keep their own avatars: a friend uploads once and every streamer who has them sees
   the update.
 - An avatar library per person with one active, switched by a reward, a hotkey or a local API.
-- A choice of GIF playback: always, from the start when someone talks, or once.
+- GIF playback "once" (stop on the last frame); "from the start each time it appears" is in
+  (`gif=restart`).
 - Per-stream overrides of a friend's picture or effects.
 
 Already done: only people in voice are shown, muted people are marked and can have their own

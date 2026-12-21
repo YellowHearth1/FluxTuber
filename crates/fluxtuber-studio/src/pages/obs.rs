@@ -70,6 +70,12 @@ pub fn view(app: &App) -> Element<'_, Message> {
         checkbox(options.labels)
             .label(t!("obs-labels"))
             .on_toggle(move |labels| Message::ObsOptions(ObsOptions { labels, ..options })),
+        checkbox(options.gif_restart)
+            .label(t!("obs-gif-restart"))
+            .on_toggle(move |gif_restart| Message::ObsOptions(ObsOptions {
+                gif_restart,
+                ..options
+            })),
         checkbox(!options.no_sound)
             .label(t!("obs-sound"))
             .on_toggle(move |on| Message::ObsOptions(ObsOptions {

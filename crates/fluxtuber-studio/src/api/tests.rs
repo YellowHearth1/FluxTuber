@@ -58,10 +58,11 @@ fn addresses_are_built_from_the_base() {
                 labels: true,
                 align: crate::prefs::Align::Right,
                 fade: crate::prefs::Fade::Soft,
+                gif_restart: true,
                 ..plain
             }
         ),
-        "http://127.0.0.1:7878/overlay?labels=1&fade=150&align=right"
+        "http://127.0.0.1:7878/overlay?labels=1&fade=150&gif=restart&align=right"
     );
     for (align, query) in [
         (crate::prefs::Align::Left, "?align=left"),

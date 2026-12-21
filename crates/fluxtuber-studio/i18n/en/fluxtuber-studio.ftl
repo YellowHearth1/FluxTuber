@@ -121,6 +121,7 @@ obs-everyone = Show everyone on the list, also people who are not in the voice c
 obs-marks = Put a mark on the avatar when someone turns their microphone or sound off
 obs-pictures = Show the Fluxer profile picture of people who are not on the list
 obs-labels = Names of people under their avatars
+obs-gif-restart = Animated GIF and WebP pictures start from their first frame each time they appear (for example when someone starts to talk)
 obs-sound = Effect sounds on this overlay
 obs-volume = Effect volume: { $pct }%
 obs-sound-hint = For effect sounds to reach the stream, turn on "Control audio via OBS" in the Browser source's properties in OBS.

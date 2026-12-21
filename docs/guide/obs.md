@@ -50,6 +50,7 @@ one after a `?`, for example `/overlay?size=360`.
 | `&volume=0.5` | quieter effect sounds: 0 to 1, 1 by default |
 | `&labels=1` | each person's name at the bottom of their avatar |
 | `&fade=150` | pictures cross-fade over this many milliseconds (0 to 1000) when someone talks, blinks or changes expression |
+| `&gif=restart` | animated GIF, WebP and APNG pictures start from their first frame each time they appear |
 | `&align=left` | the row of avatars at the left (`right` at the right; the middle by default) |
 
 ## When FluxTuber runs on another computer
