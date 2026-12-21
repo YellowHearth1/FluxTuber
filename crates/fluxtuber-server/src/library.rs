@@ -100,6 +100,29 @@ pub struct AvatarSummary {
     pub preview: Option<String>,
     /// Names of the avatar's own costumes, for per-person costume choices.
     pub costumes: Vec<String>,
+    /// The avatar's expressions, to switch them from the program.
+    pub expressions: Vec<LookName>,
+    /// The avatar's toggles, with how each starts.
+    pub toggles: Vec<ToggleName>,
+}
+
+/// An expression as the program lists it.
+#[derive(Debug, Clone, Serialize)]
+pub struct LookName {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+}
+
+/// A toggle as the program lists it.
+#[derive(Debug, Clone, Serialize)]
+pub struct ToggleName {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    pub on: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 /// Picks the picture the control page shows when the avatar's settings are changed.
@@ -228,6 +251,26 @@ impl Library {
                 chroma_key: a.manifest.chroma_key.clone(),
                 preview: preview_picture(&a.manifest),
                 costumes: a.manifest.costumes.iter().map(|c| c.name.clone()).collect(),
+                expressions: a
+                    .manifest
+                    .expressions
+                    .iter()
+                    .map(|e| LookName {
+                        name: e.name.clone(),
+                        label: e.label.clone(),
+                    })
+                    .collect(),
+                toggles: a
+                    .manifest
+                    .toggles
+                    .iter()
+                    .map(|t| ToggleName {
+                        name: t.name.clone(),
+                        label: t.label.clone(),
+                        on: t.on,
+                        group: t.group.clone(),
+                    })
+                    .collect(),
             })
             .collect();
         list.sort_by_key(|a| !a.builtin);

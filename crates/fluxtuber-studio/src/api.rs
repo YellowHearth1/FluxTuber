@@ -94,6 +94,12 @@ pub struct Avatar {
     /// Names of the avatar's own costumes.
     #[serde(default)]
     pub costumes: Vec<String>,
+    /// Expressions the streamer can switch.
+    #[serde(default)]
+    pub expressions: Vec<Look>,
+    /// Toggles the streamer can switch.
+    #[serde(default)]
+    pub toggles: Vec<ToggleLook>,
 }
 
 /// What the server says after an import: the new avatar and what it changed or left out.
@@ -295,6 +301,8 @@ pub struct Snapshot {
     pub rewards: Rewards,
     /// Autostart switch.
     pub autostart: Autostart,
+    /// Expressions and toggles switched away from the avatar as drawn, by Fluxer ID.
+    pub moods: std::collections::BTreeMap<String, Mood>,
 }
 
 /// Talks to one server. Cheap to clone.
@@ -312,6 +320,8 @@ struct Health {
 #[derive(Deserialize)]
 struct StateReply {
     participants: Vec<Participant>,
+    #[serde(default)]
+    moods: std::collections::BTreeMap<String, Mood>,
 }
 
 #[derive(Deserialize)]
@@ -450,9 +460,11 @@ impl Client {
             self.get::<Rewards>("/api/redeems"),
             self.get::<Autostart>("/api/autostart"),
         );
+        let state = state?;
         Ok(Snapshot {
             version,
-            participants: state?.participants,
+            participants: state.participants,
+            moods: state.moods,
             avatars: avatars?,
             fluxer: fluxer?,
             rewards: rewards?,
@@ -579,8 +591,10 @@ impl Client {
 
 mod avatars;
 mod effects;
+mod moods;
 
 pub use effects::{CostumeChoice, EffectSummary, Force};
+pub use moods::{Look, Mood, ToggleLook};
 
 #[cfg(test)]
 mod tests;

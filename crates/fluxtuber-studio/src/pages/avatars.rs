@@ -16,6 +16,7 @@ use crate::theme::size;
 use crate::widgets::{self, Tone};
 
 mod costume_choices;
+mod moods;
 
 fn msg(m: RosterMsg) -> Message {
     Message::Roster(m)
@@ -66,6 +67,7 @@ fn person<'a>(p: &'a Participant, options: &[Choice], app: &'a App) -> Element<'
             .spacing(size::M)
             .align_y(iced::Alignment::Center),
         ]
+        .push(moods_of(p, app))
         .push(costumes(p, app))
         // On its own line, so it never gets squeezed next to a long name.
         .push(widgets::danger(
@@ -76,6 +78,18 @@ fn person<'a>(p: &'a Participant, options: &[Choice], app: &'a App) -> Element<'
         .spacing(size::S),
         c,
     )
+}
+
+/// The avatar's expression and toggles, when it has any.
+fn moods_of<'a>(p: &Participant, app: &'a App) -> Option<Element<'a, Message>> {
+    let data = app.data.as_ref()?;
+    let avatar = data.avatars.iter().find(|a| a.id == p.avatar)?;
+    let mood = data
+        .moods
+        .get(&p.fluxer_user_id)
+        .cloned()
+        .unwrap_or_default();
+    moods::view(p, avatar, &mood, app.colors())
 }
 
 /// What the person wears for costume effects: shown in «Вручну», or once a choice is made.

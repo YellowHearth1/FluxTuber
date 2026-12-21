@@ -48,6 +48,10 @@ pub enum RosterMsg {
     /// What a person wears for an effect's costume: effect id, Fluxer ID, and the choice
     /// (`None` goes back to the effect's own costume).
     Costume(String, String, Option<CostumeChoice>),
+    /// A person's expression, by Fluxer ID; `None` is the avatar as drawn.
+    Expression(String, Option<String>),
+    /// Switch one of a person's toggles: Fluxer ID, toggle name, on or off.
+    Toggle(String, String, bool),
 }
 
 fn find(app: &App, id: &str) -> Option<Participant> {
@@ -77,6 +81,12 @@ impl App {
             RosterMsg::Remove(id) => self.act(client.delete_participant(id)),
             RosterMsg::Costume(effect, person, choice) => {
                 self.act(client.set_costume_choice(effect, person, choice))
+            }
+            RosterMsg::Expression(person, expression) => {
+                self.act(client.set_expression(person, expression))
+            }
+            RosterMsg::Toggle(person, toggle, on) => {
+                self.act(client.set_toggle(person, toggle, on))
             }
             RosterMsg::Path(value) => {
                 self.roster.path = value;

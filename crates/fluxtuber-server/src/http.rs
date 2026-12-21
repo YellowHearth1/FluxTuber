@@ -223,6 +223,7 @@ async fn get_state(State(state): State<Arc<AppState>>) -> Response {
         "participants": lib.roster(),
         "speaking": state.hub.speaking_now(),
         "presence": state.hub.presence(),
+        "moods": state.hub.moods_now(),
     }))
     .into_response()
 }

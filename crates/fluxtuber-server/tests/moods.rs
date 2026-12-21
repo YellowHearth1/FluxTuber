@@ -179,4 +179,29 @@ async fn moods_switch_and_reach_every_overlay() {
         .await
         .expect("json");
     assert_eq!(moods, json!({ "42": { "toggles": ["crown"] } }));
+
+    // The program reads the moods with the state, and the names with the avatars.
+    let state: Value = http
+        .get(format!("{base}/api/state"))
+        .send()
+        .await
+        .expect("state")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(state["moods"], moods);
+    let avatars: Vec<Value> = http
+        .get(format!("{base}/api/avatars"))
+        .send()
+        .await
+        .expect("avatars")
+        .json()
+        .await
+        .expect("json");
+    let moody = avatars.iter().find(|a| a["id"] == avatar).expect("listed");
+    assert_eq!(moody["expressions"], json!([{ "name": "sleepy" }]));
+    assert_eq!(
+        moody["toggles"][1],
+        json!({ "name": "crown", "on": false, "group": "hats" })
+    );
 }
