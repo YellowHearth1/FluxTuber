@@ -101,7 +101,7 @@ function ftScaled(value, canvas) {
 //   name, author, canvas,
 //   kind: "frames" | "rig",
 //   frames: { idle, talk, blink, talk_blink, muted, deafened }, each null or { fileName, bytes: Uint8Array },
-//   layers: [{ name, picture: { fileName, bytes }, role, wobble }], bottom first,
+//   layers: [{ name, picture: { fileName, bytes }, role, wobble, stays }], bottom first,
 //   effects: { bounce, dim, blinkInterval }
 // }
 // Returns { manifest, files, warnings }; throws FtEditorError when something is missing.
@@ -148,6 +148,7 @@ function ftBuildAvatar(state) {
       if (layer.role === "mic_off") part.mic = "closed";
       if (layer.role === "sound_off") part.sound = "closed";
       if (layer.role === "scream") { part.mouth = "open"; part.scream = "open"; }
+      if (layer.stays === true) part.ignore_bounce = true;
       if (layer.wobble) {
         part.wobble = {};
         for (const [k, v] of Object.entries(FT_WOBBLE)) {

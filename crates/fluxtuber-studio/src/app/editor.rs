@@ -111,6 +111,8 @@ pub enum EditorMsg {
     LayerRole(usize, LayerRole),
     /// A layer sways.
     LayerSway(usize, bool),
+    /// Whether layer `i` stays put while the avatar jumps.
+    LayerStays(usize, bool),
     /// Move a layer up (towards the top of the drawing).
     LayerUp(usize),
     /// Move a layer down.
@@ -166,6 +168,7 @@ fn layer_from(picture: Picture) -> Layer {
     Layer {
         role: LayerRole::guess(&picture.file_name),
         wobble: builder::guess_sway(&picture.file_name),
+        stays: false,
         name: stem,
         picture,
     }
@@ -285,6 +288,11 @@ impl App {
             EditorMsg::LayerSway(i, v) => {
                 if let Some(l) = d.layers.get_mut(i) {
                     l.wobble = v;
+                }
+            }
+            EditorMsg::LayerStays(i, v) => {
+                if let Some(l) = d.layers.get_mut(i) {
+                    l.stays = v;
                 }
             }
             EditorMsg::LayerUp(i) if i + 1 < d.layers.len() => d.layers.swap(i, i + 1),

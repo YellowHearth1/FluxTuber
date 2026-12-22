@@ -222,6 +222,9 @@ fn layer<'a>(
             checkbox(l.wobble)
                 .label(t!("ed-sway"))
                 .on_toggle(move |on| msg(EditorMsg::LayerSway(i, on))),
+            checkbox(l.stays)
+                .label(t!("ed-stays"))
+                .on_toggle(move |on| msg(EditorMsg::LayerStays(i, on))),
             widgets::actions(buttons),
         ]
         .spacing(size::S),

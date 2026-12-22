@@ -141,6 +141,7 @@ mod tests {
             picture: picture(name),
             role,
             wobble: false,
+            stays: false,
         };
         let d = Draft {
             layered: true,
@@ -207,6 +208,7 @@ mod tests {
             picture: picture(name),
             role,
             wobble: false,
+            stays: false,
         };
         d.layered = true;
         d.layers = vec![

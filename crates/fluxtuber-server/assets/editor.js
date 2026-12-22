@@ -142,6 +142,8 @@ function renderLayers() {
     role.addEventListener("change", () => { layer.role = role.value; changed(); });
     const wobble = el("input", { type: "checkbox", checked: layer.wobble });
     wobble.addEventListener("change", () => { layer.wobble = wobble.checked; changed(); });
+    const stays = el("input", { type: "checkbox", checked: layer.stays === true });
+    stays.addEventListener("change", () => { layer.stays = stays.checked; changed(); });
     const up = el("button", { text: "↑", "aria-label": t("edUp") });
     up.addEventListener("click", () => moveLayer(index, 1));
     const down = el("button", { text: "↓", "aria-label": t("edDown") });
@@ -153,6 +155,7 @@ function renderLayers() {
       el("div", { className: "layer-fields" }, [
         name, role,
         el("label", { className: "row" }, [wobble, el("span", { text: t("edSway") })]),
+        el("label", { className: "row" }, [stays, el("span", { text: t("edStays") })]),
       ]),
       el("div", { className: "row" }, [up, down, remove]),
     ]));

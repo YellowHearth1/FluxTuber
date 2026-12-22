@@ -145,6 +145,8 @@ pub struct Layer {
     pub role: LayerRole,
     /// Sways gently.
     pub wobble: bool,
+    /// Stays where it is while the avatar jumps, like a desk in front of the character.
+    pub stays: bool,
 }
 
 /// Everything the person chose in the editor. Both kinds of pictures are kept, so switching
@@ -402,7 +404,7 @@ fn layers(
             flip_y: false,
             opacity: 1.0,
             blend: crate::Blend::Normal,
-            ignore_bounce: false,
+            ignore_bounce: layer.stays,
         });
     }
     let has = |role| list.iter().any(|l| l.role == role);

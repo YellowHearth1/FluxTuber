@@ -70,7 +70,7 @@ const rig = {
     layer("mouth", "mouth_closed", [90, 20, 20, 255]),
     layer("mouth open", "mouth_open", [140, 20, 20, 255]),
     layer("mic off", "mic_off", [200, 0, 0, 255]),
-    layer("headphones", "sound_off", [0, 0, 200, 255]),
+    { ...layer("headphones", "sound_off", [0, 0, 200, 255]), stays: true },
     layer("scream", "scream", [200, 20, 20, 255]),
   ],
   effects: { bounce: false, dim: true, blinkInterval: 999 },
@@ -84,6 +84,8 @@ assert.deepStrictEqual(builtRig.manifest.effects.scream, { level: 0.75, shake_px
 assert.deepStrictEqual([parts[6].mic, parts[6].sound, parts[7].mic, parts[7].sound],
   ["closed", undefined, undefined, "closed"]);
 assert.strictEqual(parts[0].mic, undefined, "any is left out of the file");
+assert.deepStrictEqual([parts[7].ignore_bounce, parts[0].ignore_bounce], [true, undefined],
+  "a layer that stays put ignores the jump; others leave it out");
 assert.deepStrictEqual(parts[1].wobble, { x_amp: 5.33, x_freq: 0.6, y_amp: 2.67, y_freq: 0.9 });
 assert.strictEqual(parts[3].eyes, "closed");
 assert.strictEqual(parts[5].mouth, "open");

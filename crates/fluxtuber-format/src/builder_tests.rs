@@ -113,6 +113,7 @@ fn layers_keep_order_roles_and_scaled_wobble() {
         picture: picture(&format!("{name}.png"), 2160),
         role: LayerRole::guess(name),
         wobble: guess_sway(name),
+        stays: false,
     };
     let mut d = layered(vec![
         layer("body"),
@@ -163,6 +164,7 @@ fn layers_without_a_mouth_warn() {
         picture: picture("all.png", 1080),
         role: LayerRole::Always,
         wobble: false,
+        stays: false,
     }]);
     let built = build(&d).expect("built");
     assert_eq!(built.warnings, [Warning::NoMouth]);
@@ -250,6 +252,7 @@ fn files_without_microphone_parts_keep_their_old_shape() {
         picture: picture("mouth.png", 1080),
         role: LayerRole::MouthOpen,
         wobble: false,
+        stays: false,
     }]))
     .expect("built");
     let json = String::from_utf8(rig.archive.manifest.to_json().expect("json")).expect("utf8");
@@ -302,12 +305,14 @@ fn a_scream_picture_or_layer_turns_screaming_on() {
             picture: picture("mouth.png", 1080),
             role: LayerRole::MouthOpen,
             wobble: false,
+            stays: false,
         },
         Layer {
             name: "крик".into(),
             picture: picture("крик.png", 1080),
             role: LayerRole::guess("крик.png"),
             wobble: false,
+            stays: false,
         },
     ]))
     .expect("built");
@@ -334,4 +339,21 @@ fn a_scream_picture_or_layer_turns_screaming_on() {
         FrameSlot::for_dropped("SCREAM.png", |_| false),
         Some(FrameSlot::Scream)
     );
+}
+
+#[test]
+fn a_layer_that_stays_put_ignores_the_jump() {
+    let layer = |name: &str, stays| Layer {
+        name: name.into(),
+        picture: picture(&format!("{name}.png"), 1080),
+        role: LayerRole::Always,
+        wobble: false,
+        stays,
+    };
+    let built = build(&layered(vec![layer("body", false), layer("desk", true)])).expect("built");
+    let AvatarBody::Rig(rig) = &built.archive.manifest.avatar else {
+        panic!("a rig expected");
+    };
+    let stays: Vec<bool> = rig.parts.iter().map(|p| p.ignore_bounce).collect();
+    assert_eq!(stays, [false, true]);
 }

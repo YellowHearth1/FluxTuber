@@ -354,6 +354,7 @@ ed-role-mic-off = Microphone off: while the microphone or sound is off
 ed-role-sound-off = Sound off: while the sound is off
 ed-role-scream = Screaming mouth: when very loud
 ed-sway = Sways (hair, ears, tail)
+ed-stays = Stays put when the avatar jumps (a desk, a microphone)
 ed-preview = How it will look
 ed-preview-talking = Talking
 ed-preview-blinking = Eyes closed
