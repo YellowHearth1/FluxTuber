@@ -13,6 +13,7 @@ pub mod fluxer_http;
 pub mod health;
 pub mod http;
 pub mod hub;
+pub mod import_http;
 pub mod library;
 pub mod mic_http;
 pub mod moods;

@@ -1,0 +1,135 @@
+//! `effects`: what the whole avatar does, such as jumping, dimming, blinking and screaming
+//! (docs/FORMAT.md). Missing values get friendly defaults.
+
+use serde::{Deserialize, Serialize};
+
+use super::is_false;
+use crate::error::{FormatError, Result};
+
+/// Effects applied to the whole avatar. Missing values get friendly defaults.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Effects {
+    /// Jump when speech starts. `None` turns it off.
+    pub bounce_on_talk: Option<Bounce>,
+    /// Brightness multiplier while talking, for example 1.15. `None` turns it off.
+    pub brighten_on_talk: Option<f32>,
+    /// Brightness multiplier while silent, for example 0.6. `None` turns it off.
+    pub dim_when_silent: Option<f32>,
+    /// Automatic blinking. Only matters when the avatar has closed-eye pictures.
+    pub blink: Option<Blink>,
+    /// Screaming when the voice is very loud. `None`: the avatar never screams. Not written
+    /// when off, so older files stay as they were.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scream: Option<Scream>,
+    /// Pixel art: pictures keep sharp square pixels when scaled, instead of being smoothed.
+    /// Not written when off.
+    #[serde(skip_serializing_if = "is_false")]
+    pub pixel_art: bool,
+}
+
+impl Default for Effects {
+    fn default() -> Self {
+        Self {
+            bounce_on_talk: Some(Bounce {
+                height_px: 12.0,
+                duration_ms: 250,
+                kind: BounceKind::Start,
+            }),
+            brighten_on_talk: None,
+            dim_when_silent: Some(0.6),
+            blink: Some(Blink {
+                interval_ms: 4000,
+                duration_ms: 150,
+            }),
+            scream: None,
+            pixel_art: false,
+        }
+    }
+}
+
+/// Screaming: from this loudness on, the avatar shows its scream pictures or parts and shakes.
+/// Loudness comes from sources that measure it, such as the microphone page, on a scale from 0
+/// (just loud enough to count as talking) to 1 (as loud as the microphone goes). Other sources
+/// never scream.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Scream {
+    /// Loudness from which the avatar screams, from 0 to 1.
+    pub level: f32,
+    /// How far the avatar shakes while screaming, in canvas pixels; 0 keeps it still.
+    #[serde(default)]
+    pub shake_px: f32,
+}
+
+/// A jump while talking.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Bounce {
+    /// Jump height in canvas pixels. For [`BounceKind::Loudness`] this is the height at full
+    /// loudness.
+    pub height_px: f32,
+    /// Duration of the whole jump in milliseconds.
+    pub duration_ms: u32,
+    /// When the avatar jumps. Not written when it is the default, one jump at speech start.
+    #[serde(default, skip_serializing_if = "BounceKind::is_start")]
+    pub kind: BounceKind,
+}
+
+/// When a [`Bounce`] happens.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BounceKind {
+    /// One jump when speech starts.
+    #[default]
+    Start,
+    /// The avatar rises with the voice: higher when louder. Needs a source that reports
+    /// loudness, such as the microphone page; with others it jumps once at speech start.
+    Loudness,
+    /// Jump again and again while talking, one jump every `duration_ms`.
+    Rhythm,
+}
+
+impl BounceKind {
+    /// `true` for the default kind, which is not written to the file.
+    pub fn is_start(&self) -> bool {
+        *self == Self::Start
+    }
+}
+
+/// Blink timing.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Blink {
+    /// Average time between blinks in milliseconds.
+    pub interval_ms: u32,
+    /// How long the eyes stay closed in milliseconds.
+    pub duration_ms: u32,
+}
+
+impl Effects {
+    pub(super) fn validate(&self) -> Result<()> {
+        let bad = |msg: &str| Err(FormatError::InvalidValue(msg.to_owned()));
+        if let Some(b) = self.bounce_on_talk
+            && (!(0.0..=1000.0).contains(&b.height_px) || b.duration_ms > 10_000)
+        {
+            return bad("bounce_on_talk is out of range");
+        }
+        for factor in [self.brighten_on_talk, self.dim_when_silent]
+            .into_iter()
+            .flatten()
+        {
+            if !(0.0..=4.0).contains(&factor) {
+                return bad("brightness factors must be between 0 and 4");
+            }
+        }
+        if let Some(b) = self.blink
+            && (b.interval_ms < 200 || b.duration_ms == 0 || b.duration_ms >= b.interval_ms)
+        {
+            return bad("blink timing is out of range");
+        }
+        if let Some(s) = self.scream
+            && (!(0.0..=1.0).contains(&s.level) || !(0.0..=200.0).contains(&s.shake_px))
+        {
+            return bad("scream level must be 0 to 1 and shake_px 0 to 200");
+        }
+        Ok(())
+    }
+}

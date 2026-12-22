@@ -98,8 +98,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/health", get(health))
         .route("/api/state", get(get_state))
         .route("/api/avatars", get(list_avatars).post(upload_avatar))
-        .route("/api/import", post(import_avatar))
-        .route("/api/drawing-template", get(drawing_template))
         .route("/api/avatars/{id}/manifest", get(avatar_manifest))
         .route("/api/avatars/{id}/image", get(avatar_image))
         .route("/api/avatars/{id}/chroma-key", put(set_chroma_key))
@@ -115,6 +113,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::moods_http::routes())
         .merge(crate::mic_http::routes())
         .merge(crate::avatars_http::routes())
+        .merge(crate::import_http::routes())
         .merge(crate::autostart_http::routes())
         .merge(crate::fluxer_http::routes())
         .layer(DefaultBodyLimit::max(
@@ -308,100 +307,6 @@ async fn set_anchors(
         }
         Err(e) => library_error(e),
     }
-}
-
-/// Query of `POST /api/import`.
-#[derive(Debug, Deserialize)]
-struct ImportQuery {
-    /// Avatar name when the file carries none; usually the picked file's name.
-    #[serde(default)]
-    name: String,
-}
-
-async fn import_avatar(
-    State(state): State<Arc<AppState>>,
-    Query(query): Query<ImportQuery>,
-    headers: HeaderMap,
-    body: Bytes,
-) -> Response {
-    if content_type(&headers) != IMPORT_CONTENT_TYPE {
-        return api_error(
-            StatusCode::UNSUPPORTED_MEDIA_TYPE,
-            "wrong_content_type",
-            IMPORT_CONTENT_TYPE,
-        );
-    }
-    // Unpacking and converting is plain CPU work; keep it off the async threads.
-    let converted = tokio::task::spawn_blocking(move || {
-        fluxtuber_import::import_any(&body, &query.name).map(|(source, mut imported)| {
-            fluxtuber_import::trim_rig(&mut imported.archive);
-            (source, imported)
-        })
-    })
-    .await;
-    let (source, imported) = match converted {
-        Ok(Ok(done)) => done,
-        Ok(Err(e)) => return import_error(e),
-        Err(e) => return api_error(StatusCode::INTERNAL_SERVER_ERROR, "server", e),
-    };
-    let parts = fluxtuber_import::found_parts(&imported.archive);
-    let added = state.library.write().await.add_archive(imported.archive);
-    match added {
-        Ok(id) => {
-            state.hub.roster_changed();
-            let reply = json!({
-                "id": id,
-                "source": source,
-                "warnings": imported.warnings,
-                "parts": parts,
-            });
-            (StatusCode::CREATED, Json(reply)).into_response()
-        }
-        Err(e) => library_error(e),
-    }
-}
-
-#[derive(Deserialize)]
-struct TemplateQuery {
-    /// "uk" for Ukrainian layer names; anything else gives English ones.
-    #[serde(default)]
-    lang: String,
-    /// Canvas side in pixels, one of `fluxtuber_import::ora::TEMPLATE_SIDES`; others give 1080.
-    #[serde(default)]
-    side: u32,
-}
-
-/// An empty layered drawing to start from, with one named layer per part (`.ora`).
-async fn drawing_template(Query(q): Query<TemplateQuery>) -> Response {
-    // Making the empty layers of an 8K canvas takes a moment, so it runs off the async threads.
-    let made =
-        tokio::task::spawn_blocking(move || fluxtuber_import::ora::template(&q.lang, q.side)).await;
-    let Ok(made) = made else {
-        return api_error(StatusCode::INTERNAL_SERVER_ERROR, "server", "template");
-    };
-    match made {
-        Ok(bytes) => (
-            [
-                (header::CONTENT_TYPE, "image/openraster"),
-                (
-                    header::CONTENT_DISPOSITION,
-                    "attachment; filename=\"fluxtuber-template.ora\"",
-                ),
-            ],
-            bytes,
-        )
-            .into_response(),
-        Err(e) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "server", e),
-    }
-}
-
-fn import_error(e: fluxtuber_import::ImportError) -> Response {
-    let reply = json!({
-        "error": e.code(),
-        "message": e.to_string(),
-        "picture": e.missing_picture(),
-    });
-    (StatusCode::UNPROCESSABLE_ENTITY, Json(reply)).into_response()
 }
 
 pub(crate) fn content_type(headers: &HeaderMap) -> &str {

@@ -1,4 +1,5 @@
 use super::*;
+use crate::manifest::Visibility;
 
 /// A PNG header claiming `size`×`size`; enough for sniffing and size reading.
 fn png(size: u32) -> Vec<u8> {

@@ -7,10 +7,13 @@
 use std::collections::BTreeMap;
 
 use crate::archive::{AvatarArchive, ImageKind};
+
+mod roles;
 use crate::manifest::{
     AvatarBody, Blink, Bounce, BounceKind, Canvas, Effects, FORMAT_ID, FORMAT_VERSION, Frames, Hop,
-    MAX_NAME_CHARS, Manifest, Part, Rig, Scream, Visibility, Wobble,
+    MAX_NAME_CHARS, Manifest, Part, Rig, Scream, Wobble,
 };
+pub use roles::{LayerRole, guess_sway};
 
 /// Square canvas sizes offered by the editors, smallest first.
 pub const CANVAS_PRESETS: [u32; 5] = [720, 1080, 1440, 2160, 4320];
@@ -129,152 +132,6 @@ impl FrameSlot {
                 .find(|s| !taken(*s))
         })
     }
-}
-
-/// When a full-canvas layer is drawn.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum LayerRole {
-    /// Always drawn.
-    #[default]
-    Always,
-    /// Only while talking.
-    MouthOpen,
-    /// Only while silent.
-    MouthClosed,
-    /// Only while the eyes are open.
-    EyesOpen,
-    /// Only while blinking.
-    EyesClosed,
-    /// Only while the microphone is off in Fluxer, like a crossed-out microphone.
-    MicOff,
-    /// Only while sound is off in Fluxer, like crossed-out headphones.
-    SoundOff,
-    /// A wide-open mouth shown only while screaming, instead of the talking mouth.
-    Scream,
-}
-
-/// When a layer shows: mouth, eyes, microphone, sound, screaming.
-struct Shown {
-    mouth: Visibility,
-    eyes: Visibility,
-    mic: Visibility,
-    sound: Visibility,
-    scream: Visibility,
-}
-
-impl LayerRole {
-    /// All roles in the order the editors list them.
-    pub const ALL: [Self; 8] = [
-        Self::Always,
-        Self::MouthOpen,
-        Self::MouthClosed,
-        Self::Scream,
-        Self::EyesOpen,
-        Self::EyesClosed,
-        Self::MicOff,
-        Self::SoundOff,
-    ];
-
-    /// The role's name in the server's replies and the web page.
-    pub fn key(self) -> &'static str {
-        match self {
-            Self::Always => "always",
-            Self::MouthOpen => "mouth_open",
-            Self::MouthClosed => "mouth_closed",
-            Self::EyesOpen => "eyes_open",
-            Self::EyesClosed => "eyes_closed",
-            Self::MicOff => "mic_off",
-            Self::SoundOff => "sound_off",
-            Self::Scream => "scream",
-        }
-    }
-
-    /// The role with this [`key`](Self::key).
-    pub fn from_key(key: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|r| r.key() == key)
-    }
-
-    /// Guesses the role from a file name, in English and Ukrainian, like the web editor.
-    pub fn guess(file_name: &str) -> Self {
-        let name = file_name.to_lowercase();
-        let any = |words: &[&str]| words.iter().any(|w| name.contains(w));
-        let closed = any(&["clos", "shut", "закр", "заплющ", "blink", "морг"]);
-        if any(&["deaf", "headphone", "навушн", "глух"]) {
-            return Self::SoundOff;
-        }
-        if any(&["mute", "mic", "мікро", "микро"]) {
-            return Self::MicOff;
-        }
-        if any(&["eye", "оч", "blink", "морг"]) {
-            return if closed {
-                Self::EyesClosed
-            } else {
-                Self::EyesOpen
-            };
-        }
-        if any(&["scream", "shout", "yell", "крик", "крич", "вереск"]) {
-            return Self::Scream;
-        }
-        if any(&["mouth", "рот", "губ"]) {
-            return if any(&["open", "talk", "відкр", "говор"]) {
-                Self::MouthOpen
-            } else {
-                Self::MouthClosed
-            };
-        }
-        Self::Always
-    }
-
-    /// The role a part has, when its settings are exactly one of the roles.
-    pub fn of(part: &Part) -> Option<Self> {
-        Self::ALL.into_iter().find(|role| {
-            let s = role.shown();
-            (part.mouth, part.eyes, part.mic, part.sound, part.scream)
-                == (s.mouth, s.eyes, s.mic, s.sound, s.scream)
-        })
-    }
-
-    /// Sets when a part shows: mouth, eyes, microphone and sound, by this role.
-    pub fn apply(self, part: &mut Part) {
-        let s = self.shown();
-        part.mouth = s.mouth;
-        part.eyes = s.eyes;
-        part.mic = s.mic;
-        part.sound = s.sound;
-        part.scream = s.scream;
-    }
-
-    fn shown(self) -> Shown {
-        let mut s = Shown {
-            mouth: Visibility::Any,
-            eyes: Visibility::Any,
-            mic: Visibility::Any,
-            sound: Visibility::Any,
-            scream: Visibility::Any,
-        };
-        match self {
-            Self::Always => {}
-            Self::MouthOpen => s.mouth = Visibility::Open,
-            Self::MouthClosed => s.mouth = Visibility::Closed,
-            Self::EyesOpen => s.eyes = Visibility::Open,
-            Self::EyesClosed => s.eyes = Visibility::Closed,
-            Self::MicOff => s.mic = Visibility::Closed,
-            Self::SoundOff => s.sound = Visibility::Closed,
-            Self::Scream => {
-                s.mouth = Visibility::Open;
-                s.scream = Visibility::Open;
-            }
-        }
-        s
-    }
-}
-
-/// Whether a file name hints at hair, ears or a tail, which look good swaying.
-pub fn guess_sway(file_name: &str) -> bool {
-    let name = file_name.to_lowercase();
-    ["hair", "tail", "ear", "волос", "хвіст", "хвост", "вух"]
-        .iter()
-        .any(|w| name.contains(w))
 }
 
 /// One full-canvas layer.
