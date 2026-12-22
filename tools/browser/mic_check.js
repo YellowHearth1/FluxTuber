@@ -31,6 +31,7 @@ async function api(method, route, body) {
 
 const talkingNow = async () => (await api("GET", "/api/state")).speaking.includes(PERSON);
 const micPages = async () => (await api("GET", "/api/state")).mic_pages;
+const mutedNow = async () => (await api("GET", "/api/state")).presence.muted.includes(PERSON);
 
 // Loudness the overlays are told about, in order.
 const levels = [];
@@ -80,6 +81,19 @@ async function main() {
     const loudest = Math.max(...levels);
     assert.ok(levels.length >= 4 && loudest > 0.1, `the overlays get loudness: ${levels.length} updates, up to ${loudest}`);
     assert.ok(levels.every((l) => l >= 0 && l <= 1), "loudness stays between 0 and 1");
+    // Switched off with the M key, the person shows as muted and never talks.
+    await page.locator("body").press("m");
+    await page.waitForTimeout(200);
+    assert.ok(await mutedNow(), "M switches the microphone off and shows the person as muted");
+    let talkedWhileMuted = false;
+    for (let i = 0; i < 15; i++) {
+      talkedWhileMuted ||= await talkingNow();
+      await page.waitForTimeout(100);
+    }
+    assert.ok(!talkedWhileMuted, "a switched-off microphone does not talk");
+    await page.click("#mic-mute");
+    await page.waitForTimeout(200);
+    assert.ok(!(await mutedNow()), "the button switches it on again");
     await page.click("#mic-stop");
     await page.waitForTimeout(300);
     assert.strictEqual(await talkingNow(), false, "stopping leaves the person quiet");

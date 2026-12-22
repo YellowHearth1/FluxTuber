@@ -13,6 +13,8 @@ let context = null;
 let stream = null;
 let socket = null;
 let talking = false;
+// Switched off by the streamer: the person shows as muted and does not talk.
+let muted = false;
 let lastLoud = 0;
 let lastSent = 0;
 // The person the last message spoke for, so a change of person can make the old one quiet.
@@ -40,12 +42,18 @@ function openSocket() {
       setTimeout(() => { if (context && !socket) openSocket(); }, 2000);
     }
   };
-  socket.onopen = () => { if (context) $("mic-status").textContent = t("micOn"); };
+  socket.onopen = () => {
+    if (!context) return;
+    $("mic-status").textContent = t(muted ? "micMuted" : "micOn");
+    // The server forgets a closed page, so tell it again after a reconnect.
+    if (muted) send($("mic-who").value, false, 0);
+  };
 }
 
 function send(person, on, loudness) {
   if (!person || !socket || socket.readyState !== WebSocket.OPEN) return;
-  socket.send(JSON.stringify({ t: "mic", fluxer_user_id: person, speaking: on, level: on ? loudness : 0 }));
+  const off = muted && person === $("mic-who").value;
+  socket.send(JSON.stringify({ t: "mic", fluxer_user_id: person, speaking: on, level: on ? loudness : 0, muted: off }));
   lastSent = performance.now();
   sentFor = person;
 }
@@ -67,6 +75,7 @@ function setTalking(on, value = 0) {
 function onLevel(rms) {
   const value = level(rms);
   $("mic-bar").style.width = `${Math.round(value * 100)}%`;
+  if (muted) return;
   const now = performance.now();
   if (value * 100 >= Number($("mic-threshold").value)) {
     lastLoud = now;
@@ -88,6 +97,17 @@ async function listDevices() {
   }
 }
 
+function setMuted(on) {
+  muted = on;
+  const button = $("mic-mute");
+  button.textContent = t(on ? "micUnmute" : "micMute");
+  button.setAttribute("aria-pressed", String(on));
+  if (context) $("mic-status").textContent = t(on ? "micMuted" : "micOn");
+  if (on) talking = false;
+  $("mic-talking").textContent = t("micQuiet");
+  send($("mic-who").value, false, 0);
+}
+
 async function start() {
   await stop();
   if (!$("mic-who").value) {
@@ -107,6 +127,7 @@ async function start() {
     openSocket();
     $("mic-start").hidden = true;
     $("mic-stop").hidden = false;
+    $("mic-mute").hidden = false;
     await listDevices();
   } catch (e) {
     $("mic-status").textContent = `${t("micFailed")} ${e.message}`;
@@ -125,6 +146,10 @@ async function stop() {
   $("mic-bar").style.width = "0";
   $("mic-start").hidden = false;
   $("mic-stop").hidden = true;
+  $("mic-mute").hidden = true;
+  muted = false;
+  $("mic-mute").textContent = t("micMute");
+  $("mic-mute").setAttribute("aria-pressed", "false");
 }
 
 function showSliders() {
@@ -155,6 +180,13 @@ async function init() {
   $("mic-device").addEventListener("change", () => { store("device", $("mic-device").value); if (context) start(); });
   $("mic-start").addEventListener("click", start);
   $("mic-stop").addEventListener("click", stop);
+  $("mic-mute").addEventListener("click", () => setMuted(!muted));
+  // M (the key, whatever the keyboard layout) switches the microphone while this page has the
+  // keyboard, but not while typing or choosing in a list.
+  document.addEventListener("keydown", (e) => {
+    const busy = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
+    if (e.code === "KeyM" && context && !busy && !e.ctrlKey && !e.altKey && !e.metaKey) setMuted(!muted);
+  });
   // Closing the page must not leave the avatar talking. The server does it too when the socket
   // closes; this is quicker.
   window.addEventListener("pagehide", () => { if (talking) send($("mic-who").value, false, 0); });

@@ -203,7 +203,7 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   First step done without a new dependency (2026-12-21): the `/mic` page listens in the
   browser (measured on the audio thread by an AudioWorklet; keeps working in a background tab, checked by `tools/browser/mic_background_check.js` in a Chromium with a window) with device, level, threshold
   and close delay, and sends talk and loudness over the `/api/mic` WebSocket, which makes the
-  person quiet when it closes; `tools/browser/mic_check.js` checks it with Chromium's fake
+  person quiet when it closes, and a mute button (key M) that shows the person as muted; `tools/browser/mic_check.js` checks it with Chromium's fake
   microphone, including a closed and a crashed tab.
 - Hub carries level; overlay bounce-by-loudness uses it. Done 2026-12-21: hub event `level` in
   50 steps; `bounce_on_talk.kind` `start | rhythm | loudness` (FORMAT.md), RahiTuber bounce types

@@ -119,6 +119,8 @@ pub struct Hub {
     moods: Mutex<Moods>,
     /// Microphone pages connected now.
     mic_pages: std::sync::atomic::AtomicUsize,
+    /// People whose microphone page is switched off, shown as muted like a muted Fluxer user.
+    mic_muted: Mutex<BTreeSet<String>>,
 }
 
 impl Default for Hub {
@@ -140,6 +142,7 @@ impl Hub {
             costumes: Mutex::new(BTreeMap::new()),
             moods: Mutex::new(Moods::default()),
             mic_pages: std::sync::atomic::AtomicUsize::new(0),
+            mic_muted: Mutex::new(BTreeSet::new()),
         }
     }
 
@@ -191,17 +194,37 @@ impl Hub {
             if *current == presence {
                 return;
             }
-            *current = presence.clone();
+            *current = presence;
         }
-        let _ = self.sender.send(Event::Presence(presence));
+        let _ = self.sender.send(Event::Presence(self.presence()));
     }
 
-    /// Who is in voice now.
+    /// Who is in voice now, with people whose microphone page is switched off counted as muted.
     pub fn presence(&self) -> Presence {
-        self.presence
+        let mut presence = self
+            .presence
             .lock()
             .unwrap_or_else(|p| p.into_inner())
-            .clone()
+            .clone();
+        let off = self.mic_muted.lock().unwrap_or_else(|p| p.into_inner());
+        presence.muted.extend(off.iter().cloned());
+        presence
+    }
+
+    /// Records that someone's microphone page is switched off (`true`) or on again, and tells
+    /// the overlays when that changed.
+    pub fn set_mic_muted(&self, fluxer_user_id: &str, muted: bool) {
+        let changed = {
+            let mut off = self.mic_muted.lock().unwrap_or_else(|p| p.into_inner());
+            if muted {
+                off.insert(fluxer_user_id.to_owned())
+            } else {
+                off.remove(fluxer_user_id)
+            }
+        };
+        if changed {
+            let _ = self.sender.send(Event::Presence(self.presence()));
+        }
     }
 
     /// Tells the overlays to reload participants and avatars.
@@ -340,6 +363,27 @@ mod tests {
         );
         assert!(rx.try_recv().is_err());
         assert!(hub.speaking_now().is_empty());
+    }
+
+    #[test]
+    fn a_switched_off_microphone_page_counts_as_muted() {
+        let hub = Hub::new();
+        let mut rx = hub.subscribe();
+        hub.set_mic_muted("42", true);
+        hub.set_mic_muted("42", true);
+        let Ok(Event::Presence(p)) = rx.try_recv() else {
+            panic!("a presence event");
+        };
+        assert!(p.muted.contains("42") && !p.active);
+        assert!(rx.try_recv().is_err(), "the same state is sent once");
+        // Fluxer's own view does not wipe it out.
+        hub.set_presence(Presence {
+            active: true,
+            ..Presence::default()
+        });
+        assert!(hub.presence().muted.contains("42"));
+        hub.set_mic_muted("42", false);
+        assert!(!hub.presence().muted.contains("42"));
     }
 
     #[test]

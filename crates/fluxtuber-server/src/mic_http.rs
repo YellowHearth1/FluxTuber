@@ -5,6 +5,9 @@
 //! {"t": "mic", "fluxer_user_id": "42", "speaking": true, "level": 0.4}
 //! ```
 //!
+//! `"muted": true` says the streamer switched the page's microphone off: the person is shown
+//! as muted, like a muted Fluxer user, until the page switches it on or closes.
+//!
 //! When the socket closes, for example because the tab was closed or the browser froze it,
 //! everyone it spoke for falls silent, so a lost page never leaves an avatar talking.
 //!
@@ -46,6 +49,8 @@ enum FromPage {
         speaking: bool,
         #[serde(default)]
         level: f32,
+        #[serde(default)]
+        muted: bool,
     },
 }
 
@@ -101,6 +106,7 @@ async fn hear(socket: &mut WebSocket, state: &AppState) {
             fluxer_user_id,
             speaking,
             level,
+            muted,
         }) = serde_json::from_str::<FromPage>(&text)
         else {
             continue;
@@ -110,6 +116,8 @@ async fn hear(socket: &mut WebSocket, state: &AppState) {
             continue;
         }
         people.insert(id.clone());
+        state.hub.set_mic_muted(&id, muted);
+        let speaking = speaking && !muted;
         let was_speaking = state.hub.is_speaking(&id);
         state.hub.set_speaking(&id, speaking);
         let now = Instant::now();
@@ -124,6 +132,7 @@ async fn hear(socket: &mut WebSocket, state: &AppState) {
     for id in people {
         state.hub.set_speaking(&id, false);
         state.hub.set_level(&id, 0.0);
+        state.hub.set_mic_muted(&id, false);
     }
 }
 
