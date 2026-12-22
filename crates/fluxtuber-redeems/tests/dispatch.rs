@@ -33,6 +33,7 @@ fn rule(id: &str, reward: &str, effect: &str, target: Target) -> Rule {
         mood: None,
         target,
         cooldown_seconds: 0,
+        viewer_cooldown_seconds: 0,
         mark_done: false,
     }
 }
@@ -351,4 +352,62 @@ fn rules_may_change_an_expression_or_toggle_instead_of_an_effect() {
     };
     assert!(fired.effect.is_none());
     assert_eq!(fired.mood.and_then(|m| m.toggle).as_deref(), Some("crown"));
+}
+
+#[test]
+fn one_viewer_waits_while_others_can_still_play() {
+    let mut rule = rule("hat", "Hat", "shake", Target::Everyone);
+    rule.viewer_cooldown_seconds = 60;
+    let rules = [rule];
+    let p = people();
+    let mut d = Dispatcher::new();
+    let start = Instant::now();
+    let by = |id: &str, viewer: &str| Redemption {
+        viewer: viewer.into(),
+        ..redemption(id, Source::Twitch, "Hat", "")
+    };
+    assert!(matches!(
+        d.handle(&rules, &by("1", "Olya"), &p, start),
+        Outcome::Fired(_)
+    ));
+    // The same viewer, typed in another case, waits.
+    assert_eq!(
+        reason(&d.handle(
+            &rules,
+            &by("2", "olya "),
+            &p,
+            start + Duration::from_secs(10)
+        )),
+        Skipped::ViewerCooldown
+    );
+    // Somebody else does not.
+    assert!(matches!(
+        d.handle(
+            &rules,
+            &by("3", "Taras"),
+            &p,
+            start + Duration::from_secs(10)
+        ),
+        Outcome::Fired(_)
+    ));
+    // A minute later the first viewer can again; "stop all" forgets the waits too.
+    assert!(matches!(
+        d.handle(
+            &rules,
+            &by("4", "Olya"),
+            &p,
+            start + Duration::from_secs(61)
+        ),
+        Outcome::Fired(_)
+    ));
+    d.reset_pace();
+    assert!(matches!(
+        d.handle(
+            &rules,
+            &by("5", "Olya"),
+            &p,
+            start + Duration::from_secs(62)
+        ),
+        Outcome::Fired(_)
+    ));
 }

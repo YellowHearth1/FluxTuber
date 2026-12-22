@@ -277,6 +277,13 @@ pub fn view<'a>(open: &Open, app: &'a App) -> Element<'a, Message> {
         None,
         false,
     ))
+    .push(widgets::field(
+        t!("rule-viewer-cooldown"),
+        &open.viewer_cooldown,
+        |s| msg(RulesMsg::ViewerCooldown(s)),
+        None,
+        false,
+    ))
     .spacing(size::M);
     if rule.source != SourceFilter::Twitch {
         form = form.push(

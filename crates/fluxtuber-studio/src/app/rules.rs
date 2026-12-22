@@ -21,6 +21,8 @@ pub struct Open {
     pub rule: Rule,
     /// Cooldown as typed, in seconds.
     pub cooldown: String,
+    /// The pause for one viewer as typed, in seconds.
+    pub viewer_cooldown: String,
     /// What a viewer might type, for trying a "from text" rule.
     pub test_text: String,
     /// What came of the last "try" or save, shown inside the editor where the eye is.
@@ -167,6 +169,7 @@ pub enum RulesMsg {
     /// The chosen person, or the fallback of a "from text" rule (`None`: nobody).
     Person(Option<String>),
     Cooldown(String),
+    ViewerCooldown(String),
     MarkDone(bool),
     Enabled(bool),
     TestText(String),
@@ -193,6 +196,7 @@ fn blank_rule() -> Rule {
         mood: None,
         target: Target::FromText { fallback: None },
         cooldown_seconds: 0,
+        viewer_cooldown_seconds: 0,
         mark_done: true,
         params: Default::default(),
     }
@@ -226,10 +230,12 @@ pub fn problem(open: &Open) -> Option<Problem> {
     if reward.chars().count() > MAX_REWARD_LEN {
         return Some(Problem::LongReward);
     }
-    match open.cooldown.trim().parse::<u32>() {
-        Ok(s) if s <= MAX_COOLDOWN_SECONDS => {}
-        _ if open.cooldown.trim().is_empty() => {}
-        _ => return Some(Problem::Cooldown),
+    for typed in [&open.cooldown, &open.viewer_cooldown] {
+        match typed.trim().parse::<u32>() {
+            Ok(s) if s <= MAX_COOLDOWN_SECONDS => {}
+            _ if typed.trim().is_empty() => {}
+            _ => return Some(Problem::Cooldown),
+        }
     }
     if let Target::Person { fluxer_user_id } = &open.rule.target
         && fluxer_user_id.is_empty()
@@ -263,10 +269,19 @@ pub fn retarget(target: &Target, kind: TargetKind) -> Target {
     }
 }
 
-/// The open rule with the typed cooldown applied.
+/// Seconds as the editor shows them: empty for none.
+fn typed_seconds(seconds: u32) -> String {
+    match seconds {
+        0 => String::new(),
+        s => s.to_string(),
+    }
+}
+
+/// The open rule with the typed cooldowns applied.
 fn finished(open: &Open) -> Rule {
     Rule {
         cooldown_seconds: open.cooldown.trim().parse().unwrap_or(0),
+        viewer_cooldown_seconds: open.viewer_cooldown.trim().parse().unwrap_or(0),
         reward: open.rule.reward.trim().to_owned(),
         ..open.rule.clone()
     }
@@ -347,6 +362,7 @@ impl App {
                         index: None,
                         rule: blank_rule(),
                         cooldown: String::new(),
+                        viewer_cooldown: String::new(),
                         test_text: String::new(),
                         note: None,
                     });
@@ -357,10 +373,8 @@ impl App {
                 if let Some(rule) = self.rules().get(index) {
                     self.rules.open = Some(Open {
                         index: Some(index),
-                        cooldown: match rule.cooldown_seconds {
-                            0 => String::new(),
-                            s => s.to_string(),
-                        },
+                        cooldown: typed_seconds(rule.cooldown_seconds),
+                        viewer_cooldown: typed_seconds(rule.viewer_cooldown_seconds),
                         rule: rule.clone(),
                         test_text: String::new(),
                         note: None,
@@ -443,7 +457,11 @@ impl App {
     fn edit_field(&mut self, message: &RulesMsg) -> Option<Task<Message>> {
         let open = self.rules.open.as_mut()?;
         let rule = &mut open.rule;
-        let before = (rule.clone(), open.cooldown.clone());
+        let before = (
+            rule.clone(),
+            open.cooldown.clone(),
+            open.viewer_cooldown.clone(),
+        );
         match message {
             RulesMsg::Reward(v) => rule.reward = v.chars().take(MAX_REWARD_LEN).collect(),
             RulesMsg::Source(v) => rule.source = *v,
@@ -487,12 +505,20 @@ impl App {
             RulesMsg::Cooldown(v) => {
                 open.cooldown = v.chars().filter(char::is_ascii_digit).take(4).collect();
             }
+            RulesMsg::ViewerCooldown(v) => {
+                open.viewer_cooldown = v.chars().filter(char::is_ascii_digit).take(4).collect();
+            }
             RulesMsg::MarkDone(v) => rule.mark_done = *v,
             RulesMsg::Enabled(v) => rule.enabled = *v,
             RulesMsg::TestText(v) => open.test_text = v.chars().take(MAX_TEST_TEXT).collect(),
             _ => return None,
         }
-        if before != (open.rule.clone(), open.cooldown.clone()) {
+        let after = (
+            open.rule.clone(),
+            open.cooldown.clone(),
+            open.viewer_cooldown.clone(),
+        );
+        if before != after {
             open.note = None;
         }
         Some(Task::none())

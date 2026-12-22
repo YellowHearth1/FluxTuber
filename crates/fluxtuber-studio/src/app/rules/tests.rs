@@ -11,6 +11,7 @@ fn open(reward: &str, cooldown: &str, target: Target) -> Open {
             ..blank_rule()
         },
         cooldown: cooldown.into(),
+        viewer_cooldown: String::new(),
         test_text: String::new(),
         note: None,
     }
@@ -102,4 +103,16 @@ fn mood_changes_keep_what_still_fits_and_need_a_name() {
     assert_eq!(problem(&o), Some(Problem::NoMoodName));
     o.rule.mood = Some(named);
     assert_eq!(problem(&o), None);
+}
+
+#[test]
+fn the_pause_for_one_viewer_is_checked_and_saved() {
+    let mut o = open("Капелюх", "", Target::Everyone);
+    o.viewer_cooldown = "120".into();
+    assert_eq!(problem(&o), None);
+    assert_eq!(finished(&o).viewer_cooldown_seconds, 120);
+    o.viewer_cooldown = "9999".into();
+    assert_eq!(problem(&o), Some(Problem::Cooldown));
+    o.viewer_cooldown = String::new();
+    assert_eq!(finished(&o).viewer_cooldown_seconds, 0);
 }

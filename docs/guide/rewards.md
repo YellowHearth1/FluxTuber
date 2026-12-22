@@ -57,7 +57,9 @@ A rule says which reward, which effect and on whom.
    - "whoever the viewer names". The viewer types a name or Fluxer ID in the reward's text. On
      Twitch, the reward must ask the viewer to enter text. "If the name is not found" chooses who
      gets the effect then.
-7. "Pause between effects, seconds": how long the rule rests after it fires.
+7. "Pause between effects, seconds": how long the rule rests after it fires. "Pause for one
+   viewer, seconds": how long the same viewer waits before they can set the rule off again,
+   while everyone else still can. Viewers are told apart by their name.
 8. "Mark the SyrnykCast reward as done": the reward is marked done by itself once the effect has
    played.
 9. To watch it in OBS without a purchase, press "Try it". For "whoever the viewer names", first

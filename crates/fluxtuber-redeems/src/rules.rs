@@ -148,6 +148,10 @@ pub struct Rule {
     /// Seconds before this rule may play again. Redemptions in between are skipped.
     #[serde(default)]
     pub cooldown_seconds: u32,
+    /// Seconds before the same viewer may set this rule off again; others still can. Viewers
+    /// are told apart by their name on the platform. 0 (not written) means no such limit.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub viewer_cooldown_seconds: u32,
     /// Mark the SyrnykCast redemption as done once the effect played.
     #[serde(default)]
     pub mark_done: bool,
@@ -159,6 +163,10 @@ pub struct Rule {
 
 fn yes() -> bool {
     true
+}
+
+fn is_zero(value: &u32) -> bool {
+    *value == 0
 }
 
 impl Rule {
@@ -195,7 +203,9 @@ impl Rule {
                 "at most {MAX_PARAMS} effect settings with short names"
             ));
         }
-        if self.cooldown_seconds > MAX_COOLDOWN_SECONDS {
+        if self.cooldown_seconds > MAX_COOLDOWN_SECONDS
+            || self.viewer_cooldown_seconds > MAX_COOLDOWN_SECONDS
+        {
             return Err(format!(
                 "cooldown is longer than {MAX_COOLDOWN_SECONDS} seconds"
             ));

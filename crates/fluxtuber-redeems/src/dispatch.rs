@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 
 use crate::effect::EffectId;
-use crate::rules::{Rule, Source, Target, same_text};
+use crate::rules::{MAX_COOLDOWN_SECONDS, Rule, Source, Target, same_text};
 
 /// Most effects that may start within [`EFFECT_WINDOW`]. A raid that redeems forty tomatoes
 /// should not bury the stream; the rest are skipped and the platform keeps them as unfulfilled.
@@ -77,6 +77,8 @@ pub enum Skipped {
     NoRule,
     /// The rule's cooldown is still running.
     Cooldown,
+    /// This viewer set the rule off a moment ago; others still can.
+    ViewerCooldown,
     /// Too many effects in a short time.
     TooMany,
     /// Nobody on stream matched.
@@ -100,6 +102,8 @@ pub enum Outcome {
 #[derive(Debug, Default)]
 pub struct Dispatcher {
     last_fired: HashMap<String, Instant>,
+    /// When each viewer last set each rule off, by rule id and the viewer's name in lower case.
+    last_by_viewer: HashMap<(String, String), Instant>,
     recent: VecDeque<Instant>,
     seen_order: VecDeque<(Source, String)>,
     seen: HashSet<(Source, String)>,
@@ -131,6 +135,13 @@ impl Dispatcher {
         {
             return skipped(Skipped::Cooldown);
         }
+        let viewer_key = (rule.id.clone(), redemption.viewer.trim().to_lowercase());
+        let viewer_cooldown = Duration::from_secs(u64::from(rule.viewer_cooldown_seconds));
+        if let Some(last) = self.last_by_viewer.get(&viewer_key)
+            && now.saturating_duration_since(*last) < viewer_cooldown
+        {
+            return skipped(Skipped::ViewerCooldown);
+        }
         while self
             .recent
             .front()
@@ -146,6 +157,14 @@ impl Dispatcher {
             return skipped(Skipped::NoTarget);
         }
         self.last_fired.insert(rule.id.clone(), now);
+        if rule.viewer_cooldown_seconds > 0 {
+            // Only cooldowns that can still run are kept, so a long stream does not pile up
+            // every viewer it ever saw.
+            let longest = Duration::from_secs(u64::from(MAX_COOLDOWN_SECONDS));
+            self.last_by_viewer
+                .retain(|_, at| now.saturating_duration_since(*at) < longest);
+            self.last_by_viewer.insert(viewer_key, now);
+        }
         self.recent.push_back(now);
         Outcome::Fired(Fired {
             rule_id: rule.id.clone(),
@@ -161,6 +180,7 @@ impl Dispatcher {
     /// Forgets cooldowns and the pace, for the "stop all effects" button.
     pub fn reset_pace(&mut self) {
         self.last_fired.clear();
+        self.last_by_viewer.clear();
         self.recent.clear();
     }
 

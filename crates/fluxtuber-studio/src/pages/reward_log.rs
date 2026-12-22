@@ -47,6 +47,7 @@ fn skipped(reason: &str) -> String {
         "duplicate" => t!("skip-duplicate"),
         "no_rule" => t!("skip-no-rule"),
         "cooldown" => t!("skip-cooldown"),
+        "viewer_cooldown" => t!("skip-viewer-cooldown"),
         "too_many" => t!("skip-too-many"),
         "no_target" => t!("skip-no-target"),
         _ => t!("skip-other"),

@@ -75,7 +75,7 @@ pub enum RewardOutcome {
     },
     /// Nothing played; the reason code.
     Skipped {
-        /// `duplicate`, `no_rule`, `cooldown`, `too_many` or `no_target`.
+        /// `duplicate`, `no_rule`, `cooldown`, `viewer_cooldown`, `too_many` or `no_target`.
         reason: String,
     },
 }

@@ -255,7 +255,8 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   parts marked "can be hit" react (impulse into the Stage F physics later, a simple recoil now).
   Streamer uploads item pictures; built-in tomato/bonk stay.
 - Targets `speaking_now`, `random_in_room`, `me`; Twitch follow / sub / cheer / raid triggers;
-  per-viewer limits; "stop all" covers new actions.
+  per-viewer limits (a pause for one viewer per rule, done 2026-12-22); "stop all" covers new
+  actions.
 - Phonemes A/E/S/P/W from the local mic: own band analysis written from the idea (not RahiTuber's
   code), with a calibration screen («скажи "а"») instead of hidden tolerances. New dep (ask):
   `realfft` or `rustfft`.
