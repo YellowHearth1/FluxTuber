@@ -489,6 +489,7 @@ fn assemble(
             dim_when_silent: draft.dim.then_some(DIM_WHEN_SILENT),
             scream: can.scream.then(|| scream(canvas)),
             pixel_art: false,
+            bounce_on_mood: false,
             blink: can.blink.then_some(Blink {
                 interval_ms,
                 duration_ms: BLINK_MS,

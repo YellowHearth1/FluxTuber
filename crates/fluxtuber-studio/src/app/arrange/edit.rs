@@ -214,6 +214,10 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 s.shake_px = px.clamp(0.0, MAX_SHAKE_PX);
             }
         }),
+        ArrangeMsg::JumpOnMood(on) => {
+            a.remember();
+            a.fx.bounce_on_mood = on;
+        }
         ArrangeMsg::PixelArt(on) => {
             a.remember();
             a.fx.pixel_art = on;

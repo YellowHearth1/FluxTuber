@@ -66,5 +66,17 @@
     return { screaming: true, dx: px * Math.sin(now / 23), dy: px * Math.sin(now / 17 + 1), until: view.screamUntil };
   }
 
-  window.ftBounce = { at, scream };
+  // The small jump when the expression or a toggle changes (`bounce_on_mood`): the talking
+  // jump's height and length, or a usual small one on avatars that do not jump while talking.
+  function onMood(view, fx, now) {
+    if (fx.bounce_on_mood !== true || view.moodJumpAt === undefined) return { jump: 0, moving: false };
+    const talk = fx.bounce_on_talk;
+    const b = talk && talk.duration_ms > 0 && talk.height_px > 0
+      ? talk
+      : { height_px: (view.manifest.canvas.height * 12) / 1080, duration_ms: 250 };
+    const t = (now - view.moodJumpAt) / b.duration_ms;
+    return t >= 0 && t < 1 ? { jump: Math.sin(Math.PI * t) * b.height_px, moving: true } : { jump: 0, moving: false };
+  }
+
+  window.ftBounce = { at, scream, onMood };
 })();

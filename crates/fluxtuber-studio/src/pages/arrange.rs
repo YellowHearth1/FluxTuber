@@ -449,6 +449,7 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
             ]
             .spacing(size::M),
             jump::jump(a.fx.bounce_on_talk, a.canvas_side(), c),
+            jump::on_mood(a.fx.bounce_on_mood, c),
             jump::scream(a.fx.scream, &a.parts, c),
             jump::pixel_art(a.fx.pixel_art, c),
             widgets::actions(vec![

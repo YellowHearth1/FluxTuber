@@ -26,6 +26,10 @@ pub struct Effects {
     /// Not written when off.
     #[serde(skip_serializing_if = "is_false")]
     pub pixel_art: bool,
+    /// Jumps once when the expression or a toggle changes, as high and as long as
+    /// `bounce_on_talk` (or a small usual jump when that is off). Not written when off.
+    #[serde(skip_serializing_if = "is_false")]
+    pub bounce_on_mood: bool,
 }
 
 impl Default for Effects {
@@ -44,6 +48,7 @@ impl Default for Effects {
             }),
             scream: None,
             pixel_art: false,
+            bounce_on_mood: false,
         }
     }
 }

@@ -400,3 +400,12 @@ fn a_part_can_stay_put_while_the_avatar_jumps() {
     edit(&mut a, ArrangeMsg::Undo);
     assert!(!a.chosen_part().expect("body").ignore_bounce);
 }
+
+#[test]
+fn the_jump_on_a_mood_change_is_one_undoable_step() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::JumpOnMood(true));
+    assert!(a.fx.bounce_on_mood);
+    edit(&mut a, ArrangeMsg::Undo);
+    assert!(!a.fx.bounce_on_mood);
+}

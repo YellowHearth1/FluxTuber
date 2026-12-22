@@ -80,6 +80,8 @@ pub enum ArrangeMsg {
     ScreamShake(f32),
     /// Whether scaled pictures keep sharp square pixels (pixel art).
     PixelArt(bool),
+    /// Whether the avatar jumps once when its expression or a toggle changes.
+    JumpOnMood(bool),
     /// Moves the chosen part by this many canvas pixels (arrow keys).
     Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.

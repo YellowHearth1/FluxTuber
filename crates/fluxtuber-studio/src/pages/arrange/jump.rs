@@ -122,6 +122,18 @@ pub(super) fn scream<'a>(
     .into()
 }
 
+/// Whether the avatar jumps once when its expression or a toggle changes.
+pub(super) fn on_mood<'a>(on: bool, c: Colors) -> Element<'a, Message> {
+    column![
+        checkbox(on)
+            .label(t!("arrange-jump-mood"))
+            .on_toggle(|on| msg(ArrangeMsg::JumpOnMood(on))),
+        widgets::muted(t!("arrange-jump-mood-hint"), c),
+    ]
+    .spacing(size::XS)
+    .into()
+}
+
 /// Whether the avatar is pixel art: scaled pictures keep sharp square pixels.
 pub(super) fn pixel_art<'a>(on: bool, c: Colors) -> Element<'a, Message> {
     column![

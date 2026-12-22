@@ -2,8 +2,8 @@
 // of jump while talking (`bounce_on_talk`: `start` jumps once, `rhythm` jumps again and again,
 // `loudness` rises to the loudness the microphone socket reports and comes down when the person
 // is quiet), and screaming (`scream`: a scream picture or mouth while very loud, with shaking,
-// and back to talking a moment after), and a part with `ignore_bounce` that stays put while the
-// rest rises. Talk is sent over /api/mic the way the microphone page sends it. Not part of check.sh, for the same reason as pages_check.js.
+// and back to talking a moment after), a part with `ignore_bounce` that stays put while the
+// rest rises, and one jump when the expression changes (`bounce_on_mood`). Talk is sent over /api/mic the way the microphone page sends it. Not part of check.sh, for the same reason as pages_check.js.
 //
 // Needs a running FluxTuber with an empty data folder; it adds avatars and one person
 // (Fluxer ID 990032) and takes the person off the list again at the end. Usage:
@@ -81,6 +81,17 @@ function withDesk() {
     effects: { bounce_on_talk: { height_px: HEIGHT, duration_ms: JUMP_MS, kind: "loudness" }, dim_when_silent: null, blink: null },
     avatar: { kind: "rig", parts: [part("body", { z: 0 }), part("desk", { z: 1, ignore_bounce: true })] },
   }, { "images/body.png": pixel([0, 0, 255]), "images/desk.png": pixel([120, 80, 40]) });
+}
+
+// A rig that jumps when its expression changes (`bounce_on_mood`), with a "sad" expression.
+function moody() {
+  const part = (id, extra) => ({ id, image: `images/${id}.png`, x: SIDE / 2, y: SIDE / 2, pivot_x: SIDE / 2, pivot_y: SIDE / 2, ...extra });
+  return pack({
+    format: "fluxtuber-avatar", format_version: 1, name: "Moody", canvas: { width: SIDE, height: SIDE },
+    effects: { bounce_on_talk: { height_px: HEIGHT, duration_ms: JUMP_MS }, bounce_on_mood: true, dim_when_silent: null, blink: null },
+    avatar: { kind: "rig", parts: [part("body", { z: 0 }), part("tear", { z: 1 })] },
+    expressions: [{ name: "sad", show: ["tear"] }],
+  }, { "images/body.png": pixel([0, 0, 255]), "images/tear.png": pixel([0, 200, 255]) });
 }
 
 // Where each of the avatar's pictures is on the screen now, by file name: top edge in pixels.
@@ -216,6 +227,25 @@ async function main() {
       assert.ok(Math.abs(rose.desk) < 0.5, `the desk stays put: ${JSON.stringify(seen.desk)}`);
       say(mic, false, 0);
       await sleep(400);
+    }
+    {
+      const { id } = await api("POST", "/api/avatars", moody(), "application/x-fluxtuber");
+      await api("PUT", `/api/participants/${PERSON}`, { display_name: "Moody", avatar: id, visible: true });
+      await page.goto(`${server}/overlay?only=${PERSON}`);
+      await page.waitForSelector("#stage .avatar img");
+      await record(page);
+      await sleep(300);
+      await api("PUT", `/api/people/${PERSON}/expression`, { expression: "sad" });
+      await sleep(JUMP_MS + 400);
+      const sad = jumps(await lifts(page));
+      await api("PUT", `/api/people/${PERSON}/expression`, { expression: "sad" });
+      await sleep(JUMP_MS + 400);
+      const again = jumps(await lifts(page));
+      await api("PUT", `/api/people/${PERSON}/expression`, { expression: null });
+      await sleep(JUMP_MS + 400);
+      const back = jumps(await lifts(page));
+      seen.mood = { sad, again, back };
+      assert.deepStrictEqual(seen.mood, { sad: 1, again: 0, back: 1 }, "one jump per change, none for the same mood");
     }
     assert.deepStrictEqual(problems, [], "the overlay reported errors");
     console.log(`the avatar and the voice in the browser: all checks passed (${JSON.stringify(seen)})`);

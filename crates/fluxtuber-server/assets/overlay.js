@@ -289,7 +289,10 @@ function animate(view, id, now) {
   }
   const eyesOpen = now >= view.blinkUntil;
 
-  const { jump, moving: bouncing } = ftBounce.at(view, fx.bounce_on_talk, talking, levels.get(id), now);
+  const talkJump = ftBounce.at(view, fx.bounce_on_talk, talking, levels.get(id), now);
+  const moodJump = ftBounce.onMood(view, fx, now);
+  const jump = Math.max(talkJump.jump, moodJump.jump);
+  const bouncing = talkJump.moving || moodJump.moving;
   const loud = ftBounce.scream(view, fx.scream, talking, levels.get(id), now);
   const shaking = loud.screaming && (loud.dx !== 0 || loud.dy !== 0);
   // A part's own hop keeps frames coming for as long as the longest hop lasts.
@@ -536,9 +539,15 @@ function connect() {
       showPresent();
     }
     if (ev.t === "mood") {
+      const before = JSON.stringify(moods[ev.fluxer_user_id] || {});
       moods[ev.fluxer_user_id] = { expression: ev.expression, toggles: ev.toggles };
       const view = people.get(ev.fluxer_user_id);
-      if (view) { ftExpressions.apply(view, moods[ev.fluxer_user_id]); wake(); }
+      if (view) {
+        ftExpressions.apply(view, moods[ev.fluxer_user_id]);
+        // A change, not a repeat of the same mood, starts the mood jump.
+        if (JSON.stringify(moods[ev.fluxer_user_id]) !== before) view.moodJumpAt = performance.now();
+        wake();
+      }
     }
     if (ev.t === "presence") { readPresence(ev); showPresent(); }
     if (ev.t === "roster") { manifests.clear(); reloadRoster().catch(console.warn); }

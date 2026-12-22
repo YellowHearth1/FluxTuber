@@ -134,6 +134,7 @@ pub fn import(
         scream: None,
         blink: None,
         pixel_art: false,
+        bounce_on_mood: false,
     };
 
     let count = layers.len();

@@ -511,6 +511,7 @@ fn read_effects(root: &Variant) -> Effects {
         dim_when_silent: dim,
         scream: None,
         pixel_art: false,
+        bounce_on_mood: false,
         blink: Some(Blink {
             interval_ms: 4000,
             duration_ms: 150,

@@ -133,6 +133,7 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
         blink: if blinks { defaults.blink } else { None },
         scream: None,
         pixel_art: false,
+        bounce_on_mood: false,
     };
     let mut archive = finish(name, drafts, images, effects)?;
     archive.manifest.expressions = expressions;
