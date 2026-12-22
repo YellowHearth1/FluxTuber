@@ -60,6 +60,7 @@ A usual set of layers:
 | eyes open | "Eyes open" |
 | eyes closed | "Eyes closed: while blinking" |
 | hair, ears, tail | "Always" and tick "Sways" |
+| a desk or a microphone in front of the character (optional) | "Always" and tick "Stays put when the avatar jumps" |
 | crossed-out microphone, tape over the mouth (optional) | "Microphone off" |
 | headphones or covered ears (optional) | "Sound off" |
 | a wide open mouth (optional) | "Screaming mouth: when very loud" |
@@ -141,13 +142,18 @@ files" card, press "Place the parts" next to the avatar.
 4. Under the picture is everything about the chosen part: its name, when it shows, swaying,
    hopping, turning, breathing, "Opacity", "How it mixes with the parts under it" (normal,
    multiply for shading, screen and add for light and glow, overlay), mirroring, turn and size.
-   Blending shows in OBS; the window draws the part normally.
+   Blending shows in OBS; the window draws the part normally. "Stays put when the avatar jumps"
+   suits a desk, a microphone or a frame in front of the character: the part and everything
+   hanging from it stay where they are while the rest jumps.
 5. "The whole avatar" at the bottom says how the whole avatar jumps while talking: no jump, once
    at the start, again and again while talking, or higher when louder. The last one works with
    the microphone page (see the [OBS guide](obs.md)); with Fluxer voice the avatar then jumps
    once at the start. There too is "Scream when very loud": from what loudness the avatar
    screams and how hard it shakes. Give the part with the wide open mouth the "Screaming mouth"
-   role; "Screaming" in "What the picture shows" shows it.
+   role; "Screaming" in "What the picture shows" shows it. "Jumps when the expression or a
+   toggle changes" adds one small jump each time the mood changes, by hand, by a key or by a
+   reward. "Pixel art" keeps the pictures' square pixels sharp when the avatar is shown bigger
+   or smaller, in the window and in OBS.
 6. "Live preview" shows how the avatar will talk, blink and hop.
 7. "Undo" and "Redo" step through changes, and "Save placing" writes them into the avatar.
 
