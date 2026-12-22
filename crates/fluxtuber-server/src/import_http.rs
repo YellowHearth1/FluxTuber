@@ -56,6 +56,7 @@ async fn import_avatar(
         Err(e) => return api_error(StatusCode::INTERNAL_SERVER_ERROR, "server", e),
     };
     let parts = fluxtuber_import::found_parts(&imported.archive);
+    let canvas = imported.archive.manifest.canvas;
     let added = state.library.write().await.add_archive(imported.archive);
     match added {
         Ok(id) => {
@@ -65,6 +66,7 @@ async fn import_avatar(
                 "source": source,
                 "warnings": imported.warnings,
                 "parts": parts,
+                "canvas": canvas,
             });
             (StatusCode::CREATED, Json(reply)).into_response()
         }

@@ -10,11 +10,25 @@ use crate::pages::role_name;
 /// How many part names one line lists before it says how many more there are.
 const NAMES_PER_LINE: usize = 4;
 
+/// Canvases with a longer side than this get a line that offers shrinking.
+const BIG: u32 = 2160;
+
 /// «Аватар додано», what was found in the drawing, then one line for each change the import
 /// made, with the names it concerns.
 pub(super) fn notice(imported: &Imported) -> String {
     let mut lines = vec![t!("import-done")];
     lines.extend(found(&imported.parts));
+    // A very big drawing is heavy on stream; say so and where to make it smaller.
+    if let Some(c) = imported.canvas.filter(|c| c.width.max(c.height) > BIG) {
+        lines.push(format!(
+            "• {}",
+            t!(
+                "import-big",
+                width = c.width.to_string(),
+                height = c.height.to_string()
+            )
+        ));
+    }
     for w in &imported.warnings {
         let id = format!("import-warn-{}", w.code.replace('_', "-"));
         if !i18n::LOADER.has(&id) {
@@ -118,6 +132,17 @@ mod tests {
     #[test]
     fn a_whole_picture_avatar_gets_only_the_done_line() {
         assert_eq!(notice(&Imported::default()), t!("import-done"));
+    }
+
+    #[test]
+    fn a_big_canvas_gets_a_line_about_shrinking() {
+        let canvas = |width, height| Imported {
+            canvas: Some(fluxtuber_format::manifest::Canvas { width, height }),
+            ..Imported::default()
+        };
+        let text = notice(&canvas(4531, 5965));
+        assert!(text.contains("4531") && text.contains("5965"), "{text}");
+        assert_eq!(notice(&canvas(1080, 1080)), t!("import-done"));
     }
 
     #[test]

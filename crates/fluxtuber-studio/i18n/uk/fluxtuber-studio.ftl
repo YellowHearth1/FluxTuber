@@ -780,6 +780,7 @@ arrange-check-unreadable = Картинку частини «{ $name }» не в
 arrange-check-off-canvas = Частина «{ $name }» стоїть поза полотном, тож її не видно.
 arrange-check-pivot = Точка обертання частини «{ $name }» поза її малюнком, тож вона гойдатиметься дивно. Вибери «Точка обертання» і клацни біля основи частини.
 import-done = Аватар додано.
+import-big = Полотно велике, { $width } × { $height }: це важко для OBS. Під аватаром на цій сторінці є «Зменшити до».
 import-parts = Частин у малюнку: { $count }.
 import-sways = Гойдаються: { $names }
 import-and-more = { $names } і ще { $count }

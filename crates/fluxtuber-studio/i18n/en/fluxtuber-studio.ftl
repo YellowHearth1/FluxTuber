@@ -777,6 +777,7 @@ arrange-check-unreadable = The picture of the part "{ $name }" could not be read
 arrange-check-off-canvas = The part "{ $name }" is outside the canvas, so it cannot be seen.
 arrange-check-pivot = The pivot point of the part "{ $name }" is outside its picture, so it will sway oddly. Choose "Pivot point" and click near the base of the part.
 import-done = The avatar was added.
+import-big = The canvas is big, { $width } × { $height }: heavy for OBS. Under the avatar on this page there is “Shrink to”.
 import-parts = Parts in the drawing: { $count }.
 import-sways = Swaying: { $names }
 import-and-more = { $names } and { $count } more

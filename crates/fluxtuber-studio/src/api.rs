@@ -111,6 +111,9 @@ pub struct Imported {
     /// The drawn parts the server found, for the report after an import.
     #[serde(default)]
     pub parts: Vec<FoundPart>,
+    /// The new avatar's canvas; missing from older servers.
+    #[serde(default)]
+    pub canvas: Option<fluxtuber_format::manifest::Canvas>,
 }
 
 /// One drawn part of an imported avatar: its name, the role guessed from it, whether it sways.

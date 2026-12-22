@@ -243,6 +243,7 @@ async function importFiles(files) {
     done.textContent = t("importDone");
     result.append(done);
     showFoundParts(result, reply.parts || []);
+    offerShrink(result, reply);
     if (reply.warnings.length) {
       const list = document.createElement("ul");
       for (const w of reply.warnings) {
@@ -256,6 +257,32 @@ async function importFiles(files) {
     showError(e);
   }
   $("upload").value = "";
+}
+
+// A very big imported canvas (for example a drawing made at 4K by accident) is heavy for OBS;
+// one button shrinks the whole avatar to 1080 pixels on its longer side.
+const SHRINK_ABOVE = 2160;
+const SHRINK_TO = 1080;
+function offerShrink(result, reply) {
+  const c = reply.canvas;
+  if (!c || Math.max(c.width, c.height) <= SHRINK_ABOVE) return;
+  const line = document.createElement("p");
+  line.textContent = `${c.width} × ${c.height}. ${t("importBig")} `;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = t("importShrink");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      const done = await api("POST", `/api/avatars/${encodeURIComponent(reply.id)}/shrink`, { side: SHRINK_TO });
+      line.textContent = `${t("importShrunk")} ${done.after.width} × ${done.after.height}.`;
+    } catch (e) {
+      button.disabled = false;
+      showError(e);
+    }
+  });
+  line.append(button);
+  result.append(line);
 }
 
 // What the import found in a layered drawing: the roles guessed from the layer names, the
