@@ -21,7 +21,7 @@ const UNDO_STEPS: usize = 100;
 /// Fields the properties panel shows, per kind of layer, after the label and the start time.
 pub fn fields(kind: &str) -> &'static [&'static str] {
     match kind {
-        "motion" => &["duration_ms", "easing"],
+        "motion" => &["duration_ms", "easing", "part"],
         "sprite" => &["image", "duration_ms", "count", "every_ms"],
         "throw" => &[
             "image",
@@ -43,7 +43,7 @@ pub fn fields(kind: &str) -> &'static [&'static str] {
 pub fn is_text_field(key: &str) -> bool {
     matches!(
         key,
-        "label" | "image" | "file" | "text" | "style" | "easing"
+        "label" | "image" | "file" | "text" | "style" | "easing" | "part"
     )
 }
 
@@ -258,7 +258,8 @@ impl FxEditor {
                 by.insert(crate::i18n::current().to_owned(), Value::String(word));
                 Value::Object(by)
             }
-            _ if word.is_empty() && key == "label" => Value::Null,
+            // An empty name means "the whole avatar" for a motion and "no label" for a layer.
+            _ if word.trim().is_empty() && matches!(key, "label" | "part") => Value::Null,
             _ => Value::String(word),
         };
         self.set_field(key, value);

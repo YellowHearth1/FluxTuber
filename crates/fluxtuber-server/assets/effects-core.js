@@ -126,6 +126,8 @@ const ftFxCore = (() => {
     return {
       kind: "motion",
       at,
+      // One rig part's picture instead of the whole avatar, by part id or name.
+      part: typeof layer.part === "string" ? layer.part : null,
       origin: ORIGINS[layer.origin] || ORIGINS.bottom,
       keyframes: cssKeyframes(layer.keyframes, num, (_, v) => `${round(v * 100)}%`, flip),
       options: { duration: num(layer.duration_ms, "duration_ms"), easing: layer.easing || "linear", iterations: num(layer.repeat ?? 1), composite: "add" },

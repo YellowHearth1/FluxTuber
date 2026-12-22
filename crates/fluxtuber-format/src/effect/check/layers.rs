@@ -41,6 +41,14 @@ impl Checker {
         }
         let repeat = self.field_or(layer, at, "repeat", 1.0, (1.0, 20.0), PARAM_ONLY);
         self.keyframes(&format!("{at}.keyframes"), layer.get("keyframes"));
+        // Moves only one rig part's picture, named by id or name, instead of the whole avatar.
+        if let Some(part) = layer.get("part")
+            && !part.as_str().is_some_and(|p| {
+                !p.trim().is_empty() && p.chars().count() <= crate::manifest::MAX_NAME_CHARS
+            })
+        {
+            self.err(at, "part is a part id or name, 1 to 100 characters");
+        }
         (duration * repeat, 0.0)
     }
 

@@ -233,6 +233,13 @@ const ftCostumes = (() => {
     view.costume = null;
     view.root.ftAvatar = {
       points: () => pointsOf(view),
+      // The pictures of the rig part with this id, or else with this name (effects move them).
+      part(key) {
+        const parts = view.parts || [];
+        const byId = parts.filter(({ part, img }) => img && part.id === key);
+        const found = byId.length ? byId : parts.filter(({ part, img }) => img && part.name === key);
+        return found.map(({ img }) => img);
+      },
       wear(a, effectId) {
         const found = look(view, a, { avatar: urls.avatar, effect: (path) => urls.effect(effectId, path) });
         if (!found) return false;

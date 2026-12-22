@@ -59,6 +59,24 @@ fn newer_files_and_broken_json_get_clear_errors() {
 }
 
 #[test]
+fn a_motion_can_move_one_part() {
+    let v: Value = serde_json::from_str(include_str!(
+        "../../../../docs/effects/examples/hat-wiggle.json"
+    ))
+    .expect("json");
+    assert_eq!(problems(&v), Vec::<String>::new());
+    for wrong in [json!(""), json!("   "), json!(7), json!("x".repeat(101))] {
+        let mut v = v.clone();
+        v["layers"][0]["part"] = wrong.clone();
+        assert_eq!(
+            problems(&v),
+            ["layers[0]: part is a part id or name, 1 to 100 characters"],
+            "{wrong}"
+        );
+    }
+}
+
+#[test]
 fn every_problem_is_reported_with_its_place() {
     let mut v = tomato();
     v["id"] = "Tomato!".into();
@@ -184,5 +202,5 @@ fn agrees_with_the_independent_python_checker() {
         );
         seen += 1;
     }
-    assert_eq!(seen, 10);
+    assert_eq!(seen, 11);
 }

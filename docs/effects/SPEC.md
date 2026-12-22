@@ -159,6 +159,10 @@ The effect ends when every one-shot layer has ended. One-shot part of an effect:
   from the thrower.
 - Several motions on one avatar at once **add up** (`composite: "add"`), so a hit reaction
   during a shake still looks right.
+- `part` (optional): the id, or else the name, of one rig part (1–100 characters). Then only
+  that part's picture moves, about its own pivot, and `x`/`y` are fractions of that picture;
+  `origin` is not used. A frames avatar, or an avatar with no such part, does not move at all.
+  Example: [`hat-wiggle.json`](examples/hat-wiggle.json).
 
 #### `costume`: the avatar changes clothes
 

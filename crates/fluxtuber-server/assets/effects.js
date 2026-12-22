@@ -184,7 +184,12 @@ const ftEffects = (() => {
 
   function start(entry, a) {
     if (entry.over) return;
-    if (a.kind === "motion") {
+    if (a.kind === "motion" && a.part) {
+      // Only that part's own picture moves, about its pivot; a frames avatar or an avatar
+      // without such a part does not move at all.
+      const avatar = entry.root.ftAvatar;
+      for (const img of avatar && avatar.part ? avatar.part(a.part) : []) track(entry, img.animate(a.keyframes, a.options));
+    } else if (a.kind === "motion") {
       entry.root.style.transformOrigin = a.origin;
       track(entry, entry.root.animate(a.keyframes, a.options));
     } else if (a.kind === "sprite") sprite(entry, a);

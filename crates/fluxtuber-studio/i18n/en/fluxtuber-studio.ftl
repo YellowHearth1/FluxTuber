@@ -602,6 +602,7 @@ fx-f-label = Label
 fx-f-at = Start, ms
 fx-f-duration = Duration, ms
 fx-f-easing = Easing
+fx-f-part = Only this part (name or id, empty for the whole avatar)
 fx-f-image = Picture
 fx-f-count = How many times
 fx-f-every = Gap, ms

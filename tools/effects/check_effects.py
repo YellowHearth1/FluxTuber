@@ -179,6 +179,9 @@ class Checker:
             self.err(where, "origin is bottom|center|top")
         repeat = self.number(where + ".repeat", layer.get("repeat", 1), 1, 20, allow_rand=False)
         self.keyframes(where + ".keyframes", layer.get("keyframes"))
+        part = layer.get("part")
+        if part is not None and not (isinstance(part, str) and part.strip() and len(part) <= 100):
+            self.err(where, "part is a part id or name, 1 to 100 characters")
         return duration * repeat, 0
 
     def layer_costume(self, where, layer, nested):

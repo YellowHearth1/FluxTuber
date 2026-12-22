@@ -59,6 +59,7 @@ fn field_name(key: &str) -> String {
         "at_ms" => t!("fx-f-at"),
         "duration_ms" => t!("fx-f-duration"),
         "easing" => t!("fx-f-easing"),
+        "part" => t!("fx-f-part"),
         "image" => t!("fx-f-image"),
         "count" => t!("fx-f-count"),
         "every_ms" => t!("fx-f-every"),

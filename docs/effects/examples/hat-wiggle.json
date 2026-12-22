@@ -1,0 +1,27 @@
+{
+  "format": "fluxtuber-effect",
+  "format_version": 1,
+  "id": "hat-wiggle",
+  "name": { "uk": "Поворушити капелюх", "en": "Wiggle the hat" },
+  "author": "Приклад",
+  "icon": "builtin:star",
+  "caption": true,
+  "stacking": { "mode": "queue", "max_waiting": 3 },
+  "params": [],
+  "layers": [
+    {
+      "kind": "motion",
+      "label": "Капелюх ворушиться",
+      "part": "hat",
+      "duration_ms": 900,
+      "easing": "ease-in-out",
+      "keyframes": [
+        { "rotate": 0 },
+        { "rotate": -15, "y": -0.1 },
+        { "rotate": 12, "y": -0.15 },
+        { "rotate": -8 },
+        { "rotate": 0, "y": 0 }
+      ]
+    }
+  ]
+}
