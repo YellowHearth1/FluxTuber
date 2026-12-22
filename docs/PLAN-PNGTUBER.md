@@ -234,7 +234,7 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   spin, squish on blink, darken/brighten (have), tint, rainbow, fade in/out, blend modes
   (CSS `mix-blend-mode`), scream picture + vibrate (from mic level). Done 2026-12-21: scream
   (`effects.scream`, frames `scream`, part `scream`; both studio editors, the web editor and
-  the overlay; `tools/browser/bounce_check.js`). RahiTuber `ScreamSprite` import is next.
+  the overlay; `tools/browser/bounce_check.js`). RahiTuber `ScreamSprite` imports as a scream part (2026-12-22); its scream threshold is not read, the usual level is used.
 - Memory: load only the active expression's pictures when the avatar is large;
   warn at > 2048 px parts (Remix atlas advice), offer auto-crop of transparent edges.
 - Checks: overlay CPU per feature in headless Chromium (like the 2026-12-17 measurements).

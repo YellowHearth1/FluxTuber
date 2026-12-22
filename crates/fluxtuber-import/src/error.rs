@@ -91,7 +91,7 @@ pub enum WarningCode {
     OrphanMoved,
     /// Physics links between layers (RahiTuber motion parents) are not imported.
     MotionLinksIgnored,
-    /// Mouth shapes beyond open and closed (screaming, phonemes) are not imported.
+    /// Mouth shapes beyond open, closed and screaming (phonemes) are not imported.
     ExtraMouthShapesIgnored,
     /// A picture is not a PNG and was left out.
     PictureNotPng,

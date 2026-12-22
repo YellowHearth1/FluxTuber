@@ -229,6 +229,20 @@ fn rahituber_details() {
         "no talk-blink picture"
     );
     assert_eq!(named("Head (blink)").eyes, Visibility::Closed);
+    let scream = named("Head (scream)");
+    assert_eq!(
+        (scream.mouth, scream.scream),
+        (Visibility::Open, Visibility::Open)
+    );
+    assert_eq!(
+        named("Head (talk)").scream,
+        Visibility::Any,
+        "hidden by the scream part"
+    );
+    assert!(
+        imported.archive.manifest.effects.scream.is_some(),
+        "a scream picture turns screaming on"
+    );
     assert!(named("Hat").z > named("Head").z, "first layer is on top");
     let fx = &imported.archive.manifest.effects;
     let bounce = fx.bounce_on_talk.expect("fixture should load");

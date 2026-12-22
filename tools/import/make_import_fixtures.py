@@ -244,6 +244,7 @@ RAHI_PICTURES = {
     "head_idle.png": (50, 40, (240, 200, 160, 255)),
     "head_talk.png": (50, 46, (240, 180, 140, 255)),
     "head_blink.png": (50, 40, (220, 190, 150, 255)),
+    "head_scream.png": (50, 50, (250, 120, 120, 255)),
     "arm.png": (12, 30, (90, 120, 200, 255)),
 }
 
@@ -257,7 +258,8 @@ RAHI_XML = """<?xml version="1.0" encoding="UTF-8"?>
             <IdleSprite path="/home/someone/head_idle.png"/>
             <TalkSprite path="/home/someone/head_talk.png" idleOffsetX="0" idleOffsetY="4"/>
             <BlinkSprite path="head_blink.png"/>
-            <ScreamSprite path="head_scream.png"/>
+            <ScreamSprite path="head_scream.png" idleOffsetX="0" idleOffsetY="5"/>
+            <OpenSprite path="head_open.png"/>
         </layer>
         <layer id="group" name="Group" isFolder="true" visible="true" posX="50" posY="10" rot="0" scaleX="2" scaleY="2"/>
         <layer id="arm" name="Arm" inFolder="group" motionParent="head" visible="true" posX="5" posY="5" rot="0" scaleX="1" scaleY="1" pivotX="0" pivotY="0">
@@ -276,6 +278,7 @@ RAHI_SHOWN = [
     ("Head", (0, 0), 0, 1, (0.25, 0.5), "head_idle.png", "head_idle.png", (0, 0)),
     ("Head (talk)", (0, 0), 0, 1, (0.25, 0.5), "head_talk.png", "head_idle.png", (0, 4)),
     ("Head (blink)", (0, 0), 0, 1, (0.25, 0.5), "head_blink.png", "head_idle.png", (0, 0)),
+    ("Head (scream)", (0, 0), 0, 1, (0.25, 0.5), "head_scream.png", "head_idle.png", (0, 5)),
     ("Arm", (55, 15), 0, 2, (0.0, 0.0), "arm.png", "arm.png", (0, 0)),
 ]
 

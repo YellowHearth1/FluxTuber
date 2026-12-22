@@ -29,6 +29,12 @@ mod defaults {
     pub const BLINK_DURATION_S: f64 = 0.2;
     pub const BOUNCE_HEIGHT_PX: f64 = 80.0;
     pub const BOUNCE_TIME_S: f64 = 0.333;
+    /// Screaming for a layer with a scream picture: FluxTuber's usual level and shake, because
+    /// the scream threshold is not read from the file.
+    pub const SCREAM: fluxtuber_format::Scream = fluxtuber_format::Scream {
+        level: 0.75,
+        shake_px: 4.0,
+    };
 }
 
 /// What a RahiTuber bounce type becomes: 1 follows loudness, 2 jumps regularly, 3 jumps once.
@@ -43,8 +49,8 @@ fn bounce_kind(bounce_type: i64) -> Option<BounceKind> {
 }
 
 /// Mouth pictures FluxTuber does not use, listed so the user hears they were skipped.
-const EXTRA_MOUTH_SPRITES: [&str; 11] = [
-    "ScreamSprite",
+/// `ScreamSprite` is used: it becomes a part shown while screaming.
+const EXTRA_MOUTH_SPRITES: [&str; 10] = [
     "OpenSprite",
     "WideSprite",
     "SibilanceSprite",
@@ -149,6 +155,7 @@ pub fn import(
         let talk = store.load(*layer, "TalkSprite", &mut warnings)?;
         let blink = store.load(*layer, "BlinkSprite", &mut warnings)?;
         let talk_blink = store.load(*layer, "TalkBlinkSprite", &mut warnings)?;
+        let scream = store.load(*layer, "ScreamSprite", &mut warnings)?;
 
         let swaps = flag(*layer, "talking", false) && talk.is_some();
         let blinks = flag(*layer, "useBlink", false) && blink.is_some();
@@ -164,26 +171,40 @@ pub fn import(
             Visibility::Any
         };
 
-        let mut variants = vec![(idle, mouth_idle, eyes_open, "")];
+        // (picture, mouth, eyes, scream, name suffix)
+        let any = Visibility::Any;
+        let mut variants = vec![(idle, mouth_idle, eyes_open, any, "")];
         if swaps {
             let eyes = if talk_blinks {
                 Visibility::Open
             } else {
                 Visibility::Any
             };
-            variants.push((talk, mouth_talk, eyes, " (talk)"));
+            variants.push((talk, mouth_talk, eyes, any, " (talk)"));
         }
         if blinks {
-            variants.push((blink, mouth_idle, Visibility::Closed, " (blink)"));
+            variants.push((blink, mouth_idle, Visibility::Closed, any, " (blink)"));
         }
         if talk_blinks {
-            variants.push((talk_blink, mouth_talk, Visibility::Closed, " (talk blink)"));
+            variants.push((
+                talk_blink,
+                mouth_talk,
+                Visibility::Closed,
+                any,
+                " (talk blink)",
+            ));
+        }
+        // The scream picture stands in for the talking one while screaming; the talking
+        // picture hides then because the avatar has a scream part (docs/FORMAT.md).
+        if swaps && scream.is_some() {
+            variants.push((scream, mouth_talk, any, Visibility::Open, " (scream)"));
+            effects.scream.get_or_insert(defaults::SCREAM);
         }
 
         // The first layer is drawn on top; every picture of one layer shares its draw order.
         let z = i32::try_from(count - index).unwrap_or(i32::MAX);
         let pivot = (number(*layer, "pivotX", 0.5), number(*layer, "pivotY", 0.5));
-        for (picture, mouth, eyes, suffix) in variants {
+        for (picture, mouth, eyes, scream, suffix) in variants {
             let Some(LayerPicture {
                 stored: StoredPicture { path, size: (w, h) },
                 offset,
@@ -219,7 +240,7 @@ pub fn import(
                 blend: fluxtuber_format::Blend::Normal,
                 mic: Visibility::Any,
                 sound: Visibility::Any,
-                scream: Visibility::Any,
+                scream,
             };
             drafts.push(Draft {
                 part,
