@@ -64,15 +64,17 @@ Wayland compositors included:
 
 ## Next
 
-In order: the effects constructor is done (`docs/effects/SPEC.md` §12, measured in a browser
-with `tools/browser/effects_load.js`); next are the stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md): the streamer's own microphone
-(a browser page at `/mic` is in, with loudness for avatars that rise with the voice; one inside
-the program itself needs a new dependency),
-the rest of expressions (global hotkeys and RahiTuber states; expressions, toggles, rewards that
-switch them, Remix states and control by HTTP from hotkeys or a Stream Deck,
-[guide](guide/control.md), are in), richer
-animation, viewers on everyone's
-avatar, rooms with guests' own microphones, physics, a full editor.
+The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
+
+- **The streamer's own microphone:** the browser page at `/mic` is in (loudness, screaming,
+  mute with M, works behind another tab). One inside the program itself needs a new dependency.
+- **Expressions:** expressions, toggles, rewards that switch them, Remix states, PNGTuber Plus
+  costumes and control by HTTP from hotkeys or a Stream Deck ([guide](guide/control.md)) are
+  in. Still missing: global hotkeys and RahiTuber states.
+- **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
+  that stay put are in. Still missing: sprite sheets, tint and fade.
+- Viewers on everyone's avatar (an effect can already move one part, and a rule can limit each
+  viewer), rooms with guests' own microphones, physics, a full editor.
 
 ## Still missing for shared overlays
 
