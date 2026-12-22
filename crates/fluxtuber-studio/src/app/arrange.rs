@@ -16,16 +16,14 @@ use crate::avatar_pose::{self, Look, Placed};
 use crate::i18n::t;
 use fluxtuber_format::expression::{self, Shown};
 use fluxtuber_format::{Expression, Toggle};
+#[cfg(test)]
+use zoom::{MAX_ZOOM, MIN_ZOOM};
+pub use zoom::{View, ZOOM_STEP};
 
 /// Undo steps kept.
 const UNDO_STEPS: usize = 100;
 /// Closest a size drag may start to the pivot, in canvas pixels; nearer, sizes jump.
 const SIZE_GRIP: f32 = 4.0;
-/// How far in and out the canvas zooms, as a multiple of the whole picture.
-pub const MIN_ZOOM: f32 = 0.5;
-pub const MAX_ZOOM: f32 = 8.0;
-/// One step of the zoom buttons.
-pub const ZOOM_STEP: f32 = 1.25;
 /// Highest jump the editor offers, in canvas pixels; the file allows up to 1000.
 pub const MAX_JUMP_PX: f32 = 400.0;
 /// Strongest shake while screaming the editor offers, in canvas pixels; the file allows 200.
@@ -40,40 +38,6 @@ const PREVIEW_JUMP_TICK_MS: u64 = 40;
 /// How often it looks otherwise: speech changes every 150 ms and a blink lasts about as long,
 /// so a slower clock shows the same and redraws the window far less often.
 const PREVIEW_CALM_TICK_MS: u64 = 150;
-
-/// What part of the canvas the editor shows: how close, and which canvas point is in the
-/// middle.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct View {
-    pub zoom: f32,
-    pub centre: Point,
-}
-
-impl View {
-    /// The whole picture.
-    pub fn whole(canvas: (f32, f32)) -> Self {
-        Self {
-            zoom: 1.0,
-            centre: Point {
-                x: canvas.0 / 2.0,
-                y: canvas.1 / 2.0,
-            },
-        }
-    }
-
-    /// Zooms by `factor`, keeping the canvas point `about` where it is on the screen.
-    pub fn zoomed(self, factor: f32, about: Point) -> Self {
-        let zoom = (self.zoom * factor).clamp(MIN_ZOOM, MAX_ZOOM);
-        let keep = self.zoom / zoom;
-        Self {
-            zoom,
-            centre: Point {
-                x: about.x - (about.x - self.centre.x) * keep,
-                y: about.y - (about.y - self.centre.y) * keep,
-            },
-        }
-    }
-}
 
 /// What a drag on the canvas does to the chosen part.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -593,6 +557,7 @@ impl App {
 mod edit;
 mod files;
 mod messages;
+mod zoom;
 
 use edit::edit;
 pub use files::Loaded;
