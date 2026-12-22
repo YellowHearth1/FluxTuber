@@ -2,8 +2,8 @@
 // of jump while talking (`bounce_on_talk`: `start` jumps once, `rhythm` jumps again and again,
 // `loudness` rises to the loudness the microphone socket reports and comes down when the person
 // is quiet), and screaming (`scream`: a scream picture or mouth while very loud, with shaking,
-// and back to talking a moment after). Talk is sent over /api/mic the way the microphone page
-// sends it. Not part of check.sh, for the same reason as pages_check.js.
+// and back to talking a moment after), and a part with `ignore_bounce` that stays put while the
+// rest rises. Talk is sent over /api/mic the way the microphone page sends it. Not part of check.sh, for the same reason as pages_check.js.
 //
 // Needs a running FluxTuber with an empty data folder; it adds avatars and one person
 // (Fluxer ID 990032) and takes the person off the list again at the end. Usage:
@@ -72,6 +72,20 @@ function screamer(kind) {
     part("scream", { mouth: "open", scream: "open", z: 2 }),
   ] } }, { "images/idle.png": pixel([0, 0, 255]), "images/talk.png": pixel([0, 255, 0]), "images/scream.png": pixel([255, 0, 0]) });
 }
+
+// A rig that rises with the voice, with a desk that stays put (`ignore_bounce`).
+function withDesk() {
+  const part = (id, extra) => ({ id, image: `images/${id}.png`, x: SIDE / 2, y: SIDE / 2, pivot_x: SIDE / 2, pivot_y: SIDE / 2, ...extra });
+  return pack({
+    format: "fluxtuber-avatar", format_version: 1, name: "Desk", canvas: { width: SIDE, height: SIDE },
+    effects: { bounce_on_talk: { height_px: HEIGHT, duration_ms: JUMP_MS, kind: "loudness" }, dim_when_silent: null, blink: null },
+    avatar: { kind: "rig", parts: [part("body", { z: 0 }), part("desk", { z: 1, ignore_bounce: true })] },
+  }, { "images/body.png": pixel([0, 0, 255]), "images/desk.png": pixel([120, 80, 40]) });
+}
+
+// Where each of the avatar's pictures is on the screen now, by file name: top edge in pixels.
+const tops = (page) => page.$$eval("#stage .avatar img", (imgs) => Object.fromEntries(imgs.map((i) =>
+  [decodeURIComponent(i.src).match(/(body|desk)\.png/)?.[1], i.getBoundingClientRect().top])));
 
 // Which of the avatar's pictures show now, by the name of their file.
 const showing = (page) => page.$$eval("#stage .avatar img", (imgs) => imgs
@@ -184,6 +198,24 @@ async function main() {
       say(mic, false, 0);
       await sleep(300);
       assert.strictEqual(await showing(page), "idle", `${kind}: quiet`);
+    }
+    {
+      const { id } = await api("POST", "/api/avatars", withDesk(), "application/x-fluxtuber");
+      await api("PUT", `/api/participants/${PERSON}`, { display_name: "Desk", avatar: id, visible: true });
+      await page.goto(`${server}/overlay?only=${PERSON}`);
+      await page.waitForSelector("#stage .avatar img");
+      await sleep(300);
+      const rest = await tops(page);
+      say(mic, true, 0.8);
+      await sleep(600);
+      const up = await tops(page);
+      const scale = await page.$eval("#stage .avatar .canvas", (c) => Number(/scale\(([\d.]+)\)/.exec(c.style.transform)[1]));
+      const rose = { body: rest.body - up.body, desk: rest.desk - up.desk };
+      seen.desk = { body: Math.round(rose.body / scale), desk: Math.round(rose.desk / scale) };
+      assert.ok(Math.abs(rose.body / scale - 0.8 * HEIGHT) < 1.5, `the body rises: ${JSON.stringify(seen.desk)}`);
+      assert.ok(Math.abs(rose.desk) < 0.5, `the desk stays put: ${JSON.stringify(seen.desk)}`);
+      say(mic, false, 0);
+      await sleep(400);
     }
     assert.deepStrictEqual(problems, [], "the overlay reported errors");
     console.log(`the avatar and the voice in the browser: all checks passed (${JSON.stringify(seen)})`);

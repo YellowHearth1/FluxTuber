@@ -256,6 +256,7 @@ fn chosen<'a>(part: &Part, side: u32, c: Colors) -> Element<'a, Message> {
             .push(moves::hop(part, side, c))
             .push(moves::spin(part, c))
             .push(moves::breathe(part, c))
+            .push(moves::stays(part, c))
             .push(mix::mix(part, c))
             // One per line: side by side, the longer label wraps in a narrow column.
             .push(
@@ -393,7 +394,8 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
         c,
     );
     let moods = mood_choices(a, c);
-    // The live preview's jump and shake move every picture together, as the overlay does.
+    // The live preview's jump and shake move every picture together, as the overlay does;
+    // parts that ignore the jump only shake.
     let lift = a.lift_now();
     let (shake_x, shake_y) = a.shake_now();
     let pose = a
@@ -401,7 +403,7 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
         .into_iter()
         .map(|mut p| {
             p.x += shake_x;
-            p.y += shake_y - lift;
+            p.y += shake_y - if p.ignores_bounce { 0.0 } else { lift };
             p
         })
         .collect();

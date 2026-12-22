@@ -1,5 +1,5 @@
 //! How the chosen part moves on its own: swaying like hair, turning, breathing, and hopping when
-//! speech starts.
+//! speech starts; and whether it stays put while the whole avatar jumps.
 
 use fluxtuber_format::Part;
 use fluxtuber_format::manifest::{BREATH_MS, MAX_SQUASH};
@@ -154,6 +154,18 @@ pub(super) fn breathe<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
         })
         .step(0.1_f32)
         .on_release(release),
+    ]
+    .spacing(size::XS)
+    .into()
+}
+
+/// Whether the chosen part stays put while the whole avatar jumps, like a desk in front of it.
+pub(super) fn stays<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
+    column![
+        checkbox(part.ignore_bounce)
+            .label(t!("arrange-stays"))
+            .on_toggle(|on| msg(ArrangeMsg::Stays(on))),
+        widgets::muted(t!("arrange-stays-hint"), c),
     ]
     .spacing(size::XS)
     .into()

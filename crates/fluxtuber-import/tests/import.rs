@@ -383,6 +383,8 @@ fn pngtuber_plus_parts_land_where_plus_draws_them() {
         by_name("sheet").image.is_none(),
         "sprite sheets are left out"
     );
+    assert!(by_name("scarf").ignore_bounce);
+    assert!(!by_name("body").ignore_bounce);
 
     // Costume 2 adds the glasses; costumes 3 to 10 all take the scarf off, which is one mood.
     let moods = &archive.manifest.expressions;

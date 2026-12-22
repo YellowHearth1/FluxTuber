@@ -32,6 +32,8 @@ pub struct Placed {
     /// How see-through the picture is, 0 to 1. Blend modes are drawn normally here; the
     /// overlay draws them.
     pub opacity: f32,
+    /// The part, or one it hangs from, stays put while the whole avatar jumps.
+    pub ignores_bounce: bool,
 }
 
 /// A moment of the live preview: how far into the sway clock, and how long ago speech started.
@@ -202,6 +204,7 @@ pub fn rest(manifest: &Manifest) -> Vec<Placed> {
             flip_y: false,
             opacity: 1.0,
             stretch: (1.0, 1.0),
+            ignores_bounce: false,
         }],
         AvatarBody::Rig(rig) => pose(&rig.parts, Look::REST),
     }
@@ -249,6 +252,7 @@ pub fn pose_shown(parts: &[Part], look: Look, clock: Option<Clock>, shown: &Show
                 flip_y: part.flip_y,
                 stretch: stretch(part, clock),
                 opacity: part.opacity.clamp(0.0, 1.0),
+                ignores_bounce: chain(part, &by_id).iter().any(|p| p.ignore_bounce),
             })
         })
         .collect()

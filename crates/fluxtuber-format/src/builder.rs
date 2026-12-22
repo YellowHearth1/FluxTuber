@@ -545,6 +545,7 @@ fn layers(
             flip_y: false,
             opacity: 1.0,
             blend: crate::Blend::Normal,
+            ignore_bounce: false,
         });
     }
     let has = |role| list.iter().any(|l| l.role == role);

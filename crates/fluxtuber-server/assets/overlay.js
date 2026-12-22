@@ -341,7 +341,10 @@ function animate(view, id, now) {
     if (!img) continue;
     let visible = true;
     let x = 0, y = 0, angle = 0, scale = 1;
+    // A part that ignores the jump (and everything hanging from it) is moved back down by it.
+    let stays = false;
     for (const p of chain) {
+      stays = stays || p.ignore_bounce === true;
       const talkingMouth = p.mouth === "open" && (p.scream || "any") === "any";
       visible = visible && shows(p.mouth, talking) && shows(p.eyes, eyesOpen)
         && shows(p.mic, !muted) && shows(p.sound, !deafened) && shows(p.scream, screaming)
@@ -362,6 +365,7 @@ function animate(view, id, now) {
     if (!visible && !FADE) continue;
     // Only the transform changes, never left and top, so a swaying part needs no layout and,
     // on its own compositor layer, no repaint either.
+    if (stays) y += jump;
     const at = `translate(${x - (part.pivot_x || 0)}px, ${y - (part.pivot_y || 0)}px)`;
     put(img, "transform", `${at} rotate(${angle}deg) scale(${scale})${squash(part, sinceTalk)}${mirror(part, img)}`);
   }

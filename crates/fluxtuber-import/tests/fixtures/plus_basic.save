@@ -188,7 +188,7 @@
 		"drag": 0,
 		"frames": 1,
 		"identification": 110,
-		"ignoreBounce": false,
+		"ignoreBounce": true,
 		"imageData": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAGCAYAAADUtS5UAAAAGUlEQVR42mNgGEhwQk7uPz3xqMX0t3ggAABt3+FRJFK2jgAAAABJRU5ErkJggg==",
 		"offset": "Vector2(0, 0)",
 		"parentId": null,

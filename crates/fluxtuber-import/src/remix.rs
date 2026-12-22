@@ -352,6 +352,7 @@ impl Builder<'_, '_> {
             flip_y: sprite.flip_v,
             opacity: 1.0,
             blend: fluxtuber_format::Blend::Normal,
+            ignore_bounce: false,
             mic: Visibility::Any,
             sound: Visibility::Any,
             scream: Visibility::Any,

@@ -273,6 +273,10 @@ pub struct Part {
     /// drawing program.
     #[serde(default, skip_serializing_if = "Blend::is_normal")]
     pub blend: Blend,
+    /// Stays where it is while the whole avatar jumps (`effects.bounce_on_talk`), like a desk
+    /// or a microphone in front of the character. Children stay with it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub ignore_bounce: bool,
 }
 
 /// How a part's picture mixes with the parts drawn under it.

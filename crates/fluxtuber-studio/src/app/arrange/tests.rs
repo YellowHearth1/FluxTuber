@@ -387,3 +387,16 @@ fn pixel_art_is_one_undoable_step() {
     assert!(!a.fx.pixel_art);
     assert!(!a.changed());
 }
+
+#[test]
+fn a_part_can_stay_put_while_the_avatar_jumps() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::GrabLayer("body".into()));
+    edit(&mut a, ArrangeMsg::Stays(true));
+    assert!(a.chosen_part().expect("body").ignore_bounce);
+    let pose = a.pose();
+    let stays = |id: &str| pose.iter().find(|p| p.id == id).map(|p| p.ignores_bounce);
+    assert_eq!(stays("body"), Some(true));
+    edit(&mut a, ArrangeMsg::Undo);
+    assert!(!a.chosen_part().expect("body").ignore_bounce);
+}

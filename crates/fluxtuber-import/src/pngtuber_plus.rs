@@ -13,6 +13,7 @@
 //!   costumes; costume 1 is the avatar as it starts;
 //! - `xAmp`, `xFrq`, `yAmp`, `yFrq`: a sway of `sin(frame · frq) · amp` pixels at 60 frames a
 //!   second;
+//! - `ignoreBounce`: the sprite stays put while the avatar jumps;
 //! - physics that FluxTuber does not have yet (`drag`, `rotDrag`, `stretchAmount`, limits),
 //!   sprite sheets (`frames`) and clipping to the parent (`clipped`), which are reported.
 //!
@@ -327,6 +328,7 @@ impl<'s> Builder<'s, '_> {
             flip_y: false,
             opacity: 1.0,
             blend: fluxtuber_format::Blend::Normal,
+            ignore_bounce: sprite.flag("ignoreBounce"),
         };
         self.drafts.push(Draft { part, size });
         self.shown_in.push((id.clone(), shown));

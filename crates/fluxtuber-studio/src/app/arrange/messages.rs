@@ -62,6 +62,8 @@ pub enum ArrangeMsg {
     BreathePeriod(f32),
     /// Whether the chosen part hops when speech starts.
     Hop(bool),
+    /// Whether the chosen part stays put while the whole avatar jumps.
+    Stays(bool),
     /// How high it hops, in canvas pixels.
     HopHeight(f32),
     /// How much its picture squashes at the top of the hop, 0 to [`MAX_SQUASH`].

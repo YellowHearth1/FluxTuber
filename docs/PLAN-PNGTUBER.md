@@ -280,7 +280,7 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
 
 - `fluxtuber-rig` crate (§3.6) if not done earlier; property tests native vs wasm.
 - Motion parent with drag, spring, distance limit, stretch (linear / keep volume); "ignore
-  bounce"; physics from parent motion; hit reactions for throwables.
+  bounce" (done 2026-12-22 as part `ignore_bounce`, also read from PNGTuber Plus); physics from parent motion; hit reactions for throwables.
 - Appendages (chain of segments, stiffness, damping, gravity, curvature, auto wag, anchor),
   drawn on a WebGL2 canvas; Remix `WiggleApp` import stops being a warning.
 - Clip to parent / clip masks; follow gamepad / MIDI / keyboard (mouse on X11 only, §3.7).

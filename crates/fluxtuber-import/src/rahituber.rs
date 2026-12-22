@@ -239,6 +239,7 @@ pub fn import(
                 flip_y: false,
                 opacity: 1.0,
                 blend: fluxtuber_format::Blend::Normal,
+                ignore_bounce: false,
                 mic: Visibility::Any,
                 sound: Visibility::Any,
                 scream,

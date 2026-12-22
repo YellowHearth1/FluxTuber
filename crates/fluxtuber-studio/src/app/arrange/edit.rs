@@ -131,6 +131,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
             let side = a.canvas_side();
             a.toggle(|part| part.hop = on.then(|| builder::hop(side)));
         }
+        ArrangeMsg::Stays(on) => a.toggle(|part| part.ignore_bounce = on),
         ArrangeMsg::HopHeight(px) => a.slide(|p| {
             if let Some(h) = p.hop.as_mut() {
                 h.height_px = px.max(0.0);
