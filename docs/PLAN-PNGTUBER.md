@@ -233,8 +233,9 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
 - Picture play modes (loop / sync with mouth / restart on show / once and hold), sprite sheets
   with frozen frame, pixel-art rendering switch. Pixel art done 2026-12-22: `effects.pixel_art`
   (overlay, «Розставити частини» with its preview, the web editor; `tools/browser/pixel_check.js`).
-- Bounce kinds (start, loudness, rhythm, once, on expression change; all but "once" done, the
-  jump on a mood change as `effects.bounce_on_mood` 2026-12-22), idle breathing, constant
+- Bounce kinds (start, loudness, rhythm, once, on expression change; all done: "once" is
+  `start`, RahiTuber's `bounceType` 3 imports as it, and the jump on a mood change is
+  `effects.bounce_on_mood` since 2026-12-22), idle breathing, constant
   spin, squish on blink, darken/brighten (have), tint, rainbow, fade in/out, blend modes
   (CSS `mix-blend-mode`), scream picture + vibrate (from mic level). Done 2026-12-21: scream
   (`effects.scream`, frames `scream`, part `scream`; both studio editors, the web editor and
