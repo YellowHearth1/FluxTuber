@@ -209,7 +209,9 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   50 steps; `bounce_on_talk.kind` `start | rhythm | loudness` (FORMAT.md), RahiTuber bounce types
   1–3 import to them, the arrange editor picks the kind; `tools/browser/bounce_check.js`.
 - Studio first run asks: «Сам», «З друзями у Fluxer», «З друзями без Fluxer (кімната)»; each
-  answer opens its checklist. «Вручну» panel shows device, sample rate, levels.
+  answer opens its checklist. Done 2026-12-22 for the first two: the start page asks how you
+  stream and shows its own steps; the solo list ticks the microphone page while the server
+  counts it open (`mic_pages` in `/api/state`). Rooms come with stage E. «Вручну» panel shows device, sample rate, levels.
 - Checks: fake audio device in tests (feed samples into the analyser, not cpal); CPU and RSS
   while talking (target: under 1 % of one core, under 15 MB server).
 - New deps (ask): `cpal`; FFT can wait for Stage D.

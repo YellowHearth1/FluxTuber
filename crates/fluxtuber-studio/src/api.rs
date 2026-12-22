@@ -230,6 +230,8 @@ pub struct Snapshot {
     pub autostart: Autostart,
     /// Expressions and toggles switched away from the avatar as drawn, by Fluxer ID.
     pub moods: std::collections::BTreeMap<String, Mood>,
+    /// Microphone pages open now.
+    pub mic_pages: usize,
 }
 
 /// Talks to one server. Cheap to clone.
@@ -249,6 +251,8 @@ struct StateReply {
     participants: Vec<Participant>,
     #[serde(default)]
     moods: std::collections::BTreeMap<String, Mood>,
+    #[serde(default)]
+    mic_pages: usize,
 }
 
 #[derive(Deserialize)]
@@ -404,6 +408,7 @@ impl Client {
             version,
             participants: state.participants,
             moods: state.moods,
+            mic_pages: state.mic_pages,
             avatars: avatars?,
             fluxer: fluxer?,
             rewards: rewards?,

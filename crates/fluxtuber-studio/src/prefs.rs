@@ -30,6 +30,17 @@ pub enum Mode {
     Manual,
 }
 
+/// How the streamer streams, which decides the steps on the start page.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Way {
+    /// With friends in a Fluxer voice channel: the bot hears who talks.
+    #[default]
+    Fluxer,
+    /// Alone, without Fluxer: the microphone page in the browser hears the streamer.
+    Solo,
+}
+
 /// What the window remembers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Prefs {
@@ -51,6 +62,9 @@ pub struct Prefs {
     /// Choices that go into the OBS link.
     #[serde(default)]
     pub obs: ObsOptions,
+    /// How the streamer streams.
+    #[serde(default)]
+    pub way: Way,
 }
 
 /// Choices that go into the OBS link.
@@ -173,6 +187,7 @@ impl Default for Prefs {
             server: default_server(),
             obs_link_copied: false,
             obs: ObsOptions::default(),
+            way: Way::default(),
         }
     }
 }

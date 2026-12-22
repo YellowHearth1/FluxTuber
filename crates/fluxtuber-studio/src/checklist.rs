@@ -1,6 +1,7 @@
 //! The start page's list of what is set up. Pure, so it is easy to test.
 
 use crate::api::{Link, Snapshot};
+use crate::prefs::Way;
 
 /// One thing to set up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,6 +16,8 @@ pub enum Item {
     Follow,
     /// The bot sits in a voice channel.
     InVoice,
+    /// The microphone page is open and listening (streaming without Fluxer).
+    Mic,
     /// The OBS link is in OBS.
     Obs,
     /// Twitch or SyrnykCast is connected (optional).
@@ -22,8 +25,8 @@ pub enum Item {
 }
 
 impl Item {
-    /// All items in the order a beginner does them.
-    pub const ALL: [Item; 7] = [
+    /// The items for streaming with Fluxer voice, in the order a beginner does them.
+    pub const FLUXER: [Item; 7] = [
         Item::Server,
         Item::Roster,
         Item::Token,
@@ -32,6 +35,23 @@ impl Item {
         Item::Obs,
         Item::Rewards,
     ];
+
+    /// The items for streaming alone with the microphone page.
+    pub const SOLO: [Item; 5] = [
+        Item::Server,
+        Item::Roster,
+        Item::Mic,
+        Item::Obs,
+        Item::Rewards,
+    ];
+
+    /// The items for this way of streaming.
+    pub fn for_way(way: Way) -> &'static [Item] {
+        match way {
+            Way::Fluxer => &Self::FLUXER,
+            Way::Solo => &Self::SOLO,
+        }
+    }
 
     /// The stream works without this.
     pub fn optional(self) -> bool {
@@ -48,6 +68,8 @@ pub struct Facts<'a> {
     pub data: Option<&'a Snapshot>,
     /// The streamer copied the OBS link from this window.
     pub obs_link_copied: bool,
+    /// How the streamer streams.
+    pub way: Way,
 }
 
 impl Facts<'_> {
@@ -62,6 +84,7 @@ impl Facts<'_> {
             Item::Token => d.fluxer.has_token,
             Item::Follow => d.fluxer.follow.is_some(),
             Item::InVoice => d.fluxer.bot.joined,
+            Item::Mic => d.mic_pages > 0,
             Item::Obs => d.fluxer.listening || self.obs_link_copied,
             Item::Rewards => {
                 matches!(d.rewards.twitch.link, Link::Connected { .. })
@@ -72,8 +95,9 @@ impl Facts<'_> {
 
     /// The first required item that is not done yet.
     pub fn next(&self) -> Option<Item> {
-        Item::ALL
-            .into_iter()
+        Item::for_way(self.way)
+            .iter()
+            .copied()
             .find(|&i| !i.optional() && !self.done(i))
     }
 }
@@ -90,8 +114,9 @@ mod tests {
             online: false,
             data: Some(&data),
             obs_link_copied: true,
+            way: Way::Fluxer,
         };
-        assert!(Item::ALL.iter().all(|&i| !facts.done(i)));
+        assert!(Item::FLUXER.iter().all(|&i| !facts.done(i)));
         assert_eq!(facts.next(), Some(Item::Server));
     }
 
@@ -102,6 +127,7 @@ mod tests {
                 online: true,
                 data: Some(d),
                 obs_link_copied: false,
+                way: Way::Fluxer,
             }
         }
         let mut data = Snapshot::default();
@@ -120,5 +146,29 @@ mod tests {
         data.fluxer.listening = true;
         assert_eq!(facts(&data).next(), None);
         assert!(!facts(&data).done(Item::Rewards), "rewards are optional");
+    }
+
+    #[test]
+    fn streaming_alone_needs_the_microphone_page_instead_of_the_bot() {
+        let mut data = Snapshot::default();
+        data.participants.push(Participant {
+            fluxer_user_id: "1".into(),
+            display_name: "Я".into(),
+            avatar: "example-rig".into(),
+            visible: true,
+        });
+        fn facts(d: &Snapshot, copied: bool) -> Facts<'_> {
+            Facts {
+                online: true,
+                data: Some(d),
+                obs_link_copied: copied,
+                way: Way::Solo,
+            }
+        }
+        assert_eq!(facts(&data, false).next(), Some(Item::Mic), "no bot steps");
+        data.mic_pages = 1;
+        assert_eq!(facts(&data, false).next(), Some(Item::Obs));
+        assert_eq!(facts(&data, true).next(), None);
+        assert!(!Item::SOLO.contains(&Item::Token));
     }
 }

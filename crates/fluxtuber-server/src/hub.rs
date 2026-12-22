@@ -117,6 +117,8 @@ pub struct Hub {
     costumes: Mutex<BTreeMap<String, (Play, Instant)>>,
     /// Expressions and toggles switched away from the avatar as drawn, by Fluxer user ID.
     moods: Mutex<Moods>,
+    /// Microphone pages connected now.
+    mic_pages: std::sync::atomic::AtomicUsize,
 }
 
 impl Default for Hub {
@@ -137,6 +139,7 @@ impl Hub {
             next_effect: AtomicU64::new(1),
             costumes: Mutex::new(BTreeMap::new()),
             moods: Mutex::new(Moods::default()),
+            mic_pages: std::sync::atomic::AtomicUsize::new(0),
         }
     }
 
@@ -276,6 +279,20 @@ impl Hub {
             .unwrap_or_else(|p| p.into_inner())
             .all()
             .clone()
+    }
+
+    /// A microphone page connected (`true`) or went away.
+    pub fn mic_page(&self, open: bool) {
+        if open {
+            self.mic_pages.fetch_add(1, Ordering::Relaxed);
+        } else {
+            self.mic_pages.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+
+    /// How many microphone pages are connected now.
+    pub fn mic_pages(&self) -> usize {
+        self.mic_pages.load(Ordering::Relaxed)
     }
 
     /// Whether this person speaks right now.

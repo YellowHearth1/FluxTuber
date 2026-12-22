@@ -30,6 +30,7 @@ async function api(method, route, body) {
 }
 
 const talkingNow = async () => (await api("GET", "/api/state")).speaking.includes(PERSON);
+const micPages = async () => (await api("GET", "/api/state")).mic_pages;
 
 // Loudness the overlays are told about, in order.
 const levels = [];
@@ -62,6 +63,8 @@ async function main() {
     await page.fill("#mic-threshold", "40");
     await page.click("#mic-start");
     await page.waitForSelector("#mic-stop:not([hidden])");
+    for (let i = 0; i < 20 && (await micPages()) !== 1; i++) await page.waitForTimeout(50);
+    assert.strictEqual(await micPages(), 1, "the program sees the microphone page, so its start step ticks");
     // Read the server every 100 ms for four seconds: the beeps turn talking on and off.
     const seen = [];
     let widest = 0;
@@ -99,6 +102,7 @@ async function main() {
       quiet = !(await talkingNow());
     }
     assert.ok(quiet, "a crashed tab leaves the person quiet");
+    assert.strictEqual(await micPages(), 0, "and no microphone page is counted any more");
     assert.strictEqual(levels.at(-1), 0, "and their loudness at 0");
     // A page on another site must not get the microphone socket.
     const other = await context.newPage();

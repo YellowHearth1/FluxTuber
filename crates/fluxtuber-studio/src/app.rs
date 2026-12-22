@@ -128,6 +128,8 @@ pub enum Message {
     Go(Page),
     /// Switch between "Просто" and "Вручну".
     SetMode(Mode),
+    /// How the streamer streams, which picks the start page's steps.
+    SetWay(crate::prefs::Way),
     /// The server was found or started.
     Found(Result<Found, ApiError>),
     /// Read everything again.
@@ -273,6 +275,11 @@ impl App {
             }
             Message::SetMode(mode) => {
                 self.prefs.mode = mode;
+                self.prefs.save();
+                Task::none()
+            }
+            Message::SetWay(way) => {
+                self.prefs.way = way;
                 self.prefs.save();
                 Task::none()
             }

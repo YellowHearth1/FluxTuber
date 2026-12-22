@@ -7,7 +7,7 @@ use super::Page;
 use crate::app::{App, Conn, Message};
 use crate::checklist::{Facts, Item};
 use crate::i18n::t;
-use crate::prefs::Mode;
+use crate::prefs::{Mode, Way};
 use crate::theme::size;
 use crate::widgets::{self, Tone};
 
@@ -18,6 +18,7 @@ fn label(item: Item) -> String {
         Item::Token => t!("check-token"),
         Item::Follow => t!("check-follow"),
         Item::InVoice => t!("check-in-voice"),
+        Item::Mic => t!("check-mic"),
         Item::Obs => t!("check-obs"),
         Item::Rewards => t!("check-rewards"),
     }
@@ -30,6 +31,7 @@ fn hint(item: Item) -> String {
         Item::Token => t!("check-token-hint"),
         Item::Follow => t!("check-follow-hint"),
         Item::InVoice => t!("check-in-voice-hint"),
+        Item::Mic => t!("check-mic-hint"),
         Item::Obs => t!("check-obs-hint"),
         Item::Rewards => t!("check-rewards-hint"),
     }
@@ -37,7 +39,7 @@ fn hint(item: Item) -> String {
 
 fn page_for(item: Item) -> Option<Page> {
     match item {
-        Item::Server => None,
+        Item::Server | Item::Mic => None,
         Item::Roster => Some(Page::Avatars),
         Item::Token | Item::Follow | Item::InVoice => Some(Page::Voice),
         Item::Obs => Some(Page::Obs),
@@ -45,29 +47,51 @@ fn page_for(item: Item) -> Option<Page> {
     }
 }
 
+fn way_name(way: Way) -> String {
+    match way {
+        Way::Fluxer => t!("start-way-fluxer"),
+        Way::Solo => t!("start-way-solo"),
+    }
+}
+
 pub fn view(app: &App) -> Element<'_, Message> {
     let c = app.colors();
+    let way = app.prefs.way;
     let facts = Facts {
         online: app.conn == Conn::Online,
         data: app.data.as_ref(),
         obs_link_copied: app.prefs.obs_link_copied,
+        way,
     };
     let next = facts.next();
     let simple = app.prefs.mode == Mode::Simple;
-    let mut list = column![widgets::title(t!("start-title"))].spacing(size::M);
+    let mut list = column![
+        widgets::title(t!("start-title")),
+        widgets::choose(
+            t!("start-way"),
+            widgets::picks(&[Way::Fluxer, Way::Solo], way_name),
+            way,
+            Message::SetWay,
+        ),
+    ]
+    .spacing(size::M);
     list = list.push(if next.is_none() {
         widgets::status(t!("start-all-done"), Tone::Good, c)
     } else {
         widgets::muted(t!("start-intro"), c)
     });
-    for (n, item) in Item::ALL.into_iter().enumerate() {
+    for (n, &item) in Item::for_way(way).iter().enumerate() {
         let done = facts.done(item);
         let mut content = column![].spacing(size::S);
         if simple && !done {
             content = content.push(widgets::muted(hint(item), c));
         }
-        if let Some(page) = page_for(item) {
-            let go = Some(Message::Go(page));
+        let go = match (item, page_for(item)) {
+            (Item::Mic, _) => Some(Message::OpenUrl(format!("{}/mic", app.client.base()))),
+            (_, Some(page)) => Some(Message::Go(page)),
+            _ => None,
+        };
+        if go.is_some() {
             content = content.push(if Some(item) == next {
                 widgets::primary(t!("start-do"), go, c)
             } else {

@@ -82,6 +82,12 @@ fn same_site(headers: &HeaderMap) -> bool {
 }
 
 async fn listen(mut socket: WebSocket, state: Arc<AppState>) {
+    state.hub.mic_page(true);
+    hear(&mut socket, &state).await;
+    state.hub.mic_page(false);
+}
+
+async fn hear(socket: &mut WebSocket, state: &AppState) {
     let mut people: BTreeSet<String> = BTreeSet::new();
     let mut last_level: Option<Instant> = None;
     while let Some(Ok(message)) = socket.recv().await {
@@ -99,7 +105,7 @@ async fn listen(mut socket: WebSocket, state: Arc<AppState>) {
         else {
             continue;
         };
-        let id = stored_id(&state, fluxer_user_id);
+        let id = stored_id(state, fluxer_user_id);
         if !valid_fluxer_id(&id) || (!people.contains(&id) && people.len() >= MAX_PEOPLE) {
             continue;
         }
