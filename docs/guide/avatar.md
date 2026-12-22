@@ -23,7 +23,7 @@ itself, use the control page in the browser (<http://127.0.0.1:7878/>).
 
 ## 2. Choose how to draw
 
-**A few whole pictures (2–6).** The simplest way. Each picture is the whole
+**A few whole pictures (2–7).** The simplest way. Each picture is the whole
 character:
 
 - "Silent" (required);
@@ -34,8 +34,10 @@ character:
   Fluxer voice channel;
 - "Sound off" (optional): shown while the sound is off. Without it, "Microphone off" is shown
   then.
+- "Screaming" (optional): shown instead of "Talking" when you are very loud on the microphone
+  page (see the [OBS guide](obs.md)).
 
-Without the last two, an avatar with the microphone off simply stays silent.
+Without "Microphone off" and "Sound off", an avatar with the microphone off simply stays silent.
 
 **Layers.** The character is split into parts: body, eyes, mouth, hair. The mouth and eyes then
 change on their own, and hair or ears can sway. One rule: **every layer is the size of the whole
@@ -54,9 +56,10 @@ A usual set of layers:
 | hair, ears, tail | "Always" and tick "Sways" |
 | crossed-out microphone, tape over the mouth (optional) | "Microphone off" |
 | headphones or covered ears (optional) | "Sound off" |
+| a wide open mouth (optional) | "Screaming mouth: when very loud" |
 
 Name the files like "mouth open.png" or "eyes closed.png" and the editor picks the right
-"When to show it" by itself. It also knows "mic off", "muted" and "headphones".
+"When to show it" by itself. It also knows "mic off", "muted", "headphones" and "scream".
 
 **Straight from Krita, GIMP, MyPaint, Photoshop or Photopea (.kra, .ora, .psd).** Keep each part on its own layer and give
 the layers the same names as above ("mouth open", "eyes closed", "hair" and so on). Krita's own
@@ -135,7 +138,9 @@ files" card, press "Place the parts" next to the avatar.
 5. "The whole avatar" at the bottom says how the whole avatar jumps while talking: no jump, once
    at the start, again and again while talking, or higher when louder. The last one works with
    the microphone page (see the [OBS guide](obs.md)); with Fluxer voice the avatar then jumps
-   once at the start.
+   once at the start. There too is "Scream when very loud": from what loudness the avatar
+   screams and how hard it shakes. Give the part with the wide open mouth the "Screaming mouth"
+   role; "Screaming" in "What the picture shows" shows it.
 6. "Live preview" shows how the avatar will talk, blink and hop.
 7. "Undo" and "Redo" step through changes, and "Save placing" writes them into the avatar.
 

@@ -338,6 +338,7 @@ impl Builder<'_, '_> {
             blend: fluxtuber_format::Blend::Normal,
             mic: Visibility::Any,
             sound: Visibility::Any,
+            scream: Visibility::Any,
         };
         self.drafts.push(Draft { part, size });
         self.shown_in.push((id.clone(), visible));
@@ -491,6 +492,7 @@ fn read_effects(root: &Variant) -> Effects {
         bounce_on_talk: bounce,
         brighten_on_talk: None,
         dim_when_silent: dim,
+        scream: None,
         blink: Some(Blink {
             interval_ms: 4000,
             duration_ms: 150,

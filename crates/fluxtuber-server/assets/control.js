@@ -269,7 +269,7 @@ function showFoundParts(result, parts) {
     list.append(item);
   };
   line(t("importParts") + parts.length);
-  const roles = ["mouth_open", "mouth_closed", "eyes_open", "eyes_closed", "mic_off", "sound_off"];
+  const roles = ["mouth_open", "mouth_closed", "scream", "eyes_open", "eyes_closed", "mic_off", "sound_off"];
   for (const role of roles) {
     const names = parts.filter((p) => p.role === role).map((p) => p.name);
     if (names.length) line(`${t("role_" + role)}: ${names.join(", ")}`);

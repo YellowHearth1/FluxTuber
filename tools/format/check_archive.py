@@ -41,7 +41,7 @@ def main():
                 fail("not a picture: " + name)
         avatar = manifest["avatar"]
         if avatar["kind"] == "frames":
-            wanted = [avatar[k] for k in ("idle", "talk", "blink", "talk_blink", "muted", "deafened") if avatar.get(k)]
+            wanted = [avatar[k] for k in ("idle", "talk", "blink", "talk_blink", "muted", "deafened", "scream") if avatar.get(k)]
         else:
             wanted = [p["image"] for p in avatar["parts"] if p.get("image")]
         for name in wanted:

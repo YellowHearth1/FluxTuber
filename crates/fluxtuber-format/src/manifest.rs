@@ -178,6 +178,9 @@ pub struct Frames {
     /// Shown instead of everything else while sound is off in Fluxer; `muted` stands in for it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deafened: Option<String>,
+    /// Shown instead of `talk` and `talk_blink` while screaming (see [`Scream`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scream: Option<String>,
 }
 
 /// Multi-part avatar.
@@ -236,6 +239,11 @@ pub struct Part {
     /// while sound is off in Fluxer.
     #[serde(default, skip_serializing_if = "Visibility::is_any")]
     pub sound: Visibility,
+    /// When the part is visible depending on screaming (see [`Scream`]): `Open` only while
+    /// screaming, `Closed` only while not. While the avatar screams, a talking mouth
+    /// (`mouth: Open`, `scream: Any`) hides if the avatar has a part shown only while screaming.
+    #[serde(default, skip_serializing_if = "Visibility::is_any")]
+    pub scream: Visibility,
     /// Gentle constant swaying. Optional.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wobble: Option<Wobble>,
@@ -403,6 +411,10 @@ pub struct Effects {
     pub dim_when_silent: Option<f32>,
     /// Automatic blinking. Only matters when the avatar has closed-eye pictures.
     pub blink: Option<Blink>,
+    /// Screaming when the voice is very loud. `None`: the avatar never screams. Not written
+    /// when off, so older files stay as they were.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scream: Option<Scream>,
 }
 
 impl Default for Effects {
@@ -419,8 +431,22 @@ impl Default for Effects {
                 interval_ms: 4000,
                 duration_ms: 150,
             }),
+            scream: None,
         }
     }
+}
+
+/// Screaming: from this loudness on, the avatar shows its scream pictures or parts and shakes.
+/// Loudness comes from sources that measure it, such as the microphone page, on a scale from 0
+/// (just loud enough to count as talking) to 1 (as loud as the microphone goes). Other sources
+/// never scream.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Scream {
+    /// Loudness from which the avatar screams, from 0 to 1.
+    pub level: f32,
+    /// How far the avatar shakes while screaming, in canvas pixels; 0 keeps it still.
+    #[serde(default)]
+    pub shake_px: f32,
 }
 
 /// A jump while talking.
@@ -512,6 +538,7 @@ impl Manifest {
                 out.extend(f.talk_blink.as_deref());
                 out.extend(f.muted.as_deref());
                 out.extend(f.deafened.as_deref());
+                out.extend(f.scream.as_deref());
             }
             AvatarBody::Rig(r) => out.extend(r.parts.iter().filter_map(|p| p.image.as_deref())),
         }
@@ -579,6 +606,11 @@ impl Effects {
             && (b.interval_ms < 200 || b.duration_ms == 0 || b.duration_ms >= b.interval_ms)
         {
             return bad("blink timing is out of range");
+        }
+        if let Some(s) = self.scream
+            && (!(0.0..=1.0).contains(&s.level) || !(0.0..=200.0).contains(&s.shake_px))
+        {
+            return bad("scream level must be 0 to 1 and shake_px 0 to 200");
         }
         Ok(())
     }

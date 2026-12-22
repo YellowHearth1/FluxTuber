@@ -463,3 +463,36 @@ fn bounce_kind_round_trips_and_the_default_is_not_written() {
     });
     assert!(Manifest::from_json(m.to_string().as_bytes()).is_err());
 }
+
+#[test]
+fn scream_is_left_out_when_off_and_checked_when_on() {
+    let rig = AvatarArchive::read(RIG).expect("rig reads");
+    let plain = serde_json::to_value(&rig.manifest).expect("json");
+    assert!(
+        plain["effects"].get("scream").is_none(),
+        "off is not written"
+    );
+    assert!(plain["avatar"]["parts"][0].get("scream").is_none());
+    let mut m = plain.clone();
+    m["effects"]["scream"] = serde_json::json!({ "level": 0.8, "shake_px": 5 });
+    m["avatar"]["parts"][0]["scream"] = serde_json::json!("open");
+    let parsed = Manifest::from_json(m.to_string().as_bytes()).expect("fine");
+    let s = parsed.effects.scream.expect("screams");
+    assert_eq!((s.level, s.shake_px), (0.8, 5.0));
+    let AvatarBody::Rig(r) = &parsed.avatar else {
+        panic!("a rig");
+    };
+    assert_eq!(r.parts[0].scream, Visibility::Open);
+    for wrong in [
+        serde_json::json!({ "level": 1.5 }),
+        serde_json::json!({ "level": 0.5, "shake_px": -1 }),
+        serde_json::json!({ "level": 0.5, "shake_px": 500 }),
+    ] {
+        let mut m = plain.clone();
+        m["effects"]["scream"] = wrong.clone();
+        assert!(
+            Manifest::from_json(m.to_string().as_bytes()).is_err(),
+            "{wrong}"
+        );
+    }
+}

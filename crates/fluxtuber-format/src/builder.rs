@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use crate::archive::{AvatarArchive, ImageKind};
 use crate::manifest::{
     AvatarBody, Blink, Bounce, BounceKind, Canvas, Effects, FORMAT_ID, FORMAT_VERSION, Frames, Hop,
-    MAX_NAME_CHARS, Manifest, Part, Rig, Visibility, Wobble,
+    MAX_NAME_CHARS, Manifest, Part, Rig, Scream, Visibility, Wobble,
 };
 
 /// Square canvas sizes offered by the editors, smallest first.
@@ -55,7 +55,7 @@ pub struct Picture {
 }
 
 /// Number of whole-picture slots.
-pub const FRAME_SLOTS: usize = 6;
+pub const FRAME_SLOTS: usize = 7;
 
 /// The whole-picture slots.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,6 +72,8 @@ pub enum FrameSlot {
     Muted,
     /// Sound off in Fluxer.
     Deafened,
+    /// Screaming: drawn instead of the talking pictures when the voice is very loud.
+    Scream,
 }
 
 impl FrameSlot {
@@ -83,6 +85,7 @@ impl FrameSlot {
         Self::TalkBlink,
         Self::Muted,
         Self::Deafened,
+        Self::Scream,
     ];
 
     fn stem(self) -> &'static str {
@@ -93,6 +96,7 @@ impl FrameSlot {
             Self::TalkBlink => "talk-blink",
             Self::Muted => "muted",
             Self::Deafened => "deafened",
+            Self::Scream => "scream",
         }
     }
 
@@ -113,6 +117,7 @@ impl FrameSlot {
         let own = match LayerRole::guess(file_name) {
             LayerRole::MicOff => Some(Self::Muted),
             LayerRole::SoundOff => Some(Self::Deafened),
+            LayerRole::Scream => Some(Self::Scream),
             _ => None,
         };
         own.filter(|s| !taken(*s)).or_else(|| {
@@ -141,22 +146,26 @@ pub enum LayerRole {
     MicOff,
     /// Only while sound is off in Fluxer, like crossed-out headphones.
     SoundOff,
+    /// A wide-open mouth shown only while screaming, instead of the talking mouth.
+    Scream,
 }
 
-/// When a layer shows: mouth, eyes, microphone, sound.
+/// When a layer shows: mouth, eyes, microphone, sound, screaming.
 struct Shown {
     mouth: Visibility,
     eyes: Visibility,
     mic: Visibility,
     sound: Visibility,
+    scream: Visibility,
 }
 
 impl LayerRole {
     /// All roles in the order the editors list them.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Always,
         Self::MouthOpen,
         Self::MouthClosed,
+        Self::Scream,
         Self::EyesOpen,
         Self::EyesClosed,
         Self::MicOff,
@@ -173,6 +182,7 @@ impl LayerRole {
             Self::EyesClosed => "eyes_closed",
             Self::MicOff => "mic_off",
             Self::SoundOff => "sound_off",
+            Self::Scream => "scream",
         }
     }
 
@@ -199,6 +209,9 @@ impl LayerRole {
                 Self::EyesOpen
             };
         }
+        if any(&["scream", "shout", "yell", "крик", "крич", "вереск"]) {
+            return Self::Scream;
+        }
         if any(&["mouth", "рот", "губ"]) {
             return if any(&["open", "talk", "відкр", "говор"]) {
                 Self::MouthOpen
@@ -213,7 +226,8 @@ impl LayerRole {
     pub fn of(part: &Part) -> Option<Self> {
         Self::ALL.into_iter().find(|role| {
             let s = role.shown();
-            (part.mouth, part.eyes, part.mic, part.sound) == (s.mouth, s.eyes, s.mic, s.sound)
+            (part.mouth, part.eyes, part.mic, part.sound, part.scream)
+                == (s.mouth, s.eyes, s.mic, s.sound, s.scream)
         })
     }
 
@@ -224,6 +238,7 @@ impl LayerRole {
         part.eyes = s.eyes;
         part.mic = s.mic;
         part.sound = s.sound;
+        part.scream = s.scream;
     }
 
     fn shown(self) -> Shown {
@@ -232,6 +247,7 @@ impl LayerRole {
             eyes: Visibility::Any,
             mic: Visibility::Any,
             sound: Visibility::Any,
+            scream: Visibility::Any,
         };
         match self {
             Self::Always => {}
@@ -241,6 +257,10 @@ impl LayerRole {
             Self::EyesClosed => s.eyes = Visibility::Closed,
             Self::MicOff => s.mic = Visibility::Closed,
             Self::SoundOff => s.sound = Visibility::Closed,
+            Self::Scream => {
+                s.mouth = Visibility::Open;
+                s.scream = Visibility::Open;
+            }
         }
         s
     }
@@ -438,7 +458,7 @@ fn frames(
     canvas: u32,
     images: &mut Option<BTreeMap<String, Vec<u8>>>,
     warnings: &mut Vec<Warning>,
-) -> Result<(AvatarBody, bool), Problem> {
+) -> Result<(AvatarBody, Can), Problem> {
     let mut path = |slot: FrameSlot| -> Result<Option<String>, Problem> {
         match &slots[slot.index()] {
             Some(p) => entry(p, slot.stem(), canvas, images, warnings).map(Some),
@@ -452,10 +472,14 @@ fn frames(
     let talk_blink = path(FrameSlot::TalkBlink)?;
     let muted = path(FrameSlot::Muted)?;
     let deafened = path(FrameSlot::Deafened)?;
+    let scream = path(FrameSlot::Scream)?;
     if talk_blink.is_some() && blink.is_none() {
         warnings.push(Warning::TalkBlinkAlone);
     }
-    let can_blink = blink.is_some();
+    let can = Can {
+        blink: blink.is_some(),
+        scream: scream.is_some(),
+    };
     let body = AvatarBody::Frames(Frames {
         idle,
         talk,
@@ -463,8 +487,9 @@ fn frames(
         talk_blink,
         muted,
         deafened,
+        scream,
     });
-    Ok((body, can_blink))
+    Ok((body, can))
 }
 
 fn layers(
@@ -472,7 +497,7 @@ fn layers(
     canvas: u32,
     images: &mut Option<BTreeMap<String, Vec<u8>>>,
     warnings: &mut Vec<Warning>,
-) -> Result<(AvatarBody, bool), Problem> {
+) -> Result<(AvatarBody, Can), Problem> {
     if list.is_empty() {
         return Err(Problem::NoLayers);
     }
@@ -508,6 +533,7 @@ fn layers(
             eyes: shown.eyes,
             mic: shown.mic,
             sound: shown.sound,
+            scream: shown.scream,
             wobble: layer.wobble.then_some(wobble),
             hop: None,
             spin: None,
@@ -522,7 +548,25 @@ fn layers(
     if !has(LayerRole::MouthOpen) {
         warnings.push(Warning::NoMouth);
     }
-    Ok((AvatarBody::Rig(Rig { parts }), has(LayerRole::EyesClosed)))
+    let can = Can {
+        blink: has(LayerRole::EyesClosed),
+        scream: has(LayerRole::Scream),
+    };
+    Ok((AvatarBody::Rig(Rig { parts }), can))
+}
+
+/// What the pictures of an avatar let it do.
+struct Can {
+    blink: bool,
+    scream: bool,
+}
+
+/// The usual screaming: from three quarters of the way to full loudness, with a small shake.
+pub fn scream(canvas: u32) -> Scream {
+    Scream {
+        level: 0.75,
+        shake_px: scaled(4.0, canvas),
+    }
 }
 
 /// Turns the editor's choices into an avatar.
@@ -556,7 +600,7 @@ fn assemble(
     }
     let canvas = draft.canvas;
     let mut warnings = Vec::new();
-    let (avatar, can_blink) = if draft.layered {
+    let (avatar, can) = if draft.layered {
         layers(&draft.layers, canvas, images, &mut warnings)?
     } else {
         frames(&draft.frames, canvas, images, &mut warnings)?
@@ -582,7 +626,8 @@ fn assemble(
             bounce_on_talk: draft.bounce.then(|| bounce(canvas)),
             brighten_on_talk: None,
             dim_when_silent: draft.dim.then_some(DIM_WHEN_SILENT),
-            blink: can_blink.then_some(Blink {
+            scream: can.scream.then(|| scream(canvas)),
+            blink: can.blink.then_some(Blink {
                 interval_ms,
                 duration_ms: BLINK_MS,
             }),

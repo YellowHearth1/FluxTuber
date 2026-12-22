@@ -19,5 +19,5 @@ pub use error::{FormatError, Result};
 pub use expression::{Expression, Toggle};
 pub use manifest::{
     AvatarBody, Blend, Blink, Bounce, BounceKind, Breathe, Canvas, ChromaKey, Effects, FORMAT_ID,
-    FORMAT_VERSION, Frames, Hop, Manifest, Part, Rig, Spin, Visibility, Wobble,
+    FORMAT_VERSION, Frames, Hop, Manifest, Part, Rig, Scream, Spin, Visibility, Wobble,
 };

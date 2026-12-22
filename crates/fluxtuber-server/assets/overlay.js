@@ -153,7 +153,7 @@ function buildView(participant, manifest) {
   const body = manifest.avatar;
   if (body.kind === "frames") {
     view.frames = {};
-    for (const key of ["idle", "talk", "blink", "talk_blink", "muted", "deafened"]) {
+    for (const key of ["idle", "talk", "blink", "talk_blink", "muted", "deafened", "scream"]) {
       if (!body[key]) continue;
       const img = new Image();
       if (participant.picture) {
@@ -287,14 +287,17 @@ function animate(view, id, now) {
   const eyesOpen = now >= view.blinkUntil;
 
   const { jump, moving: bouncing } = ftBounce.at(view, fx.bounce_on_talk, talking, levels.get(id), now);
+  const loud = ftBounce.scream(view, fx.scream, talking, levels.get(id), now);
+  const shaking = loud.screaming && (loud.dx !== 0 || loud.dy !== 0);
   // A part's own hop keeps frames coming for as long as the longest hop lasts.
   const sinceTalk = now - view.talkStartedAt;
   const hopping = view.hopMs > 0 && sinceTalk >= 0 && sinceTalk < view.hopMs;
   // Talking moves need every frame; a slow sway, turn or breath looks as smooth at about 30
   // frames a second and costs half as much.
-  const still = Math.min(view.nextBlinkAt, view.blinkUntil > now ? view.blinkUntil : Infinity);
-  const next = bouncing || hopping ? now : view.moving ? Math.min(now + SWAY_FRAME_MS, still) : still;
-  put(view.canvas, "transform", `translateY(${-jump * view.scale}px) scale(${view.scale})`);
+  const still = Math.min(view.nextBlinkAt, view.blinkUntil > now ? view.blinkUntil : Infinity, loud.until);
+  const next = bouncing || hopping || shaking ? now : view.moving ? Math.min(now + SWAY_FRAME_MS, still) : still;
+  const s = view.scale;
+  put(view.canvas, "transform", `translate(${loud.dx * s}px, ${(loud.dy - jump) * s}px) scale(${s})`);
   const brightness = talking ? (fx.brighten_on_talk ?? 1) : (fx.dim_when_silent ?? 1);
   const costume = view.costume;
   const filters = [brightness === 1 ? "" : `brightness(${brightness})`, costume ? costume.filter : ""];
@@ -314,12 +317,13 @@ function animate(view, id, now) {
 
   if (view.frames) {
     const f = view.frames;
-    // The avatar's own muted or deafened picture wins over every other frame.
+    // The avatar's own muted or deafened picture wins over every other frame, then screaming.
     const wanted = (deafened && (f.deafened || f.muted))
       || (muted && f.muted)
+      || (loud.screaming && f.scream)
       || (talking ? (!eyesOpen && f.talk_blink) || f.talk : (!eyesOpen && f.blink) || f.idle);
-    // An expression's pictures stand in for the avatar's own, except the muted ones.
-    const mood = view.moodFrames && !(wanted === f.muted || wanted === f.deafened)
+    // An expression's pictures stand in for the avatar's own, except the muted and scream ones.
+    const mood = view.moodFrames && !(wanted === f.muted || wanted === f.deafened || wanted === f.scream)
       ? ftCostumes.frameFor(view.moodFrames, talking, eyesOpen)
       : null;
     for (const img of Object.values(f)) showImg(img, !mood && img === wanted);
@@ -327,13 +331,18 @@ function animate(view, id, now) {
     return next;
   }
   const seconds = now / 1000;
+  // A scream mouth takes the place of the talking mouth; without one the talking mouth stays.
+  if (view.canScream === undefined) view.canScream = view.parts.some(({ part }) => part.scream === "open");
+  const screaming = loud.screaming && view.canScream;
   for (const { part, img, chain } of view.parts) {
     if (!img) continue;
     let visible = true;
     let x = 0, y = 0, angle = 0, scale = 1;
     for (const p of chain) {
+      const talkingMouth = p.mouth === "open" && (p.scream || "any") === "any";
       visible = visible && shows(p.mouth, talking) && shows(p.eyes, eyesOpen)
-        && shows(p.mic, !muted) && shows(p.sound, !deafened) && !(view.hidden && view.hidden.has(p.id));
+        && shows(p.mic, !muted) && shows(p.sound, !deafened) && shows(p.scream, screaming)
+        && !(screaming && talkingMouth) && !(view.hidden && view.hidden.has(p.id));
       let lx = p.x || 0, ly = p.y || 0;
       if (p.hop) ly -= hopAt(p.hop, sinceTalk) * (p.hop.height_px || 0);
       if (p.wobble) {

@@ -38,6 +38,7 @@ const frames = {
     talk_blink: null,
     muted: pic("muted.png", png(1080, 1080, [120, 120, 120, 255])),
     deafened: null,
+    scream: pic("scream.png", png(1080, 1080, [250, 60, 60, 255])),
   },
   effects: { bounce: true, dim: false, blinkInterval: 2500 },
 };
@@ -45,7 +46,9 @@ const builtFrames = core.ftBuildAvatar(frames);
 assert.strictEqual(builtFrames.manifest.name, "Сирник");
 assert.deepStrictEqual(builtFrames.manifest.avatar,
   { kind: "frames", idle: "images/idle.png", talk: "images/talk.png", blink: "images/blink.png",
-    muted: "images/muted.png" });
+    muted: "images/muted.png", scream: "images/scream.png" });
+assert.deepStrictEqual(builtFrames.manifest.effects.scream, { level: 0.75, shake_px: 4 },
+  "a scream picture turns screaming on");
 assert.strictEqual(builtFrames.manifest.effects.dim_when_silent, null);
 assert.deepStrictEqual(builtFrames.manifest.effects.blink, { interval_ms: 2500, duration_ms: 150 });
 assert.deepStrictEqual(builtFrames.warnings, []);
@@ -67,13 +70,16 @@ const rig = {
     layer("mouth open", "mouth_open", [140, 20, 20, 255]),
     layer("mic off", "mic_off", [200, 0, 0, 255]),
     layer("headphones", "sound_off", [0, 0, 200, 255]),
+    layer("scream", "scream", [200, 20, 20, 255]),
   ],
   effects: { bounce: false, dim: true, blinkInterval: 999 },
 };
 const builtRig = core.ftBuildAvatar(rig);
 const parts = builtRig.manifest.avatar.parts;
-assert.strictEqual(parts.length, 8);
-assert.deepStrictEqual(parts.map((p) => p.z), [0, 1, 2, 3, 4, 5, 6, 7]);
+assert.strictEqual(parts.length, 9);
+assert.deepStrictEqual(parts.map((p) => p.z), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+assert.deepStrictEqual([parts[8].mouth, parts[8].scream, parts[5].scream], ["open", "open", undefined]);
+assert.deepStrictEqual(builtRig.manifest.effects.scream, { level: 0.75, shake_px: 5.33 });
 assert.deepStrictEqual([parts[6].mic, parts[6].sound, parts[7].mic, parts[7].sound],
   ["closed", undefined, undefined, "closed"]);
 assert.strictEqual(parts[0].mic, undefined, "any is left out of the file");
@@ -103,5 +109,6 @@ assert.strictEqual(code({ ...rig, layers: [] }), "ed_err_no_layers");
 const noMouth = core.ftBuildAvatar({ ...rig, layers: rig.layers.slice(0, 2) });
 assert.deepStrictEqual(noMouth.warnings.map((w) => w.code), ["ed_warn_no_mouth"]);
 assert.strictEqual(noMouth.manifest.effects.blink, null);
+assert.strictEqual(noMouth.manifest.effects.scream, undefined, "no scream mouth, no screaming");
 
 console.log("editor: all checks passed");

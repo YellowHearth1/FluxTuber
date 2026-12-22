@@ -52,6 +52,7 @@ fn frame_name(slot: FrameSlot) -> String {
         FrameSlot::TalkBlink => t!("ed-frame-talk-blink"),
         FrameSlot::Muted => t!("ed-frame-muted"),
         FrameSlot::Deafened => t!("ed-frame-deafened"),
+        FrameSlot::Scream => t!("ed-frame-scream"),
     }
 }
 
@@ -64,6 +65,7 @@ pub(crate) fn role_name(role: LayerRole) -> String {
         LayerRole::EyesClosed => t!("ed-role-eyes-closed"),
         LayerRole::MicOff => t!("ed-role-mic-off"),
         LayerRole::SoundOff => t!("ed-role-sound-off"),
+        LayerRole::Scream => t!("ed-role-scream"),
     }
 }
 
@@ -128,6 +130,7 @@ fn frames<'a>(app: &'a App, form: &'a EditorForm, can_pick: bool) -> Element<'a,
             (Some(p), _) => file_line(p),
             (None, FrameSlot::Muted) => t!("ed-frame-hint-muted"),
             (None, FrameSlot::Deafened) => t!("ed-frame-hint-deafened"),
+            (None, FrameSlot::Scream) => t!("ed-frame-hint-scream"),
             (None, _) => t!("ed-no-picture"),
         };
         let mut buttons = Vec::new();

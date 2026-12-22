@@ -77,6 +77,8 @@ pub struct Look {
     pub eyes_closed: bool,
     pub mic_off: bool,
     pub sound_off: bool,
+    /// Talking very loudly (docs/FORMAT.md, `scream`).
+    pub screaming: bool,
 }
 
 impl Look {
@@ -86,6 +88,7 @@ impl Look {
         eyes_closed: false,
         mic_off: false,
         sound_off: false,
+        screaming: false,
     };
 
     /// Whether a part with these settings shows now (its parents are checked apart).
@@ -97,10 +100,24 @@ impl Look {
                 Visibility::Closed => !open,
             }
         }
+        // While screaming, the scream mouth takes the place of the talking mouth.
+        let talking_mouth = part.mouth == Visibility::Open && part.scream == Visibility::Any;
         fits(part.mouth, self.talking)
             && fits(part.eyes, !self.eyes_closed)
             && fits(part.mic, !self.mic_off)
             && fits(part.sound, !self.sound_off)
+            && fits(part.scream, self.screaming)
+            && !(self.screaming && talking_mouth)
+    }
+
+    /// The look as the overlay draws it for this avatar: screaming needs talking and a part
+    /// that is shown only while screaming; otherwise the talking mouth stays.
+    pub fn for_parts(self, parts: &[Part]) -> Look {
+        let can_scream = parts.iter().any(|p| p.scream == Visibility::Open);
+        Look {
+            screaming: self.screaming && self.talking && can_scream,
+            ..self
+        }
     }
 }
 
@@ -205,6 +222,7 @@ pub fn pose_at(parts: &[Part], look: Look, clock: Option<Clock>) -> Vec<Placed> 
 /// swaps pictures, as the overlay does.
 pub fn pose_shown(parts: &[Part], look: Look, clock: Option<Clock>, shown: &Shown) -> Vec<Placed> {
     let by_id = index(parts);
+    let look = look.for_parts(parts);
     let mut drawn: Vec<&Part> = parts.iter().filter(|p| p.image.is_some()).collect();
     // A stable sort keeps file order among parts with the same z, as the overlay does.
     drawn.sort_by_key(|p| p.z);

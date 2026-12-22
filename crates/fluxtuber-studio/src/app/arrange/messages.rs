@@ -71,6 +71,11 @@ pub enum ArrangeMsg {
     /// How high it jumps, in canvas pixels, and how long one jump lasts, in milliseconds.
     JumpHeight(f32),
     JumpMs(f32),
+    /// Whether the avatar screams when the voice is very loud, from what loudness (0 to 1) and
+    /// how far it shakes then, in canvas pixels.
+    Scream(bool),
+    ScreamLevel(f32),
+    ScreamShake(f32),
     /// Moves the chosen part by this many canvas pixels (arrow keys).
     Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.

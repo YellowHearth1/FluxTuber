@@ -48,7 +48,8 @@ Keep this tab open for the whole stream. When the tab is closed, the avatar goes
 
 The microphone page also tells how loud you talk. An avatar whose jump in "Place the parts" is
 "higher when louder" rises with your voice: a little when you talk quietly, all the way when you
-shout.
+shout. An avatar with a "Screaming" picture or a screaming mouth shows it and shakes when you are
+very loud.
 
 ## Extra settings in the link
 

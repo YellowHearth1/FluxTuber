@@ -7,7 +7,9 @@ use fluxtuber_format::{Bounce, Breathe, Spin};
 
 use std::time::Instant;
 
-use super::{Arrange, ArrangeMsg, JUMP_MS, MAX_JUMP_PX, MAX_PART_NAME, View, ZOOM_STEP};
+use super::{
+    Arrange, ArrangeMsg, JUMP_MS, MAX_JUMP_PX, MAX_PART_NAME, MAX_SHAKE_PX, View, ZOOM_STEP,
+};
 use crate::arrange;
 
 /// Changes that stay inside the open editor.
@@ -181,14 +183,35 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         ArrangeMsg::Jump(kind) => {
             let side = a.canvas_side();
             a.remember();
-            a.bounce = kind.map(|kind| Bounce {
+            a.fx.bounce_on_talk = kind.map(|kind| Bounce {
                 kind,
-                ..a.bounce.unwrap_or_else(|| builder::bounce(side))
+                ..a.fx.bounce_on_talk.unwrap_or_else(|| builder::bounce(side))
             });
         }
-        ArrangeMsg::JumpHeight(px) => a.slide_bounce(|b| b.height_px = px.clamp(0.0, MAX_JUMP_PX)),
-        ArrangeMsg::JumpMs(ms) => a.slide_bounce(|b| {
-            b.duration_ms = (ms.round() as u32).clamp(*JUMP_MS.start(), *JUMP_MS.end());
+        ArrangeMsg::JumpHeight(px) => a.slide_fx(|fx| {
+            if let Some(b) = fx.bounce_on_talk.as_mut() {
+                b.height_px = px.clamp(0.0, MAX_JUMP_PX);
+            }
+        }),
+        ArrangeMsg::JumpMs(ms) => a.slide_fx(|fx| {
+            if let Some(b) = fx.bounce_on_talk.as_mut() {
+                b.duration_ms = (ms.round() as u32).clamp(*JUMP_MS.start(), *JUMP_MS.end());
+            }
+        }),
+        ArrangeMsg::Scream(on) => {
+            let side = a.canvas_side();
+            a.remember();
+            a.fx.scream = on.then(|| builder::scream(side));
+        }
+        ArrangeMsg::ScreamLevel(level) => a.slide_fx(|fx| {
+            if let Some(s) = fx.scream.as_mut() {
+                s.level = level.clamp(0.0, 1.0);
+            }
+        }),
+        ArrangeMsg::ScreamShake(px) => a.slide_fx(|fx| {
+            if let Some(s) = fx.scream.as_mut() {
+                s.shake_px = px.clamp(0.0, MAX_SHAKE_PX);
+            }
         }),
         ArrangeMsg::Toggle(_) | ArrangeMsg::Loaded(_) | ArrangeMsg::Save => {}
     }

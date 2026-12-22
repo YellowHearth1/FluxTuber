@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 const UPLOAD_TYPE = "application/x-fluxtuber";
 // Hints in file names that guess a layer's role, in English and Ukrainian.
 const GUESS = {
+  scream: /scream|shout|yell|крик|крич|вереск/i,
   mouth: /mouth|рот|губ/i,
   eyes: /eye|оч|blink|морг/i,
   sound: /deaf|headphone|навушн|глух/i,
@@ -18,12 +19,14 @@ const GUESS = {
 const WOBBLE_PREVIEW = { x: 4, xf: 0.6, y: 2, yf: 0.9 };
 
 const state = {
-  frames: { idle: null, talk: null, blink: null, talk_blink: null, muted: null, deafened: null },
+  frames: { idle: null, talk: null, blink: null, talk_blink: null, muted: null, deafened: null, scream: null },
   layers: [],
 };
 const urls = new Map(); // picture -> object URL for thumbnails and the preview
 let talking = false;
 let blinking = false;
+// Screaming is loud talking, so it is only shown while talking too.
+let screaming = false;
 // Preview of the owner's voice state: 0 = microphone on, 1 = microphone off, 2 = sound off.
 let voice = 0;
 const VOICE_TEXTS = ["edVoiceOn", "edVoiceMuted", "edVoiceDeafened"];
@@ -112,6 +115,7 @@ function guessRole(fileName) {
   if (GUESS.sound.test(fileName)) return "sound_off";
   if (GUESS.mic.test(fileName)) return "mic_off";
   if (GUESS.eyes.test(fileName)) return GUESS.closed.test(fileName) ? "eyes_closed" : "eyes_open";
+  if (GUESS.scream.test(fileName)) return "scream";
   if (GUESS.mouth.test(fileName)) return GUESS.open.test(fileName) ? "mouth_open" : "mouth_closed";
   return "always";
 }
@@ -170,15 +174,19 @@ function previewPictures() {
     const f = state.frames;
     const pick = (voice === 2 && (f.deafened || f.muted))
       || (voice >= 1 && f.muted)
+      || (screaming && talking && voice === 0 && f.scream)
       || (talking && voice === 0
         ? (blinking && f.talk_blink) || f.talk || f.idle
         : (blinking && f.blink) || f.idle);
     return pick ? [{ picture: pick, wobble: false }] : [];
   }
+  // A scream mouth takes the place of the talking mouth, as in the overlay.
+  const screams = screaming && talking && voice === 0 && state.layers.some((x) => x.role === "scream");
   return state.layers.filter((l) => {
     if (l.role === "mic_off") return voice >= 1;
     if (l.role === "sound_off") return voice === 2;
-    if (l.role === "mouth_open") return talking && voice === 0;
+    if (l.role === "scream") return screams;
+    if (l.role === "mouth_open") return talking && voice === 0 && !screams;
     if (l.role === "mouth_closed") return !(talking && voice === 0);
     if (l.role === "eyes_open") return !blinking || !state.layers.some((x) => x.role === "eyes_closed");
     if (l.role === "eyes_closed") return blinking;
@@ -214,6 +222,14 @@ function setTalking(on) {
       { duration: 250, easing: "ease-out" });
   }
   renderPreview();
+}
+
+// A button that does something while it is held down, by mouse, touch or keyboard.
+function holdButton(button, hold) {
+  button.addEventListener("pointerdown", () => hold(true));
+  for (const end of ["pointerup", "pointerleave", "pointercancel"]) button.addEventListener(end, () => hold(false));
+  button.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); hold(true); } });
+  button.addEventListener("keyup", () => hold(false));
 }
 
 function blinkOnce() {
@@ -316,11 +332,8 @@ function setup() {
     $("ed-add-layers").value = "";
   });
   $("ed-dim").addEventListener("change", renderPreview);
-  const talk = $("ed-talk");
-  talk.addEventListener("pointerdown", () => setTalking(true));
-  for (const end of ["pointerup", "pointerleave", "pointercancel"]) talk.addEventListener(end, () => setTalking(false));
-  talk.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); setTalking(true); } });
-  talk.addEventListener("keyup", () => setTalking(false));
+  holdButton($("ed-talk"), (on) => setTalking(on));
+  holdButton($("ed-scream"), (on) => { screaming = on; setTalking(on); renderPreview(); });
   $("ed-blink-now").addEventListener("click", blinkOnce);
   $("ed-voice").addEventListener("click", () => { voice = (voice + 1) % 3; renderPreview(); });
   $("ed-save").addEventListener("click", save);

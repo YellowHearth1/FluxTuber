@@ -108,11 +108,12 @@ New optional manifest fields (alpha: format v1 may still gain optional fields, F
   RahiTuber tag states on import). Independent of expressions.
 - Part fields: `mouth` gains `a|e|s|p|w|scream` (old readers treat unknown as `any`, so this one
   needs a check: an old reader would draw every mouth at once; gate behind `format_version` 2 or
-  a `requires` list, decided when it is built), `tint`, `blend`, `fade_ms`, `sheet {cols,
+  a `requires` list, decided when it is built; screaming was built 2026-12-21 as a part field
+  `scream` beside `mouth`, allowed in version 1 while FluxTuber is in alpha), `tint`, `blend`, `fade_ms`, `sheet {cols,
   rows, fps, loop, frozen_frame}`, `play: loop | sync | restart | once`, `bounce_ignore`,
   `breath {...}`, `physics {drag, spring, stretch, limit}`, `appendage {...}`, `clip_to`.
 - `effects` gains `bounce.kind: start | loudness | rhythm | once`, `squish_on_blink`,
-  `scream_threshold`.
+  `scream_threshold` (built 2026-12-21 as `bounce_on_talk.kind` and `scream {level, shake_px}`).
 - **No hotkeys in the avatar file.** Keys, MIDI and redeems belong to the streamer's settings,
   so a friend's file stays portable and safe.
 
@@ -231,7 +232,9 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   with frozen frame, pixel-art rendering switch.
 - Bounce kinds (start, loudness, rhythm, once, on expression change), idle breathing, constant
   spin, squish on blink, darken/brighten (have), tint, rainbow, fade in/out, blend modes
-  (CSS `mix-blend-mode`), scream picture + vibrate (from mic level).
+  (CSS `mix-blend-mode`), scream picture + vibrate (from mic level). Done 2026-12-21: scream
+  (`effects.scream`, frames `scream`, part `scream`; both studio editors, the web editor and
+  the overlay; `tools/browser/bounce_check.js`). RahiTuber `ScreamSprite` import is next.
 - Memory: load only the active expression's pictures when the avatar is large;
   warn at > 2048 px parts (Remix atlas advice), offer auto-crop of transparent edges.
 - Checks: overlay CPU per feature in headless Chromium (like the 2026-12-17 measurements).

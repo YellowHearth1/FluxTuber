@@ -1,4 +1,5 @@
-// How high an avatar jumps while talking (docs/FORMAT.md, `bounce_on_talk`).
+// How the avatar moves with the voice: how high it jumps while talking (docs/FORMAT.md,
+// `bounce_on_talk`) and whether it screams and shakes when the voice is very loud (`scream`).
 //
 // `start` jumps once when speech starts. `rhythm` jumps again and again while talking and
 // finishes the jump it is in when speech stops. `loudness` rises and falls with the voice; it
@@ -45,5 +46,25 @@
     return once(view, b, now);
   }
 
-  window.ftBounce = { at };
+  // How long screaming lasts after the voice was last loud enough, so short dips between loud
+  // syllables do not end it. The studio's preview uses the same (crates/fluxtuber-studio).
+  const SCREAM_HOLD_MS = 300;
+
+  // Whether the avatar screams now and how far it is shaken, in canvas pixels. Screaming needs
+  // talking and a source that reports loudness. `until` is when screaming ends unless the voice
+  // gets loud again, so the overlay can draw that moment.
+  function scream(view, s, talking, level, now) {
+    const quiet = { screaming: false, dx: 0, dy: 0, until: Infinity };
+    if (!s || !talking || level === undefined) {
+      view.screamUntil = 0;
+      return quiet;
+    }
+    if (level >= s.level) view.screamUntil = now + SCREAM_HOLD_MS;
+    if (!(now < (view.screamUntil || 0))) return quiet;
+    // Two quick waves that never line up look like trembling rather than a swing.
+    const px = s.shake_px || 0;
+    return { screaming: true, dx: px * Math.sin(now / 23), dy: px * Math.sin(now / 17 + 1), until: view.screamUntil };
+  }
+
+  window.ftBounce = { at, scream };
 })();

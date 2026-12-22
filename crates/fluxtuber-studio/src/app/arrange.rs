@@ -6,7 +6,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};
 
-use fluxtuber_format::{AvatarArchive, AvatarBody, Bounce, Part, Point};
+use fluxtuber_format::{AvatarArchive, AvatarBody, Effects, Part, Point};
 use iced::Task;
 
 use super::picture::Picture;
@@ -28,6 +28,8 @@ pub const MAX_ZOOM: f32 = 8.0;
 pub const ZOOM_STEP: f32 = 1.25;
 /// Highest jump the editor offers, in canvas pixels; the file allows up to 1000.
 pub const MAX_JUMP_PX: f32 = 400.0;
+/// Strongest shake while screaming the editor offers, in canvas pixels; the file allows 200.
+pub const MAX_SHAKE_PX: f32 = 40.0;
 /// Shortest and longest jump the editor offers, in milliseconds.
 pub const JUMP_MS: std::ops::RangeInclusive<u32> = 100..=1500;
 /// Longest part name kept, as in the simple editor.
@@ -93,11 +95,13 @@ pub enum LookFlag {
     EyesClosed,
     MicOff,
     SoundOff,
+    Screaming,
 }
 
 impl LookFlag {
-    pub const ALL: [LookFlag; 4] = [
+    pub const ALL: [LookFlag; 5] = [
         LookFlag::Talking,
+        LookFlag::Screaming,
         LookFlag::EyesClosed,
         LookFlag::MicOff,
         LookFlag::SoundOff,
@@ -109,6 +113,7 @@ impl LookFlag {
             LookFlag::EyesClosed => look.eyes_closed,
             LookFlag::MicOff => look.mic_off,
             LookFlag::SoundOff => look.sound_off,
+            LookFlag::Screaming => look.screaming,
         }
     }
 
@@ -118,8 +123,16 @@ impl LookFlag {
             LookFlag::EyesClosed => &mut look.eyes_closed,
             LookFlag::MicOff => &mut look.mic_off,
             LookFlag::SoundOff => &mut look.sound_off,
+            LookFlag::Screaming => &mut look.screaming,
         };
         *slot = !*slot;
+        // Screaming is loud talking: turning it on turns talking on, and quiet ends it.
+        if self == LookFlag::Screaming && look.screaming {
+            look.talking = true;
+        }
+        if self == LookFlag::Talking && !look.talking {
+            look.screaming = false;
+        }
     }
 }
 
@@ -152,9 +165,9 @@ pub struct Arrange {
     archive: Option<AvatarArchive>,
     pub parts: Vec<Part>,
     saved: Vec<Part>,
-    /// How the whole avatar jumps while talking (`None`: it does not), and as saved.
-    pub bounce: Option<Bounce>,
-    saved_bounce: Option<Bounce>,
+    /// What the whole avatar does, such as jumping and screaming, and as saved.
+    pub fx: Effects,
+    saved_fx: Effects,
     pub pictures: HashMap<String, Picture>,
     pub look: Look,
     /// The expression shown on the board (`None`: as drawn) and the toggles that are on
@@ -184,7 +197,7 @@ pub struct Arrange {
 #[derive(Debug, Clone)]
 struct Snapshot {
     parts: Vec<Part>,
-    bounce: Option<Bounce>,
+    fx: Effects,
 }
 
 impl Arrange {
@@ -194,8 +207,8 @@ impl Arrange {
             archive: None,
             parts: Vec::new(),
             saved: Vec::new(),
-            bounce: None,
-            saved_bounce: None,
+            fx: Effects::default(),
+            saved_fx: Effects::default(),
             pictures: HashMap::new(),
             look: Look::REST,
             mood: None,
@@ -221,7 +234,7 @@ impl Arrange {
     }
 
     pub fn changed(&self) -> bool {
-        self.parts != self.saved || self.bounce != self.saved_bounce
+        self.parts != self.saved || self.fx != self.saved_fx
     }
 
     pub fn can_undo(&self) -> bool {
@@ -251,6 +264,7 @@ impl Arrange {
         Look {
             talking: arrange::talking_at(self.clock_ms),
             eyes_closed: arrange::blinking_at(self.clock_ms, self.effects().blink),
+            screaming: arrange::screaming_at(self.clock_ms, self.fx.scream),
             ..self.look
         }
     }
@@ -265,12 +279,24 @@ impl Arrange {
             .parts
             .iter()
             .any(|p| p.wobble.is_some() || p.spin.is_some() || p.breathe.is_some());
-        let moving = self.lift_now() > 0.0 || hopping || always;
+        let shaking = self.shake_now() != (0.0, 0.0);
+        let moving = self.lift_now() > 0.0 || hopping || always || shaking;
         Duration::from_millis(if moving {
             PREVIEW_JUMP_TICK_MS
         } else {
             PREVIEW_CALM_TICK_MS
         })
+    }
+
+    /// How far the avatar is shaken in the live preview now, in canvas pixels: only while it
+    /// screams.
+    pub fn shake_now(&self) -> (f32, f32) {
+        match self.fx.scream {
+            Some(s) if self.look_now().for_parts(&self.parts).screaming => {
+                arrange::shake_at(self.clock_ms as f32, s.shake_px)
+            }
+            _ => (0.0, 0.0),
+        }
     }
 
     /// How high the avatar jumps in the live preview now, in canvas pixels.
@@ -282,14 +308,8 @@ impl Arrange {
         }
     }
 
-    fn effects(&self) -> fluxtuber_format::Effects {
-        let mut effects = self
-            .archive
-            .as_ref()
-            .map(|a| a.manifest.effects.clone())
-            .unwrap_or_default();
-        effects.bounce_on_talk = self.bounce;
-        effects
+    fn effects(&self) -> &Effects {
+        &self.fx
     }
 
     /// The pictures shown now, bottom first; swaying parts sway while the live preview runs.
@@ -378,7 +398,7 @@ impl Arrange {
     fn snapshot(&self) -> Snapshot {
         Snapshot {
             parts: self.parts.clone(),
-            bounce: self.bounce,
+            fx: self.fx.clone(),
         }
     }
 
@@ -386,22 +406,18 @@ impl Arrange {
     fn restore(&mut self, kept: Snapshot) -> Snapshot {
         let left = self.snapshot();
         self.parts = kept.parts;
-        self.bounce = kept.bounce;
+        self.fx = kept.fx;
         left
     }
 
-    /// A slider changed the avatar's jump; the first change of a slide is one undo step.
-    fn slide_bounce(&mut self, change: impl FnOnce(&mut Bounce)) {
-        if self.bounce.is_none() {
-            return;
-        }
+    /// A slider changed what the whole avatar does; the first change of a slide is one undo
+    /// step.
+    fn slide_fx(&mut self, change: impl FnOnce(&mut Effects)) {
         if !self.sliding {
             self.remember();
             self.sliding = true;
         }
-        if let Some(b) = self.bounce.as_mut() {
-            change(b);
-        }
+        change(&mut self.fx);
     }
 
     /// A press on the canvas: picks a part with «Рухати», or starts the chosen tool.
@@ -526,8 +542,8 @@ impl App {
                     }
                     a.parts = rig_parts(&archive);
                     a.saved = a.parts.clone();
-                    a.bounce = archive.manifest.effects.bounce_on_talk;
-                    a.saved_bounce = a.bounce;
+                    a.fx = archive.manifest.effects.clone();
+                    a.saved_fx = a.fx.clone();
                     a.pictures = pictures.into_iter().collect();
                     a.archive = Some(archive);
                     if a.chosen_part().is_none() {
@@ -565,7 +581,7 @@ impl App {
         if let AvatarBody::Rig(rig) = &mut archive.manifest.avatar {
             rig.parts = a.parts.clone();
         }
-        archive.manifest.effects.bounce_on_talk = a.bounce;
+        archive.manifest.effects = a.fx.clone();
         a.saving = true;
         self.error = None;
         Task::perform(save(self.client.clone(), a.avatar.clone(), archive), |r| {

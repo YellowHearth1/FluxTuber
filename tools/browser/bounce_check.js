@@ -1,8 +1,9 @@
-// Checks the three kinds of jump while talking in a real Chromium (docs/FORMAT.md,
-// `bounce_on_talk`): `start` jumps once, `rhythm` jumps again and again, and `loudness` rises
-// to the loudness the microphone socket reports and comes down when the person is quiet. Talk
-// is sent over /api/mic the way the microphone page sends it. Not part of check.sh, for the same
-// reason as pages_check.js.
+// Checks how avatars move with the voice in a real Chromium (docs/FORMAT.md): the three kinds
+// of jump while talking (`bounce_on_talk`: `start` jumps once, `rhythm` jumps again and again,
+// `loudness` rises to the loudness the microphone socket reports and comes down when the person
+// is quiet), and screaming (`scream`: a scream picture or mouth while very loud, with shaking,
+// and back to talking a moment after). Talk is sent over /api/mic the way the microphone page
+// sends it. Not part of check.sh, for the same reason as pages_check.js.
 //
 // Needs a running FluxTuber with an empty data folder; it adds avatars and one person
 // (Fluxer ID 990032) and takes the person off the list again at the end. Usage:
@@ -34,19 +35,51 @@ async function api(method, route, body, type = "application/json") {
   return reply.status === 204 ? null : reply.json();
 }
 
+const pixel = (rgb) => paintedPng(SIDE, SIDE, () => [...rgb, 255]);
+
+function pack(manifest, pictures) {
+  return ftZipStored([
+    { name: "fluxtuber.json", bytes: new TextEncoder().encode(JSON.stringify(manifest)) },
+    ...Object.entries(pictures).map(([name, bytes]) => ({ name, bytes })),
+  ]);
+}
+
 // A one-picture avatar that jumps the given way, with no dimming so only the jump changes.
 function avatar(kind) {
-  const manifest = {
+  return pack({
     format: "fluxtuber-avatar", format_version: 1, name: `Bounce ${kind}`,
     canvas: { width: SIDE, height: SIDE },
     avatar: { kind: "frames", idle: "images/a.png", talk: "images/a.png" },
     effects: { bounce_on_talk: { height_px: HEIGHT, duration_ms: JUMP_MS, kind }, dim_when_silent: null, blink: null },
-  };
-  return ftZipStored([
-    { name: "fluxtuber.json", bytes: new TextEncoder().encode(JSON.stringify(manifest)) },
-    { name: "images/a.png", bytes: paintedPng(SIDE, SIDE, () => [80, 160, 240, 255]) },
-  ]);
+  }, { "images/a.png": pixel([80, 160, 240]) });
 }
+
+// Avatars that scream from loudness 0.5 and shake by SHAKE pixels: one of whole pictures, one
+// of parts with a talking mouth and a scream mouth.
+const SHAKE = 6;
+const SCREAM = { level: 0.5, shake_px: SHAKE };
+function screamer(kind) {
+  const effects = { bounce_on_talk: null, dim_when_silent: null, blink: null, scream: SCREAM };
+  const base = { format: "fluxtuber-avatar", format_version: 1, name: `Scream ${kind}`, canvas: { width: SIDE, height: SIDE }, effects };
+  if (kind === "frames") {
+    return pack({ ...base, avatar: { kind: "frames", idle: "images/idle.png", talk: "images/talk.png", scream: "images/scream.png" } },
+      { "images/idle.png": pixel([0, 0, 255]), "images/talk.png": pixel([0, 255, 0]), "images/scream.png": pixel([255, 0, 0]) });
+  }
+  const part = (id, extra) => ({ id, image: `images/${id}.png`, x: SIDE / 2, y: SIDE / 2, pivot_x: SIDE / 2, pivot_y: SIDE / 2, ...extra });
+  return pack({ ...base, avatar: { kind: "rig", parts: [
+    part("idle", { mouth: "closed", z: 0 }),
+    part("talk", { mouth: "open", z: 1 }),
+    part("scream", { mouth: "open", scream: "open", z: 2 }),
+  ] } }, { "images/idle.png": pixel([0, 0, 255]), "images/talk.png": pixel([0, 255, 0]), "images/scream.png": pixel([255, 0, 0]) });
+}
+
+// Which of the avatar's pictures show now, by the name of their file.
+const showing = (page) => page.$$eval("#stage .avatar img", (imgs) => imgs
+  .filter((i) => i.style.display !== "none" && i.style.opacity !== "0")
+  .map((i) => decodeURIComponent(i.src).match(/(idle|talk|scream)\.png/)?.[1])
+  .filter(Boolean)
+  .sort()
+  .join(","));
 
 function micSocket() {
   const socket = new WebSocket(`${server.replace(/^http/, "ws")}/api/mic`);
@@ -61,8 +94,9 @@ const record = (page) => page.evaluate(() => {
   window.lifts = [];
   const canvas = document.querySelector("#stage .avatar .canvas");
   const step = () => {
-    const m = /translateY\((-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(canvas.style.transform || "");
-    window.lifts.push({ at: performance.now(), lift: m ? -Number(m[1]) / Number(m[2]) : 0 });
+    const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(canvas.style.transform || "");
+    const s = m ? Number(m[3]) : 1;
+    window.lifts.push({ at: performance.now(), lift: m ? -Number(m[2]) / s : 0, dx: m ? Number(m[1]) / s : 0 });
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -123,8 +157,36 @@ async function main() {
       const quiet = (await lifts(page)).at(-1).lift;
       assert.ok(quiet < 0.5, `${kind}: back down when quiet, at ${quiet}`);
     }
+    for (const kind of ["frames", "rig"]) {
+      const { id } = await api("POST", "/api/avatars", screamer(kind), "application/x-fluxtuber");
+      await api("PUT", `/api/participants/${PERSON}`, { display_name: "Scream", avatar: id, visible: true });
+      await page.goto(`${server}/overlay?only=${PERSON}`);
+      await page.waitForSelector("#stage .avatar img");
+      await record(page);
+      say(mic, true, 0.3);
+      await sleep(300);
+      assert.strictEqual(await showing(page), "talk", `${kind}: quiet talk shows the talking picture`);
+      say(mic, true, 0.9);
+      await sleep(300);
+      const pictures = await showing(page);
+      await lifts(page);
+      await sleep(400);
+      const shakes = (await lifts(page)).map((l) => l.dx);
+      const widest = Math.max(...shakes.map(Math.abs));
+      seen[`scream ${kind}`] = { pictures, widest: Math.round(widest * 10) / 10 };
+      assert.strictEqual(pictures, "scream", `${kind}: screaming shows the scream picture alone`);
+      assert.ok(widest > SHAKE / 2 && widest <= SHAKE + 0.01, `${kind}: shakes up to ${widest}, not about ${SHAKE}`);
+      say(mic, true, 0.3);
+      await sleep(600);
+      assert.strictEqual(await showing(page), "talk", `${kind}: back to talking after the scream`);
+      const calm = (await lifts(page)).at(-1).dx;
+      assert.ok(Math.abs(calm) < 0.01, `${kind}: still again, at ${calm}`);
+      say(mic, false, 0);
+      await sleep(300);
+      assert.strictEqual(await showing(page), "idle", `${kind}: quiet`);
+    }
     assert.deepStrictEqual(problems, [], "the overlay reported errors");
-    console.log(`jumps while talking in the browser: all checks passed (${JSON.stringify(seen)})`);
+    console.log(`the avatar and the voice in the browser: all checks passed (${JSON.stringify(seen)})`);
   } finally {
     mic.close();
     await api("DELETE", `/api/participants/${PERSON}`);

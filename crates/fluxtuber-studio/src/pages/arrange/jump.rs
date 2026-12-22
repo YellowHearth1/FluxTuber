@@ -1,12 +1,13 @@
-//! How the whole avatar jumps while talking (docs/FORMAT.md, `bounce_on_talk`): not at all,
-//! once at the start, again and again, or with the loudness of the voice.
+//! What the whole avatar does while talking (docs/FORMAT.md, `effects`): how it jumps (not at
+//! all, once at the start, again and again, or with the loudness of the voice) and whether it
+//! screams when the voice is very loud.
 
-use fluxtuber_format::{Bounce, BounceKind};
+use fluxtuber_format::{Bounce, BounceKind, Part, Scream, Visibility};
 use iced::Element;
-use iced::widget::{column, slider};
+use iced::widget::{checkbox, column, slider};
 
 use super::msg;
-use crate::app::{ArrangeMsg, JUMP_MS, MAX_JUMP_PX, Message};
+use crate::app::{ArrangeMsg, JUMP_MS, MAX_JUMP_PX, MAX_SHAKE_PX, Message};
 use crate::i18n::t;
 use crate::theme::{Colors, size};
 use crate::widgets;
@@ -72,5 +73,51 @@ pub(super) fn jump<'a>(bounce: Option<Bounce>, side: u32, c: Colors) -> Element<
         .step(10.0_f32)
         .on_release(msg(ArrangeMsg::SlideEnd)),
     )
+    .into()
+}
+
+/// Whether the avatar screams, from what loudness and how much it shakes then.
+pub(super) fn scream<'a>(
+    scream: Option<Scream>,
+    parts: &[Part],
+    c: Colors,
+) -> Element<'a, Message> {
+    let mut out = column![
+        checkbox(scream.is_some())
+            .label(t!("arrange-scream"))
+            .on_toggle(|on| msg(ArrangeMsg::Scream(on))),
+    ]
+    .spacing(size::XS);
+    let Some(s) = scream else {
+        return out.into();
+    };
+    if !parts.iter().any(|p| p.scream == Visibility::Open) {
+        out = out.push(widgets::muted(t!("arrange-scream-no-part"), c));
+    }
+    let pct: f32 = (s.level * 100.0).round();
+    let px: f32 = s.shake_px.round();
+    out.push(widgets::muted(
+        t!("arrange-scream-level", pct = format!("{pct:.0}")),
+        c,
+    ))
+    .push(
+        slider(0.0..=100.0, pct, |v| {
+            msg(ArrangeMsg::ScreamLevel(v / 100.0))
+        })
+        .step(1.0_f32)
+        .on_release(msg(ArrangeMsg::SlideEnd)),
+    )
+    .push(widgets::muted(
+        t!("arrange-scream-shake", px = format!("{px:.0}")),
+        c,
+    ))
+    .push(
+        slider(0.0..=MAX_SHAKE_PX, s.shake_px.min(MAX_SHAKE_PX), |v| {
+            msg(ArrangeMsg::ScreamShake(v))
+        })
+        .step(1.0_f32)
+        .on_release(msg(ArrangeMsg::SlideEnd)),
+    )
+    .push(widgets::muted(t!("arrange-scream-hint"), c))
     .into()
 }

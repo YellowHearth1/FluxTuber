@@ -25,11 +25,16 @@ const FT_MAX_NAME = 100;
 
 // What a layer does. "always" layers are always drawn.
 const FT_LAYER_ROLES = [
-  "always", "mouth_open", "mouth_closed", "eyes_open", "eyes_closed", "mic_off", "sound_off",
+  "always", "mouth_open", "mouth_closed", "scream", "eyes_open", "eyes_closed", "mic_off", "sound_off",
 ];
-// The last two are optional pictures shown instead of all others while the owner's microphone
-// or sound is off in voice (docs/FORMAT.md).
-const FT_FRAME_KEYS = ["idle", "talk", "blink", "talk_blink", "muted", "deafened"];
+// "muted" and "deafened" are optional pictures shown instead of all others while the owner's
+// microphone or sound is off in voice; "scream" is shown instead of talking when the voice is
+// very loud (docs/FORMAT.md).
+const FT_FRAME_KEYS = ["idle", "talk", "blink", "talk_blink", "muted", "deafened", "scream"];
+// The usual screaming, as the studio's editor makes it: from three quarters of the way to full
+// loudness, with a small shake sized for the canvas.
+const FT_SCREAM_LEVEL = 0.75;
+const FT_SCREAM_SHAKE = 4;
 
 function ftSniffPicture(bytes) {
   const starts = (sig) => sig.every((b, i) => bytes[i] === b);
@@ -108,6 +113,7 @@ function ftBuildAvatar(state) {
   const files = [];
   let avatar;
   let canBlink = false;
+  let canScream = false;
   if (state.kind === "frames") {
     avatar = { kind: "frames" };
     for (const key of FT_FRAME_KEYS) {
@@ -121,6 +127,7 @@ function ftBuildAvatar(state) {
       avatar[key] = entry.name;
     }
     canBlink = Boolean(state.frames.blink);
+    canScream = Boolean(state.frames.scream);
     if (state.frames.talk_blink && !state.frames.blink) warnings.push({ code: "ed_warn_talk_blink" });
   } else if (state.kind === "rig") {
     const layers = state.layers.filter((l) => l.picture);
@@ -139,6 +146,7 @@ function ftBuildAvatar(state) {
       if (layer.role === "eyes_closed") part.eyes = "closed";
       if (layer.role === "mic_off") part.mic = "closed";
       if (layer.role === "sound_off") part.sound = "closed";
+      if (layer.role === "scream") { part.mouth = "open"; part.scream = "open"; }
       if (layer.wobble) {
         part.wobble = {};
         for (const [k, v] of Object.entries(FT_WOBBLE)) {
@@ -150,6 +158,7 @@ function ftBuildAvatar(state) {
     const roles = new Set(layers.map((l) => l.role));
     if (!roles.has("mouth_open")) warnings.push({ code: "ed_warn_no_mouth" });
     canBlink = roles.has("eyes_closed");
+    canScream = roles.has("scream");
     avatar = { kind: "rig", parts };
   } else {
     throw new FtEditorError("ed_err_kind");
@@ -170,6 +179,7 @@ function ftBuildAvatar(state) {
       blink: canBlink ? { interval_ms: interval, duration_ms: FT_BLINK_MS } : null,
     },
   };
+  if (canScream) manifest.effects.scream = { level: FT_SCREAM_LEVEL, shake_px: ftScaled(FT_SCREAM_SHAKE, canvas) };
   const author = (state.author || "").trim();
   if (author) manifest.author = author.slice(0, FT_MAX_NAME);
   files.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));

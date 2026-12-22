@@ -41,8 +41,8 @@ fn opened() -> Arrange {
     let mut a = Arrange::new("kit".into());
     a.parts = rig_parts(&archive);
     a.saved = a.parts.clone();
-    a.bounce = archive.manifest.effects.bounce_on_talk;
-    a.saved_bounce = a.bounce;
+    a.fx = archive.manifest.effects.clone();
+    a.saved_fx = a.fx.clone();
     a.archive = Some(archive);
     a.pictures.insert("images/sq.png".into(), square());
     a
@@ -281,10 +281,10 @@ fn opacity_and_blend_change_the_chosen_part_and_undo() {
 fn the_jump_changes_with_undo_and_counts_as_a_change() {
     use fluxtuber_format::BounceKind;
     let mut a = opened();
-    let usual = a.bounce.expect("the usual jump of a new file");
+    let usual = a.fx.bounce_on_talk.expect("the usual jump of a new file");
     assert!(!a.changed());
     edit(&mut a, ArrangeMsg::Jump(Some(BounceKind::Loudness)));
-    let b = a.bounce.expect("still jumps");
+    let b = a.fx.bounce_on_talk.expect("still jumps");
     assert_eq!(b.kind, BounceKind::Loudness);
     assert_eq!(b.height_px, usual.height_px, "the height stays");
     assert!(a.changed(), "a changed jump can be saved");
@@ -292,27 +292,86 @@ fn the_jump_changes_with_undo_and_counts_as_a_change() {
     edit(&mut a, ArrangeMsg::JumpHeight(5000.0));
     edit(&mut a, ArrangeMsg::SlideEnd);
     assert_eq!(
-        a.bounce.expect("jumps").height_px,
+        a.fx.bounce_on_talk.expect("jumps").height_px,
         MAX_JUMP_PX,
         "kept in range"
     );
     edit(&mut a, ArrangeMsg::JumpMs(10.0));
     edit(&mut a, ArrangeMsg::SlideEnd);
-    assert_eq!(a.bounce.expect("jumps").duration_ms, *JUMP_MS.start());
-    assert_eq!(a.effects().bounce_on_talk, a.bounce, "the preview uses it");
+    assert_eq!(
+        a.fx.bounce_on_talk.expect("jumps").duration_ms,
+        *JUMP_MS.start()
+    );
+    assert_eq!(
+        a.effects().bounce_on_talk,
+        a.fx.bounce_on_talk,
+        "the preview uses it"
+    );
     edit(&mut a, ArrangeMsg::Jump(None));
-    assert!(a.bounce.is_none() && a.lift_now() == 0.0);
+    assert!(a.fx.bounce_on_talk.is_none() && a.lift_now() == 0.0);
     edit(&mut a, ArrangeMsg::Undo);
     edit(&mut a, ArrangeMsg::Undo);
     edit(&mut a, ArrangeMsg::Undo);
     assert_eq!(
-        a.bounce.map(|b| b.height_px),
+        a.fx.bounce_on_talk.map(|b| b.height_px),
         Some(usual.height_px),
         "one undo step per slide"
     );
     edit(&mut a, ArrangeMsg::Undo);
-    assert_eq!(a.bounce, Some(usual));
+    assert_eq!(a.fx.bounce_on_talk, Some(usual));
     assert!(!a.changed());
     edit(&mut a, ArrangeMsg::Redo);
-    assert_eq!(a.bounce.map(|b| b.kind), Some(BounceKind::Loudness));
+    assert_eq!(
+        a.fx.bounce_on_talk.map(|b| b.kind),
+        Some(BounceKind::Loudness)
+    );
+}
+
+#[test]
+fn screaming_turns_on_with_undo_and_shakes_the_preview() {
+    let mut a = opened();
+    assert!(a.fx.scream.is_none());
+    edit(&mut a, ArrangeMsg::Scream(true));
+    let s = a.fx.scream.expect("screams");
+    assert!(a.changed());
+    edit(&mut a, ArrangeMsg::ScreamLevel(1.4));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    edit(&mut a, ArrangeMsg::ScreamShake(500.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    let now = a.fx.scream.expect("screams");
+    assert_eq!(
+        (now.level, now.shake_px),
+        (1.0, MAX_SHAKE_PX),
+        "kept in range"
+    );
+    // The mouth part becomes a scream mouth; the look shows it while screaming.
+    edit(&mut a, ArrangeMsg::GrabLayer("mouth".into()));
+    edit(&mut a, ArrangeMsg::Role(LayerRole::Scream));
+    edit(&mut a, ArrangeMsg::Look(LookFlag::Screaming));
+    assert!(a.look.talking, "screaming turns talking on");
+    assert!(a.pose().iter().any(|p| p.id == "mouth"));
+    edit(&mut a, ArrangeMsg::Look(LookFlag::Talking));
+    assert!(!a.look.screaming, "quiet ends screaming");
+    for _ in 0..4 {
+        edit(&mut a, ArrangeMsg::Undo);
+    }
+    assert_eq!(a.fx.scream, None);
+    edit(&mut a, ArrangeMsg::Redo);
+    assert_eq!(a.fx.scream, Some(s));
+    // In the live preview the made-up loudness passes a low scream level now and then, and the
+    // avatar shakes only then.
+    edit(&mut a, ArrangeMsg::ScreamLevel(0.5));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    edit(&mut a, ArrangeMsg::GrabLayer("mouth".into()));
+    edit(&mut a, ArrangeMsg::Role(LayerRole::Scream));
+    edit(&mut a, ArrangeMsg::Preview);
+    let mut shook = false;
+    let mut still = false;
+    for ms in (0..6000).step_by(20) {
+        a.clock_ms = ms;
+        let screaming = a.look_now().for_parts(&a.parts).screaming;
+        shook |= screaming && a.shake_now() != (0.0, 0.0);
+        still |= !screaming && a.shake_now() == (0.0, 0.0);
+    }
+    assert!(shook && still);
 }

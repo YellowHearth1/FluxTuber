@@ -56,6 +56,9 @@ is drawn over the whole canvas.
 drawn instead of every other frame; while their sound is off, `deafened` is drawn, or `muted`
 when there is no `deafened`. Without them the normal frames are shown. Older readers ignore both.
 
+`scream` is optional: while the avatar screams (see `effects.scream`) it is drawn instead of
+`talk` and `talk_blink`. Muted and deafened pictures still win over it.
+
 ### `avatar.kind = "rig"`
 
 `parts`: 1–512 parts. Each part:
@@ -75,6 +78,7 @@ when there is no `deafened`. Without them the normal frames are shown. Older rea
 | `eyes` | `any` | `open` = only while not blinking, `closed` = only while blinking. |
 | `mic` | `any` | `open` = only while the microphone is on, `closed` = only while it is off. Sound off counts as microphone off. |
 | `sound` | `any` | `open` = only while the owner hears the call, `closed` = only while their sound is off. |
+| `scream` | `any` | `open` = only while screaming (see `effects.scream`), `closed` = only while not. While the avatar screams, a talking mouth (`mouth: open` with `scream: any`) is hidden when the avatar has a part with `scream: open`, so the scream mouth takes its place; without such a part the talking mouth stays. |
 | `wobble` | none | `x_amp`, `x_freq`, `y_amp`, `y_freq` (pixels, cycles per second). |
 | `hop` | none | A hop when speech starts: `height_px` (0 to the largest canvas side), `squash` (0 to 0.9, how much the picture squashes at the top), `duration_ms` (1 to 5000, default 250). Children hop with the part; older readers ignore it. |
 | `spin` | none | Constant turning about the pivot: `deg_per_s` (−3600 to 3600, negative turns the other way). Children turn with the part. |
@@ -83,8 +87,8 @@ when there is no `deafened`. Without them the normal frames are shown. Older rea
 | `opacity` | `1` | How see-through the picture is, from `0` (not seen) to `1` (as drawn); children keep their own. |
 | `blend` | `"normal"` | How the picture mixes with the parts drawn under it: `normal`, `multiply` (shading), `screen` (soft light), `add` (glow, also called Linear Dodge) or `overlay`. The importers keep these from Krita, OpenRaster and PSD layers. |
 
-A hidden parent hides its children. `mic` and `sound` are left out of files when they are `any`,
-and older readers ignore them, so such parts are then always shown.
+A hidden parent hides its children. `mic`, `sound` and `scream` are left out of files when they
+are `any`, and older readers ignore them, so such parts are then always shown.
 
 ### `effects`
 
@@ -96,6 +100,7 @@ All optional; a missing `effects` object gives the defaults shown.
 | `brighten_on_talk` | `null` | Brightness while talking, 0–4. |
 | `dim_when_silent` | `0.6` | Brightness while silent, 0–4. `null` = off. |
 | `blink` | `{"interval_ms": 4000, "duration_ms": 150}` | Average gap and length of a blink. |
+| `scream` | `null` (not written) | Screaming when the voice is very loud: `{"level": 0.75, "shake_px": 4}`. `level` (0–1) is the loudness from which the avatar screams, on the scale of the `/mic` page: 0 where talking starts, 1 at full. While screaming it shows its scream picture or parts and shakes by up to `shake_px` (0–200) canvas pixels, and it keeps screaming for 300 ms after the voice drops below `level`. Sources that do not report loudness, such as Fluxer voice, never scream. |
 
 ### `chroma_key`
 
@@ -216,6 +221,5 @@ effects (the `costumes` and `anchors` fields above).
 
 ## Planned for later versions
 
-Expressions switched by hotkeys or redeems, mouth shapes (phonemes), scream pictures,
-physics (drag, spring), per-part tint and blend modes. They will be added as optional fields
+Mouth shapes (phonemes), physics (drag, spring) and per-part tint. They will be added as optional fields
 while old readers can still draw the avatar, or as version 2 if not.

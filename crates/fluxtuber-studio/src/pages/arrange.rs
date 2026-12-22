@@ -66,6 +66,7 @@ fn look_name(flag: LookFlag) -> String {
         LookFlag::EyesClosed => t!("arrange-eyes-closed"),
         LookFlag::MicOff => t!("arrange-mic-off"),
         LookFlag::SoundOff => t!("arrange-sound-off"),
+        LookFlag::Screaming => t!("arrange-screaming"),
     }
 }
 
@@ -231,6 +232,7 @@ fn role_hint(role: LayerRole) -> String {
         LayerRole::EyesClosed => t!("arrange-role-hint-eyes-closed"),
         LayerRole::MicOff => t!("arrange-role-hint-mic-off"),
         LayerRole::SoundOff => t!("arrange-role-hint-sound-off"),
+        LayerRole::Scream => t!("arrange-role-hint-scream"),
     }
 }
 
@@ -387,13 +389,15 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
         c,
     );
     let moods = mood_choices(a, c);
-    // The live preview's jump lifts every picture together, as the overlay does.
+    // The live preview's jump and shake move every picture together, as the overlay does.
     let lift = a.lift_now();
+    let (shake_x, shake_y) = a.shake_now();
     let pose = a
         .pose()
         .into_iter()
         .map(|mut p| {
-            p.y -= lift;
+            p.x += shake_x;
+            p.y += shake_y - lift;
             p
         })
         .collect();
@@ -437,7 +441,8 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
                 container(layers(a, c)).width(Length::FillPortion(1)),
             ]
             .spacing(size::M),
-            jump::jump(a.bounce, a.canvas_side(), c),
+            jump::jump(a.fx.bounce_on_talk, a.canvas_side(), c),
+            jump::scream(a.fx.scream, &a.parts, c),
             widgets::actions(vec![
                 widgets::primary(t!("arrange-save"), save.then_some(msg(ArrangeMsg::Save)), c),
                 widgets::secondary(

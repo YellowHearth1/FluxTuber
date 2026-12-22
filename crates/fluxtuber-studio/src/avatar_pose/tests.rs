@@ -87,3 +87,45 @@ fn expressions_hide_parts_with_children_and_swap_pictures() {
     shown.hidden.insert("head".to_owned());
     assert!(pose_shown(&r.parts, Look::REST, None, &shown).is_empty());
 }
+
+#[test]
+fn a_scream_mouth_takes_the_place_of_the_talking_mouth() {
+    let m = rig(serde_json::json!([
+        { "id": "talk", "image": "images/talk.png", "mouth": "open" },
+        { "id": "shut", "image": "images/shut.png", "mouth": "closed" },
+        { "id": "scream", "image": "images/scream.png", "mouth": "open", "scream": "open" },
+        { "id": "calm", "image": "images/calm.png", "scream": "closed" }
+    ]));
+    let AvatarBody::Rig(r) = &m.avatar else {
+        panic!("a rig");
+    };
+    let shown =
+        |look: Look| -> Vec<String> { pose(&r.parts, look).into_iter().map(|p| p.id).collect() };
+    let talking = Look {
+        talking: true,
+        ..Look::REST
+    };
+    assert_eq!(shown(talking), ["talk", "calm"]);
+    let screaming = Look {
+        screaming: true,
+        ..talking
+    };
+    assert_eq!(shown(screaming), ["scream"]);
+    assert_eq!(
+        shown(Look {
+            screaming: true,
+            ..Look::REST
+        }),
+        ["shut", "calm"],
+        "no screaming without talking"
+    );
+    // Without a scream part the talking mouth stays while screaming.
+    let plain: Vec<_> = r
+        .parts
+        .iter()
+        .filter(|p| p.id != "scream")
+        .cloned()
+        .collect();
+    let ids: Vec<String> = pose(&plain, screaming).into_iter().map(|p| p.id).collect();
+    assert_eq!(ids, ["talk", "calm"]);
+}

@@ -282,3 +282,55 @@ fn dropped_pictures_fill_talking_slots_first() {
         Some(FrameSlot::Idle)
     );
 }
+
+#[test]
+fn a_scream_picture_or_layer_turns_screaming_on() {
+    let plain = build(&frames(two_frames())).expect("built");
+    assert!(plain.archive.manifest.effects.scream.is_none());
+    let mut slots = two_frames();
+    slots[FrameSlot::Scream.index()] = Some(picture("scream.png", 1080));
+    let built = build(&frames(slots)).expect("built");
+    let AvatarBody::Frames(f) = &built.archive.manifest.avatar else {
+        panic!("frames expected");
+    };
+    assert_eq!(f.scream.as_deref(), Some("images/scream.png"));
+    assert_eq!(built.archive.manifest.effects.scream, Some(scream(1080)));
+    let rig = build(&layered(vec![
+        Layer {
+            name: "mouth".into(),
+            picture: picture("mouth.png", 1080),
+            role: LayerRole::MouthOpen,
+            wobble: false,
+        },
+        Layer {
+            name: "крик".into(),
+            picture: picture("крик.png", 1080),
+            role: LayerRole::guess("крик.png"),
+            wobble: false,
+        },
+    ]))
+    .expect("built");
+    let AvatarBody::Rig(r) = &rig.archive.manifest.avatar else {
+        panic!("rig expected");
+    };
+    assert_eq!(LayerRole::of(&r.parts[1]), Some(LayerRole::Scream));
+    assert_eq!(
+        (r.parts[1].mouth, r.parts[1].scream),
+        (Visibility::Open, Visibility::Open)
+    );
+    assert_eq!(
+        r.parts[0].scream,
+        Visibility::Any,
+        "the talking mouth stays as it is"
+    );
+    assert!(rig.archive.manifest.effects.scream.is_some());
+    let bytes = rig.archive.write().expect("written");
+    assert_eq!(
+        AvatarArchive::read(&bytes).expect("read back").manifest,
+        rig.archive.manifest
+    );
+    assert_eq!(
+        FrameSlot::for_dropped("SCREAM.png", |_| false),
+        Some(FrameSlot::Scream)
+    );
+}

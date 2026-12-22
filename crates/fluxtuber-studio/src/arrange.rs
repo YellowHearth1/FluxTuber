@@ -3,7 +3,7 @@
 //! top. Every change is given in canvas pixels and turned into the part's own numbers, which
 //! are relative to its parent, so a part inside a group lands where the mouse is.
 
-use fluxtuber_format::{Blink, Bounce, BounceKind, Part};
+use fluxtuber_format::{Blink, Bounce, BounceKind, Part, Scream};
 
 use crate::avatar_pose::{self, World};
 
@@ -193,6 +193,31 @@ pub fn lift_at(ms: u32, bounce: Option<Bounce>) -> f32 {
         BounceKind::Rhythm => (std::f32::consts::PI * t.fract()).sin() * b.height_px,
         BounceKind::Loudness => made_up_loudness(ms - start) * b.height_px,
     }
+}
+
+/// How long screaming lasts after the voice was last loud enough, in milliseconds, as in the
+/// overlay: short dips between loud syllables do not end it.
+pub const SCREAM_HOLD_MS: u32 = 300;
+
+/// Whether the preview screams at this moment: the made-up loudness was at the scream level
+/// within the last [`SCREAM_HOLD_MS`] of the current burst of speech.
+pub fn screaming_at(ms: u32, scream: Option<Scream>) -> bool {
+    let (Some(s), Some(start)) = (scream, talk_started(ms)) else {
+        return false;
+    };
+    let from = ms.saturating_sub(SCREAM_HOLD_MS).max(start);
+    (from..=ms)
+        .step_by(10)
+        .any(|at| made_up_loudness(at - start) >= s.level)
+}
+
+/// How far a screaming avatar is shaken at this moment, in canvas pixels, as in the overlay:
+/// two quick waves that never line up, so it looks like trembling rather than a swing.
+pub fn shake_at(ms: f32, shake_px: f32) -> (f32, f32) {
+    (
+        shake_px * (ms / 23.0).sin(),
+        shake_px * (ms / 17.0 + 1.0).sin(),
+    )
 }
 
 /// A pretend voice level between 0.3 and 1 for the preview, changing a few times a second.

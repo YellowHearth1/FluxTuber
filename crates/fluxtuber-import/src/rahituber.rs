@@ -125,6 +125,7 @@ pub fn import(
         bounce_on_talk: None,
         brighten_on_talk: None,
         dim_when_silent: None,
+        scream: None,
         blink: None,
     };
 
@@ -218,6 +219,7 @@ pub fn import(
                 blend: fluxtuber_format::Blend::Normal,
                 mic: Visibility::Any,
                 sound: Visibility::Any,
+                scream: Visibility::Any,
             };
             drafts.push(Draft {
                 part,

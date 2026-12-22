@@ -67,6 +67,11 @@ pub fn with_thumb<'a>(
     .into()
 }
 
+/// Screaming is loud talking, so ticking it ticks «Говорить» too; unticking leaves it.
+fn talking_for(screaming: bool, talking: bool) -> bool {
+    screaming || talking
+}
+
 fn voice_name(v: Voice) -> String {
     match v {
         Voice::On => t!("ed-preview-mic-on"),
@@ -102,6 +107,13 @@ pub fn card<'a>(app: &'a App, form: &'a EditorForm) -> Element<'a, Message> {
         checkbox(look.blinking)
             .label(t!("ed-preview-blinking"))
             .on_toggle(move |blinking| msg(EditorMsg::Look(Look { blinking, ..look }))),
+        checkbox(look.screaming)
+            .label(t!("ed-preview-screaming"))
+            .on_toggle(move |screaming| msg(EditorMsg::Look(Look {
+                screaming,
+                talking: talking_for(screaming, look.talking),
+                ..look
+            }))),
         widgets::choose(
             t!("ed-preview-voice"),
             picks(&[Voice::On, Voice::Muted, Voice::Deafened], voice_name),

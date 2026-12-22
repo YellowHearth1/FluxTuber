@@ -150,6 +150,7 @@ impl Layered {
             eyes: Visibility::Any,
             mic: Visibility::Any,
             sound: Visibility::Any,
+            scream: Visibility::Any,
             wobble: None,
             hop: None,
             spin: None,
