@@ -42,7 +42,9 @@ Without "Microphone off" and "Sound off", an avatar with the microphone off simp
 **Layers.** The character is split into parts: body, eyes, mouth, hair. The mouth and eyes then
 change on their own, and hair or ears can sway. One rule: **every layer is the size of the whole
 canvas**, with its part drawn exactly where it sits on the character and the rest transparent.
-The layers then line up by themselves; nothing has to be moved.
+The layers then line up by themselves; nothing has to be moved. FluxTuber cuts the empty
+see-through edges off the layers when it adds the avatar, so OBS has less to draw; the avatar
+looks the same.
 
 A usual set of layers:
 

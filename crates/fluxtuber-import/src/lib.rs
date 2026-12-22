@@ -20,10 +20,12 @@ pub mod rahituber;
 pub mod remix;
 pub mod report;
 mod rig;
+pub mod trim;
 
 pub use bundle::{Source, import_any};
 pub use error::{ImportError, Warning, WarningCode};
 pub use report::{FoundPart, found_parts};
+pub use trim::{Trimmed, trim_rig};
 
 use fluxtuber_format::AvatarArchive;
 

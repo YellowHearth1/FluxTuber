@@ -10,7 +10,7 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use fluxtuber_format::{Anchors, ChromaKey, ImageKind};
+use fluxtuber_format::{Anchors, AvatarArchive, ChromaKey, ImageKind};
 use serde::Deserialize;
 use serde_json::json;
 use tokio::sync::{RwLock, broadcast};
@@ -255,11 +255,24 @@ async fn upload_avatar(
             UPLOAD_CONTENT_TYPE,
         );
     }
-    let result = state.library.write().await.add_avatar(&body);
+    // Reading and trimming pictures is plain CPU work; keep it off the async threads.
+    let read = tokio::task::spawn_blocking(move || {
+        let mut archive = AvatarArchive::read(&body)?;
+        let trimmed = fluxtuber_import::trim_rig(&mut archive);
+        Ok::<_, fluxtuber_format::FormatError>((archive, trimmed))
+    })
+    .await;
+    let (archive, trimmed) = match read {
+        Ok(Ok(done)) => done,
+        Ok(Err(e)) => return library_error(e.into()),
+        Err(e) => return api_error(StatusCode::INTERNAL_SERVER_ERROR, "server", e),
+    };
+    let result = state.library.write().await.add_archive(archive);
     match result {
         Ok(id) => {
             state.hub.roster_changed();
-            (StatusCode::CREATED, Json(json!({ "id": id }))).into_response()
+            let reply = json!({ "id": id, "trimmed": trimmed.pictures });
+            (StatusCode::CREATED, Json(reply)).into_response()
         }
         Err(e) => library_error(e),
     }
@@ -318,8 +331,13 @@ async fn import_avatar(
         );
     }
     // Unpacking and converting is plain CPU work; keep it off the async threads.
-    let converted =
-        tokio::task::spawn_blocking(move || fluxtuber_import::import_any(&body, &query.name)).await;
+    let converted = tokio::task::spawn_blocking(move || {
+        fluxtuber_import::import_any(&body, &query.name).map(|(source, mut imported)| {
+            fluxtuber_import::trim_rig(&mut imported.archive);
+            (source, imported)
+        })
+    })
+    .await;
     let (source, imported) = match converted {
         Ok(Ok(done)) => done,
         Ok(Err(e)) => return import_error(e),
@@ -399,6 +417,7 @@ async fn avatar_image(
     State(state): State<Arc<AppState>>,
     Path(id): Path<String>,
     Query(q): Query<ImageQuery>,
+    headers: HeaderMap,
 ) -> Response {
     let Some(avatar) = state.library.read().await.avatar(&id) else {
         return api_error(StatusCode::NOT_FOUND, "no_such_avatar", id);
@@ -407,16 +426,31 @@ async fn avatar_image(
         return api_error(StatusCode::NOT_FOUND, "no_such_image", q.path);
     };
     let mime = ImageKind::sniff(bytes).map_or("application/octet-stream", ImageKind::mime);
-    // Pictures are checked on upload, so `nosniff` only adds safety for old browsers.
-    (
-        [
-            (header::CONTENT_TYPE, mime),
-            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-            (header::CACHE_CONTROL, "max-age=60"),
-        ],
-        bytes.clone(),
-    )
-        .into_response()
+    picture(&headers, mime, bytes.clone())
+}
+
+/// A picture for a page. A changed avatar or effect keeps its pictures' paths, so a browser
+/// must ask each time whether its copy is still the same; the answer is a short "not
+/// modified" while it is. Pictures are checked on upload, so `nosniff` only adds safety for old
+/// browsers.
+pub(crate) fn picture(request: &HeaderMap, mime: &'static str, bytes: Vec<u8>) -> Response {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    bytes.hash(&mut hasher);
+    let tag = format!("\"{:016x}\"", hasher.finish());
+    let same = request
+        .get(header::IF_NONE_MATCH)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.split(',').any(|t| t.trim() == tag));
+    let common = [
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
+        (header::CACHE_CONTROL, "no-cache".to_owned()),
+        (header::ETAG, tag),
+    ];
+    if same {
+        return (StatusCode::NOT_MODIFIED, common).into_response();
+    }
+    (common, [(header::CONTENT_TYPE, mime)], bytes).into_response()
 }
 
 #[derive(Deserialize)]

@@ -236,7 +236,11 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   (`effects.scream`, frames `scream`, part `scream`; both studio editors, the web editor and
   the overlay; `tools/browser/bounce_check.js`). RahiTuber `ScreamSprite` imports as a scream part (2026-12-22); its scream threshold is not read, the usual level is used.
 - Memory: load only the active expression's pictures when the avatar is large;
-  warn at > 2048 px parts (Remix atlas advice), offer auto-crop of transparent edges.
+  warn at > 2048 px parts (Remix atlas advice), offer auto-crop of transparent edges. Auto-crop
+  done 2026-12-22: uploads and imports trim rig pictures (`fluxtuber-import` `trim_rig`, pivots
+  move with the cut; mirrored and swapped parts are left), checked on screen by
+  `tools/browser/trim_check.js`. Pictures are served with `no-cache` and an ETag, so a
+  replaced avatar file shows at once.
 - Checks: overlay CPU per feature in headless Chromium (like the 2026-12-17 measurements).
 
 ### Stage D — Viewers on everyone's avatar (M)

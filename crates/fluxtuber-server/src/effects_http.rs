@@ -84,18 +84,11 @@ async fn media(
     State(state): State<Arc<AppState>>,
     Path(id): Path<String>,
     Query(q): Query<MediaQuery>,
+    headers: HeaderMap,
 ) -> Response {
     match state.redeems.effects.media(&id, &q.path) {
-        // Every file was sniffed when it was added; `nosniff` keeps old browsers honest too.
-        Ok((kind, bytes)) => (
-            [
-                (header::CONTENT_TYPE, kind.mime()),
-                (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-                (header::CACHE_CONTROL, "max-age=60"),
-            ],
-            bytes,
-        )
-            .into_response(),
+        // Every file was sniffed when it was added.
+        Ok((kind, bytes)) => crate::http::picture(&headers, kind.mime(), bytes.to_vec()),
         Err(e) => effects_error(e),
     }
 }

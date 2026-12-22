@@ -119,7 +119,26 @@ async fn serves_manifest_and_pictures() {
         .await
         .expect("image");
     assert_eq!(r.headers()["content-type"], "image/png");
+    assert_eq!(
+        r.headers()["cache-control"],
+        "no-cache",
+        "a replaced avatar shows at once"
+    );
+    let tag = r.headers()["etag"].clone();
     assert!(r.bytes().await.expect("bytes").starts_with(b"\x89PNG"));
+    let again = http
+        .get(format!(
+            "http://{host}/api/avatars/example-rig/image?path=images/body.png"
+        ))
+        .header("if-none-match", tag)
+        .send()
+        .await
+        .expect("image again");
+    assert_eq!(
+        again.status(),
+        304,
+        "an unchanged picture is not sent again"
+    );
     let r = http
         .get(format!(
             "http://{host}/api/avatars/example-rig/image?path=../../etc/passwd"
@@ -161,6 +180,10 @@ async fn upload_needs_the_right_type_and_a_valid_file() {
     assert_eq!(r.status(), 201);
     let body: Value = r.json().await.expect("json");
     assert_eq!(body["id"], "avatar");
+    assert!(
+        body["trimmed"].is_u64(),
+        "says how many pictures were trimmed"
+    );
 }
 
 /// A RahiTuber layer file sent without its pictures.
