@@ -18,6 +18,7 @@ mod preview;
 mod roster;
 mod rules;
 mod settings;
+mod shrink;
 mod thumbs;
 mod undo;
 mod view;
@@ -196,6 +197,10 @@ pub enum Message {
     TemplateSide(u32),
     /// Bring back what was deleted last.
     UndoDelete,
+    /// Shrink an avatar so the longer side of its canvas is this many pixels.
+    ShrinkAvatar(String, u32),
+    /// An avatar was shrunk: its id and its file from before, or why not.
+    Shrunk(String, Result<Vec<u8>, ApiError>),
     /// The template was saved at this path, or why not; `None` when the user closed the
     /// chooser.
     TemplateSaved(Option<Result<String, String>>),
@@ -429,6 +434,8 @@ impl App {
             }
             Message::SaveTemplate => self.save_template(),
             Message::UndoDelete => self.undo_delete(),
+            Message::ShrinkAvatar(id, side) => self.shrink_avatar(id, side),
+            Message::Shrunk(id, result) => self.shrunk(id, result),
             Message::TemplateSide(side) => {
                 self.template_side = side;
                 Task::none()

@@ -89,6 +89,9 @@ pub struct Avatar {
     /// Background removal, when it is on.
     #[serde(default)]
     pub chroma_key: Option<ChromaKey>,
+    /// Canvas size in pixels; missing from older servers.
+    #[serde(default)]
+    pub canvas: Option<fluxtuber_format::manifest::Canvas>,
     /// Names of the avatar's own costumes.
     #[serde(default)]
     pub costumes: Vec<String>,

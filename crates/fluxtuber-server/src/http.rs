@@ -316,11 +316,27 @@ pub(crate) fn content_type(headers: &HeaderMap) -> &str {
         .unwrap_or_default()
 }
 
+/// `GET /api/avatars/{id}/manifest`, with the avatar's version in `x-avatar-version`: it
+/// changes whenever the manifest or any picture does. Pages put it into picture addresses,
+/// because a browser page keeps a picture it has shown by its address and would go on drawing
+/// the old one after the avatar was changed, for example shrunk.
 async fn avatar_manifest(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
-    match state.library.read().await.avatar(&id) {
-        Some(a) => Json(&a.manifest).into_response(),
-        None => api_error(StatusCode::NOT_FOUND, "no_such_avatar", id),
-    }
+    let Some(a) = state.library.read().await.avatar(&id) else {
+        return api_error(StatusCode::NOT_FOUND, "no_such_avatar", id);
+    };
+    let version = avatar_version(&a);
+    ([("x-avatar-version", version)], Json(&a.manifest)).into_response()
+}
+
+/// A short fingerprint of everything in an avatar.
+fn avatar_version(a: &AvatarArchive) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    serde_json::to_vec(&a.manifest)
+        .unwrap_or_default()
+        .hash(&mut hasher);
+    a.images.hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
 }
 
 #[derive(Deserialize)]

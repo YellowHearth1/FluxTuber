@@ -60,6 +60,21 @@ impl Client {
         Self::bytes(reply).await
     }
 
+    /// Shrinks the avatar so the longer side of its canvas is `side` pixels, and gives back
+    /// its file from before, so the change can be taken back.
+    pub async fn shrink_avatar(self, id: String, side: u32) -> Result<Vec<u8>, ApiError> {
+        let before = self.clone().export_avatar(id.clone()).await?;
+        let reply = self
+            .http
+            .post(format!("{}/api/avatars/{id}/shrink", self.base))
+            .json(&serde_json::json!({ "side": side }))
+            .send()
+            .await
+            .map_err(ApiError::offline)?;
+        Self::bytes(reply).await?;
+        Ok(before)
+    }
+
     /// Puts a changed copy of the avatar's file in its place, under the same id.
     pub async fn replace_avatar(self, id: String, bytes: Vec<u8>) -> Result<(), ApiError> {
         let request = self

@@ -399,6 +399,65 @@ async fn a_changed_avatar_file_keeps_its_id() {
 }
 
 #[tokio::test]
+async fn a_big_avatar_can_be_shrunk_and_gets_a_new_version() {
+    let (host, _dir) = start().await;
+    let http = reqwest::Client::new();
+    let r = http
+        .post(format!("http://{host}/api/import?name=Fox"))
+        .header("content-type", IMPORT_CONTENT_TYPE)
+        .body(REMIX)
+        .send()
+        .await
+        .expect("import");
+    assert_eq!(r.status(), 201);
+    let manifest = |http: reqwest::Client| {
+        let url = format!("http://{host}/api/avatars/fox/manifest");
+        async move {
+            let r = http.get(url).send().await.expect("manifest");
+            let version = r.headers()["x-avatar-version"]
+                .to_str()
+                .expect("text")
+                .to_owned();
+            (version, r.json::<Value>().await.expect("json"))
+        }
+    };
+    let (old_version, old) = manifest(http.clone()).await;
+    let width = old["canvas"]["width"].as_u64().expect("width");
+    let height = old["canvas"]["height"].as_u64().expect("height");
+    let side = width.max(height) / 2;
+    let shrink = |id: &str, side: u64| {
+        http.post(format!("http://{host}/api/avatars/{id}/shrink"))
+            .json(&serde_json::json!({ "side": side }))
+            .send()
+    };
+    let done: Value = shrink("fox", side)
+        .await
+        .expect("shrink")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(
+        done["after"]["width"]
+            .as_u64()
+            .expect("w")
+            .max(done["after"]["height"].as_u64().expect("h")),
+        side
+    );
+    let (new_version, new) = manifest(http.clone()).await;
+    assert_ne!(
+        new_version, old_version,
+        "pages see that the pictures changed"
+    );
+    assert_eq!(new["canvas"], done["after"]);
+    assert_eq!(shrink("fox", 10).await.expect("too small").status(), 422);
+    assert_eq!(
+        shrink("example-rig", 64).await.expect("built-in").status(),
+        400
+    );
+    assert_eq!(shrink("nobody", 64).await.expect("unknown").status(), 404);
+}
+
+#[tokio::test]
 async fn refuses_unknown_host_names() {
     let (host, _dir) = start().await;
     let r = reqwest::Client::new()

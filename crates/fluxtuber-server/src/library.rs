@@ -96,6 +96,8 @@ pub struct AvatarSummary {
     pub builtin: bool,
     /// Background removal, if switched on.
     pub chroma_key: Option<ChromaKey>,
+    /// Canvas size in pixels, so the program can offer to shrink a very big avatar.
+    pub canvas: fluxtuber_format::manifest::Canvas,
     /// Picture to preview settings on: the idle frame, or the first always-visible part.
     pub preview: Option<String>,
     /// Names of the avatar's own costumes, for per-person costume choices.
@@ -249,6 +251,7 @@ impl Library {
                 },
                 builtin: id.starts_with("example-"),
                 chroma_key: a.manifest.chroma_key.clone(),
+                canvas: a.manifest.canvas,
                 preview: preview_picture(&a.manifest),
                 costumes: a.manifest.costumes.iter().map(|c| c.name.clone()).collect(),
                 expressions: a

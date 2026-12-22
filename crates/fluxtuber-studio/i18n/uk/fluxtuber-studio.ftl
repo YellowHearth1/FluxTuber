@@ -853,3 +853,6 @@ arrange-check-huge = Картинка частини «{ $name }» має { $w }
 undo-person = { $name } прибрано зі списку.
 undo-rule = Правило для «{ $reward }» видалено.
 undo-button = Повернути
+undo-shrink = Аватар «{ $name }» зменшено.
+shrink-to = Зменшити до (менше роботи для OBS і відеокарти)
+shrink-working = Зменшую аватар…

@@ -850,3 +850,6 @@ arrange-check-huge = The picture of the part "{ $name }" is { $w } × { $h } pix
 undo-person = { $name } was taken off the list.
 undo-rule = The rule for “{ $reward }” was deleted.
 undo-button = Bring back
+undo-shrink = “{ $name }” was made smaller.
+shrink-to = Shrink to (less work for OBS and the graphics card)
+shrink-working = Shrinking the avatar…

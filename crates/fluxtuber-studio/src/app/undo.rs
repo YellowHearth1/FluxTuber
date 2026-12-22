@@ -1,5 +1,6 @@
-//! Taking back the last deletion: a person taken off the list or a reward rule deleted by
-//! mistake comes back with one press, until another page is opened.
+//! Taking back the last deletion or shrink: a person taken off the list, a reward rule deleted
+//! by mistake or an avatar shrunk too far comes back with one press, until another page is
+//! opened.
 
 use fluxtuber_redeems::Rule;
 use iced::Task;
@@ -15,6 +16,8 @@ pub enum Undo {
     Person(Participant),
     /// A reward rule and its place in the list.
     Rule(usize, Rule),
+    /// An avatar's id, name and whole file from before it was shrunk.
+    Avatar(String, String, Vec<u8>),
 }
 
 impl Undo {
@@ -30,6 +33,7 @@ impl Undo {
                 t!("undo-person", name = name)
             }
             Undo::Rule(_, rule) => t!("undo-rule", reward = rule.reward.clone()),
+            Undo::Avatar(_, name, _) => t!("undo-shrink", name = name.clone()),
         }
     }
 }
@@ -52,6 +56,10 @@ impl App {
             Some(Undo::Rule(index, rule)) => {
                 let rules = put_back(self.rules(), index, rule);
                 self.save_rules(rules)
+            }
+            Some(Undo::Avatar(id, _, bytes)) => {
+                let client = self.client.clone();
+                self.act(client.replace_avatar(id, bytes))
             }
             None => Task::none(),
         }

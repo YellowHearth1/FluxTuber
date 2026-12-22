@@ -3,6 +3,7 @@
 
 use std::fmt;
 
+use fluxtuber_format::builder::CANVAS_PRESETS;
 use iced::widget::{checkbox, column, pick_list, row};
 use iced::{Element, Length};
 
@@ -14,6 +15,9 @@ use crate::i18n::t;
 use crate::prefs::Mode;
 use crate::theme::size;
 use crate::widgets::{self, Tone};
+
+/// Avatars with a longer canvas side than this are offered a smaller size.
+const SHRINK_FROM: u32 = 1080;
 
 mod costume_choices;
 mod moods;
@@ -148,6 +152,9 @@ fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
         if a.builtin {
             line = format!("{line} · {}", t!("kind-example"));
         }
+        if let Some(canvas) = a.canvas {
+            line = format!("{line} · {} × {}", canvas.width, canvas.height);
+        }
         if a.chroma_key.is_some() {
             line = format!("{line} · {}", t!("chroma-on"));
         }
@@ -206,6 +213,9 @@ fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
         let mut entry = column![widgets::body(line)].spacing(size::XS);
         if !buttons.is_empty() {
             entry = entry.push(widgets::actions(buttons));
+        }
+        if let Some(shrink) = shrink_choice(a) {
+            entry = entry.push(shrink);
         }
         list = list.push(entry);
         if let Some(draft) = open {
@@ -297,4 +307,46 @@ pub fn view(app: &App) -> Element<'_, Message> {
     page.push(add_person(app))
         .push(library(&data.avatars, app))
         .into()
+}
+
+/// For a big avatar of the streamer's own: a choice of smaller canvas sizes that shrinks it at
+/// once. Only avatars bigger than the usual 1080 get it, so the list stays short.
+fn shrink_choice<'a>(a: &'a Avatar) -> Option<Element<'a, Message>> {
+    let canvas = a.canvas?;
+    let longest = canvas.width.max(canvas.height);
+    if a.builtin || longest <= SHRINK_FROM {
+        return None;
+    }
+    // Each choice shows the size the avatar will have, which keeps its proportions.
+    let picks = CANVAS_PRESETS
+        .into_iter()
+        .filter(|&side| side < longest)
+        .map(|side| {
+            let (w, h) = shrunk_size(canvas.width, canvas.height, side);
+            widgets::Pick {
+                value: side,
+                label: format!("{w} × {h}"),
+            }
+        })
+        .collect();
+    let id = a.id.clone();
+    Some(widgets::choose(t!("shrink-to"), picks, 0, move |side| {
+        Message::ShrinkAvatar(id.clone(), side)
+    }))
+}
+
+/// The canvas after shrinking its longer side to `side`, rounded as the server rounds it.
+fn shrunk_size(width: u32, height: u32, side: u32) -> (u32, u32) {
+    let factor = side as f32 / width.max(height) as f32;
+    let times = |v: u32| ((v as f32 * factor).round() as u32).max(1);
+    (times(width), times(height))
+}
+
+#[cfg(test)]
+mod shrink_tests {
+    #[test]
+    fn the_shrunk_size_keeps_the_proportions() {
+        assert_eq!(super::shrunk_size(4531, 5965, 1080), (820, 1080));
+        assert_eq!(super::shrunk_size(3840, 2160, 1080), (1080, 608));
+    }
 }

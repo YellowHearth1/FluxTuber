@@ -52,6 +52,9 @@ const stage = document.getElementById("stage");
 stage.style.justifyContent = ALIGN;
 stage.style.gap = `${GAP}px`;
 const manifests = new Map(); // avatar id -> manifest
+// avatar id -> its version from the server, put into picture addresses: a page keeps every
+// picture it has shown by its address, so a changed avatar needs new addresses.
+const versions = new Map();
 let people = new Map(); // fluxer id -> view, everyone on the list in list order
 let shown = new Map(); // the part of `people` on stage now
 let speaking = new Set();
@@ -70,13 +73,16 @@ function clampNumber(text, fallback, min, max) {
 }
 
 function imageUrl(avatarId, path) {
-  return `/api/avatars/${encodeURIComponent(avatarId)}/image?path=${encodeURIComponent(path)}`;
+  const version = versions.get(avatarId);
+  const v = version ? `&v=${encodeURIComponent(version)}` : "";
+  return `/api/avatars/${encodeURIComponent(avatarId)}/image?path=${encodeURIComponent(path)}${v}`;
 }
 
 async function manifestFor(avatarId) {
   if (!manifests.has(avatarId)) {
     const r = await fetch(`/api/avatars/${encodeURIComponent(avatarId)}/manifest`);
     if (!r.ok) throw new Error(`avatar ${avatarId}: ${r.status}`);
+    versions.set(avatarId, r.headers.get("x-avatar-version") || "");
     manifests.set(avatarId, await r.json());
   }
   return manifests.get(avatarId);

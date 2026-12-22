@@ -103,7 +103,8 @@ direct peer-to-peer links, are being built.
   screams and shakes when you are very loud.
 - An **avatar editor** for beginners: choose 2–7 whole pictures or full-canvas layers (body, mouth,
   eyes, swaying hair), watch a preview, save it to FluxTuber or download one file for friends.
-  Empty layered drawings to start from come in sizes from 720p to 8K.
+  Empty layered drawings to start from come in sizes from 720p to 8K, and an avatar drawn too
+  big can be shrunk in one step.
 - **Fluxer voice**: a bot follows you into a voice channel and the overlay shows who is talking.
 - A **settings window** (`fluxtuber-studio`, Rust + iced) in Ukrainian and English, with a simple
   step-by-step mode for beginners and a manual mode: the Fluxer bot, friends and avatars, the OBS

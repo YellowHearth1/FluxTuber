@@ -19,6 +19,12 @@ Draw on a square canvas. Every picture of one avatar has the same size.
 The "How to draw" page and the control page save an empty drawing of the size you pick, with
 the layers already named.
 
+An avatar that came out bigger than you need, for example drawn at 4K by accident, can be made
+smaller in one step: page "Avatars", "Shrink to" under the avatar, then pick a size. Every
+picture and every distance shrinks together, so the avatar looks the same on stream and OBS and
+the graphics card have less to do. "Bring back" at the top of the page undoes it. Avatars with
+GIF pictures can not be shrunk yet.
+
 Save every picture as **PNG with a transparent background**. GIF and WebP work too. A green or
 white background is fine as well: remove it later in the FluxTuber window, page "Avatars",
 button "Remove background" next to the avatar. Pick the background colour, move the sliders and
