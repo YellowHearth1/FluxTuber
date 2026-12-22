@@ -317,7 +317,7 @@ async fn try_mood(
 }
 
 impl App {
-    fn rules(&self) -> Vec<Rule> {
+    pub(super) fn rules(&self) -> Vec<Rule> {
         self.data
             .as_ref()
             .map(|d| d.rewards.rules.clone())
@@ -340,7 +340,7 @@ impl App {
             .unwrap_or_default()
     }
 
-    fn save_rules(&mut self, rules: Vec<Rule>) -> Task<Message> {
+    pub(super) fn save_rules(&mut self, rules: Vec<Rule>) -> Task<Message> {
         self.error = None;
         self.notice = None;
         self.rules.saving = true;
@@ -420,7 +420,8 @@ impl App {
                 };
                 let mut rules = self.rules();
                 if index < rules.len() {
-                    rules.remove(index);
+                    let gone = rules.remove(index);
+                    self.undo = Some(super::undo::Undo::Rule(index, gone));
                 }
                 self.save_rules(rules)
             }

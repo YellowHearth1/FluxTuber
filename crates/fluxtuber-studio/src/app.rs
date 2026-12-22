@@ -19,6 +19,7 @@ mod roster;
 mod rules;
 mod settings;
 mod thumbs;
+mod undo;
 mod view;
 mod wizard;
 
@@ -99,6 +100,8 @@ pub struct App {
     pub(crate) notice: Option<String>,
     /// Canvas side of the drawing template the guide saves, in pixels.
     pub(crate) template_side: u32,
+    /// The last deletion, which one press can take back until another page opens.
+    pub(crate) undo: Option<undo::Undo>,
     pub(crate) fluxer: fluxer::Form,
     pub(crate) roster: roster::Form,
     pub(crate) rules: rules::Form,
@@ -191,6 +194,8 @@ pub enum Message {
     SaveTemplate,
     /// The guide's template will be this many pixels square.
     TemplateSide(u32),
+    /// Bring back what was deleted last.
+    UndoDelete,
     /// The template was saved at this path, or why not; `None` when the user closed the
     /// chooser.
     TemplateSaved(Option<Result<String, String>>),
@@ -212,6 +217,7 @@ impl App {
             error: None,
             notice: None,
             template_side: fluxtuber_format::builder::DEFAULT_CANVAS,
+            undo: None,
             fluxer: fluxer::Form::default(),
             roster: roster::Form::default(),
             rules: rules::Form::default(),
@@ -276,6 +282,7 @@ impl App {
                 self.page = page;
                 self.error = None;
                 self.notice = None;
+                self.undo = None;
                 Task::batch([self.refresh(), to_top()])
             }
             Message::SetMode(mode) => {
@@ -421,6 +428,7 @@ impl App {
                 Task::none()
             }
             Message::SaveTemplate => self.save_template(),
+            Message::UndoDelete => self.undo_delete(),
             Message::TemplateSide(side) => {
                 self.template_side = side;
                 Task::none()

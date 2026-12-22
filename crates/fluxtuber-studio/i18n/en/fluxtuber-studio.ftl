@@ -846,3 +846,6 @@ arrange-scream-level = From loudness: { $pct }%
 arrange-scream-shake = Shaking: { $px } px
 arrange-scream-hint = The FluxTuber microphone page knows how loud you are: 0% where you just start talking, 100% at full. With Fluxer voice the avatar does not scream.
 arrange-check-huge = The picture of the part "{ $name }" is { $w } × { $h } pixels. It is bigger than the avatar's canvas, and OBS keeps all of it in memory. Make it smaller in a drawing program, or pick a bigger canvas if the stream really needs it.
+undo-person = { $name } was taken off the list.
+undo-rule = The rule for “{ $reward }” was deleted.
+undo-button = Bring back

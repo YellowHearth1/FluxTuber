@@ -78,7 +78,10 @@ impl App {
                 })),
                 None => Task::none(),
             },
-            RosterMsg::Remove(id) => self.act(client.delete_participant(id)),
+            RosterMsg::Remove(id) => {
+                self.undo = find(self, &id).map(super::undo::Undo::Person);
+                self.act(client.delete_participant(id))
+            }
             RosterMsg::Costume(effect, person, choice) => {
                 self.act(client.set_costume_choice(effect, person, choice))
             }

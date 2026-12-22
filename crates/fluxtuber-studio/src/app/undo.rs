@@ -1,0 +1,80 @@
+//! Taking back the last deletion: a person taken off the list or a reward rule deleted by
+//! mistake comes back with one press, until another page is opened.
+
+use fluxtuber_redeems::Rule;
+use iced::Task;
+
+use super::{App, Message};
+use crate::api::Participant;
+use crate::i18n::t;
+
+/// What was deleted last, kept so it can come back.
+#[derive(Debug, Clone)]
+pub enum Undo {
+    /// A person taken off the list, with their name, avatar and whether they showed.
+    Person(Participant),
+    /// A reward rule and its place in the list.
+    Rule(usize, Rule),
+}
+
+impl Undo {
+    /// The line shown beside the button that brings it back.
+    pub fn line(&self) -> String {
+        match self {
+            Undo::Person(p) => {
+                let name = if p.display_name.trim().is_empty() {
+                    p.fluxer_user_id.clone()
+                } else {
+                    p.display_name.clone()
+                };
+                t!("undo-person", name = name)
+            }
+            Undo::Rule(_, rule) => t!("undo-rule", reward = rule.reward.clone()),
+        }
+    }
+}
+
+/// Where a deleted rule goes back: its old place, or the end when the list got shorter.
+pub fn put_back(mut rules: Vec<Rule>, index: usize, rule: Rule) -> Vec<Rule> {
+    let at = index.min(rules.len());
+    rules.insert(at, rule);
+    rules
+}
+
+impl App {
+    /// Brings back what was deleted last.
+    pub(super) fn undo_delete(&mut self) -> Task<Message> {
+        match self.undo.take() {
+            Some(Undo::Person(person)) => {
+                let client = self.client.clone();
+                self.act(client.put_participant(person))
+            }
+            Some(Undo::Rule(index, rule)) => {
+                let rules = put_back(self.rules(), index, rule);
+                self.save_rules(rules)
+            }
+            None => Task::none(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rule(reward: &str) -> Rule {
+        serde_json::from_value(serde_json::json!({
+            "id": reward, "reward": reward, "effect": "shake", "target": { "kind": "everyone" }
+        }))
+        .expect("a rule")
+    }
+
+    #[test]
+    fn a_rule_goes_back_to_its_place_or_the_end() {
+        let names = |rules: &[Rule]| rules.iter().map(|r| r.reward.clone()).collect::<Vec<_>>();
+        let back = put_back(vec![rule("a"), rule("c")], 1, rule("b"));
+        assert_eq!(names(&back), ["a", "b", "c"]);
+        let back = put_back(vec![rule("a")], 5, rule("b"));
+        assert_eq!(names(&back), ["a", "b"]);
+    }
+}

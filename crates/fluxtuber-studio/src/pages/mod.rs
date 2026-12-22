@@ -127,6 +127,17 @@ pub fn view(app: &App) -> Element<'_, Message> {
     } else if let Some(notice) = &app.notice {
         page = page.push(widgets::status(notice.clone(), Tone::Good, c));
     }
+    if let Some(undo) = &app.undo {
+        page = page.push(widgets::card(
+            row![
+                iced::widget::container(widgets::body(undo.line())).width(Length::Fill),
+                widgets::secondary(t!("undo-button"), Some(Message::UndoDelete), c),
+            ]
+            .spacing(size::M)
+            .align_y(iced::Alignment::Center),
+            c,
+        ));
+    }
     let needs_server = !matches!(app.page, Page::Guide | Page::Settings);
     let body = match (&app.conn, needs_server) {
         (Conn::Starting, true) => widgets::status(t!("server-starting"), Tone::Wait, c),
