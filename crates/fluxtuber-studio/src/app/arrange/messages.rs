@@ -76,6 +76,8 @@ pub enum ArrangeMsg {
     Scream(bool),
     ScreamLevel(f32),
     ScreamShake(f32),
+    /// Whether scaled pictures keep sharp square pixels (pixel art).
+    PixelArt(bool),
     /// Moves the chosen part by this many canvas pixels (arrow keys).
     Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.

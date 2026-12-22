@@ -73,6 +73,7 @@ function currentState() {
     effects: {
       bounce: $("ed-bounce").checked,
       dim: $("ed-dim").checked,
+      pixelArt: $("ed-pixel-art").checked,
       blinkInterval: Number($("ed-blink").value),
     },
   };
@@ -199,6 +200,7 @@ function renderPreview() {
   box.replaceChildren(...previewPictures().map((l) =>
     el("img", { src: urlFor(l.picture), alt: "", className: l.wobble ? "wobble" : "" })));
   box.style.filter = !(talking && voice === 0) && $("ed-dim").checked ? "brightness(0.6)" : "";
+  box.style.imageRendering = $("ed-pixel-art").checked ? "pixelated" : "";
   $("ed-voice").textContent = t(VOICE_TEXTS[voice]);
 }
 
@@ -332,6 +334,7 @@ function setup() {
     $("ed-add-layers").value = "";
   });
   $("ed-dim").addEventListener("change", renderPreview);
+  $("ed-pixel-art").addEventListener("change", renderPreview);
   holdButton($("ed-talk"), (on) => setTalking(on));
   holdButton($("ed-scream"), (on) => { screaming = on; setTalking(on); renderPreview(); });
   $("ed-blink-now").addEventListener("click", blinkOnce);

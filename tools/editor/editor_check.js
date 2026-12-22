@@ -40,7 +40,7 @@ const frames = {
     deafened: null,
     scream: pic("scream.png", png(1080, 1080, [250, 60, 60, 255])),
   },
-  effects: { bounce: true, dim: false, blinkInterval: 2500 },
+  effects: { bounce: true, dim: false, pixelArt: true, blinkInterval: 2500 },
 };
 const builtFrames = core.ftBuildAvatar(frames);
 assert.strictEqual(builtFrames.manifest.name, "Сирник");
@@ -50,6 +50,7 @@ assert.deepStrictEqual(builtFrames.manifest.avatar,
 assert.deepStrictEqual(builtFrames.manifest.effects.scream, { level: 0.75, shake_px: 4 },
   "a scream picture turns screaming on");
 assert.strictEqual(builtFrames.manifest.effects.dim_when_silent, null);
+assert.strictEqual(builtFrames.manifest.effects.pixel_art, true, "pixel art is written when ticked");
 assert.deepStrictEqual(builtFrames.manifest.effects.blink, { interval_ms: 2500, duration_ms: 150 });
 assert.deepStrictEqual(builtFrames.warnings, []);
 const framesFile = core.ftAvatarFile(builtFrames);
@@ -87,6 +88,7 @@ assert.deepStrictEqual(parts[1].wobble, { x_amp: 5.33, x_freq: 0.6, y_amp: 2.67,
 assert.strictEqual(parts[3].eyes, "closed");
 assert.strictEqual(parts[5].mouth, "open");
 assert.strictEqual(builtRig.manifest.effects.bounce_on_talk, null);
+assert.strictEqual(builtRig.manifest.effects.pixel_art, undefined, "not written when off");
 assert.deepStrictEqual(builtRig.manifest.effects.blink, { interval_ms: 4000, duration_ms: 150 });
 assert.deepStrictEqual(builtRig.warnings.map((w) => w.code), ["ed_warn_size"]);
 fs.writeFileSync(path.join(out, "rig.fluxtuber"), core.ftAvatarFile(builtRig));

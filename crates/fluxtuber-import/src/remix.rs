@@ -493,6 +493,7 @@ fn read_effects(root: &Variant) -> Effects {
         brighten_on_talk: None,
         dim_when_silent: dim,
         scream: None,
+        pixel_art: false,
         blink: Some(Blink {
             interval_ms: 4000,
             duration_ms: 150,

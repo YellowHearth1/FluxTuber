@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use fluxtuber_format::Point;
 use iced::mouse::{self, Cursor};
 use iced::widget::canvas::{self, Canvas, Frame, Geometry, Path, Stroke, Text};
+use iced::widget::image::FilterMethod;
 use iced::widget::{column, container, row, stack};
 use iced::{Color, Element, Length, Rectangle, Renderer, Size, Theme, Vector};
 
@@ -238,6 +239,8 @@ pub(super) struct Pictures<'a> {
     pub(super) zoom: f32,
     pub(super) centre: (f32, f32),
     pub(super) colors: Colors,
+    /// Pixel art: scaled pictures keep sharp square pixels, as the overlay draws them.
+    pub(super) pixel_art: bool,
 }
 
 impl canvas::Program<Message> for Pictures<'_> {
@@ -284,7 +287,12 @@ impl canvas::Program<Message> for Pictures<'_> {
                         ),
                         // A mirrored part flips around its own centre, as the overlay draws it.
                         canvas::Image::new(picture.drawn(placed.flip_x, placed.flip_y).clone())
-                            .opacity(placed.opacity),
+                            .opacity(placed.opacity)
+                            .filter_method(if self.pixel_art {
+                                FilterMethod::Nearest
+                            } else {
+                                FilterMethod::Linear
+                            }),
                     );
                 });
             }
@@ -364,6 +372,10 @@ pub fn view<'a>(points: &'a Points, app: &'a App) -> Element<'a, Message> {
         zoom: 1.0,
         centre: (points.canvas().0 / 2.0, points.canvas().1 / 2.0),
         colors: c,
+        pixel_art: points
+            .manifest
+            .as_ref()
+            .is_some_and(|m| m.effects.pixel_art),
     })
     .width(Length::Fill)
     .height(Length::Fixed(CANVAS_HEIGHT));

@@ -55,6 +55,9 @@ Wayland compositors included:
 - Dropping files onto the window is not available on Wayland (the windowing library does not
   support it there yet), so on Wayland the editor offers its "choose" buttons and the path field
   instead of a drop hint.
+- Pictures drawn larger than their own size in the settings window (a zoomed-in preview, or a
+  small pixel-art canvas) can sit up to one picture pixel off the checkerboard behind them; the
+  drawing library rounds their position to whole picture pixels. The overlay in OBS is exact.
 - The overlay is a browser source inside OBS, so it does not depend on the desktop at all: its
   background is see-through on X11 and Wayland alike, with no chroma key needed.
 

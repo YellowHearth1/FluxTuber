@@ -375,3 +375,15 @@ fn screaming_turns_on_with_undo_and_shakes_the_preview() {
     }
     assert!(shook && still);
 }
+
+#[test]
+fn pixel_art_is_one_undoable_step() {
+    let mut a = opened();
+    assert!(!a.fx.pixel_art);
+    edit(&mut a, ArrangeMsg::PixelArt(true));
+    assert!(a.fx.pixel_art);
+    assert!(a.changed());
+    edit(&mut a, ArrangeMsg::Undo);
+    assert!(!a.fx.pixel_art);
+    assert!(!a.changed());
+}

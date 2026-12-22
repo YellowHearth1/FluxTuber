@@ -133,6 +133,7 @@ pub fn import(
         dim_when_silent: None,
         scream: None,
         blink: None,
+        pixel_art: false,
     };
 
     let count = layers.len();

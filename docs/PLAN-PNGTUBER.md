@@ -231,7 +231,8 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
 ### Stage C — Animation for simple and medium models (M)
 
 - Picture play modes (loop / sync with mouth / restart on show / once and hold), sprite sheets
-  with frozen frame, pixel-art rendering switch.
+  with frozen frame, pixel-art rendering switch. Pixel art done 2026-12-22: `effects.pixel_art`
+  (overlay, «Розставити частини» with its preview, the web editor; `tools/browser/pixel_check.js`).
 - Bounce kinds (start, loudness, rhythm, once, on expression change), idle breathing, constant
   spin, squish on blink, darken/brighten (have), tint, rainbow, fade in/out, blend modes
   (CSS `mix-blend-mode`), scream picture + vibrate (from mic level). Done 2026-12-21: scream
@@ -248,7 +249,8 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
 ### Stage D — Viewers on everyone's avatar (M)
 
 - Part actions (shake / bounce / move / scale / spin a named part, with reset) from redeems and
-  the API.
+  the API. A `motion` effect can name one part (2026-12-22, `tools/browser/part_motion_check.js`),
+  so any reward or API call that plays an effect can move just a hat or an ear.
 - **Throwables**: thrown pictures with gravity and spread that hit the avatar (Remix idea);
   parts marked "can be hit" react (impulse into the Stage F physics later, a simple recoil now).
   Streamer uploads item pictures; built-in tomato/bonk stay.

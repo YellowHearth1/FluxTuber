@@ -1,6 +1,6 @@
 //! What the whole avatar does while talking (docs/FORMAT.md, `effects`): how it jumps (not at
 //! all, once at the start, again and again, or with the loudness of the voice) and whether it
-//! screams when the voice is very loud.
+//! screams when the voice is very loud. Also whether it is pixel art, which is drawn sharp.
 
 use fluxtuber_format::{Bounce, BounceKind, Part, Scream, Visibility};
 use iced::Element;
@@ -119,5 +119,17 @@ pub(super) fn scream<'a>(
         .on_release(msg(ArrangeMsg::SlideEnd)),
     )
     .push(widgets::muted(t!("arrange-scream-hint"), c))
+    .into()
+}
+
+/// Whether the avatar is pixel art: scaled pictures keep sharp square pixels.
+pub(super) fn pixel_art<'a>(on: bool, c: Colors) -> Element<'a, Message> {
+    column![
+        checkbox(on)
+            .label(t!("arrange-pixel-art"))
+            .on_toggle(|on| msg(ArrangeMsg::PixelArt(on))),
+        widgets::muted(t!("arrange-pixel-art-hint"), c),
+    ]
+    .spacing(size::XS)
     .into()
 }

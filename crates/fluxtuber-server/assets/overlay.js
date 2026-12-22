@@ -123,6 +123,9 @@ function buildView(participant, manifest) {
   canvas.className = "canvas";
   canvas.style.width = `${manifest.canvas.width}px`;
   canvas.style.height = `${manifest.canvas.height}px`;
+  // Pixel art stays sharp when scaled; the setting is inherited by every picture of the
+  // avatar, costumes included, but not by effects, which draw outside the canvas.
+  if (manifest.effects && manifest.effects.pixel_art === true) canvas.style.imageRendering = "pixelated";
   root.append(canvas);
   if (LABELS && participant.display_name) {
     const label = document.createElement("div");

@@ -415,6 +415,10 @@ pub struct Effects {
     /// when off, so older files stay as they were.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scream: Option<Scream>,
+    /// Pixel art: pictures keep sharp square pixels when scaled, instead of being smoothed.
+    /// Not written when off.
+    #[serde(skip_serializing_if = "is_false")]
+    pub pixel_art: bool,
 }
 
 impl Default for Effects {
@@ -432,6 +436,7 @@ impl Default for Effects {
                 duration_ms: 150,
             }),
             scream: None,
+            pixel_art: false,
         }
     }
 }

@@ -213,6 +213,10 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 s.shake_px = px.clamp(0.0, MAX_SHAKE_PX);
             }
         }),
+        ArrangeMsg::PixelArt(on) => {
+            a.remember();
+            a.fx.pixel_art = on;
+        }
         ArrangeMsg::Toggle(_) | ArrangeMsg::Loaded(_) | ArrangeMsg::Save => {}
     }
 }

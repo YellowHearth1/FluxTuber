@@ -179,6 +179,7 @@ function ftBuildAvatar(state) {
       blink: canBlink ? { interval_ms: interval, duration_ms: FT_BLINK_MS } : null,
     },
   };
+  if (effects.pixelArt === true) manifest.effects.pixel_art = true;
   if (canScream) manifest.effects.scream = { level: FT_SCREAM_LEVEL, shake_px: ftScaled(FT_SCREAM_SHAKE, canvas) };
   const author = (state.author || "").trim();
   if (author) manifest.author = author.slice(0, FT_MAX_NAME);

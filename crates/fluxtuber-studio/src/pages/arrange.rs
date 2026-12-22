@@ -412,6 +412,7 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
         zoom: a.view.zoom,
         centre: (a.view.centre.x, a.view.centre.y),
         colors: c,
+        pixel_art: a.fx.pixel_art,
     })
     .width(Length::Fill)
     .height(Length::Fixed(CANVAS_HEIGHT));
@@ -447,6 +448,7 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
             .spacing(size::M),
             jump::jump(a.fx.bounce_on_talk, a.canvas_side(), c),
             jump::scream(a.fx.scream, &a.parts, c),
+            jump::pixel_art(a.fx.pixel_art, c),
             widgets::actions(vec![
                 widgets::primary(t!("arrange-save"), save.then_some(msg(ArrangeMsg::Save)), c),
                 widgets::secondary(

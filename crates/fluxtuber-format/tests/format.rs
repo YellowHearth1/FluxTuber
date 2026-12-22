@@ -496,3 +496,20 @@ fn scream_is_left_out_when_off_and_checked_when_on() {
         );
     }
 }
+
+#[test]
+fn pixel_art_is_left_out_when_off_and_read_when_on() {
+    let rig = AvatarArchive::read(RIG).expect("rig reads");
+    let mut m = serde_json::to_value(&rig.manifest).expect("json");
+    assert!(
+        m["effects"].get("pixel_art").is_none(),
+        "off is not written"
+    );
+    m["effects"]["pixel_art"] = serde_json::json!(true);
+    let parsed = Manifest::from_json(m.to_string().as_bytes()).expect("fine");
+    assert!(parsed.effects.pixel_art);
+    let again = serde_json::to_value(&parsed).expect("json");
+    assert_eq!(again["effects"]["pixel_art"], serde_json::json!(true));
+    m["effects"]["pixel_art"] = serde_json::json!("yes");
+    assert!(Manifest::from_json(m.to_string().as_bytes()).is_err());
+}

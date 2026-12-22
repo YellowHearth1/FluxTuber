@@ -101,6 +101,7 @@ All optional; a missing `effects` object gives the defaults shown.
 | `dim_when_silent` | `0.6` | Brightness while silent, 0–4. `null` = off. |
 | `blink` | `{"interval_ms": 4000, "duration_ms": 150}` | Average gap and length of a blink. |
 | `scream` | `null` (not written) | Screaming when the voice is very loud: `{"level": 0.75, "shake_px": 4}`. `level` (0–1) is the loudness from which the avatar screams, on the scale of the `/mic` page: 0 where talking starts, 1 at full. While screaming it shows its scream picture or parts and shakes by up to `shake_px` (0–200) canvas pixels, and it keeps screaming for 300 ms after the voice drops below `level`. Sources that do not report loudness, such as Fluxer voice, never scream. |
+| `pixel_art` | `false` (not written) | `true` for pixel art: every picture keeps sharp square pixels when the avatar is scaled up or down, instead of being smoothed. |
 
 ### `chroma_key`
 
