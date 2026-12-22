@@ -1,7 +1,7 @@
 //! Avatar pictures decoded for a canvas: a shrunk copy to draw and a small map of where the
 //! picture is see-through, so a click on an empty corner of a part does not pick it.
 
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use iced::widget::image::Handle;
 
@@ -23,7 +23,12 @@ pub struct Picture {
     /// Mirrored copies, made the first time a part is drawn that way: left to right, upside
     /// down, and both. The canvas cannot mirror a picture while drawing it, so the pixels are.
     mirrored: [OnceLock<Handle>; 3],
+    /// Tinted copies, made the first time a part with that tint and mirroring is drawn.
+    tinted: Arc<Mutex<Vec<(Tinted, Handle)>>>,
 }
+
+/// Which tinted copy: mirrored left to right, upside down, and the colour.
+type Tinted = (bool, bool, [u8; 3]);
 
 /// Which pixels are drawn, on a coarse grid.
 #[derive(Debug, Clone, Default)]
@@ -45,6 +50,25 @@ impl Picture {
         self.mirrored.get(slot).map_or(&self.handle, |m| {
             m.get_or_init(|| mirror(&self.handle, flip_x, flip_y))
         })
+    }
+
+    /// The picture to draw for a part mirrored this way and multiplied by `tint`, as the
+    /// overlay draws a part's tint.
+    pub fn drawn_tinted(&self, flip_x: bool, flip_y: bool, tint: Option<[u8; 3]>) -> Handle {
+        let plain = self.drawn(flip_x, flip_y);
+        let Some(rgb) = tint.filter(|&c| c != [255, 255, 255]) else {
+            return plain.clone();
+        };
+        let key = (flip_x, flip_y, rgb);
+        let Ok(mut made) = self.tinted.lock() else {
+            return plain.clone();
+        };
+        if let Some((_, handle)) = made.iter().find(|(k, _)| *k == key) {
+            return handle.clone();
+        }
+        let handle = tinted(plain, rgb);
+        made.push((key, handle.clone()));
+        handle
     }
 
     /// Whether a part showing this picture, mirrored this way, is drawn at this point.
@@ -92,7 +116,28 @@ pub fn decode(bytes: &[u8]) -> Option<Picture> {
         height,
         mask,
         mirrored: Default::default(),
+        tinted: Default::default(),
     })
+}
+
+/// A copy of the picture with red, green and blue multiplied by the colour; see-through stays.
+fn tinted(handle: &Handle, rgb: [u8; 3]) -> Handle {
+    let Handle::Rgba {
+        width,
+        height,
+        pixels,
+        ..
+    } = handle
+    else {
+        return handle.clone();
+    };
+    let mut out = pixels.to_vec();
+    for pixel in out.chunks_exact_mut(4) {
+        for (channel, tint) in pixel.iter_mut().zip(rgb) {
+            *channel = ((u16::from(*channel) * u16::from(tint) + 127) / 255) as u8;
+        }
+    }
+    Handle::from_rgba(*width, *height, out)
 }
 
 /// A copy of the picture's pixels turned over left to right, upside down, or both.
@@ -158,6 +203,13 @@ mod tests {
     }
 
     #[test]
+    fn a_tint_multiplies_the_colours_and_keeps_see_through() {
+        let white_and_clear = Handle::from_rgba(2, 1, vec![255, 255, 255, 255, 200, 200, 200, 0]);
+        let red = pixels(&tinted(&white_and_clear, [255, 128, 0]));
+        assert_eq!(red, [255, 128, 0, 255, 200, 100, 0, 0]);
+    }
+
+    #[test]
     fn a_mirrored_part_is_picked_where_its_picture_is_drawn() {
         // Only the left half is drawn.
         let picture = Picture {
@@ -170,6 +222,7 @@ mod tests {
                 solid: vec![true, false],
             },
             mirrored: Default::default(),
+            tinted: Default::default(),
         };
         assert!(picture.solid_at_mirrored(2.0, 5.0, false, false));
         assert!(!picture.solid_at_mirrored(2.0, 5.0, true, false));

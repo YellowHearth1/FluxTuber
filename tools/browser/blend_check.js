@@ -1,6 +1,7 @@
-// Checks rig parts' blend modes and opacity in a real Chromium: a red square over a grey one
-// must come out red with "normal", dark red with "multiply", pink at half opacity and light
-// pink with "screen". Not part of check.sh, for the same reason as pages_check.js.
+// Checks rig parts' blend modes, opacity and tint in a real Chromium: a red square over a grey
+// one must come out red with "normal", dark red with "multiply", pink at half opacity, light
+// pink with "screen" and half as bright with a grey tint. Not part of check.sh, for the same
+// reason as pages_check.js.
 //
 // Needs a running FluxTuber with an empty data folder; it adds avatars and one person
 // (Fluxer ID 990004) and takes the person off the list again at the end. Usage:
@@ -81,6 +82,7 @@ async function main() {
       ["multiply", { blend: "multiply" }, [200, 0, 0, 255]],
       ["half", { opacity: 0.5 }, [228, 100, 100, 255]],
       ["screen", { blend: "screen" }, [255, 200, 200, 255]],
+      ["tint", { tint: "#808080" }, [128, 0, 0, 255]],
     ]) {
       const { id } = await api("POST", "/api/avatars", rig(`Blend ${name}`, top), "application/x-fluxtuber");
       await api("PUT", `/api/participants/${PERSON}`, { display_name: "Blend", avatar: id, visible: true });

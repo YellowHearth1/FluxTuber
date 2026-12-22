@@ -286,13 +286,17 @@ impl canvas::Program<Message> for Pictures<'_> {
                             Size::new(picture.width, picture.height),
                         ),
                         // A mirrored part flips around its own centre, as the overlay draws it.
-                        canvas::Image::new(picture.drawn(placed.flip_x, placed.flip_y).clone())
-                            .opacity(placed.opacity)
-                            .filter_method(if self.pixel_art {
-                                FilterMethod::Nearest
-                            } else {
-                                FilterMethod::Linear
-                            }),
+                        canvas::Image::new(picture.drawn_tinted(
+                            placed.flip_x,
+                            placed.flip_y,
+                            placed.tint,
+                        ))
+                        .opacity(placed.opacity)
+                        .filter_method(if self.pixel_art {
+                            FilterMethod::Nearest
+                        } else {
+                            FilterMethod::Linear
+                        }),
                     );
                 });
             }

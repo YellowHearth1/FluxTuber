@@ -72,8 +72,8 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   costumes and control by HTTP from hotkeys or a Stream Deck ([guide](guide/control.md)) are
   in. Still missing: global hotkeys and RahiTuber states.
 - **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
-  that stay put are in, and an effect can fade the avatar or one part. Still missing: sprite
-  sheets and tint.
+  that stay put are in, and an effect can fade the avatar or one part. Parts can also be
+  tinted. Still missing: sprite sheets.
 - Viewers on everyone's avatar (an effect can already move one part, and a rule can limit each
   viewer), rooms with guests' own microphones, physics, a full editor.
 

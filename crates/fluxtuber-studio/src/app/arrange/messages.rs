@@ -53,6 +53,8 @@ pub enum ArrangeMsg {
     /// How see-through the chosen part is, 0 to 1, and how it mixes with the parts under it.
     Opacity(f32),
     Blend(fluxtuber_format::Blend),
+    /// The chosen part's tint as `#rrggbb`, or none.
+    Tint(Option<String>),
     /// Whether the chosen part keeps turning, and how fast, in degrees per second.
     Spin(bool),
     SpinSpeed(f32),

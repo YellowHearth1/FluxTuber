@@ -160,6 +160,7 @@ impl Layered {
             opacity: 1.0,
             blend: Blend::Normal,
             ignore_bounce: false,
+            tint: None,
         };
         LayerRole::guess(&name).apply(&mut part);
         if guess_sway(&name) {

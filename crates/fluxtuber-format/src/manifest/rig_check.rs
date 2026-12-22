@@ -34,6 +34,11 @@ pub(super) fn validate_rig(rig: &Rig) -> Result<()> {
         if !(0.0..=1.0).contains(&part.opacity) {
             return bad(format!("part {:?} has opacity outside 0..=1", part.id));
         }
+        if let Some(tint) = &part.tint
+            && super::parse_tint(tint).is_none()
+        {
+            return bad(format!("part {:?} has a tint that is not #rrggbb", part.id));
+        }
         if let Some(w) = part.wobble
             && [w.x_amp, w.x_freq, w.y_amp, w.y_freq]
                 .iter()

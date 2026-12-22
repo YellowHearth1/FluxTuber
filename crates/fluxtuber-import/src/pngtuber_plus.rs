@@ -330,6 +330,7 @@ impl<'s> Builder<'s, '_> {
             opacity: 1.0,
             blend: fluxtuber_format::Blend::Normal,
             ignore_bounce: sprite.flag("ignoreBounce"),
+            tint: None,
         };
         self.drafts.push(Draft { part, size });
         self.shown_in.push((id.clone(), shown));

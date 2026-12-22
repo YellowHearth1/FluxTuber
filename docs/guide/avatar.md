@@ -148,7 +148,9 @@ files" card, press "Place the parts" next to the avatar.
 4. Under the picture is everything about the chosen part: its name, when it shows, swaying,
    hopping, turning, breathing, "Opacity", "How it mixes with the parts under it" (normal,
    multiply for shading, screen and add for light and glow, overlay), mirroring, turn and size.
-   Blending shows in OBS; the window draws the part normally. "Stays put when the avatar jumps"
+   Blending shows in OBS; the window draws the part normally. "Tint" multiplies the picture by a
+   colour, in OBS and in the window: draw such a part light (white or grey) and colour it here.
+   "Stays put when the avatar jumps"
    suits a desk, a microphone or a frame in front of the character: the part and everything
    hanging from it stay where they are while the rest jumps.
 5. "The whole avatar" at the bottom says how the whole avatar jumps while talking: no jump, once

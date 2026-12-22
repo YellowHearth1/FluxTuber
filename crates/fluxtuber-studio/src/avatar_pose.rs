@@ -34,6 +34,8 @@ pub struct Placed {
     pub opacity: f32,
     /// The part, or one it hangs from, stays put while the whole avatar jumps.
     pub ignores_bounce: bool,
+    /// The colour the picture is multiplied by, if any.
+    pub tint: Option<[u8; 3]>,
 }
 
 /// A moment of the live preview: how far into the sway clock, and how long ago speech started.
@@ -205,6 +207,7 @@ pub fn rest(manifest: &Manifest) -> Vec<Placed> {
             opacity: 1.0,
             stretch: (1.0, 1.0),
             ignores_bounce: false,
+            tint: None,
         }],
         AvatarBody::Rig(rig) => pose(&rig.parts, Look::REST),
     }
@@ -253,6 +256,10 @@ pub fn pose_shown(parts: &[Part], look: Look, clock: Option<Clock>, shown: &Show
                 stretch: stretch(part, clock),
                 opacity: part.opacity.clamp(0.0, 1.0),
                 ignores_bounce: chain(part, &by_id).iter().any(|p| p.ignore_bounce),
+                tint: part
+                    .tint
+                    .as_deref()
+                    .and_then(fluxtuber_format::manifest::parse_tint),
             })
         })
         .collect()

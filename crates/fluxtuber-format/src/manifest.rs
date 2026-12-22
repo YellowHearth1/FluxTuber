@@ -279,6 +279,20 @@ pub struct Part {
     /// or a microphone in front of the character. Children stay with it.
     #[serde(default, skip_serializing_if = "is_false")]
     pub ignore_bounce: bool,
+    /// A colour the picture is multiplied by, as `#rrggbb`: white keeps it as drawn, and one
+    /// picture can be drawn in grey and coloured per part. Not written when there is none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tint: Option<String>,
+}
+
+/// The red, green and blue of a `#rrggbb` colour, or `None` when it is written another way.
+pub fn parse_tint(text: &str) -> Option<[u8; 3]> {
+    let hex = text.strip_prefix('#')?;
+    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let byte = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).ok();
+    Some([byte(0)?, byte(2)?, byte(4)?])
 }
 
 /// How a part's picture mixes with the parts drawn under it.

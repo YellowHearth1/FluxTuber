@@ -104,6 +104,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         }),
         ArrangeMsg::Opacity(v) => a.slide(|p| p.opacity = v.clamp(0.0, 1.0)),
         ArrangeMsg::Blend(blend) => a.toggle(|p| p.blend = blend),
+        ArrangeMsg::Tint(tint) => a.toggle(|p| p.tint = tint),
         ArrangeMsg::Spin(on) => a.toggle(|p| p.spin = on.then_some(Spin { deg_per_s: 45.0 })),
         ArrangeMsg::SpinSpeed(deg) => a.slide(|p| {
             if let Some(s) = p.spin.as_mut() {

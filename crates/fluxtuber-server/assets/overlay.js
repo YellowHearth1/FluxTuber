@@ -187,6 +187,8 @@ function buildView(participant, manifest) {
         // avatar's canvas is its own group, so a part never mixes with the game behind OBS.
         img.style.mixBlendMode = BLENDS[part.blend] || "normal";
         img.ftOpacity = Number.isFinite(part.opacity) ? Math.min(1, Math.max(0, part.opacity)) : 1;
+        const tint = ftTint(part.tint);
+        if (tint) img.style.filter = tint;
         if (img.ftOpacity < 1) img.style.opacity = String(img.ftOpacity);
         canvas.append(img);
       }

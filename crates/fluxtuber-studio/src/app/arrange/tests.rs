@@ -409,3 +409,23 @@ fn the_jump_on_a_mood_change_is_one_undoable_step() {
     edit(&mut a, ArrangeMsg::Undo);
     assert!(!a.fx.bounce_on_mood);
 }
+
+#[test]
+fn a_tint_shows_in_the_preview_and_can_be_undone() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::GrabLayer("body".into()));
+    edit(&mut a, ArrangeMsg::Tint(Some("#99ddff".into())));
+    assert_eq!(
+        a.chosen_part().expect("body").tint.as_deref(),
+        Some("#99ddff")
+    );
+    let tint = |a: &Arrange| {
+        a.pose()
+            .into_iter()
+            .find(|p| p.id == "body")
+            .and_then(|p| p.tint)
+    };
+    assert_eq!(tint(&a), Some([0x99, 0xdd, 0xff]));
+    edit(&mut a, ArrangeMsg::Undo);
+    assert_eq!(tint(&a), None);
+}

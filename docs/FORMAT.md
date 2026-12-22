@@ -86,6 +86,7 @@ when there is no `deafened`. Without them the normal frames are shown. Older rea
 | `flip_x`, `flip_y` | `false` | Mirror the picture around its own centre; children are not mirrored. |
 | `opacity` | `1` | How see-through the picture is, from `0` (not seen) to `1` (as drawn); children keep their own. |
 | `ignore_bounce` | `false` (not written) | `true`: the part, and every part hanging from it, stays where it is while the whole avatar jumps (`effects.bounce_on_talk`), like a desk or a microphone in front of the character. It still shakes when the avatar screams. |
+| `tint` | none (not written) | A colour the picture is multiplied by, written `#rrggbb`. White keeps the picture as drawn, so one grey picture can be coloured differently in each part. |
 | `blend` | `"normal"` | How the picture mixes with the parts drawn under it: `normal`, `multiply` (shading), `screen` (soft light), `add` (glow, also called Linear Dodge) or `overlay`. The importers keep these from Krita, OpenRaster and PSD layers. |
 
 A hidden parent hides its children. `mic`, `sound` and `scream` are left out of files when they

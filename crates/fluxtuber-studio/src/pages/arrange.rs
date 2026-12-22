@@ -364,14 +364,45 @@ fn problems<'a>(a: &Arrange, c: Colors) -> Element<'a, Message> {
         return widgets::status(t!("arrange-check-ok"), widgets::Tone::Good, c);
     }
     let mut list = column![].spacing(size::XS);
-    for problem in &found {
-        list = list.push(widgets::status(
-            problem_text(problem),
-            widgets::Tone::Wait,
-            c,
-        ));
+    for line in problem_lines(&found) {
+        list = list.push(widgets::status(line, widgets::Tone::Wait, c));
     }
     list.into()
+}
+
+/// Most parts with their pivot outside the picture that get a line each; more share one line,
+/// because an imported avatar can have dozens and the list would push the canvas away.
+const PIVOT_LINES: usize = 2;
+/// Part names that line lists before it says how many more there are.
+const PIVOT_NAMES: usize = 4;
+
+/// The lines for what the checks found, with many parts whose pivot is outside put together.
+fn problem_lines(found: &[Problem]) -> Vec<String> {
+    let pivots: Vec<&str> = found
+        .iter()
+        .filter_map(|p| match p {
+            Problem::PivotOutside(name) => Some(name.as_str()),
+            _ => None,
+        })
+        .collect();
+    let together = pivots.len() > PIVOT_LINES;
+    let mut lines: Vec<String> = found
+        .iter()
+        .filter(|p| !(together && matches!(p, Problem::PivotOutside(_))))
+        .map(problem_text)
+        .collect();
+    if together {
+        let mut names = pivots[..PIVOT_NAMES.min(pivots.len())].join(", ");
+        if pivots.len() > PIVOT_NAMES {
+            names.push_str(&format!(" (+{})", pivots.len() - PIVOT_NAMES));
+        }
+        lines.push(t!(
+            "arrange-check-pivot-many",
+            count = pivots.len(),
+            names = names
+        ));
+    }
+    lines
 }
 
 pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
@@ -469,4 +500,24 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
         .spacing(size::M),
         c,
     )
+}
+
+#[cfg(test)]
+mod problem_tests {
+    use super::*;
+
+    #[test]
+    fn many_pivots_outside_share_one_line() {
+        let pivots = |n: usize| -> Vec<Problem> {
+            (0..n)
+                .map(|i| Problem::PivotOutside(format!("p{i}")))
+                .collect()
+        };
+        assert_eq!(problem_lines(&pivots(2)).len(), 2);
+        let mut found = pivots(30);
+        found.insert(0, Problem::NoBlink);
+        let lines = problem_lines(&found);
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert!(lines[1].contains("p3") && !lines[1].contains("p4,") && lines[1].contains("+26"));
+    }
 }
