@@ -44,7 +44,7 @@ microphone through the browser:
    the mark only while you talk. "How long to wait after words" keeps the mouth from closing
    between words.
 
-Keep this tab open for the whole stream. When the tab is closed, the avatar goes quiet.
+Keep this tab open for the whole stream; it keeps working behind other tabs. When the tab is closed, the avatar goes quiet.
 
 The microphone page also tells how loud you talk. An avatar whose jump in "Place the parts" is
 "higher when louder" rises with your voice: a little when you talk quietly, all the way when you

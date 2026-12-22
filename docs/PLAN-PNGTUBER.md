@@ -201,7 +201,7 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
 - Local microphone in the server: device list, level meter, threshold, close delay, noise gate,
   push-to-talk key (studio button first, global key when Stage B lands), mute after N s.
   First step done without a new dependency (2026-12-21): the `/mic` page listens in the
-  browser (measured on the audio thread by an AudioWorklet; a background tab is not tested yet) with device, level, threshold
+  browser (measured on the audio thread by an AudioWorklet; keeps working in a background tab, checked by `tools/browser/mic_background_check.js` in a Chromium with a window) with device, level, threshold
   and close delay, and sends talk and loudness over the `/api/mic` WebSocket, which makes the
   person quiet when it closes; `tools/browser/mic_check.js` checks it with Chromium's fake
   microphone, including a closed and a crashed tab.
