@@ -9,6 +9,7 @@ const FT_CANVAS_PRESETS = [
   { id: "1080p", size: 1080 },
   { id: "2k", size: 1440 },
   { id: "4k", size: 2160 },
+  { id: "8k", size: 4320 },
 ];
 
 // Effect sizes in the format are canvas pixels; these are tuned for a 1080 canvas and scaled.

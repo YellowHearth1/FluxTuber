@@ -58,7 +58,15 @@
     </label>
     <p class="muted" data-t="importHint"></p>
     <p><a class="button" href="/editor" data-t="openEditor"></a>
-      <a class="button" id="template-link" href="/api/drawing-template" download="fluxtuber-template.ora" data-t="templateLink"></a></p>
+      <a class="button" id="template-link" href="/api/drawing-template" download="fluxtuber-template.ora" data-t="templateLink"></a>
+      <label class="field"><span data-t="templateSize"></span>
+        <select id="template-side">
+          <option value="720">720 × 720 (720p)</option>
+          <option value="1080" selected>1080 × 1080 (1080p)</option>
+          <option value="1440">1440 × 1440 (2K)</option>
+          <option value="2160">2160 × 2160 (4K)</option>
+          <option value="4320">4320 × 4320 (8K)</option>
+        </select></label></p>
     <p class="muted" data-t="templateHint"></p>
     <div id="import-result" role="status"></div>
   </section>

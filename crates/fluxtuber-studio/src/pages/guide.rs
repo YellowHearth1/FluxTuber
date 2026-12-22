@@ -3,6 +3,8 @@
 use iced::Element;
 use iced::widget::column;
 
+use fluxtuber_format::builder::CANVAS_PRESETS;
+
 use crate::app::{App, EditorMsg, Message, RosterMsg};
 use crate::i18n::t;
 use crate::theme::size;
@@ -60,6 +62,13 @@ pub fn view(app: &App) -> Element<'_, Message> {
         widgets::card(
             column![
                 widgets::muted(t!("guide-template-hint"), c),
+                widgets::choose(
+                    t!("guide-template-size"),
+                    widgets::picks(&CANVAS_PRESETS, super::avatar_editor::canvas_name),
+                    app.template_side,
+                    Message::TemplateSide,
+                ),
+                widgets::muted(t!("ed-canvas-hint"), c),
                 widgets::secondary(t!("guide-template-button"), Some(Message::SaveTemplate), c),
             ]
             .spacing(size::S),

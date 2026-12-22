@@ -14,6 +14,10 @@ Draw on a square canvas. Every picture of one avatar has the same size.
 | 1080 × 1080 | the usual choice when you are not sure |
 | 1440 × 1440 (2K) | a 2K stream or a large avatar |
 | 2160 × 2160 (4K) | a 4K stream; the file is heavy and the OBS browser works harder |
+| 4320 × 4320 (8K) | only an 8K stream; very heavy, and an 8K canvas needs a strong computer to draw on |
+
+The "How to draw" page and the control page save an empty drawing of the size you pick, with
+the layers already named.
 
 Save every picture as **PNG with a transparent background**. GIF and WebP work too. A green or
 white background is fine as well: remove it later in the FluxTuber window, page "Avatars",

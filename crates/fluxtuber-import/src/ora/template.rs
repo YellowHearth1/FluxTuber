@@ -11,8 +11,12 @@ use super::MIMETYPE;
 use crate::error::ImportError;
 use crate::layered::bad;
 
-/// The canvas the guide suggests: square, big enough for a sharp stream overlay.
+/// The canvas the guide suggests when none is picked: square, big enough for a sharp stream
+/// overlay.
 pub const TEMPLATE_SIDE: u32 = 1080;
+
+/// The canvases an artist can pick, by the stream they draw for: 720p, 1080p, 2K, 4K and 8K.
+pub const TEMPLATE_SIDES: [u32; 5] = [720, 1080, 1440, 2160, 4320];
 
 /// Layer names from the top down, in Ukrainian and English. The importer guesses each part's
 /// role from these words, so they must stay recognisable to `LayerRole::guess`.
@@ -56,9 +60,14 @@ pub fn template_layers(lang: &str) -> [&'static str; 6] {
     if lang.starts_with("uk") { UK } else { EN }
 }
 
-/// The template as `.ora` bytes.
-pub fn template(lang: &str) -> Result<Vec<u8>, ImportError> {
-    let side = TEMPLATE_SIDE;
+/// The template as `.ora` bytes, `side` pixels square. A side that is not one of
+/// [`TEMPLATE_SIDES`] gives the usual [`TEMPLATE_SIDE`].
+pub fn template(lang: &str, side: u32) -> Result<Vec<u8>, ImportError> {
+    let side = if TEMPLATE_SIDES.contains(&side) {
+        side
+    } else {
+        TEMPLATE_SIDE
+    };
     let names = template_layers(lang);
     let mut stack = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
@@ -125,7 +134,7 @@ mod tests {
 
     #[test]
     fn the_template_is_an_openraster_file_with_nothing_drawn_yet() {
-        let Ok(bytes) = template("uk") else {
+        let Ok(bytes) = template("uk", 1080) else {
             panic!("the template is written");
         };
         let Ok(mut zip) = zip::ZipArchive::new(Cursor::new(bytes.as_slice())) else {
@@ -137,5 +146,26 @@ mod tests {
             crate::import_any(&bytes, "Test"),
             Err(ImportError::NothingToShow)
         ));
+    }
+
+    #[test]
+    fn the_template_has_the_picked_size() {
+        for (asked, want) in [(720, 720), (4320, 4320), (999, TEMPLATE_SIDE)] {
+            let Ok(bytes) = template("en", asked) else {
+                panic!("the template is written");
+            };
+            let Ok(mut zip) = zip::ZipArchive::new(Cursor::new(bytes.as_slice())) else {
+                panic!("a zip");
+            };
+            let mut stack = String::new();
+            let Ok(mut entry) = zip.by_name("stack.xml") else {
+                panic!("a stack");
+            };
+            std::io::Read::read_to_string(&mut entry, &mut stack).ok();
+            assert!(
+                stack.contains(&format!("w=\"{want}\" h=\"{want}\"")),
+                "{asked}: {stack}"
+            );
+        }
     }
 }

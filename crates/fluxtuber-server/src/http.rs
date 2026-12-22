@@ -366,11 +366,20 @@ struct TemplateQuery {
     /// "uk" for Ukrainian layer names; anything else gives English ones.
     #[serde(default)]
     lang: String,
+    /// Canvas side in pixels, one of `fluxtuber_import::ora::TEMPLATE_SIDES`; others give 1080.
+    #[serde(default)]
+    side: u32,
 }
 
 /// An empty layered drawing to start from, with one named layer per part (`.ora`).
 async fn drawing_template(Query(q): Query<TemplateQuery>) -> Response {
-    match fluxtuber_import::ora::template(&q.lang) {
+    // Making the empty layers of an 8K canvas takes a moment, so it runs off the async threads.
+    let made =
+        tokio::task::spawn_blocking(move || fluxtuber_import::ora::template(&q.lang, q.side)).await;
+    let Ok(made) = made else {
+        return api_error(StatusCode::INTERNAL_SERVER_ERROR, "server", "template");
+    };
+    match made {
         Ok(bytes) => (
             [
                 (header::CONTENT_TYPE, "image/openraster"),

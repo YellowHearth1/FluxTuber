@@ -97,6 +97,8 @@ pub struct App {
     pub(crate) error: Option<ApiError>,
     /// A short "done" note after an action.
     pub(crate) notice: Option<String>,
+    /// Canvas side of the drawing template the guide saves, in pixels.
+    pub(crate) template_side: u32,
     pub(crate) fluxer: fluxer::Form,
     pub(crate) roster: roster::Form,
     pub(crate) rules: rules::Form,
@@ -187,6 +189,8 @@ pub enum Message {
     GuideStep(usize),
     /// Guide: save the empty drawing to start from.
     SaveTemplate,
+    /// The guide's template will be this many pixels square.
+    TemplateSide(u32),
     /// The template was saved at this path, or why not; `None` when the user closed the
     /// chooser.
     TemplateSaved(Option<Result<String, String>>),
@@ -207,6 +211,7 @@ impl App {
             data: None,
             error: None,
             notice: None,
+            template_side: fluxtuber_format::builder::DEFAULT_CANVAS,
             fluxer: fluxer::Form::default(),
             roster: roster::Form::default(),
             rules: rules::Form::default(),
@@ -416,6 +421,10 @@ impl App {
                 Task::none()
             }
             Message::SaveTemplate => self.save_template(),
+            Message::TemplateSide(side) => {
+                self.template_side = side;
+                Task::none()
+            }
             Message::TemplateSaved(result) => {
                 match result {
                     Some(Ok(path)) => self.notice = Some(t!("guide-template-saved", path = path)),

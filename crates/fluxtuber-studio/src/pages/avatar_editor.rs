@@ -19,11 +19,13 @@ fn msg(m: EditorMsg) -> Message {
     Message::Editor(m)
 }
 
-fn canvas_name(size: u32) -> String {
+/// A canvas size with a word on when to take it; the guide's template list uses it too.
+pub(crate) fn canvas_name(size: u32) -> String {
     match size {
         720 => t!("ed-canvas-720"),
         1440 => t!("ed-canvas-1440"),
         2160 => t!("ed-canvas-2160"),
+        4320 => t!("ed-canvas-4320"),
         _ => t!("ed-canvas-1080"),
     }
 }

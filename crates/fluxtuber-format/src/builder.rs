@@ -13,7 +13,10 @@ use crate::manifest::{
 };
 
 /// Square canvas sizes offered by the editors, smallest first.
-pub const CANVAS_PRESETS: [u32; 4] = [720, 1080, 1440, 2160];
+pub const CANVAS_PRESETS: [u32; 5] = [720, 1080, 1440, 2160, 4320];
+
+/// The canvas to take when unsure.
+pub const DEFAULT_CANVAS: u32 = 1080;
 
 /// Canvas the effect sizes below are tuned for.
 const REFERENCE_CANVAS: f32 = 1080.0;

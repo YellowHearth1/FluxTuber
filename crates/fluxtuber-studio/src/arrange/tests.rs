@@ -145,6 +145,9 @@ fn checks_name_what_an_artist_should_fix() {
             Problem::Huge("big".into(), 3000, 2000),
         ]
     );
+    // On a 4K canvas a picture of 3000 pixels is the artist's choice, not a mistake.
+    let on_4k = problems(&p, &sizes, (4320.0, 4320.0));
+    assert!(!on_4k.iter().any(|f| matches!(f, Problem::Huge(..))));
 }
 
 #[test]

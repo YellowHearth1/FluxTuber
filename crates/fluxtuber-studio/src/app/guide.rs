@@ -7,26 +7,27 @@ use super::{App, Message};
 use crate::i18n::{self, t};
 use crate::picker::Picker;
 
-/// The name the save dialog suggests.
-const SUGGESTED: &str = "fluxtuber-template.ora";
-
 impl App {
     /// Asks where to save the template, fetches it from the server and writes it. Without a
     /// file chooser the browser downloads it instead.
     pub(super) fn save_template(&mut self) -> Task<Message> {
         let lang = i18n::current();
+        let side = self.template_side;
         let Some(picker) = Picker::installed() else {
-            return Task::done(Message::OpenUrl(self.client.template_url(lang)));
+            return Task::done(Message::OpenUrl(self.client.template_url(lang, side)));
         };
         let client = self.client.clone();
         let title = t!("guide-template-title");
         Task::perform(
             async move {
-                let path = tokio::task::spawn_blocking(move || picker.save_as(&title, SUGGESTED))
+                // The suggested name carries the size, so templates for two streams can sit side
+                // by side.
+                let suggested = format!("fluxtuber-template-{side}.ora");
+                let path = tokio::task::spawn_blocking(move || picker.save_as(&title, &suggested))
                     .await
                     .ok()
                     .flatten()?;
-                let saved = match client.drawing_template(lang).await {
+                let saved = match client.drawing_template(lang, side).await {
                     Ok(bytes) => std::fs::write(&path, bytes)
                         .map(|()| path.display().to_string())
                         .map_err(|e| e.to_string()),
