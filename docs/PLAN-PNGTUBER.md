@@ -240,7 +240,7 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   done 2026-12-22: uploads and imports trim rig pictures (`fluxtuber-import` `trim_rig`, pivots
   move with the cut; mirrored and swapped parts are left), checked on screen by
   `tools/browser/trim_check.js`. Pictures are served with `no-cache` and an ETag, so a
-  replaced avatar file shows at once.
+  replaced avatar file shows at once. The arrange editor warns about pictures over 2048 px on a side (2026-12-22).
 - Checks: overlay CPU per feature in headless Chromium (like the 2026-12-17 measurements).
 
 ### Stage D — Viewers on everyone's avatar (M)

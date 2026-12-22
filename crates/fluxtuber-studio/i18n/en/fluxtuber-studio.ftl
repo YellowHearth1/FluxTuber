@@ -828,3 +828,4 @@ arrange-scream-no-part = No part has the "Screaming mouth" role yet, so the avat
 arrange-scream-level = From loudness: { $pct }%
 arrange-scream-shake = Shaking: { $px } px
 arrange-scream-hint = The FluxTuber microphone page knows how loud you are: 0% where you just start talking, 100% at full. With Fluxer voice the avatar does not scream.
+arrange-check-huge = The picture of the part "{ $name }" is { $w } × { $h } pixels. OBS keeps all of it in memory, and a stream hardly shows that much: 2048 pixels on a side is usually enough. Make it smaller in a drawing program.

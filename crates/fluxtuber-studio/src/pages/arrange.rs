@@ -344,6 +344,10 @@ fn problem_text(problem: &Problem) -> String {
         Problem::Unreadable(name) => t!("arrange-check-unreadable", name = name.clone()),
         Problem::OffCanvas(name) => t!("arrange-check-off-canvas", name = name.clone()),
         Problem::PivotOutside(name) => t!("arrange-check-pivot", name = name.clone()),
+        Problem::Huge(name, w, h) => {
+            let (w, h): (u32, u32) = (*w, *h);
+            t!("arrange-check-huge", name = name.clone(), w = w, h = h)
+        }
     }
 }
 

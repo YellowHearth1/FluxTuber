@@ -20,7 +20,13 @@ pub enum Problem {
     OffCanvas(String),
     /// A swaying part turns about a point outside its own picture.
     PivotOutside(String),
+    /// The part's picture is larger than [`BIG_SIDE`] on a side: width and height in pixels.
+    Huge(String, u32, u32),
 }
+
+/// Longest picture side that needs no warning. The browser in OBS keeps every picture whole in
+/// memory, four bytes a pixel, and more than this is rarely seen on a stream.
+pub const BIG_SIDE: f32 = 2048.0;
 
 fn name(part: &Part) -> String {
     if part.name.trim().is_empty() {
@@ -52,6 +58,9 @@ pub fn problems(
             found.push(Problem::Unreadable(name(part)));
             continue;
         };
+        if w > BIG_SIDE || h > BIG_SIDE {
+            found.push(Problem::Huge(name(part), w as u32, h as u32));
+        }
         let world = avatar_pose::world(part, &by_id);
         let corners = [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]
             .map(|(x, y)| world.apply(x - part.pivot_x, y - part.pivot_y));

@@ -121,12 +121,14 @@ fn checks_name_what_an_artist_should_fix() {
         { "id": "far", "image": "images/far.png", "x": 900, "y": 200 },
         { "id": "hair", "image": "images/hair.png", "x": 600, "y": 100, "pivot_x": 500,
           "wobble": { "x_amp": 4, "x_freq": 0.6, "y_amp": 2, "y_freq": 0.9 } },
-        { "id": "lost", "image": "images/lost.png" }
+        { "id": "lost", "image": "images/lost.png" },
+        { "id": "big", "image": "images/big.png", "x": 100, "y": 100, "pivot_x": 1000, "pivot_y": 1000 }
     ]));
     let sizes: HashMap<String, (f32, f32)> = [
         ("images/body.png", (100.0, 100.0)),
         ("images/far.png", (50.0, 50.0)),
         ("images/hair.png", (60.0, 40.0)),
+        ("images/big.png", (3000.0, 2000.0)),
     ]
     .into_iter()
     .map(|(k, v)| (k.to_owned(), v))
@@ -140,6 +142,7 @@ fn checks_name_what_an_artist_should_fix() {
             Problem::OffCanvas("far".into()),
             Problem::PivotOutside("hair".into()),
             Problem::Unreadable("lost".into()),
+            Problem::Huge("big".into(), 3000, 2000),
         ]
     );
 }
