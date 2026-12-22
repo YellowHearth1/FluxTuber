@@ -351,3 +351,76 @@ fn import_any_finds_the_format() {
         "not_recognised"
     );
 }
+
+fn plus_bytes() -> Vec<u8> {
+    std::fs::read(fixtures().join("plus_basic.save")).expect("fixture should load")
+}
+
+#[test]
+fn pngtuber_plus_parts_land_where_plus_draws_them() {
+    use fluxtuber_import::pngtuber_plus;
+    let imported = pngtuber_plus::import(&plus_bytes(), "Plus").expect("imports");
+    let archive = &imported.archive;
+    assert_same_layout(&centres(archive), &expected("pngtuber_plus"), "body");
+    let by_name = |n: &str| {
+        parts(archive)
+            .iter()
+            .find(|p| p.name == n)
+            .unwrap_or_else(|| panic!("{n} is missing"))
+    };
+    assert_eq!(by_name("mouth_open").mouth, Visibility::Open);
+    assert_eq!(by_name("mouth_closed").mouth, Visibility::Closed);
+    assert_eq!(by_name("eyes_closed").eyes, Visibility::Closed);
+    assert_eq!(by_name("body").eyes, Visibility::Any);
+    let hat = by_name("hat");
+    assert_eq!(by_name("flower").parent.as_deref(), Some(hat.id.as_str()));
+    assert_eq!(by_name("flower").z, 6, "draw order adds up down the tree");
+    let sway = hat.wobble.expect("the hat sways");
+    assert_eq!(sway.x_amp, 2.0);
+    assert!((sway.x_freq - 0.477).abs() < 0.001, "{}", sway.x_freq);
+    assert!(parts(archive).iter().all(|p| p.name != "ghost"));
+    assert!(
+        by_name("sheet").image.is_none(),
+        "sprite sheets are left out"
+    );
+
+    // Costume 2 adds the glasses; costumes 3 to 10 all take the scarf off, which is one mood.
+    let moods = &archive.manifest.expressions;
+    let names: Vec<&str> = moods.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(names, ["costume-2", "costume-3"]);
+    assert_eq!(moods[0].show, [by_name("glasses").id.clone()]);
+    assert!(moods[0].hide.is_empty());
+    assert_eq!(moods[1].hide, [by_name("scarf").id.clone()]);
+
+    let fx = &archive.manifest.effects;
+    assert!(fx.blink.is_some(), "it has a blink picture");
+    assert_eq!(fx.dim_when_silent, None);
+    let codes: Vec<WarningCode> = imported.warnings.iter().map(|w| w.code.clone()).collect();
+    assert!(codes.contains(&WarningCode::MotionLinksIgnored));
+    assert!(codes.contains(&WarningCode::AnimationIgnored));
+
+    let (source, again) =
+        fluxtuber_import::import_any(&plus_bytes(), "Plus").expect("found by content");
+    assert_eq!(source, fluxtuber_import::Source::PngtuberPlus);
+    assert_eq!(&again.archive, archive);
+}
+
+#[test]
+fn damaged_pngtuber_plus_saves_are_refused() {
+    use fluxtuber_import::pngtuber_plus::import;
+    let text = String::from_utf8(plus_bytes()).expect("text");
+    let broken = text.replacen("Vector2(-5, -30)", "Vector2(-5)", 1);
+    assert_eq!(
+        import(broken.as_bytes(), "x").expect_err("pos").code(),
+        "bad_pngtuber_plus"
+    );
+    let looped = text.replacen("\"parentId\": null", "\"parentId\": 102", 2);
+    assert_eq!(
+        import(looped.as_bytes(), "x").expect_err("loop").code(),
+        "bad_pngtuber_plus"
+    );
+    assert_eq!(
+        import(b"{}", "x").expect_err("empty").code(),
+        "nothing_to_show"
+    );
+}

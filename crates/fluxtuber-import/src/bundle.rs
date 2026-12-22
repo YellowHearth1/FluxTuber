@@ -12,7 +12,7 @@ use fluxtuber_format::archive::{MAX_ARCHIVE_BYTES, MAX_ENTRIES, MAX_IMAGE_BYTES,
 use zip::ZipArchive;
 
 use crate::error::ImportError;
-use crate::{Imported, kra, ora, psd, rahituber, remix};
+use crate::{Imported, kra, ora, pngtuber_plus, psd, rahituber, remix};
 
 /// The four bytes every zip file starts with.
 const ZIP_MAGIC: &[u8; 4] = b"PK\x03\x04";
@@ -25,6 +25,8 @@ pub enum Source {
     Fluxtuber,
     /// PNGTuber Remix.
     Remix,
+    /// A PNGTuber Plus save.
+    PngtuberPlus,
     /// RahiTuber.
     Rahituber,
     /// A layered drawing in OpenRaster, as Krita, GIMP and MyPaint save it.
@@ -50,6 +52,9 @@ pub fn import_any(bytes: &[u8], name: &str) -> Result<(Source, Imported), Import
     }
     if remix::looks_like_remix(bytes) {
         return Ok((Source::Remix, remix::import(bytes, name)?));
+    }
+    if pngtuber_plus::looks_like_pngtuber_plus(bytes) {
+        return Ok((Source::PngtuberPlus, pngtuber_plus::import(bytes, name)?));
     }
     if rahituber::looks_like_rahituber(bytes) {
         // A layer set sent alone: the pictures are missing, which the importer reports by name.

@@ -11,7 +11,7 @@ use crate::godot::DecodeError;
 #[derive(Debug, Error)]
 pub enum ImportError {
     /// None of the known formats matched.
-    #[error("the file is not a .fluxtuber, PNGTuber Remix or RahiTuber avatar")]
+    #[error("the file is not a .fluxtuber, PNGTuber Remix, PNGTuber Plus or RahiTuber avatar")]
     NotRecognised,
     /// Several avatars were sent at once; the import takes one.
     #[error("the import holds more than one avatar; send one at a time")]
@@ -19,6 +19,9 @@ pub enum ImportError {
     /// A `.pngRemix` file is damaged.
     #[error("the PNGTuber Remix file is damaged: {0}")]
     BadRemix(String),
+    /// A PNGTuber Plus save that could not be read.
+    #[error("the PNGTuber Plus save is damaged: {0}")]
+    BadPngtuberPlus(String),
     /// A drawing file (OpenRaster) is damaged.
     #[error("the drawing file is damaged: {0}")]
     BadDrawing(String),
@@ -46,6 +49,7 @@ impl ImportError {
             ImportError::NotRecognised => "not_recognised",
             ImportError::SeveralAvatars => "several_avatars",
             ImportError::BadRemix(_) => "bad_remix",
+            ImportError::BadPngtuberPlus(_) => "bad_pngtuber_plus",
             ImportError::BadRahiTuber(_) => "bad_rahituber",
             ImportError::BadDrawing(_) => "bad_drawing",
             ImportError::MissingPicture(_) => "missing_picture",

@@ -127,6 +127,22 @@ marks what comes from general knowledge only.
   - Not carried over (warned): `motionParent` physics, mirroring, uneven stretch, scream and
     phoneme mouths.
 
+## 4b. PNGTuber Plus saves (2026-12-22, from real `.save` files)
+
+- A save is one JSON object; each value is a sprite: `identification` and `parentId` (`null` at
+  the top), `imageData` (base64 PNG; `path` only names it), `pos` and `offset` as Godot text
+  `Vector2(x, y)`, `zindex`, `showTalk` and `showBlink` (0 always, 1 silent / eyes open, 2
+  talking / blinking), `costumeLayers` (text list of ten 0/1, one per costume), sway
+  `xAmp`/`xFrq`/`yAmp`/`yFrq` counted in frames, physics (`drag`, `rotDrag`, `stretchAmount`,
+  `rLimitMin`/`rLimitMax`), `frames`/`animSpeed` for sprite sheets, `clipped`, `ignoreBounce`.
+- The real saves seen had only top-level sprites, full-canvas pictures and `pos = -offset` for
+  parts that turn about a point (hair, ribbons), so the picture's centre is `pos + offset` and the
+  turning point is the sprite's origin. The importer (`fluxtuber-import::pngtuber_plus`) follows
+  that, and hangs nested sprites from their parent's origin; nested sprites were checked only on
+  our own test file. Physics, sprite sheets and clipping are reported, costumes 2 to 10 become
+  expressions `costume-2`… The whole-avatar bounce lives in the program's settings, not in the
+  save, so imports get FluxTuber's usual jump.
+
 ## 5. SyrnykCast and Twitch
 
 ### SyrnykCast (checked 2026-12-17 in its source, `crates/syrnykcast/src/http/rewards.rs`)

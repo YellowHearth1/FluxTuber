@@ -18,9 +18,10 @@ pub enum Picker {
 /// Picture files the editor takes.
 const PICTURES: [&str; 3] = ["*.png", "*.gif", "*.webp"];
 /// Files the avatar library imports.
-const AVATAR_FILES: [&str; 7] = [
+const AVATAR_FILES: [&str; 8] = [
     "*.fluxtuber",
     "*.pngRemix",
+    "*.save",
     "*.kra",
     "*.ora",
     "*.psd",

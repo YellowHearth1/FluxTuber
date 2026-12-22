@@ -5,6 +5,7 @@ Shares no code with the Rust importers. It writes, from the format notes in docs
 
 * remix_basic.pngRemix: a small Remix avatar in Godot 4's binary Variant encoding;
 * rahi_basic/layers.xml and its pictures: a small RahiTuber layer set;
+* plus_basic.save: a small PNGTuber Plus save (JSON with base64 pictures);
 * import_expected.json: where the centre of every visible picture lands when the avatar rests,
   worked out here with the other programs' own placement rules.
 
@@ -16,6 +17,7 @@ Standard library only. Run it with `python3 -I`:
     python3 -I tools/import/make_import_fixtures.py crates/fluxtuber-import/tests/fixtures
 """
 
+import base64
 import json
 import math
 import struct
@@ -297,6 +299,63 @@ def rahi_expected():
     return centres
 
 
+# ----------------------------------------------------------------------------- PNGTuber Plus save
+
+# (name, id, parent id, pos, offset, picture size and colour, extra fields). Placement: the
+# origin sits at `pos` from the parent's origin and the picture is centred at `offset` from it.
+PLUS_SPRITES = [
+    ("body", 101, None, (0, 0), (0, 0), (40, 60, (200, 160, 60, 255)), {"zindex": 1}),
+    ("hat", 102, None, (-5, -30), (5, 22), (24, 16, (60, 60, 200, 255)),
+     {"zindex": 5, "xAmp": 2, "xFrq": 0.05, "rotDrag": 4}),
+    ("flower", 103, 102, (10, -6), (0, -4), (8, 8, (220, 60, 160, 255)), {"zindex": 1}),
+    ("mouth_open", 104, None, (0, 10), (0, 0), (10, 6, (120, 20, 20, 255)), {"zindex": 3, "showTalk": 2}),
+    ("mouth_closed", 105, None, (0, 10), (0, 0), (10, 2, (90, 20, 20, 255)), {"zindex": 3, "showTalk": 1}),
+    ("eyes_closed", 106, None, (0, -10), (0, 0), (20, 4, (20, 20, 20, 255)), {"zindex": 4, "showBlink": 2}),
+    ("glasses", 107, None, (0, -10), (0, 1), (22, 8, (30, 200, 200, 255)),
+     {"zindex": 6, "costumeLayers": "[0, 1, 0, 0, 0, 0, 0, 0, 0, 0]"}),
+    ("scarf", 110, None, (0, 25), (0, 0), (30, 6, (200, 30, 30, 255)),
+     {"zindex": 2, "costumeLayers": "[1, 1, 0, 0, 0, 0, 0, 0, 0, 0]"}),
+    ("ghost", 108, None, (30, 30), (0, 0), (6, 6, (255, 255, 255, 255)),
+     {"costumeLayers": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0]"}),
+    ("sheet", 109, None, (0, 20), (0, 0), (16, 8, (10, 200, 10, 255)), {"frames": 2}),
+]
+
+
+def plus_file():
+    """The save as PNGTuber Plus writes it: one JSON object, a sprite per numbered key."""
+    out = {}
+    for index, (name, sid, parent, pos, offset, (w, h, colour), extra) in enumerate(PLUS_SPRITES):
+        sprite = {
+            "animSpeed": 0, "clipped": False, "costumeLayers": "[1, 1, 1, 1, 1, 1, 1, 1, 1, 1]",
+            "drag": 0, "frames": 1, "identification": sid, "ignoreBounce": False,
+            "imageData": base64.b64encode(png(w, h, colour)).decode("ascii"),
+            "offset": "Vector2(%g, %g)" % offset, "parentId": parent,
+            "path": "user://avatar/%s.png" % name, "pos": "Vector2(%g, %g)" % pos,
+            "rLimitMax": 180, "rLimitMin": -180, "rotDrag": 0, "showBlink": 0, "showTalk": 0,
+            "stretchAmount": 0, "type": "sprite", "xAmp": 0, "xFrq": 0, "yAmp": 0, "yFrq": 0,
+            "zindex": 0,
+        }
+        sprite.update(extra)
+        out[str(index)] = sprite
+    return (json.dumps(out, indent="\t", sort_keys=True) + "\n").encode("utf-8")
+
+
+def plus_expected():
+    """Resting centre of each picture that is ever shown, by PNGTuber Plus's placement rule."""
+    origins = {}
+    centres = {}
+    for name, sid, parent, pos, offset, _picture, extra in PLUS_SPRITES:
+        if extra.get("costumeLayers") == "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0]":
+            continue
+        base = origins.get(parent, (0.0, 0.0))
+        origin = (base[0] + pos[0], base[1] + pos[1])
+        origins[sid] = origin
+        if extra.get("frames", 1) > 1:
+            continue
+        centres[name] = (origin[0] + offset[0], origin[1] + offset[1])
+    return centres
+
+
 # ----------------------------------------------------------------------------- main
 
 
@@ -305,11 +364,13 @@ def main():
     (out / "rahi_basic").mkdir(parents=True, exist_ok=True)
     (out / "remix_basic.pngRemix").write_bytes(remix_file())
     (out / "rahi_basic" / "layers.xml").write_text(RAHI_XML, encoding="utf-8")
+    (out / "plus_basic.save").write_bytes(plus_file())
     for name, (w, h, colour) in RAHI_PICTURES.items():
         (out / "rahi_basic" / name).write_bytes(png(w, h, colour))
     expected = {
         "remix": {k: [round(v[0], 4), round(v[1], 4)] for k, v in remix_expected().items()},
         "rahituber": {k: [round(v[0], 4), round(v[1], 4)] for k, v in rahi_expected().items()},
+        "pngtuber_plus": {k: [round(v[0], 4), round(v[1], 4)] for k, v in plus_expected().items()},
     }
     (out / "import_expected.json").write_text(json.dumps(expected, indent=2, sort_keys=True) + "\n")
 

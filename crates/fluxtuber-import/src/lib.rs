@@ -1,7 +1,7 @@
 //! Brings avatars from other PNGTuber programs and layered drawings into FluxTuber.
 //!
-//! Supported today: PNGTuber Remix (`.pngRemix`), RahiTuber layer sets (`.xml` with their
-//! pictures), Krita drawings (`.kra`) and OpenRaster drawings (`.ora`, saved by Krita, GIMP and
+//! Supported today: PNGTuber Remix (`.pngRemix`), PNGTuber Plus saves (`.save`), RahiTuber
+//! layer sets (`.xml` with their pictures), Krita drawings (`.kra`) and OpenRaster drawings (`.ora`, saved by Krita, GIMP and
 //! MyPaint) and layered PSD drawings (`.psd`). All become ordinary `.fluxtuber` rigs. Whatever FluxTuber cannot show yet is left
 //! out and reported as a [`Warning`], so the user knows what changed.
 //!
@@ -15,6 +15,7 @@ pub mod kra;
 mod layered;
 pub mod ora;
 pub mod png;
+pub mod pngtuber_plus;
 pub mod psd;
 pub mod rahituber;
 pub mod remix;

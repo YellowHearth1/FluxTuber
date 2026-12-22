@@ -1,4 +1,38 @@
 {
+  "pngtuber_plus": {
+    "body": [
+      0.0,
+      0.0
+    ],
+    "eyes_closed": [
+      0.0,
+      -10.0
+    ],
+    "flower": [
+      5.0,
+      -40.0
+    ],
+    "glasses": [
+      0.0,
+      -9.0
+    ],
+    "hat": [
+      0.0,
+      -8.0
+    ],
+    "mouth_closed": [
+      0.0,
+      10.0
+    ],
+    "mouth_open": [
+      0.0,
+      10.0
+    ],
+    "scarf": [
+      0.0,
+      25.0
+    ]
+  },
   "rahituber": {
     "Arm": [
       67.0,

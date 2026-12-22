@@ -10,7 +10,7 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   byte-reproducible fixtures from independent Python encoders, JavaScript checks in Node, a
   release build, and the drawing check of the settings window under Xvfb
   (`scripts/window-check.sh`: every page is compared with a full repaint, light and dark).
-- Avatar files (`.fluxtuber`), Remix and RahiTuber import, chroma key, the avatar editors, the
+- Avatar files (`.fluxtuber`), Remix, PNGTuber Plus and RahiTuber import, chroma key, the avatar editors, the
   rewards rules and the overlay logic have unit and integration tests.
 - The overlay, the control page and the web editor were driven in headless Chromium 124
   (`tools/browser/pages_check.js`, `tools/editor/browser_check.js`), last on 2026-12-21.
@@ -29,7 +29,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   services. Fluxer voice was tested only against a pretend instance; a real LiveKit room was never
   joined.
 - **Real OBS** and Firefox.
-- **RahiTuber import** on a real RahiTuber save (only own test files so far).
+- **RahiTuber import** on a real RahiTuber save (only own test files so far). PNGTuber Plus
+  import was run on real saves, which had no nested sprites; nested ones only on own test files.
 - **Packages.** The PKGBUILD was never built with `makepkg`, and its package names were not
   checked against the Artix repositories. The dinit and OpenRC services are checked for syntax
   only. The container image was built and run.

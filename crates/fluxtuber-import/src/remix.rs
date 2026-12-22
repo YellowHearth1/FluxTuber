@@ -231,32 +231,48 @@ fn visible_in(sprite: &Sprite<'_>) -> Vec<bool> {
         .collect()
 }
 
-/// Remix states after the first, as FluxTuber expressions: which parts each one hides and
-/// which parts appear only in it. A part with fewer states keeps its first state's look.
-/// States that change no part's visibility give no expression.
+/// Remix states after the first, as FluxTuber expressions named `state-2`, `state-3` and so on.
 fn state_expressions(shown_in: &[(String, Vec<bool>)]) -> Vec<Expression> {
+    visibility_expressions(shown_in, |k| format!("state-{}", k + 1))
+}
+
+/// States after the first (Remix states, PNGTuber Plus costumes) as FluxTuber expressions:
+/// which parts each one hides and which parts appear only in it. `name` names state `k`,
+/// counted from 0. A part with fewer states keeps its first state's look. States that change
+/// no part's visibility, or change it exactly like an earlier state, give no expression.
+pub(crate) fn visibility_expressions(
+    shown_in: &[(String, Vec<bool>)],
+    name: impl Fn(usize) -> String,
+) -> Vec<Expression> {
     let states = shown_in.iter().map(|(_, v)| v.len()).max().unwrap_or(0);
-    (1..states)
-        .filter_map(|k| {
-            let at = |v: &[bool], i: usize| v.get(i).or(v.first()).copied().unwrap_or(true);
-            let mut hide = Vec::new();
-            let mut show = Vec::new();
-            for (id, v) in shown_in {
-                match (at(v, 0), at(v, k)) {
-                    (true, false) => hide.push(id.clone()),
-                    (false, true) => show.push(id.clone()),
-                    _ => {}
-                }
+    let at = |v: &[bool], i: usize| v.get(i).or(v.first()).copied().unwrap_or(true);
+    let mut out: Vec<Expression> = Vec::new();
+    for k in 1..states {
+        let mut hide = Vec::new();
+        let mut show = Vec::new();
+        for (id, v) in shown_in {
+            match (at(v, 0), at(v, k)) {
+                (true, false) => hide.push(id.clone()),
+                (false, true) => show.push(id.clone()),
+                _ => {}
             }
-            (!hide.is_empty() || !show.is_empty()).then(|| Expression {
-                name: format!("state-{}", k + 1),
-                hide,
-                show,
-                ..Expression::default()
-            })
-        })
-        .take(fluxtuber_format::expression::MAX_EXPRESSIONS)
-        .collect()
+        }
+        let empty = hide.is_empty() && show.is_empty();
+        let seen = out.iter().any(|e| e.hide == hide && e.show == show);
+        if empty || seen {
+            continue;
+        }
+        out.push(Expression {
+            name: name(k),
+            hide,
+            show,
+            ..Expression::default()
+        });
+        if out.len() == fluxtuber_format::expression::MAX_EXPRESSIONS {
+            break;
+        }
+    }
+    out
 }
 
 /// Where a child hangs in its parent's frame and the parent's draw order.

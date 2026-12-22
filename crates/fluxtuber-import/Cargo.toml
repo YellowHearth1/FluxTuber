@@ -12,12 +12,10 @@ authors.workspace = true
 fluxtuber-format = { path = "../fluxtuber-format" }
 roxmltree.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 zip.workspace = true
 image = { version = "=0.25.10", default-features = false, features = ["png"] }
-
-[dev-dependencies]
-serde_json.workspace = true
 
 [lints]
 workspace = true

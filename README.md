@@ -76,8 +76,8 @@ direct peer-to-peer links, are being built.
   ([format description](docs/FORMAT.md)).
 - A control page in Ukrainian and English: add friends by Fluxer ID, give them an avatar, show or
   hide them, upload avatar files, try everything with "hold to talk" test buttons.
-- Import avatars from PNGTuber Remix (`.pngRemix`) and RahiTuber (the `.xml` file together with
-  its pictures) with the **Import an avatar** button. The page tells you what could not be
+- Import avatars from PNGTuber Remix (`.pngRemix`), PNGTuber Plus (`.save`) and RahiTuber (the
+  `.xml` file together with its pictures) with the **Import an avatar** button. The page tells you what could not be
   carried over.
 - **Remove background** (chroma key) for any avatar, in the window or on the control page (which
   also lets you click the background on a preview): pick the colour, move the sliders, save.

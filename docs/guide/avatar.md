@@ -119,7 +119,8 @@ its own: glasses, a cap, a crown. Only avatars made of parts have toggles.
 Switch expressions and toggles on the Avatars page next to the person: "Expression" and the
 boxes under it. OBS shows the change at once. A viewer reward can switch them too, even for a few
 seconds ([rewards guide](rewards.md)). A PNGTuber Remix avatar with several states comes with
-expressions `state-2`, `state-3`… that show and hide the same parts as the states in Remix.
+expressions `state-2`, `state-3`… that show and hide the same parts as the states in Remix; a
+PNGTuber Plus save comes with `costume-2`, `costume-3`… for its costumes.
 
 ## 5. Place the parts with the mouse
 
@@ -163,5 +164,5 @@ or turn the parts of a saved avatar there is "Place the parts" (section 5). In t
 "How it will look" card where the avatar can talk, close its eyes or have its microphone or sound
 turned off.
 Draw in any drawing program (Krita, GIMP, Procreate and so on); the editor only puts finished
-pictures together. Avatars from PNGTuber Remix and RahiTuber need no editor: open them with "Open an avatar file"
+pictures together. Avatars from PNGTuber Remix, PNGTuber Plus and RahiTuber need no editor: open them with "Open an avatar file"
 on the Avatars page.
