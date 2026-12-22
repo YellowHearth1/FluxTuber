@@ -116,6 +116,25 @@ const ftFxCore = (() => {
     });
   }
 
+  // A motion's opacity, apart from its movement: movement adds to the bounce, but opacity added
+  // to a visible picture stays 1, so the overlay scales these by the picture's own opacity.
+  // Offsets are filled in first, because dropping frames without opacity would move the rest.
+  function fadeFrames(frames, num) {
+    if (!frames.some((kf) => kf.opacity !== undefined)) return null;
+    const offsets = frames.map((kf) => (kf.offset === undefined ? null : num(kf.offset)));
+    if (offsets[0] === null) offsets[0] = 0;
+    if (offsets.length > 1 && offsets[offsets.length - 1] === null) offsets[offsets.length - 1] = 1;
+    for (let i = 1, last = 0; i < offsets.length; i++) {
+      if (offsets[i] === null) continue;
+      for (let j = last + 1; j < i; j++) offsets[j] = offsets[last] + ((offsets[i] - offsets[last]) * (j - last)) / (i - last);
+      last = i;
+    }
+    const out = frames.flatMap((kf, i) => (kf.opacity === undefined ? [] : [{ offset: round(offsets[i]), opacity: round(num(kf.opacity)) }]));
+    if (out[0].offset > 0) out.unshift({ offset: 0, opacity: 1 });
+    if (out[out.length - 1].offset < 1) out.push({ offset: 1, opacity: 1 });
+    return out;
+  }
+
   function round(n) {
     return Math.round(n * 10000) / 10000;
   }
@@ -129,7 +148,8 @@ const ftFxCore = (() => {
       // One rig part's picture instead of the whole avatar, by part id or name.
       part: typeof layer.part === "string" ? layer.part : null,
       origin: ORIGINS[layer.origin] || ORIGINS.bottom,
-      keyframes: cssKeyframes(layer.keyframes, num, (_, v) => `${round(v * 100)}%`, flip),
+      keyframes: cssKeyframes(layer.keyframes, num, (_, v) => `${round(v * 100)}%`, flip).map(({ opacity, ...kf }) => kf),
+      fade: fadeFrames(layer.keyframes, num),
       options: { duration: num(layer.duration_ms, "duration_ms"), easing: layer.easing || "linear", iterations: num(layer.repeat ?? 1), composite: "add" },
     };
   }

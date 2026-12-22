@@ -118,4 +118,10 @@ assert.strictEqual(worn.actions[0].source.costume, "frog");
 worn = wear({ duration_ms: "until_stopped" });
 assert.deepStrictEqual([worn.length, worn.actions[0].duration, worn.actions[0].transition.kind], [0, 4 * 3600 * 1000, "cut"]);
 
+// A fade in a motion: kept apart from the movement, with offsets filled in, ends at full opacity.
+const fading = core.plan({ id: "f", layers: [{ kind: "motion", duration_ms: 900, keyframes: [{ rotate: 5 }, { opacity: 0, offset: 0.25 }, { rotate: 0 }, { opacity: 0.5 }] }] }, ctx()).actions[0];
+assert.ok(fading.keyframes.every((k) => k.opacity === undefined), "the movement has no opacity");
+assert.deepStrictEqual(fading.fade, [{ offset: 0, opacity: 1 }, { offset: 0.25, opacity: 0 }, { offset: 1, opacity: 0.5 }]);
+assert.strictEqual(core.plan(builtin("shake"), ctx()).actions[0].fade, null);
+
 console.log("effects core: all checks passed");

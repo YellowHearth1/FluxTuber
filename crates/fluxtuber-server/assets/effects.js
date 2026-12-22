@@ -188,14 +188,24 @@ const ftEffects = (() => {
       // Only that part's own picture moves, about its pivot; a frames avatar or an avatar
       // without such a part does not move at all.
       const avatar = entry.root.ftAvatar;
-      for (const img of avatar && avatar.part ? avatar.part(a.part) : []) track(entry, img.animate(a.keyframes, a.options));
+      for (const img of avatar && avatar.part ? avatar.part(a.part) : []) move(entry, img, a);
     } else if (a.kind === "motion") {
       entry.root.style.transformOrigin = a.origin;
-      track(entry, entry.root.animate(a.keyframes, a.options));
+      move(entry, entry.root, a);
     } else if (a.kind === "sprite") sprite(entry, a);
     else if (a.kind === "text") text(entry, a);
     else if (a.kind === "sound") sound(entry, a);
     else if (a.kind === "costume") costume(entry.root, entry.effect.id, chosen(a, entry.job.extra.costume));
+  }
+
+  // A motion on one element: the movement adds to what already moves it, and a fade is scaled
+  // by the element's opacity now, so a hidden picture stays hidden and a faint one stays faint.
+  function move(entry, el, a) {
+    track(entry, el.animate(a.keyframes, a.options));
+    if (!a.fade) return;
+    const base = Number(getComputedStyle(el).opacity) || 0;
+    const frames = a.fade.map((f) => ({ offset: f.offset, opacity: Math.round(f.opacity * base * 10000) / 10000 }));
+    track(entry, el.animate(frames, { ...a.options, composite: "replace" }));
   }
 
   // The streamer's per-person choice (SPEC §6.4): one of the person's own avatar costumes in
