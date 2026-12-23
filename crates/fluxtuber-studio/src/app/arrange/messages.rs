@@ -91,6 +91,9 @@ pub enum ArrangeMsg {
     PixelArt(bool),
     /// Whether the avatar jumps once when its expression or a toggle changes.
     JumpOnMood(bool),
+    /// The whole avatar squashes when it blinks, and by how much (a share of its height).
+    SquishOnBlink(bool),
+    SquishAmount(f32),
     /// Moves the chosen part by this many canvas pixels (arrow keys).
     Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.

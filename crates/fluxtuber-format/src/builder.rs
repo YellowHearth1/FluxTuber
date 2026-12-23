@@ -495,6 +495,7 @@ fn assemble(
             scream: can.scream.then(|| scream(canvas)),
             pixel_art: false,
             bounce_on_mood: false,
+            squish_on_blink: None,
             blink: can.blink.then_some(Blink {
                 interval_ms,
                 duration_ms: BLINK_MS,

@@ -173,7 +173,8 @@ files" card, press "Place the parts" next to the avatar.
    screams and how hard it shakes. Give the part with the wide open mouth the "Screaming mouth"
    role; "Screaming" in "What the picture shows" shows it. "Jumps when the expression or a
    toggle changes" adds one small jump each time the mood changes, by hand, by a key or by a
-   reward. "Pixel art" keeps the pictures' square pixels sharp when the avatar is shown bigger
+   reward. "Squashes and springs back when blinking" squeezes the whole avatar down a little at
+   every blink, in OBS, as much as you set. "Pixel art" keeps the pictures' square pixels sharp when the avatar is shown bigger
    or smaller, in the window and in OBS.
 6. "Live preview" shows how the avatar will talk, blink and hop.
 7. "Undo" and "Redo" step through changes, and "Save placing" writes them into the avatar.

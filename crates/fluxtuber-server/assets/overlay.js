@@ -304,6 +304,7 @@ function animate(view, id, now) {
   const muted = deafened || presence.muted.has(id);
   const talking = speaking.has(id) && !muted;
   if (now >= view.nextBlinkAt) {
+    view.blinkAt = now;
     view.blinkUntil = now + (fx.blink ? fx.blink.duration_ms : 0);
     view.nextBlinkAt = now + randomBlinkDelay(view.manifest);
   }
@@ -315,15 +316,19 @@ function animate(view, id, now) {
   const bouncing = talkJump.moving || moodJump.moving;
   const loud = ftBounce.scream(view, fx.scream, talking, levels.get(id), now);
   const shaking = loud.screaming && (loud.dx !== 0 || loud.dy !== 0);
+  const squish = ftBounce.squish(view, fx.squish_on_blink, now);
   // A part's own hop keeps frames coming for as long as the longest hop lasts.
   const sinceTalk = now - view.talkStartedAt;
   const hopping = view.hopMs > 0 && sinceTalk >= 0 && sinceTalk < view.hopMs;
   // Talking moves need every frame; a slow sway, turn or breath looks as smooth at about 30
   // frames a second and costs half as much.
   const still = Math.min(view.nextBlinkAt, view.blinkUntil > now ? view.blinkUntil : Infinity, loud.until);
-  let next = bouncing || hopping || shaking ? now : view.moving ? Math.min(now + SWAY_FRAME_MS, still) : still;
+  let next = bouncing || hopping || shaking || squish.moving ? now : view.moving ? Math.min(now + SWAY_FRAME_MS, still) : still;
   const s = view.scale;
-  put(view.canvas, "transform", `translate(${loud.dx * s}px, ${(loud.dy - jump) * s}px) scale(${s})`);
+  // A squash keeps the avatar's feet where they are: it is squeezed towards the bottom edge.
+  const bottom = squish.height === 1 ? 0 : view.manifest.canvas.height;
+  const squash = bottom ? ` translate(0, ${bottom}px) scale(1, ${squish.height}) translate(0, ${-bottom}px)` : "";
+  put(view.canvas, "transform", `translate(${loud.dx * s}px, ${(loud.dy - jump) * s}px) scale(${s})${squash}`);
   const brightness = talking ? (fx.brighten_on_talk ?? 1) : (fx.dim_when_silent ?? 1);
   const costume = view.costume;
   const filters = [brightness === 1 ? "" : `brightness(${brightness})`, costume ? costume.filter : ""];

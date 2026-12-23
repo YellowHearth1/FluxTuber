@@ -2,6 +2,7 @@
 //! all, once at the start, again and again, or with the loudness of the voice) and whether it
 //! screams when the voice is very loud. Also whether it is pixel art, which is drawn sharp.
 
+use fluxtuber_format::manifest::MAX_SQUISH;
 use fluxtuber_format::{Bounce, BounceKind, Part, Scream, Visibility};
 use iced::Element;
 use iced::widget::{checkbox, column, slider};
@@ -132,6 +133,32 @@ pub(super) fn on_mood<'a>(on: bool, c: Colors) -> Element<'a, Message> {
     ]
     .spacing(size::XS)
     .into()
+}
+
+/// Whether the whole avatar squashes and springs back when it blinks, and how much.
+pub(super) fn squish<'a>(amount: Option<f32>, c: Colors) -> Element<'a, Message> {
+    let mut out = column![
+        checkbox(amount.is_some())
+            .label(t!("arrange-squish"))
+            .on_toggle(|on| msg(ArrangeMsg::SquishOnBlink(on))),
+    ]
+    .spacing(size::XS);
+    if let Some(a) = amount {
+        let pct = (a * 100.0).round();
+        out = out
+            .push(widgets::muted(
+                t!("arrange-squish-amount", pct = format!("{pct:.0}")),
+                c,
+            ))
+            .push(
+                slider(1.0..=MAX_SQUISH * 100.0, pct, |v| {
+                    msg(ArrangeMsg::SquishAmount(v / 100.0))
+                })
+                .step(1.0_f32)
+                .on_release(msg(ArrangeMsg::SlideEnd)),
+            );
+    }
+    out.into()
 }
 
 /// Whether the avatar is pixel art: scaled pictures keep sharp square pixels.

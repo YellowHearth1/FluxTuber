@@ -16,7 +16,7 @@ mod effects;
 mod rainbow;
 mod rig_check;
 mod sheet;
-pub use effects::{Blink, Bounce, BounceKind, Effects, Scream};
+pub use effects::{Blink, Bounce, BounceKind, Effects, MAX_SQUISH, Scream};
 pub use rainbow::{RAINBOW_MS, rainbow_at};
 use rig_check::validate_rig;
 pub use sheet::{MAX_SHEET_FPS, MAX_SHEET_FRAMES, MAX_SHEET_SIDE, Sheet};

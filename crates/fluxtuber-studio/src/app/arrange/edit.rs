@@ -2,7 +2,9 @@
 //! the live preview, roles and the undo history.
 
 use fluxtuber_format::builder;
-use fluxtuber_format::manifest::{BREATH_MS, MAX_BREATHE, MAX_SPIN, MAX_SQUASH, RAINBOW_MS};
+use fluxtuber_format::manifest::{
+    BREATH_MS, MAX_BREATHE, MAX_SPIN, MAX_SQUASH, MAX_SQUISH, RAINBOW_MS,
+};
 use fluxtuber_format::{Bounce, Breathe, Spin};
 
 use std::time::Instant;
@@ -11,6 +13,9 @@ use super::{
     Arrange, ArrangeMsg, JUMP_MS, MAX_JUMP_PX, MAX_PART_NAME, MAX_SHAKE_PX, View, ZOOM_STEP,
 };
 use crate::arrange;
+
+/// A new squash on blinking: a tenth of the height.
+const SQUISH_START: f32 = 0.1;
 
 /// A new rainbow goes round once in four seconds.
 const RAINBOW_START_MS: u32 = 4000;
@@ -235,6 +240,15 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
             a.remember();
             a.fx.pixel_art = on;
         }
+        ArrangeMsg::SquishOnBlink(on) => {
+            a.remember();
+            a.fx.squish_on_blink = on.then_some(SQUISH_START);
+        }
+        ArrangeMsg::SquishAmount(v) => a.slide_fx(|fx| {
+            if fx.squish_on_blink.is_some() {
+                fx.squish_on_blink = Some(v.clamp(0.01, MAX_SQUISH));
+            }
+        }),
         ArrangeMsg::Toggle(_)
         | ArrangeMsg::Loaded(_)
         | ArrangeMsg::Save

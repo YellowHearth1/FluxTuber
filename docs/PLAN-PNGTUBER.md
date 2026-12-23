@@ -36,7 +36,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Scream picture by loudness | ✔ (scream level and shake; Remix, Plus and RahiTuber scream pictures come along) |
 | **Phoneme mouths** | ✘ |
 | Bounce types (loudness, rhythm, once, on state change) | ✔ |
-| Idle breathing, constant spin, squish on blink | ◐ (breathing, spin, hop with squash; no squish on blink) |
+| Idle breathing, constant spin, squish on blink | ✔ |
 | GIF/APNG/WebP play modes, sprite sheets, frozen frame | ✔ (`gif=` in the overlay link; sprite sheets loop, play once or stand on a frame) |
 | Tint, blend modes, rainbow, fade in/out | ✔ (tint, rainbow, opacity, blend modes multiply, screen, add, overlay, cross-fade `fade=`, effects that fade the avatar or a part) |
 | Clip masks | ✘ |

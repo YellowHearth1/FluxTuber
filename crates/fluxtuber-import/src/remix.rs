@@ -554,6 +554,7 @@ fn read_effects(root: &Variant) -> Effects {
         scream: None,
         pixel_art: false,
         bounce_on_mood: false,
+        squish_on_blink: first_state.and_then(squish),
         blink: Some(Blink {
             interval_ms: 4000,
             duration_ms: 150,
@@ -561,9 +562,58 @@ fn read_effects(root: &Variant) -> Effects {
     }
 }
 
+/// Remix's squash on blinking: the avatar's height drops to 1 / `squish_amount`, rises to
+/// `squish_amount` and settles back, so the share is how far that amount is from 1.
+fn squish(state: &Variant) -> Option<f32> {
+    if !state
+        .get("should_squish")
+        .and_then(Variant::as_bool)
+        .unwrap_or(false)
+    {
+        return None;
+    }
+    let amount = state.get("squish_amount").and_then(Variant::as_f64)?;
+    let share = if amount >= 1.0 {
+        amount - 1.0
+    } else {
+        1.0 / amount - 1.0
+    };
+    (share.is_finite() && share >= 0.01).then(|| {
+        (share.min(f64::from(fluxtuber_format::manifest::MAX_SQUISH)) * 100.0).round() as f32
+            / 100.0
+    })
+}
+
 #[cfg(test)]
 mod state_tests {
     use super::state_expressions;
+
+    #[test]
+    fn a_squash_on_blinking_keeps_its_strength() {
+        use super::{Variant, squish};
+        let state = |on: bool, amount: f64| {
+            Variant::Dictionary(vec![
+                (Variant::String("should_squish".into()), Variant::Bool(on)),
+                (
+                    Variant::String("squish_amount".into()),
+                    Variant::Float(amount),
+                ),
+            ])
+        };
+        assert_eq!(squish(&state(true, 1.2)), Some(0.2));
+        assert_eq!(
+            squish(&state(true, 0.8)),
+            Some(0.25),
+            "below one squeezes the other way first"
+        );
+        assert_eq!(
+            squish(&state(true, 3.0)),
+            Some(0.5),
+            "at most half the height"
+        );
+        assert_eq!(squish(&state(true, 1.0)), None);
+        assert_eq!(squish(&state(false, 1.2)), None);
+    }
 
     #[test]
     fn other_states_become_expressions_of_what_shows() {

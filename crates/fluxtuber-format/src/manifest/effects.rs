@@ -30,7 +30,14 @@ pub struct Effects {
     /// `bounce_on_talk` (or a small usual jump when that is off). Not written when off.
     #[serde(skip_serializing_if = "is_false")]
     pub bounce_on_mood: bool,
+    /// The whole avatar squashes when it blinks and springs back: this share of its height
+    /// (0.1 is ten percent, up to [`MAX_SQUISH`]). `None` or not written: it does not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub squish_on_blink: Option<f32>,
 }
+
+/// Strongest squish on a blink, as a share of the avatar's height.
+pub const MAX_SQUISH: f32 = 0.5;
 
 impl Default for Effects {
     fn default() -> Self {
@@ -49,6 +56,7 @@ impl Default for Effects {
             scream: None,
             pixel_art: false,
             bounce_on_mood: false,
+            squish_on_blink: None,
         }
     }
 }
@@ -134,6 +142,12 @@ impl Effects {
             && (!(0.0..=1.0).contains(&s.level) || !(0.0..=200.0).contains(&s.shake_px))
         {
             return bad("scream level must be 0 to 1 and shake_px 0 to 200");
+        }
+        if self
+            .squish_on_blink
+            .is_some_and(|s| !(s > 0.0 && s <= MAX_SQUISH))
+        {
+            return bad("squish_on_blink must be above 0 and at most 0.5");
         }
         Ok(())
     }

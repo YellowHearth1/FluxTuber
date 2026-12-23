@@ -99,4 +99,18 @@ rigCase("rig deafened counts as muted", { deafened: ["1"] }, "body,mic_off,deaf"
   say("loudness: down when quiet", round(at("loudness", false, 0.6, 2016, l)), "0");
 }
 
+// The squash on a blink: down to 1 / 1.2 at once, up to 1.2 after a quarter second, back to 1.
+{
+  const view = { blinkAt: 1000 };
+  const height = (now) => {
+    const s = ctx.ftBounce.squish(view, 0.2, now);
+    return `${s.height.toFixed(3)}${s.moving ? " moving" : ""}`;
+  };
+  say("squish: squeezed as the blink starts", height(1000), "0.833 moving");
+  say("squish: tallest after a quarter second", height(1250), "1.200 moving");
+  say("squish: back to the drawn height", height(1350), "1.000");
+  say("squish: nothing before the blink", height(999), "1.000");
+  say("squish: off without an amount", `${ctx.ftBounce.squish(view, undefined, 1100).height}`, "1");
+}
+
 if (!process.exitCode) console.log("overlay voice: all checks passed");

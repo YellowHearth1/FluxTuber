@@ -78,5 +78,20 @@
     return t >= 0 && t < 1 ? { jump: Math.sin(Math.PI * t) * b.height_px, moving: true } : { jump: 0, moving: false };
   }
 
-  window.ftBounce = { at, scream, onMood };
+  // The squash when the avatar blinks (`squish_on_blink`): the height drops to 1 / (1 + s), rises
+  // to 1 + s in a quarter of a second and settles back in a tenth, as a share of the height.
+  const SQUISH_UP_MS = 250;
+  const SQUISH_BACK_MS = 100;
+  function squish(view, amount, now) {
+    const t = now - (view.blinkAt ?? -Infinity);
+    if (!(amount > 0) || !(t >= 0 && t < SQUISH_UP_MS + SQUISH_BACK_MS)) return { height: 1, moving: false };
+    const high = 1 + amount;
+    const ease = (x) => Math.sin((Math.PI / 2) * x);
+    const height = t < SQUISH_UP_MS
+      ? 1 / high + (high - 1 / high) * ease(t / SQUISH_UP_MS)
+      : high + (1 - high) * ease((t - SQUISH_UP_MS) / SQUISH_BACK_MS);
+    return { height, moving: true };
+  }
+
+  window.ftBounce = { at, scream, onMood, squish };
 })();

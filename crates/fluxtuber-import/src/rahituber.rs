@@ -172,6 +172,7 @@ pub fn import(
         blink: None,
         pixel_art: false,
         bounce_on_mood: false,
+        squish_on_blink: None,
     };
 
     let count = layers.len();

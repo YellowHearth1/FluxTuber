@@ -582,3 +582,20 @@ fn a_rainbow_part_changes_colour_only_in_the_live_preview() {
     edit(&mut a, ArrangeMsg::Rainbow(false));
     assert_eq!(a.chosen_part().expect("body").rainbow_ms, None);
 }
+
+#[test]
+fn squashing_on_a_blink_is_set_for_the_whole_avatar() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::SquishOnBlink(true));
+    assert_eq!(a.fx.squish_on_blink, Some(0.1));
+    edit(&mut a, ArrangeMsg::SquishAmount(0.9));
+    assert_eq!(
+        a.fx.squish_on_blink,
+        Some(fluxtuber_format::manifest::MAX_SQUISH)
+    );
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    edit(&mut a, ArrangeMsg::Undo);
+    assert_eq!(a.fx.squish_on_blink, Some(0.1));
+    edit(&mut a, ArrangeMsg::SquishOnBlink(false));
+    assert_eq!(a.fx.squish_on_blink, None);
+}
