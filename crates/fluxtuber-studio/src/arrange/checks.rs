@@ -18,7 +18,8 @@ pub enum Problem {
     Unreadable(String),
     /// The whole picture of the part lies outside the canvas.
     OffCanvas(String),
-    /// A swaying part turns about a point outside its own picture.
+    /// A part that spins, breathes or squashes does it about a point outside its own picture,
+    /// so it circles or drifts. Swaying only moves the part, so it does not count.
     PivotOutside(String),
     /// The part's picture is larger than [`BIG_SIDE`] and than the canvas on a side: width and
     /// height in pixels.
@@ -73,7 +74,10 @@ pub fn problems(
             found.push(Problem::OffCanvas(name(part)));
         }
         let inside = (0.0..=w).contains(&part.pivot_x) && (0.0..=h).contains(&part.pivot_y);
-        if part.wobble.is_some() && !inside {
+        let turns = part.spin.is_some()
+            || part.breathe.is_some()
+            || part.hop.is_some_and(|h| h.squash > 0.0);
+        if turns && !inside {
             found.push(Problem::PivotOutside(name(part)));
         }
     }

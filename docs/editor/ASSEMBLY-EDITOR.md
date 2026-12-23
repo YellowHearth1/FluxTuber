@@ -47,8 +47,8 @@ the layer list picks parts and moves them up or down; state buttons show the ava
 blinking or muted; sliders, undo and redo work; saving replaces the avatar file under the same
 id. Later added: zoom (buttons, Ctrl and the wheel) and moving the view (right or middle
 button), when the chosen part shows and whether it sways, plain checks under the canvas (no
-moving mouth, no blink, a part off the canvas, an unreadable picture, a swaying part whose pivot
-is outside its picture) and a live preview that talks, blinks and jumps like the overlay. Still
+moving mouth, no blink, a part off the canvas, an unreadable picture, a part that spins, breathes
+or squashes about a pivot outside its picture; swaying only moves a part, so it does not count) and a live preview that talks, blinks and jumps like the overlay. Still
 to do: nothing from this list. Dragging a layer onto another one in the list, renaming a part and nudging it with the arrow keys came next.
 
 - Canvas view with zoom, pan and a checkerboard, the avatar drawn in its pose.
