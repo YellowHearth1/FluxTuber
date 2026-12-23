@@ -81,6 +81,8 @@
       ? talk
       : { height_px: (view.manifest.canvas.height * 12) / 1080, duration_ms: 250 };
     const t = (now - view.moodJumpAt) / b.duration_ms;
+    // As with `once`: a frame begun just before the change waits for the jump.
+    if (t < 0 && t > -EARLY_MS / b.duration_ms) return { jump: 0, moving: true };
     return t >= 0 && t < 1 ? { jump: Math.sin(Math.PI * t) * b.height_px, moving: true } : { jump: 0, moving: false };
   }
 

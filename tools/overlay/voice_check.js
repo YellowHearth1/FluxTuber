@@ -86,6 +86,10 @@ rigCase("rig deafened counts as muted", { deafened: ["1"] }, "body,mic_off,deaf"
   const fresh = () => ({ talkStartedAt: 0 });
   say("start: top of the jump", round(at(undefined, true, undefined, 50, fresh())), "10 moving");
   say("start: a frame begun just before the speech event waits for it", round(at("start", true, undefined, -8, fresh())), "0 moving");
+  const mood = (now) => round(ctx.ftBounce.onMood({ moodJumpAt: 0, manifest: { canvas: { height: 1080 } } }, { bounce_on_mood: true }, now));
+  say("mood: a frame begun just before the change waits for it", mood(-8), "0 moving");
+  say("mood: top of the jump", mood(125), "12 moving");
+  say("mood: still after it", mood(300), "0");
   say("start: still after it", round(at("start", true, undefined, 250, fresh())), "0");
   say("rhythm: top of the third jump", round(at("rhythm", true, undefined, 250, fresh())), "10 moving");
   const r = fresh();
