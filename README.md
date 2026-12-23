@@ -95,7 +95,8 @@ direct peer-to-peer links, are being built.
   services; not yet tried live.
 - **Expressions and toggles**: an avatar can have several expressions (sleepy, grinning) and
   things that switch on their own (a cap, glasses). They are switched in the window, on the
-  control page, by a reward or from [hotkeys, a Stream Deck or a script](docs/guide/control.md).
+  control page, by a reward or from [hotkeys, a Stream Deck or a script](docs/guide/control.md);
+  one button can also step round all the expressions or a group of toggles.
 - An OBS overlay with bounce, dimming, blinking and wobbling, sharp pixel art, parts that stay
   put while the avatar jumps, a jump when the expression changes, a squash on every blink,
   sprite sheets, tints, parts that go round the rainbow and parts that trail behind like hair. The link can put the avatars at the
