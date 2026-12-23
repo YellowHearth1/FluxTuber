@@ -154,6 +154,8 @@ marks what comes from general knowledge only.
     (0.1) and moving by `breathMoveX`/`breathHeight` (0/30 px). FluxTuber breathes about the
     middle, so this becomes a `breathe` of half the growth and a sway of half the distance at the
     same pace. `breathRotation`, breath tints and "stop while talking" are not carried over.
+  - Picture tints: `<tint r g b a/>` (0 to 1) inside a picture element, or `<idleTint>`,
+    `<talkTint>`… on the layer in older files. They become the part's `tint` and `opacity`.
 
 ## 4b. PNGTuber Plus saves (2026-12-22, from real `.save` files)
 

@@ -26,6 +26,7 @@ use crate::rig::{Draft, StoredPicture, finish, round2};
 
 mod anim;
 mod breath;
+mod look;
 mod states;
 
 /// RahiTuber's own defaults for attributes a file leaves out.
@@ -89,6 +90,8 @@ struct LayerPicture {
     stored: StoredPicture,
     offset: (f64, f64),
     sheet: Option<fluxtuber_format::Sheet>,
+    /// The picture's tint and opacity.
+    tint: (Option<String>, f32),
 }
 
 impl LayerPicture {
@@ -249,6 +252,7 @@ pub fn import(
             };
             let (w, h) = picture.frame();
             let (offset, sheet) = (picture.offset, picture.sheet);
+            let (tint, opacity) = picture.tint.clone();
             let path = picture.stored.path;
             // The pivot is a point on the idle picture; other pictures are centred on the idle
             // picture's centre moved by their idle offset. A sprite sheet counts one frame.
@@ -274,10 +278,10 @@ pub fn import(
                 breathe,
                 flip_x: false,
                 flip_y: false,
-                opacity: 1.0,
+                opacity,
                 blend: fluxtuber_format::Blend::Normal,
                 ignore_bounce: false,
-                tint: None,
+                tint,
                 rainbow_ms: None,
                 sheet,
                 mic: Visibility::Any,
@@ -331,6 +335,7 @@ impl PictureStore<'_> {
             number(node, "idleOffsetY", 0.0),
         );
         let (sheet, simplified) = anim::of(layer, element);
+        let tint = look::tint(layer, element);
         if simplified {
             warnings.add(WarningCode::AnimationIgnored, &picture_key(path));
         }
@@ -340,6 +345,7 @@ impl PictureStore<'_> {
                 stored: stored.clone(),
                 offset,
                 sheet,
+                tint,
             }));
         }
         let bytes = self
@@ -358,6 +364,7 @@ impl PictureStore<'_> {
             stored,
             offset,
             sheet,
+            tint,
         }))
     }
 }

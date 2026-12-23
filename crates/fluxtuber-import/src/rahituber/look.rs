@@ -1,0 +1,63 @@
+//! A RahiTuber picture's tint: `<tint r g b a/>` inside the picture element, each 0 to 1 (older
+//! files keep it on the layer as `<idleTint>`, `<talkTint>` and so on). It multiplies the
+//! picture, and its alpha makes the picture see-through.
+
+use roxmltree::Node;
+
+use super::{child, number};
+
+/// The layer-level name older files use for the tint of picture element `element`.
+fn old_name(element: &str) -> Option<&'static str> {
+    Some(match element {
+        "IdleSprite" => "idleTint",
+        "TalkSprite" => "talkTint",
+        "BlinkSprite" => "blinkTint",
+        "TalkBlinkSprite" => "talkBlinkTint",
+        "ScreamSprite" => "screamTint",
+        _ => return None,
+    })
+}
+
+/// The part's tint (`#rrggbb`, none for white) and opacity for picture element `element`.
+pub(super) fn tint(layer: Node, element: &str) -> (Option<String>, f32) {
+    let node = child(layer, element)
+        .and_then(|e| child(e, "tint"))
+        .or_else(|| old_name(element).and_then(|name| child(layer, name)));
+    let Some(node) = node else {
+        return (None, 1.0);
+    };
+    let channel = |key: &str| number(node, key, 1.0).clamp(0.0, 1.0);
+    let byte = |v: f64| (v * 255.0).round() as u8;
+    let rgb = [byte(channel("r")), byte(channel("g")), byte(channel("b"))];
+    let tint =
+        (rgb != [255, 255, 255]).then(|| format!("#{:02x}{:02x}{:02x}", rgb[0], rgb[1], rgb[2]));
+    let opacity = ((channel("a") * 100.0).round() / 100.0) as f32;
+    (tint, opacity)
+}
+
+#[cfg(test)]
+mod tests {
+    use roxmltree::Document;
+
+    use super::*;
+
+    fn tint_of(xml: &str, element: &str) -> (Option<String>, f32) {
+        let doc = Document::parse(xml).expect("test xml");
+        tint(doc.root_element(), element)
+    }
+
+    #[test]
+    fn a_tint_colours_and_fades_its_own_picture() {
+        let xml = r#"<layer><IdleSprite path="a.png"><tint r="1" g="0.5" b="0" a="0.5"/></IdleSprite>
+            <talkTint r="0" g="0" b="1" a="1"/><TalkSprite path="t.png"/></layer>"#;
+        assert_eq!(tint_of(xml, "IdleSprite"), (Some("#ff8000".into()), 0.5));
+        assert_eq!(
+            tint_of(xml, "TalkSprite"),
+            (Some("#0000ff".into()), 1.0),
+            "older files"
+        );
+        assert_eq!(tint_of(xml, "BlinkSprite"), (None, 1.0));
+        let white = r#"<layer><IdleSprite><tint r="1" g="1" b="1" a="1"/></IdleSprite></layer>"#;
+        assert_eq!(tint_of(white, "IdleSprite"), (None, 1.0));
+    }
+}
