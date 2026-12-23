@@ -149,6 +149,11 @@ marks what comes from general knowledge only.
     `<idleAnim>`, `<talkAnim>`, `<blinkAnim>`, `<talkBlinkAnim>`, `<screamAnim>`. FluxTuber plays
     the grid at `fps`, once when `loop` is false; a grid that `fCount` does not fill stands on its
     first frame (warned), because the empty cells would flash. Placement counts one frame.
+  - Breathing (2026-12-23, from the RahiTuber source): with `breathing` on, a layer rises from
+    rest to full and back every `breathTime` seconds (default 4), growing by `breathScaleX/Y`
+    (0.1) and moving by `breathMoveX`/`breathHeight` (0/30 px). FluxTuber breathes about the
+    middle, so this becomes a `breathe` of half the growth and a sway of half the distance at the
+    same pace. `breathRotation`, breath tints and "stop while talking" are not carried over.
 
 ## 4b. PNGTuber Plus saves (2026-12-22, from real `.save` files)
 

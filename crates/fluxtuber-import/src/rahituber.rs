@@ -25,6 +25,7 @@ use crate::png;
 use crate::rig::{Draft, StoredPicture, finish, round2};
 
 mod anim;
+mod breath;
 mod states;
 
 /// RahiTuber's own defaults for attributes a file leaves out.
@@ -240,6 +241,7 @@ pub fn import(
         // The first layer is drawn on top; every picture of one layer shares its draw order.
         let z = i32::try_from(count - index).unwrap_or(i32::MAX);
         let pivot = (number(*layer, "pivotX", 0.5), number(*layer, "pivotY", 0.5));
+        let (breathe, sway) = breath::of(*layer);
         let first_part = drafts.len();
         for (picture, mouth, eyes, scream, suffix) in variants {
             let Some(picture) = picture else {
@@ -266,10 +268,10 @@ pub fn import(
                 z,
                 mouth,
                 eyes,
-                wobble: None,
+                wobble: sway,
                 hop: None,
                 spin: None,
-                breathe: None,
+                breathe,
                 flip_x: false,
                 flip_y: false,
                 opacity: 1.0,
