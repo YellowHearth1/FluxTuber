@@ -96,7 +96,8 @@ direct peer-to-peer links, are being built.
   things that switch on their own (a cap, glasses). They are switched in the window, on the
   control page, by a reward or from [hotkeys, a Stream Deck or a script](docs/guide/control.md).
 - An OBS overlay with bounce, dimming, blinking and wobbling, sharp pixel art, parts that stay
-  put while the avatar jumps and a jump when the expression changes. The link can put the avatars at the
+  put while the avatar jumps, a jump when the expression changes, a squash on every blink,
+  sprite sheets, tints and parts that go round the rainbow. The link can put the avatars at the
   left, in the middle or at the right, label them with names, cross-fade pictures, start GIFs
   from the first frame and leave someone out ([guide](docs/guide/obs.md)).
 - A **microphone page** for streaming without Fluxer voice: the avatar talks when the browser
