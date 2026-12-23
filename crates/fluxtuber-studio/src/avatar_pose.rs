@@ -306,7 +306,8 @@ pub fn world(part: &Part, by_id: &HashMap<&str, &Part>) -> World {
     world_at(part, by_id, None)
 }
 
-fn world_at(part: &Part, by_id: &HashMap<&str, &Part>, clock: Option<Clock>) -> World {
+/// The same at a moment of the live preview's clock, with every sway, hop and turn on the way.
+pub fn world_at(part: &Part, by_id: &HashMap<&str, &Part>, clock: Option<Clock>) -> World {
     chain(part, by_id)
         .into_iter()
         .fold(World::ORIGIN, |w, p| w.child(p, clock))

@@ -72,10 +72,12 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
             a.preview = !a.preview;
             a.clock_ms = 0;
             a.started = Instant::now();
+            a.follow_trails();
         }
         ArrangeMsg::Tick(now) => {
             let ms = now.saturating_duration_since(a.started).as_millis();
             a.clock_ms = u32::try_from(ms).unwrap_or(u32::MAX);
+            a.follow_trails();
         }
         ArrangeMsg::Role(role) => {
             if let Some(id) = a.chosen.clone() {

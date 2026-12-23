@@ -29,7 +29,8 @@ impl Arrange {
         });
         let shaking = self.shake_now() != (0.0, 0.0);
         let squashing = self.squish_now() != 1.0;
-        let moving = self.lift_now() > 0.0 || hopping || always || shaking || squashing;
+        let moving =
+            self.lift_now() > 0.0 || hopping || always || shaking || squashing || self.trailing();
         Duration::from_millis(if moving {
             PREVIEW_JUMP_TICK_MS
         } else {

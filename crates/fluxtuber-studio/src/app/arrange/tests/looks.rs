@@ -1,5 +1,5 @@
 //! How parts look in the open «Розставити частини»: sprite sheets, replaced pictures, rainbows
-//! and the squash on blinking.
+//! the squash on blinking and parts that trail behind.
 
 use super::*;
 
@@ -167,4 +167,46 @@ fn squashing_on_a_blink_is_set_for_the_whole_avatar() {
     assert_eq!(a.fx.squish_on_blink, Some(0.1));
     edit(&mut a, ArrangeMsg::SquishOnBlink(false));
     assert_eq!(a.fx.squish_on_blink, None);
+}
+
+#[test]
+fn a_trailing_part_falls_behind_the_jump_in_the_live_preview_and_catches_up() {
+    let mut a = opened();
+    a.chosen = Some("body".into());
+    edit(&mut a, ArrangeMsg::Trail(true));
+    edit(&mut a, ArrangeMsg::TrailFollow(0.2));
+    edit(&mut a, ArrangeMsg::TrailStretch(1.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    let drag = a.chosen_part().expect("body").drag.expect("trails");
+    assert_eq!((drag.follow_ms, drag.stretch), (200, 1.0));
+    a.preview = true;
+    let run = |a: &mut Arrange, from: u32, to: u32| {
+        for ms in (from..=to).step_by(20) {
+            a.clock_ms = ms;
+            a.follow_trails();
+        }
+    };
+    // Speech starts at once and the avatar jumps; the body is left below where it belongs.
+    run(&mut a, 0, 100);
+    assert!(a.lift_now() > 0.0, "the avatar is in the air");
+    let lag = a.trails["body"].lag;
+    assert!(lag.1 > 5.0 && lag.0 == 0.0, "behind the jump: {lag:?}");
+    assert!(a.trailing());
+    assert_eq!(a.preview_tick(), std::time::Duration::from_millis(40));
+    let body = |a: &Arrange| {
+        a.pose()
+            .into_iter()
+            .find(|p| p.id == "body")
+            .expect("drawn")
+    };
+    let placed = body(&a);
+    assert!(placed.stretch.1 > 1.0, "the trailing picture stretches");
+    // The preview's made-up speech is silent from 5.1 s to 6 s: the body catches up and stays.
+    run(&mut a, 120, 5_900);
+    assert_eq!(a.trails["body"].lag, (0.0, 0.0));
+    assert_eq!(body(&a).stretch, (1.0, 1.0));
+    // Off with the preview: nothing is left behind.
+    edit(&mut a, ArrangeMsg::Preview);
+    a.follow_trails();
+    assert!(a.trails.is_empty());
 }

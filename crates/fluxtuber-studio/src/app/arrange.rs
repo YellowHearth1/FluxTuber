@@ -152,6 +152,8 @@ pub struct Arrange {
     /// Pictures added or replaced in this window since the file was loaded, by path. Those that
     /// no part uses any more are left out on save.
     swapped: BTreeSet<String>,
+    /// Where trailing parts are drawn in the live preview, by part id.
+    trails: HashMap<String, trail::Trail>,
 }
 
 /// Everything one undo step brings back.
@@ -178,6 +180,7 @@ impl Arrange {
             preview: false,
             clock_ms: 0,
             started: Instant::now(),
+            trails: HashMap::new(),
             tool: Tool::Move,
             chosen: None,
             dragging: None,
@@ -237,17 +240,23 @@ impl Arrange {
 
     /// The pictures shown now, bottom first; swaying parts sway while the live preview runs.
     pub fn pose(&self) -> Vec<Placed> {
-        let clock = self.preview.then(|| avatar_pose::Clock {
-            seconds: self.clock_ms as f32 / 1000.0,
-            since_talk_ms: arrange::talk_started(self.clock_ms)
-                .map(|start| (self.clock_ms - start) as f32),
-        });
+        let clock = self.preview.then(|| self.clock());
         let mut placed =
             avatar_pose::pose_shown(&self.parts, self.look_now(), clock, &self.shown());
         if self.preview {
             self.play_sheets(&mut placed, self.clock_ms);
+            self.place_trails(&mut placed);
         }
         placed
+    }
+
+    /// The live preview's moment, for placing parts as the overlay would.
+    fn clock(&self) -> avatar_pose::Clock {
+        avatar_pose::Clock {
+            seconds: self.clock_ms as f32 / 1000.0,
+            since_talk_ms: arrange::talk_started(self.clock_ms)
+                .map(|start| (self.clock_ms - start) as f32),
+        }
     }
 
     /// The avatar file's expressions and toggles, empty while it loads.
@@ -532,6 +541,7 @@ mod messages;
 mod preview;
 mod replace;
 mod sheet;
+mod trail;
 mod zoom;
 
 use edit::edit;
