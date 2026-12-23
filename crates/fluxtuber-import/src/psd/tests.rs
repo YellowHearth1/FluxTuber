@@ -17,6 +17,8 @@ enum Layer {
     Folder(&'static str),
     /// A small grey square with a blend mode and an opacity.
     Blended(&'static str, &'static [u8; 4], u8),
+    /// A red rectangle clipped to the layer under it.
+    Clipping(&'static str, (i32, i32), (i32, i32)),
 }
 
 fn pixels(name: &'static str, at: (i32, i32), size: (i32, i32), colour: [u8; 4]) -> Layer {
@@ -103,6 +105,7 @@ struct Written {
     hidden: bool,
     blend: &'static [u8; 4],
     opacity: u8,
+    clipping: bool,
     section: Option<u32>,
 }
 
@@ -135,6 +138,7 @@ fn written(layer: &Layer) -> Written {
                 hidden: *hidden,
                 blend: b"norm",
                 opacity: 255,
+                clipping: false,
                 section: None,
             }
         }
@@ -149,8 +153,26 @@ fn written(layer: &Layer) -> Written {
             hidden: false,
             blend,
             opacity: *opacity,
+            clipping: false,
             section: None,
         },
+        Layer::Clipping(name, at, size) => {
+            let (w, h) = (size.0 as usize, size.1 as usize);
+            Written {
+                name,
+                at: *at,
+                size: *size,
+                channels: [(-1, 255), (0, 255), (1, 0), (2, 0)]
+                    .into_iter()
+                    .map(|(id, v)| (id, channel(v, w, h, true)))
+                    .collect(),
+                hidden: false,
+                blend: b"norm",
+                opacity: 255,
+                clipping: true,
+                section: None,
+            }
+        }
         Layer::Divider => Written {
             name: "</Layer group>",
             at: (0, 0),
@@ -159,6 +181,7 @@ fn written(layer: &Layer) -> Written {
             hidden: false,
             blend: b"norm",
             opacity: 255,
+            clipping: false,
             section: Some(3),
         },
         Layer::Folder(name) => Written {
@@ -169,6 +192,7 @@ fn written(layer: &Layer) -> Written {
             hidden: false,
             blend: b"pass",
             opacity: 255,
+            clipping: false,
             section: Some(1),
         },
     }
@@ -190,7 +214,12 @@ fn psd(width: u32, height: u32, layers: &[Layer]) -> Vec<u8> {
         }
         records.extend_from_slice(b"8BIM");
         records.extend_from_slice(l.blend);
-        records.extend_from_slice(&[l.opacity, 0, if l.hidden { 2 } else { 0 }, 0]);
+        records.extend_from_slice(&[
+            l.opacity,
+            u8::from(l.clipping),
+            if l.hidden { 2 } else { 0 },
+            0,
+        ]);
         let extra = extra(l.name, l.section);
         be32(&mut records, extra.len() as u32);
         records.extend_from_slice(&extra);
@@ -259,6 +288,42 @@ fn layers_become_parts_at_their_places_with_guessed_roles() {
     let mouth = &parts[1];
     assert_eq!(mouth.mouth, Visibility::Open);
     assert!(mouth.z > body.z, "later records draw on top");
+}
+
+#[test]
+fn a_clipping_layer_hangs_from_the_layer_under_it_and_shows_only_on_it() {
+    let file = psd(
+        100,
+        100,
+        &[
+            // Nothing under it: drawn whole, with a warning.
+            Layer::Clipping("stray", (0, 0), (10, 10)),
+            pixels("shirt", (10, 20), (40, 40), [0, 200, 0, 255]),
+            Layer::Clipping("stripe", (0, 30), (60, 4)),
+            Layer::Clipping("dots", (20, 40), (4, 4)),
+            pixels("hat", (60, 0), (20, 10), [0, 0, 200, 255]),
+        ],
+    );
+    let (_, imported) = import_any(&file, "Test").expect("imports");
+    assert!(
+        imported
+            .warnings
+            .iter()
+            .any(|w| w.code == WarningCode::MasksIgnored && w.detail.contains("stray"))
+    );
+    let parts = parts(&file);
+    let named = |n: &str| parts.iter().find(|p| p.name == n).expect(n);
+    let shirt = named("shirt");
+    assert_eq!((shirt.parent.as_deref(), shirt.clip), (None, false));
+    // Both clipping layers above the shirt clip to it, placed from its middle (30, 40).
+    for (name, at) in [("stripe", (0.0, -8.0)), ("dots", (-8.0, 2.0))] {
+        let p = named(name);
+        assert_eq!(p.parent.as_deref(), Some(shirt.id.as_str()), "{name}");
+        assert!(p.clip, "{name}");
+        assert_eq!((p.x, p.y), at, "{name}");
+    }
+    assert_eq!((named("stray").clip, named("hat").clip), (false, false));
+    assert_eq!(named("hat").parent, None);
 }
 
 #[test]

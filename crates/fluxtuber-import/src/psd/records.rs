@@ -42,6 +42,8 @@ pub(super) struct Record<'a> {
     /// The second, fill opacity, which Photoshop keeps apart from the layer opacity.
     pub(super) fill: u8,
     pub(super) hidden: bool,
+    /// Clipped to the layer under it (a clipping layer).
+    pub(super) clipping: bool,
     pub(super) section: Section,
     mask: bool,
 }
@@ -149,7 +151,7 @@ fn record<'a>(r: &mut Reader<'a>, max_side: u32) -> Result<(Record<'a>, Vec<u32>
     }
     let blend = r.four()?;
     let opacity = r.u8()?;
-    let _clipping = r.u8()?;
+    let clipping = r.u8()?;
     let flags = r.u8()?;
     let _filler = r.u8()?;
     let extra_len = r.u32()?;
@@ -203,6 +205,7 @@ fn record<'a>(r: &mut Reader<'a>, max_side: u32) -> Result<(Record<'a>, Vec<u32>
         opacity,
         fill,
         hidden: flags & HIDDEN != 0,
+        clipping: clipping != 0,
         section,
         mask: mask_len > 0,
     };

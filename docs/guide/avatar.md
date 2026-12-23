@@ -169,7 +169,8 @@ files" card, press "Place the parts" next to the avatar.
    much it stretches and turns while it is behind. It shows in OBS and in "Live preview".
    "Shows only on the part it hangs from" is a clipping mask, as in a drawing program: a
    pattern on a shirt or a blush on a cheek is cut to the parent's picture. OBS cuts it; the
-   window shows it whole.
+   window shows it whole. Clipping layers in a PSD come in that way, hanging from the layer
+   they are clipped to.
    "Stays put when the avatar jumps"
    suits a desk, a microphone or a frame in front of the character: the part and everything
    hanging from it stay where they are while the rest jumps.

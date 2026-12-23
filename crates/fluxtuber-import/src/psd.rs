@@ -156,7 +156,8 @@ fn picture(out: &mut Layered, layer: &Record<'_>, parent: Option<&str>) -> Resul
         b"over" => Some(Blend::Overlay),
         _ => None,
     };
-    let mix = Mix::new(out, name, opacity, blend);
+    let mut mix = Mix::new(out, name, opacity, blend);
+    mix.clipped = layer.clipping;
     if layer.masked() {
         out.warn(WarningCode::MasksIgnored, name);
     }

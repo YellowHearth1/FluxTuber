@@ -1,7 +1,8 @@
 //! What OpenRaster and Krita drawings have in common: a canvas and a tree of layers and groups.
 //! Each reader walks its own file and hands the layers here; this builds the avatar: every
 //! visible layer a part at the place it was drawn, groups as folders, and what each part does
-//! guessed from its name (open mouth, closed eyes, hair that sways).
+//! guessed from its name (open mouth, closed eyes, hair that sways). A clipping layer hangs from
+//! the layer it is clipped to and shows only on it (`clip`).
 
 use std::collections::BTreeMap;
 use std::io::{Cursor, Read};
@@ -26,11 +27,13 @@ pub(crate) fn see_through(opacity: Option<&str>, full: f64) -> bool {
         .is_some_and(|o| o < full * 0.99)
 }
 
-/// How a layer mixes into the parts under it: how see-through it is and its blend mode.
+/// How a layer mixes into the parts under it: how see-through it is, its blend mode, and
+/// whether it is clipped to the layer under it (a clipping layer).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Mix {
     pub opacity: f32,
     pub blend: Blend,
+    pub clipped: bool,
 }
 
 impl Mix {
@@ -48,6 +51,7 @@ impl Mix {
         Self {
             opacity: opacity as f32,
             blend: blend.unwrap_or_default(),
+            clipped: false,
         }
     }
 }
@@ -105,6 +109,9 @@ pub(crate) struct Layered {
     images: BTreeMap<String, Vec<u8>>,
     pub(crate) warnings: Warnings,
     total: usize,
+    /// The last layer that is not a clipping layer in each group (`None`: the top level): what
+    /// the clipping layers above it are clipped to, with its place.
+    bases: BTreeMap<Option<String>, (String, f32, f32)>,
 }
 
 impl Layered {
@@ -115,6 +122,7 @@ impl Layered {
             images: BTreeMap::new(),
             warnings: Warnings::default(),
             total: 0,
+            bases: BTreeMap::new(),
         }
     }
 
@@ -212,6 +220,21 @@ impl Layered {
         part.image = Some(path.clone());
         part.opacity = mix.opacity;
         part.blend = mix.blend;
+        let group = parent.map(str::to_owned);
+        match self.bases.get(&group) {
+            // A clipping layer hangs from its base, placed from the base's middle, and shows
+            // only on it.
+            Some((base, bx, by)) if mix.clipped => {
+                part.parent = Some(base.clone());
+                part.x -= bx;
+                part.y -= by;
+                part.clip = true;
+            }
+            None if mix.clipped => self.warnings.add(WarningCode::MasksIgnored, name),
+            _ => {
+                self.bases.insert(group, (id.clone(), part.x, part.y));
+            }
+        }
         self.images.insert(path, png);
         self.parts.push(part);
         Ok(())
