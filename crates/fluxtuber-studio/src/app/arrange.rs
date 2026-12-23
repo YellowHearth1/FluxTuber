@@ -4,7 +4,7 @@
 //! writes the changed avatar file back under the same id.
 
 use std::collections::{BTreeSet, HashMap};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use fluxtuber_format::{AvatarArchive, AvatarBody, Effects, Part, Point};
 use iced::Task;
@@ -32,12 +32,6 @@ pub const MAX_SHAKE_PX: f32 = 40.0;
 pub const JUMP_MS: std::ops::RangeInclusive<u32> = 100..=1500;
 /// Longest part name kept, as in the simple editor.
 pub const MAX_PART_NAME: usize = 64;
-/// How often the live preview looks at the clock while the avatar jumps, in milliseconds: a
-/// smooth jump needs about 25 frames a second.
-const PREVIEW_JUMP_TICK_MS: u64 = 40;
-/// How often it looks otherwise: speech changes every 150 ms and a blink lasts about as long,
-/// so a slower clock shows the same and redraws the window far less often.
-const PREVIEW_CALM_TICK_MS: u64 = 150;
 
 /// What a drag on the canvas does to the chosen part.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -234,45 +228,6 @@ impl Arrange {
             eyes_closed: arrange::blinking_at(self.clock_ms, self.effects().blink),
             screaming: arrange::screaming_at(self.clock_ms, self.fx.scream),
             ..self.look
-        }
-    }
-
-    /// How often the live preview needs the clock now: often only while the avatar jumps.
-    pub fn preview_tick(&self) -> Duration {
-        // Swaying, turning and breathing parts, a jump and hopping parts move every frame.
-        let hopping = self.preview
-            && arrange::talking_at(self.clock_ms)
-            && self.parts.iter().any(|p| p.hop.is_some());
-        let always = self
-            .parts
-            .iter()
-            .any(|p| p.wobble.is_some() || p.spin.is_some() || p.breathe.is_some());
-        let shaking = self.shake_now() != (0.0, 0.0);
-        let moving = self.lift_now() > 0.0 || hopping || always || shaking;
-        Duration::from_millis(if moving {
-            PREVIEW_JUMP_TICK_MS
-        } else {
-            PREVIEW_CALM_TICK_MS
-        })
-    }
-
-    /// How far the avatar is shaken in the live preview now, in canvas pixels: only while it
-    /// screams.
-    pub fn shake_now(&self) -> (f32, f32) {
-        match self.fx.scream {
-            Some(s) if self.look_now().for_parts(&self.parts).screaming => {
-                arrange::shake_at(self.clock_ms as f32, s.shake_px)
-            }
-            _ => (0.0, 0.0),
-        }
-    }
-
-    /// How high the avatar jumps in the live preview now, in canvas pixels.
-    pub fn lift_now(&self) -> f32 {
-        if self.preview {
-            arrange::lift_at(self.clock_ms, self.effects().bounce_on_talk)
-        } else {
-            0.0
         }
     }
 
@@ -574,6 +529,7 @@ impl App {
 mod edit;
 mod files;
 mod messages;
+mod preview;
 mod replace;
 mod sheet;
 mod zoom;

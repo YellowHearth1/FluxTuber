@@ -198,3 +198,18 @@ fn rhythm_jumps_again_and_loudness_stays_up_while_talking() {
     }
     assert_eq!(lift_at(300, loud), 0.0, "silent");
 }
+
+#[test]
+fn the_squash_on_a_blink_follows_the_overlay() {
+    let blink = Some(Blink {
+        interval_ms: 1000,
+        duration_ms: 100,
+    });
+    let at = |ms| (squish_at(ms, blink, 0.2) * 1000.0).round() / 1000.0;
+    assert_eq!(at(500), 1.0, "before the first blink");
+    assert_eq!(at(900), 0.833, "squeezed as the blink starts");
+    assert_eq!(at(1150), 1.2, "tallest a quarter second later");
+    assert_eq!(at(1250), 1.0, "back to its height");
+    assert_eq!(at(1900), 0.833, "again at the next blink");
+    assert_eq!(squish_at(900, None, 0.2), 1.0, "no blinking, no squash");
+}

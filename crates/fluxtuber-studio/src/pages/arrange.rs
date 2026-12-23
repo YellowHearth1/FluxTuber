@@ -439,15 +439,22 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
     );
     let moods = mood_choices(a, c);
     // The live preview's jump and shake move every picture together, as the overlay does;
-    // parts that ignore the jump only shake.
+    // parts that ignore the jump only shake. A squash on blinking presses everything towards
+    // the bottom edge of the canvas.
     let lift = a.lift_now();
     let (shake_x, shake_y) = a.shake_now();
+    let squish = a.squish_now();
+    let bottom = a.canvas().1;
     let pose = a
         .pose()
         .into_iter()
         .map(|mut p| {
             p.x += shake_x;
             p.y += shake_y - if p.ignores_bounce { 0.0 } else { lift };
+            if squish != 1.0 {
+                p.y = bottom - (bottom - p.y) * squish;
+                p.stretch.1 *= squish;
+            }
             p
         })
         .collect();

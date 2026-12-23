@@ -195,6 +195,29 @@ pub fn lift_at(ms: u32, bounce: Option<Bounce>) -> f32 {
     }
 }
 
+/// The avatar's height, as a share, `ms` into the preview when it squashes by `amount` on every
+/// blink, the way the overlay's bounce.js does it: down to 1 / (1 + amount) as the blink starts,
+/// up to 1 + amount a quarter of a second later, and back to 1 a tenth of a second after that.
+pub fn squish_at(ms: u32, blink: Option<Blink>, amount: f32) -> f32 {
+    const UP_MS: f32 = 250.0;
+    const BACK_MS: f32 = 100.0;
+    let Some(b) = blink.filter(|b| b.interval_ms > b.duration_ms) else {
+        return 1.0;
+    };
+    // Blinks start at the end of every interval, `duration_ms` before it ends.
+    let since = (ms + b.duration_ms) % b.interval_ms;
+    let t = since as f32;
+    let high = 1.0 + amount;
+    let ease = |x: f32| (std::f32::consts::FRAC_PI_2 * x).sin();
+    if ms + b.duration_ms < b.interval_ms || t >= UP_MS + BACK_MS {
+        1.0
+    } else if t < UP_MS {
+        1.0 / high + (high - 1.0 / high) * ease(t / UP_MS)
+    } else {
+        high + (1.0 - high) * ease((t - UP_MS) / BACK_MS)
+    }
+}
+
 /// How long screaming lasts after the voice was last loud enough, in milliseconds, as in the
 /// overlay: short dips between loud syllables do not end it.
 pub const SCREAM_HOLD_MS: u32 = 300;
