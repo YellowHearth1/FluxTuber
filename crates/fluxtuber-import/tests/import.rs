@@ -65,6 +65,8 @@ fn centres(archive: &AvatarArchive) -> HashMap<String, (f64, f64)> {
             scale *= f64::from(p.scale);
         }
         let (w, h) = png::size(&archive.images[image]).expect("fixture should load");
+        // A sprite sheet is placed by one frame.
+        let (w, h) = part.sheet.map_or((w, h), |s| (w / s.columns, h / s.rows));
         let dx = (f64::from(w) / 2.0 - f64::from(part.pivot_x)) * scale;
         let dy = (f64::from(h) / 2.0 - f64::from(part.pivot_y)) * scale;
         let (s, c) = angle.sin_cos();
@@ -379,10 +381,8 @@ fn pngtuber_plus_parts_land_where_plus_draws_them() {
     assert_eq!(sway.x_amp, 2.0);
     assert!((sway.x_freq - 0.477).abs() < 0.001, "{}", sway.x_freq);
     assert!(parts(archive).iter().all(|p| p.name != "ghost"));
-    assert!(
-        by_name("sheet").image.is_none(),
-        "sprite sheets are left out"
-    );
+    let sheet = by_name("sheet").sheet.expect("a sprite sheet");
+    assert_eq!((sheet.columns, sheet.rows, sheet.fps), (2, 1, 10.0));
     assert!(by_name("scarf").ignore_bounce);
     assert!(!by_name("body").ignore_bounce);
 
@@ -399,7 +399,10 @@ fn pngtuber_plus_parts_land_where_plus_draws_them() {
     assert_eq!(fx.dim_when_silent, None);
     let codes: Vec<WarningCode> = imported.warnings.iter().map(|w| w.code.clone()).collect();
     assert!(codes.contains(&WarningCode::MotionLinksIgnored));
-    assert!(codes.contains(&WarningCode::AnimationIgnored));
+    assert!(
+        !codes.contains(&WarningCode::AnimationIgnored),
+        "sprite sheets come along"
+    );
 
     let (source, again) =
         fluxtuber_import::import_any(&plus_bytes(), "Plus").expect("found by content");

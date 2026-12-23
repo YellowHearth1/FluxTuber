@@ -15,13 +15,17 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::f64::consts::TAU;
 
-use fluxtuber_format::{Blink, Bounce, BounceKind, Effects, Expression, Part, Visibility, Wobble};
+use fluxtuber_format::{
+    Blink, Bounce, BounceKind, Effects, Expression, Part, Sheet, Visibility, Wobble,
+};
 
 use crate::Imported;
 use crate::error::{ImportError, WarningCode, Warnings};
 use crate::godot::{self, Variant};
 use crate::png;
 use crate::rig::{Draft, StoredPicture, finish, round2};
+
+mod sheet;
 
 /// Frames per second Remix assumes when `should_delta` is off and movement counts frames.
 const REMIX_FRAMES_PER_SECOND: f64 = 60.0;
@@ -318,6 +322,7 @@ impl Builder<'_, '_> {
 
         self.note_quirks(sprite, sx, sy);
         let picture = self.picture(sprite)?;
+        let sheet = picture.as_ref().and_then(|_| self.sheet(sprite));
         let (x, y) = match &parent {
             Some(p) => (p.offset.0 + position.0, p.offset.1 + position.1),
             None => position,
@@ -325,6 +330,11 @@ impl Builder<'_, '_> {
         let id = format!("p{}", self.drafts.len() + 1);
         let (image, size, pivot) = match picture {
             Some(StoredPicture { path, size: (w, h) }) => {
+                // A sprite sheet is placed by one frame, as Remix draws it.
+                let (w, h) = match sheet {
+                    Some(s) => ((w / s.columns).max(1), (h / s.rows).max(1)),
+                    None => (w, h),
+                };
                 let pivot = (f64::from(w) / 2.0 - offset.0, f64::from(h) / 2.0 - offset.1);
                 (Some(path), Some((w, h)), pivot)
             }
@@ -354,6 +364,7 @@ impl Builder<'_, '_> {
             blend: fluxtuber_format::Blend::Normal,
             ignore_bounce: false,
             tint: None,
+            sheet,
             mic: Visibility::Any,
             sound: Visibility::Any,
             scream: Visibility::Any,
@@ -399,18 +410,21 @@ impl Builder<'_, '_> {
         }
     }
 
+    /// The sprite's sheet, if its picture is one; see [`sheet::of`].
+    fn sheet(&mut self, sprite: &Sprite<'_>) -> Option<Sheet> {
+        let (sheet, simplified) = sheet::of(sprite.state);
+        if simplified {
+            self.warnings
+                .add(WarningCode::AnimationIgnored, &sprite.name);
+        }
+        sheet
+    }
+
     /// The archive path and size of the sprite's picture, or `None` for a folder.
     fn picture(&mut self, sprite: &Sprite<'_>) -> Result<Option<StoredPicture>, ImportError> {
         let st = sprite.state;
         let is_folder = st.get("folder").and_then(Variant::as_bool).unwrap_or(false);
         if is_folder || sprite.image_id == 0 {
-            return Ok(None);
-        }
-        let frames = |key| st.get(key).and_then(Variant::as_i64).unwrap_or(1);
-        if frames("hframes") > 1 || frames("vframes") > 1 {
-            // A sprite sheet drawn whole would show every frame at once.
-            self.warnings
-                .add(WarningCode::AnimationIgnored, &sprite.name);
             return Ok(None);
         }
         if let Some(known) = self.image_paths.get(&sprite.image_id) {

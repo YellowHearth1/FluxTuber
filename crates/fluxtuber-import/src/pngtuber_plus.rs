@@ -14,8 +14,10 @@
 //! - `xAmp`, `xFrq`, `yAmp`, `yFrq`: a sway of `sin(frame · frq) · amp` pixels at 60 frames a
 //!   second;
 //! - `ignoreBounce`: the sprite stays put while the avatar jumps;
-//! - physics that FluxTuber does not have yet (`drag`, `rotDrag`, `stretchAmount`, limits),
-//!   sprite sheets (`frames`) and clipping to the parent (`clipped`), which are reported.
+//! - `frames` and `animSpeed`: a sprite sheet of `frames` pictures side by side, played as
+//!   [`sheet`] says;
+//! - physics that FluxTuber does not have yet (`drag`, `rotDrag`, `stretchAmount`, limits) and
+//!   clipping to the parent (`clipped`), which are reported.
 //!
 //! Placement: a sprite's origin sits at `pos` from its parent's origin, and its picture is drawn
 //! centred at `offset` from its own origin. FluxTuber puts the pivot on that origin, so the
@@ -26,7 +28,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::f64::consts::TAU;
 
 use fluxtuber_format::archive::MAX_IMAGE_BYTES;
-use fluxtuber_format::{Effects, Part, Visibility, Wobble};
+use fluxtuber_format::manifest::{MAX_SHEET_FPS, MAX_SHEET_SIDE};
+use fluxtuber_format::{Effects, Part, Sheet, Visibility, Wobble};
 use serde_json::{Map, Value};
 
 use crate::Imported;
@@ -296,9 +299,17 @@ impl<'s> Builder<'s, '_> {
             .map_or(0, |p| p.1)
             .saturating_add(sprite.num("zindex") as i32);
         let picture = self.picture(sprite)?;
+        let sheet = picture.as_ref().and_then(|_| sheet(sprite));
+        if picture.is_some() && sheet.is_none() && sprite.num("frames") > 1.0 {
+            // More frames than a sheet can hold: the picture is shown whole.
+            self.warnings
+                .add(WarningCode::AnimationIgnored, &sprite.name);
+        }
         let id = format!("p{}", self.drafts.len() + 1);
         let (image, size, pivot) = match picture {
             Some(StoredPicture { path, size: (w, h) }) => {
+                // A sprite sheet is placed by one frame.
+                let w = sheet.map_or(w, |s| (w / s.columns).max(1));
                 let pivot = (f64::from(w) / 2.0 - offset.0, f64::from(h) / 2.0 - offset.1);
                 (Some(path), Some((w, h)), pivot)
             }
@@ -331,6 +342,7 @@ impl<'s> Builder<'s, '_> {
             blend: fluxtuber_format::Blend::Normal,
             ignore_bounce: sprite.flag("ignoreBounce"),
             tint: None,
+            sheet,
         };
         self.drafts.push(Draft { part, size });
         self.shown_in.push((id.clone(), shown));
@@ -369,12 +381,6 @@ impl<'s> Builder<'s, '_> {
         let Some(text) = sprite.fields.get("imageData").and_then(Value::as_str) else {
             return Ok(None);
         };
-        if sprite.num("frames") > 1.0 {
-            // A sprite sheet drawn whole would show every frame at once.
-            self.warnings
-                .add(WarningCode::AnimationIgnored, &sprite.name);
-            return Ok(None);
-        }
         if let Some(known) = self.stored.get(text) {
             return Ok(Some(known.clone()));
         }
@@ -394,6 +400,30 @@ impl<'s> Builder<'s, '_> {
         self.stored.insert(text, stored.clone());
         Ok(Some(stored))
     }
+}
+
+/// A sprite sheet: `frames` pictures side by side. `animSpeed` 0 stands on the first frame;
+/// otherwise a frame lasts `360 / animSpeed` ticks of 60 a second, as whole ticks.
+fn sheet(sprite: &Sprite<'_>) -> Option<Sheet> {
+    let frames = sprite.num("frames");
+    if !(frames > 1.0 && frames <= f64::from(MAX_SHEET_SIDE)) {
+        return None;
+    }
+    let columns = frames as u32;
+    let speed = sprite.num("animSpeed");
+    let fps = if speed > 0.0 {
+        let ticks = (360.0 / speed.max(1.0)).floor().max(1.0);
+        (60.0 / ticks).min(f64::from(MAX_SHEET_FPS)) as f32
+    } else {
+        0.0
+    };
+    Some(Sheet {
+        columns,
+        rows: 1,
+        fps,
+        once: false,
+        frame: 0,
+    })
 }
 
 /// The sway, turned from per-frame numbers into cycles per second.

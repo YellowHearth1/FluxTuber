@@ -87,6 +87,7 @@ when there is no `deafened`. Without them the normal frames are shown. Older rea
 | `opacity` | `1` | How see-through the picture is, from `0` (not seen) to `1` (as drawn); children keep their own. |
 | `ignore_bounce` | `false` (not written) | `true`: the part, and every part hanging from it, stays where it is while the whole avatar jumps (`effects.bounce_on_talk`), like a desk or a microphone in front of the character. It still shakes when the avatar screams. |
 | `tint` | none (not written) | A colour the picture is multiplied by, written `#rrggbb`. White keeps the picture as drawn, so one grey picture can be coloured differently in each part. |
+| `sheet` | none (not written) | The picture is a sprite sheet: `{"columns": 4, "rows": 1, "fps": 8}` cuts it into 4 × 1 equal frames, counted left to right, then top to bottom, and plays them 8 a second. `"once": true` stops on the last frame; `"fps": 0` stands on `"frame"` (counted from 0). The part is placed by one frame, so its pivot is inside a frame. Up to 64 columns or rows, 256 frames and 60 frames a second. |
 | `blend` | `"normal"` | How the picture mixes with the parts drawn under it: `normal`, `multiply` (shading), `screen` (soft light), `add` (glow, also called Linear Dodge) or `overlay`. The importers keep these from Krita, OpenRaster and PSD layers. |
 
 A hidden parent hides its children. `mic`, `sound` and `scream` are left out of files when they

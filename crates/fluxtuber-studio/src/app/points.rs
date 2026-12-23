@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use fluxtuber_format::{Anchors, Manifest, Point, Rect};
 use iced::Task;
 
-use super::picture::{Picture, decode};
+use super::picture::{Picture, decode_frame};
 use super::{App, Message};
 use crate::api::ApiError;
 use crate::avatar_pose::{self, Placed};
@@ -233,10 +233,14 @@ async fn load(client: crate::api::Client, id: String) -> Result<Box<Loaded>, Api
             .await?;
         files.push((path, bytes));
     }
+    let sheets = crate::app::picture::sheets(&manifest);
     let pictures = tokio::task::spawn_blocking(move || {
         files
             .into_iter()
-            .filter_map(|(path, bytes)| decode(&bytes).map(|p| (path, p)))
+            .filter_map(|(path, bytes)| {
+                let sheet = sheets.get(&path).copied();
+                decode_frame(&bytes, sheet).map(|p| (path, p))
+            })
             .collect()
     })
     .await

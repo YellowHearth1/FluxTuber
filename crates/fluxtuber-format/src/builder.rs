@@ -406,6 +406,7 @@ fn layers(
             blend: crate::Blend::Normal,
             ignore_bounce: layer.stays,
             tint: None,
+            sheet: None,
         });
     }
     let has = |role| list.iter().any(|l| l.role == role);

@@ -161,6 +161,7 @@ impl Layered {
             blend: Blend::Normal,
             ignore_bounce: false,
             tint: None,
+            sheet: None,
         };
         LayerRole::guess(&name).apply(&mut part);
         if guess_sway(&name) {

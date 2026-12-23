@@ -157,7 +157,7 @@ function buildView(participant, manifest) {
     // Rig parts the expression and toggles hide now (expressions.js).
     hidden: new Set(),
     pictureUrl: (path) => imageUrl(participant.avatar, path),
-    showPicture: (img, url) => showPicture(img, url, manifest.chroma_key),
+    showPicture: (img, url) => ftSheets.restore(img, url) || showPicture(img, url, manifest.chroma_key),
   };
   const body = manifest.avatar;
   if (body.kind === "frames") {
@@ -181,7 +181,13 @@ function buildView(participant, manifest) {
       let img = null;
       if (part.image) {
         img = new Image();
-        showPicture(img, imageUrl(participant.avatar, part.image), manifest.chroma_key);
+        const url = imageUrl(participant.avatar, part.image);
+        if (ftSheets.valid(part.sheet)) {
+          const source = (u) => (manifest.chroma_key ? ftKeyedImageUrl(u, manifest.chroma_key) : Promise.resolve(u));
+          ftSheets.attach(img, url, part.sheet, source, wake, () => showPicture(img, url, manifest.chroma_key));
+        } else {
+          showPicture(img, url, manifest.chroma_key);
+        }
         img.style.transformOrigin = `${part.pivot_x || 0}px ${part.pivot_y || 0}px`;
         // How the part mixes with those under it, like a layer in a drawing program. The
         // avatar's canvas is its own group, so a part never mixes with the game behind OBS.
@@ -309,7 +315,7 @@ function animate(view, id, now) {
   // Talking moves need every frame; a slow sway, turn or breath looks as smooth at about 30
   // frames a second and costs half as much.
   const still = Math.min(view.nextBlinkAt, view.blinkUntil > now ? view.blinkUntil : Infinity, loud.until);
-  const next = bouncing || hopping || shaking ? now : view.moving ? Math.min(now + SWAY_FRAME_MS, still) : still;
+  let next = bouncing || hopping || shaking ? now : view.moving ? Math.min(now + SWAY_FRAME_MS, still) : still;
   const s = view.scale;
   put(view.canvas, "transform", `translate(${loud.dx * s}px, ${(loud.dy - jump) * s}px) scale(${s})`);
   const brightness = talking ? (fx.brighten_on_talk ?? 1) : (fx.dim_when_silent ?? 1);
@@ -348,8 +354,10 @@ function animate(view, id, now) {
   // A scream mouth takes the place of the talking mouth; without one the talking mouth stays.
   if (view.canScream === undefined) view.canScream = view.parts.some(({ part }) => part.scream === "open");
   const screaming = loud.screaming && view.canScream;
-  for (const { part, img, chain } of view.parts) {
+  const worn = view.costume ? view.costume.saved : null;
+  for (const { part, img, chain, appliedUrl } of view.parts) {
     if (!img) continue;
+    if (img.ftSheet && !(worn && worn.has(img))) next = Math.min(next, ftSheets.play(img, appliedUrl, now));
     let visible = true;
     let x = 0, y = 0, angle = 0, scale = 1;
     // A part that ignores the jump (and everything hanging from it) is moved back down by it.

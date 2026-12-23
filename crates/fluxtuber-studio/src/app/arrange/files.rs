@@ -2,7 +2,7 @@
 
 use fluxtuber_format::{AvatarArchive, AvatarBody, Part};
 
-use super::super::picture::{Picture, decode};
+use super::super::picture::{Picture, decode_frame, sheets};
 use crate::api::ApiError;
 
 /// The avatar file and its decoded pictures, by path.
@@ -19,10 +19,13 @@ async fn unpack(bytes: Vec<u8>) -> Result<Box<Loaded>, ApiError> {
             code: "bad_avatar_file".into(),
             detail: e.to_string(),
         })?;
+        let sheets = sheets(&archive.manifest);
         let pictures = archive
             .images
             .iter()
-            .filter_map(|(path, bytes)| decode(bytes).map(|p| (path.clone(), p)))
+            .filter_map(|(path, bytes)| {
+                decode_frame(bytes, sheets.get(path).copied()).map(|p| (path.clone(), p))
+            })
             .collect();
         Ok(Box::new((archive, pictures)))
     })

@@ -98,7 +98,10 @@ marks what comes from general knowledge only.
     `bounce_energy` E and `bounce_gravity` g, so height = E²/2g and time = 2E/g.
   - State 0 is the avatar as drawn. Since 2026-12-21 the other states become expressions
     named `state-2`, `state-3`… that carry only which parts show (`visible` per state); their
-    positions, pictures and motion are not carried over. Sprite sheets (`hframes`/`vframes` > 1) and `WiggleApp` tails are
+    positions, pictures and motion are not carried over. Since 2026-12-23 sprite sheets (`hframes` × `vframes`, frame order left to right, then down)
+    become FluxTuber sheets, played at `animation_speed` frames a second, once with `one_shot`,
+    or standing on `frame` with `non_animated_sheet`; `advanced_lipsync` mouth frames and
+    frames that follow the mouse stand on the first frame with a warning. `WiggleApp` tails are
     simplified with a warning. The five demo models convert; renders of *PickleModel* and
     *PicklesModelJoypad* matched Remix's layout by eye.
 
@@ -139,7 +142,10 @@ marks what comes from general knowledge only.
   parts that turn about a point (hair, ribbons), so the picture's centre is `pos + offset` and the
   turning point is the sprite's origin. The importer (`fluxtuber-import::pngtuber_plus`) follows
   that, and hangs nested sprites from their parent's origin; nested sprites were checked only on
-  our own test file. Physics, sprite sheets and clipping are reported, costumes 2 to 10 become
+  our own test file. Sprite sheets (`frames` pictures side by side) become FluxTuber sheets: with
+  `animSpeed` 0 they stand on the first frame, otherwise one frame lasts `360 / animSpeed`
+  ticks of 60 a second, counted in whole ticks (2026-12-23, read from how PNGTuber Remix opens
+  such saves). Physics and clipping are reported, costumes 2 to 10 become
   expressions `costume-2`… The whole-avatar bounce lives in the program's settings, not in the
   save, so imports get FluxTuber's usual jump.
 

@@ -14,8 +14,10 @@ use crate::expression::{self, Expression, Toggle, expression_paths};
 
 mod effects;
 mod rig_check;
+mod sheet;
 pub use effects::{Blink, Bounce, BounceKind, Effects, Scream};
 use rig_check::validate_rig;
+pub use sheet::{MAX_SHEET_FPS, MAX_SHEET_FRAMES, MAX_SHEET_SIDE, Sheet};
 
 /// Value of the `format` field. Lets a reader reject JSON that only looks similar.
 pub const FORMAT_ID: &str = "fluxtuber-avatar";
@@ -283,6 +285,10 @@ pub struct Part {
     /// picture can be drawn in grey and coloured per part. Not written when there is none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tint: Option<String>,
+    /// The picture is a sprite sheet: frames in a grid, played one at a time. Not written
+    /// when the picture is a single frame.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sheet: Option<Sheet>,
 }
 
 /// The red, green and blue of a `#rrggbb` colour, or `None` when it is written another way.
@@ -322,7 +328,7 @@ fn is_one(value: &f32) -> bool {
     *value == 1.0
 }
 
-fn is_false(value: &bool) -> bool {
+pub(crate) fn is_false(value: &bool) -> bool {
     !*value
 }
 

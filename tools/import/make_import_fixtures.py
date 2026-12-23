@@ -317,7 +317,7 @@ PLUS_SPRITES = [
      {"zindex": 2, "costumeLayers": "[1, 1, 0, 0, 0, 0, 0, 0, 0, 0]", "ignoreBounce": True}),
     ("ghost", 108, None, (30, 30), (0, 0), (6, 6, (255, 255, 255, 255)),
      {"costumeLayers": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0]"}),
-    ("sheet", 109, None, (0, 20), (0, 0), (16, 8, (10, 200, 10, 255)), {"frames": 2}),
+    ("sheet", 109, None, (0, 20), (0, 0), (16, 8, (10, 200, 10, 255)), {"frames": 2, "animSpeed": 60}),
 ]
 
 
@@ -350,8 +350,7 @@ def plus_expected():
         base = origins.get(parent, (0.0, 0.0))
         origin = (base[0] + pos[0], base[1] + pos[1])
         origins[sid] = origin
-        if extra.get("frames", 1) > 1:
-            continue
+        # A sprite sheet's frame is centred the same way as a whole picture.
         centres[name] = (origin[0] + offset[0], origin[1] + offset[1])
     return centres
 

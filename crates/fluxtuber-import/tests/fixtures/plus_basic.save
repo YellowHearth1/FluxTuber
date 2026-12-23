@@ -234,7 +234,7 @@
 		"zindex": 0
 	},
 	"9": {
-		"animSpeed": 0,
+		"animSpeed": 60,
 		"clipped": false,
 		"costumeLayers": "[1, 1, 1, 1, 1, 1, 1, 1, 1, 1]",
 		"drag": 0,

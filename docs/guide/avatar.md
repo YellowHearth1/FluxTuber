@@ -131,7 +131,9 @@ Switch expressions and toggles on the Avatars page next to the person: "Expressi
 boxes under it. OBS shows the change at once. A viewer reward can switch them too, even for a few
 seconds ([rewards guide](rewards.md)). A PNGTuber Remix avatar with several states comes with
 expressions `state-2`, `state-3`… that show and hide the same parts as the states in Remix; a
-PNGTuber Plus save comes with `costume-2`, `costume-3`… for its costumes.
+PNGTuber Plus save comes with `costume-2`, `costume-3`… for its costumes. Sprite sheets from
+both programs (several frames of one part drawn side by side in one picture) play in OBS at
+their own speed; the window shows their first frame.
 
 ## 5. Place the parts with the mouse
 

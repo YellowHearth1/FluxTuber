@@ -3,6 +3,7 @@
 
 use std::sync::{Arc, Mutex, OnceLock};
 
+use fluxtuber_format::{AvatarBody, Manifest, Sheet};
 use iced::widget::image::Handle;
 
 /// Longest side a picture is decoded to. The canvas shows the avatar at a few hundred pixels,
@@ -95,8 +96,26 @@ impl Picture {
 }
 
 /// The first frame of a picture, shrunk to [`DECODE_SIDE`], with its size in the file.
+#[cfg(test)]
 pub fn decode(bytes: &[u8]) -> Option<Picture> {
-    let picture = image::load_from_memory(bytes).ok()?;
+    decode_frame(bytes, None)
+}
+
+/// The same for a part's picture: of a sprite sheet only the frame the part shows at rest
+/// (the first, or the one it stands still on), with that frame's size, as the overlay draws it.
+pub fn decode_frame(bytes: &[u8], sheet: Option<Sheet>) -> Option<Picture> {
+    let mut picture = image::load_from_memory(bytes).ok()?;
+    if let Some(sheet) = sheet.filter(Sheet::is_valid) {
+        let (w, h) = sheet.frame_size(picture.width() as f32, picture.height() as f32);
+        let shown = if sheet.fps > 0.0 { 0 } else { sheet.frame };
+        let (column, row) = (shown % sheet.columns, shown / sheet.columns);
+        picture = picture.crop_imm(
+            (column as f32 * w).round() as u32,
+            (row as f32 * h).round() as u32,
+            (w.round() as u32).max(1),
+            (h.round() as u32).max(1),
+        );
+    }
     let (width, height) = (picture.width() as f32, picture.height() as f32);
     let small = if picture.width() > DECODE_SIDE || picture.height() > DECODE_SIDE {
         picture.thumbnail(DECODE_SIDE, DECODE_SIDE)
@@ -118,6 +137,17 @@ pub fn decode(bytes: &[u8]) -> Option<Picture> {
         mirrored: Default::default(),
         tinted: Default::default(),
     })
+}
+
+/// The sprite sheet of each picture path that a part shows as one, so it is decoded as a frame.
+pub fn sheets(manifest: &Manifest) -> std::collections::HashMap<String, Sheet> {
+    let AvatarBody::Rig(rig) = &manifest.avatar else {
+        return Default::default();
+    };
+    rig.parts
+        .iter()
+        .filter_map(|p| Some((p.image.clone()?, p.sheet?)))
+        .collect()
 }
 
 /// A copy of the picture with red, green and blue multiplied by the colour; see-through stays.
@@ -200,6 +230,47 @@ mod tests {
         assert_eq!(&upside[..8], &[0, 0, 255, 255, 255, 255, 255, 255]);
         let both = pixels(&mirror(&original, true, true));
         assert_eq!(&both[..4], &[255, 255, 255, 255]);
+    }
+
+    #[test]
+    fn a_sprite_sheet_part_shows_one_frame_at_its_size() {
+        // Four 10 × 8 frames side by side: red, green, blue, white.
+        let colours = [
+            [255, 0, 0, 255],
+            [0, 255, 0, 255],
+            [0, 0, 255, 255],
+            [255; 4],
+        ];
+        let sheet_png = {
+            let img =
+                image::RgbaImage::from_fn(40, 8, |x, _| image::Rgba(colours[(x / 10) as usize]));
+            let mut out = std::io::Cursor::new(Vec::new());
+            img.write_to(&mut out, image::ImageFormat::Png)
+                .expect("png");
+            out.into_inner()
+        };
+        let sheet = |fps, frame| Sheet {
+            columns: 4,
+            rows: 1,
+            fps,
+            once: false,
+            frame,
+        };
+        let playing = decode_frame(&sheet_png, Some(sheet(8.0, 2))).expect("decodes");
+        assert_eq!((playing.width, playing.height), (10.0, 8.0));
+        assert_eq!(
+            &pixels(&playing.handle)[..4],
+            &[255, 0, 0, 255],
+            "a playing sheet starts at 0"
+        );
+        let still = decode_frame(&sheet_png, Some(sheet(0.0, 2))).expect("decodes");
+        assert_eq!(
+            &pixels(&still.handle)[..4],
+            &[0, 0, 255, 255],
+            "a still sheet shows its frame"
+        );
+        let whole = decode_frame(&sheet_png, None).expect("decodes");
+        assert_eq!(whole.width, 40.0);
     }
 
     #[test]

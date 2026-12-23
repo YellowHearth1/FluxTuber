@@ -39,6 +39,11 @@ pub(super) fn validate_rig(rig: &Rig) -> Result<()> {
         {
             return bad(format!("part {:?} has a tint that is not #rrggbb", part.id));
         }
+        if let Some(sheet) = part.sheet
+            && !sheet.is_valid()
+        {
+            return bad(format!("part {:?} has a broken sprite sheet", part.id));
+        }
         if let Some(w) = part.wobble
             && [w.x_amp, w.x_freq, w.y_amp, w.y_freq]
                 .iter()
