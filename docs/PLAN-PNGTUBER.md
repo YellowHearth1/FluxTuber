@@ -27,18 +27,18 @@ General knowledge (marked **[gk]** below) was not re-checked.
 
 | Feature | FluxTuber |
 |---|---|
-| Own microphone for one's own avatar | ✘ (R11 planned) |
-| Push-to-talk, close delay, noise gate | ✘ |
+| Own microphone for one's own avatar | ◐ (the browser page `/mic`; none inside the program yet) |
+| Push-to-talk, close delay, noise gate | ◐ (threshold and hold time on `/mic`, mute with M; no push-to-talk) |
 | 2–4 frame avatars | ✔ |
 | Layered rigs: parent tree, pivot, z, wobble, blink, mouth | ✔ |
 | Several **expressions / states** with hotkeys | ◐ (studio buttons, rewards, local API; no global keys yet) |
 | Part **toggles / assets / costumes** (hat on, cycles, held) | ◐ (toggles with groups, costumes as effects; no held or cycle) |
-| Scream picture by loudness | ✘ |
+| Scream picture by loudness | ✔ (scream level and shake; Remix, Plus and RahiTuber scream pictures come along) |
 | **Phoneme mouths** | ✘ |
-| Bounce types (loudness, rhythm, once, on state change) | ◐ (start, rhythm, loudness; not on state change) |
-| Idle breathing, constant spin, squish on blink | ✘ |
-| GIF/APNG/WebP play modes, sprite sheets, frozen frame | ◐ (loop, restart on appearing, once then still: `gif=` in the overlay link; no sprite sheets) |
-| Tint, blend modes, rainbow, fade in/out | ◐ (part opacity and blend modes multiply, screen, add, overlay, kept from Krita, OpenRaster and PSD; cross-fade between pictures: `fade=`; no tint) |
+| Bounce types (loudness, rhythm, once, on state change) | ✔ |
+| Idle breathing, constant spin, squish on blink | ◐ (breathing, spin, hop with squash; no squish on blink) |
+| GIF/APNG/WebP play modes, sprite sheets, frozen frame | ✔ (`gif=` in the overlay link; sprite sheets loop, play once or stand on a frame) |
+| Tint, blend modes, rainbow, fade in/out | ◐ (tint, opacity, blend modes multiply, screen, add, overlay, cross-fade `fade=`, effects that fade the avatar or a part; no rainbow) |
 | Clip masks | ✘ |
 | Drag / spring / stretch physics, motion parent | ✘ |
 | Appendages (tails, hair, ropes) | ✘ (imported as plain pictures) |
@@ -46,11 +46,11 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Face tracking (OpenSeeFace) | ✘ |
 | Normal-map light, meshes | ✘ |
 | Thrown objects hitting the avatar with physics | ◐ (tomato, bonk as drawn effects) |
-| Move/scale/shake one **part** from outside | ✘ |
+| Move/scale/shake one **part** from outside | ◐ (an effect can move or fade one part) |
 | Local API for Stream Deck / bots | ◐ (speaking, expression, toggles, effects; [guide](guide/control.md)) |
 | MIDI / gamepad triggers | ✘ |
-| PSD import, auto-crop, file manager | ✘ |
-| Import Remix / RahiTuber | ✔ (Remix states and RahiTuber states become expressions or toggles) |
+| PSD import, auto-crop, file manager | ◐ (Krita, OpenRaster and PSD import; empty edges cut on the way in; no file manager) |
+| Import Remix / Plus / RahiTuber | ✔ (states become expressions or toggles; sprite sheets play) |
 
 ## 3. Product shape (decisions this plan makes)
 
