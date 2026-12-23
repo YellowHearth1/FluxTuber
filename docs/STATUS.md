@@ -24,7 +24,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   checks part opacity and blend modes by the colour of the pixels. On 2026-12-23
   `tools/browser/sheet_check.js` (sprite sheets), `rainbow_check.js` (rainbow parts) and
   `rahituber_check.js` (a RahiTuber set with states, a tint, a sprite sheet and breathing,
-  imported and switched through the local API) were added and passed.
+  imported and switched through the local API) were added and passed; `bounce_check.js` now
+  also checks the squash on blinking. The same day every browser check above passed again.
 
 ## Not checked yet
 
