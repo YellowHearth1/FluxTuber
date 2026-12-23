@@ -54,6 +54,16 @@ function avatar(kind) {
   }, { "images/a.png": pixel([80, 160, 240]) });
 }
 
+// A one-picture avatar that blinks often and squashes by a third of its height at every blink.
+function squasher() {
+  return pack({
+    format: "fluxtuber-avatar", format_version: 1, name: "Squash",
+    canvas: { width: SIDE, height: SIDE },
+    avatar: { kind: "frames", idle: "images/a.png", talk: "images/a.png", blink: "images/a.png" },
+    effects: { bounce_on_talk: null, dim_when_silent: null, blink: { interval_ms: 500, duration_ms: 100 }, squish_on_blink: 0.3 },
+  }, { "images/a.png": pixel([80, 160, 240]) });
+}
+
 // Avatars that scream from loudness 0.5 and shake by SHAKE pixels: one of whole pictures, one
 // of parts with a talking mouth and a scream mouth.
 const SHAKE = 6;
@@ -246,6 +256,21 @@ async function main() {
       const back = jumps(await lifts(page));
       seen.mood = { sad, again, back };
       assert.deepStrictEqual(seen.mood, { sad: 1, again: 0, back: 1 }, "one jump per change, none for the same mood");
+    }
+    {
+      const { id } = await api("POST", "/api/avatars", squasher(), "application/x-fluxtuber");
+      await api("PUT", `/api/participants/${PERSON}`, { display_name: "Squash", avatar: id, visible: true });
+      await page.goto(`${server}/overlay?only=${PERSON}`);
+      await page.waitForSelector("#stage .avatar img");
+      const heights = new Set();
+      for (let i = 0; i < 60; i++) {
+        const t = await page.$eval("#stage .avatar .canvas", (c) => c.style.transform);
+        const m = /scale\(1, ([0-9.]+)\)/.exec(t);
+        heights.add(!m ? "drawn" : Number(m[1]) < 0.95 ? "lower" : Number(m[1]) > 1.05 ? "taller" : "near");
+        await sleep(20);
+      }
+      seen.squash = [...heights].sort();
+      assert.ok(heights.has("lower") && heights.has("taller") && heights.has("drawn"), `squashes at blinks: ${seen.squash}`);
     }
     assert.deepStrictEqual(problems, [], "the overlay reported errors");
     console.log(`the avatar and the voice in the browser: all checks passed (${JSON.stringify(seen)})`);
