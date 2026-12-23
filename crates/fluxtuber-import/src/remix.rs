@@ -25,6 +25,7 @@ use crate::godot::{self, Variant};
 use crate::png;
 use crate::rig::{Draft, StoredPicture, finish, round2};
 
+mod look;
 mod rainbow;
 mod sheet;
 
@@ -288,6 +289,8 @@ struct ParentInfo {
     offset: (f64, f64),
     z: i32,
     rainbow_ms: Option<u32>,
+    /// Remix's `colored` of this sprite and those above it, laid over each other.
+    color: look::Rgba,
 }
 
 impl Builder<'_, '_> {
@@ -332,6 +335,16 @@ impl Builder<'_, '_> {
         };
         let id = format!("p{}", self.drafts.len() + 1);
         let (own_rainbow, passes_on) = rainbow::of(st);
+        let color = look::mix(
+            parent.as_ref().map_or(look::PLAIN, |p| p.color),
+            look::color(st, "colored"),
+        );
+        let (tint, opacity) = look::tint_and_opacity(look::mix(color, look::color(st, "tint")));
+        let (blend, blend_lost) = look::blend(st);
+        if blend_lost {
+            self.warnings
+                .add(WarningCode::BlendModeIgnored, &sprite.name);
+        }
         let rainbow_ms = own_rainbow.or(parent.as_ref().and_then(|p| p.rainbow_ms));
         let (image, size, pivot) = match picture {
             Some(StoredPicture { path, size: (w, h) }) => {
@@ -365,10 +378,10 @@ impl Builder<'_, '_> {
             breathe: None,
             flip_x: sprite.flip_h,
             flip_y: sprite.flip_v,
-            opacity: 1.0,
-            blend: fluxtuber_format::Blend::Normal,
+            opacity,
+            blend,
             ignore_bounce: false,
-            tint: None,
+            tint,
             rainbow_ms,
             sheet,
             mic: Visibility::Any,
@@ -383,6 +396,7 @@ impl Builder<'_, '_> {
             z,
             rainbow_ms: if passes_on { own_rainbow } else { None }
                 .or(parent.as_ref().and_then(|p| p.rainbow_ms)),
+            color,
         };
         let parent_of_children = self.first_index.get(&sprite.id) == Some(&index);
         let children: Vec<usize> = if parent_of_children {
