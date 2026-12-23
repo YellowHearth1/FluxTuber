@@ -36,8 +36,12 @@ async function asDrawn(avatar) {
   }
 }
 
-// How many pictures of the person's avatar are visible now.
-function visible(page) {
+// How many pictures of the person's avatar are visible now, counted between blinks: a blink
+// swaps the open eyes for the closed ones, and when a toggle hides the closed ones (as in the
+// test avatar, where "shades" shows them) the count would drop by one for a moment.
+async function visible(page) {
+  await page.waitForFunction(() => [...shown.values()].every((v) =>
+    performance.now() >= v.blinkUntil && v.nextBlinkAt - performance.now() > 150));
   return page.$eval("#stage .avatar", (a) => [...a.querySelectorAll("img")].filter((img) => {
     const style = getComputedStyle(img);
     return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0;
