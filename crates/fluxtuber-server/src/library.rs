@@ -280,6 +280,11 @@ impl Library {
         list
     }
 
+    /// The data folder.
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
     /// One avatar by id.
     pub fn avatar(&self, id: &str) -> Option<Arc<AvatarArchive>> {
         self.avatars.get(id).cloned()

@@ -84,6 +84,15 @@ pub fn view(app: &App) -> Element<'_, Message> {
             c,
         ));
     }
+    page = page.push(widgets::card(
+        column![
+            widgets::heading(t!("backup-heading")),
+            widgets::muted(t!("backup-hint"), c),
+            widgets::secondary(t!("backup-button"), Some(msg(SettingsMsg::SaveBackup)), c),
+        ]
+        .spacing(size::S),
+        c,
+    ));
     if app.prefs.mode == Mode::Manual {
         page = page.push(widgets::card(
             column![

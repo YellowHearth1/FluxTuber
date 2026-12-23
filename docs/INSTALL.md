@@ -75,6 +75,22 @@ cargo build --release -p fluxtuber-server
 ./target/release/fluxtuber
 ```
 
+## Moving to another computer
+
+In the FluxTuber window, page "Settings", "Save a copy" saves one `.fluxtuber-backup` file with
+the list of people, reward rules, the Fluxer address, every avatar and every effect
+(`http://127.0.0.1:7878/api/backup` gives the same file). Passwords and keys are never in it:
+connect Twitch, SyrnykCast and Fluxer again on the new computer.
+
+On the new computer, stop FluxTuber and run:
+
+```sh
+fluxtuber restore settings.fluxtuber-backup
+```
+
+Add the same `--data-dir` as the service uses when FluxTuber runs as a service. Files in the
+backup replace the ones with the same names; everything else stays.
+
 ## Removing it
 
 1. Turn autostart off: `fluxtuber autostart off` (or untick it on the page).

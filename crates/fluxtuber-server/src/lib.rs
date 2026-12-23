@@ -4,6 +4,8 @@
 pub mod autostart;
 pub mod autostart_http;
 pub mod avatars_http;
+pub mod backup;
+pub mod backup_http;
 pub mod config;
 pub mod costume_choice;
 pub mod effects_http;

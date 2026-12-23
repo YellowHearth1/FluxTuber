@@ -6,6 +6,7 @@
 //! viewer's reward does on stream (`docs/effects/SPEC.md`).
 
 pub mod archive;
+pub mod backup;
 pub mod builder;
 pub mod costume;
 pub mod effect;

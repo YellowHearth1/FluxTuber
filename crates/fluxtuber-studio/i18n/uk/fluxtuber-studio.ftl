@@ -305,6 +305,12 @@ theme-dark = Темні
 theme-light = Світлі
 settings-autostart = Запускати FluxTuber, коли я входжу в систему
 settings-autostart-hint = Запускається лише сервер, а це вікно відкривається, коли потрібно.
+backup-heading = Копія налаштувань
+backup-hint = Один файл зі списком людей, правилами нагород, адресою Fluxer, усіма аватарами й ефектами, щоб перенести FluxTuber на інший комп'ютер чи зберегти про запас. Паролів і ключів у ньому немає: Twitch, SyrnykCast і Fluxer там під'єднуються заново. Відновити: зупиніть FluxTuber і виконайте fluxtuber restore з шляхом до файлу.
+backup-button = Зберегти копію
+backup-title = Куди зберегти копію налаштувань
+backup-saved = Копію налаштувань збережено: { $path }
+backup-failed = Не вдалося зберегти копію: { $why }
 settings-server = Адреса FluxTuber
 settings-server-hint = Змінюй, лише якщо FluxTuber працює на іншому комп'ютері чи порту.
 

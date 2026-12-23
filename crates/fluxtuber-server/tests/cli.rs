@@ -156,3 +156,104 @@ async fn health_autostart_switch_and_command() {
     assert!(!boxed.status.success());
     assert!(text(&boxed).contains("container"), "{}", text(&boxed));
 }
+
+/// Starts the program on a free port with this data folder and waits until it answers.
+async fn started(home: &Path, data: &Path) -> (Server, String) {
+    let listen = format!("127.0.0.1:{}", free_port());
+    let options = [
+        "--listen",
+        listen.as_str(),
+        "--data-dir",
+        data.to_str().expect("utf-8"),
+    ];
+    let server = Server(program(home, &options).spawn().expect("start server"));
+    let started = Instant::now();
+    while !run(program(home, &options).arg("health")).status.success() {
+        assert!(
+            started.elapsed() < START_TIMEOUT,
+            "the server did not start"
+        );
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    (server, listen)
+}
+
+#[tokio::test]
+async fn a_backup_moves_settings_but_no_keys_to_another_data_folder() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let home = dir.path().join("home");
+    std::fs::create_dir_all(&home).expect("home");
+    let old = dir.path().join("old");
+    std::fs::create_dir_all(&old).expect("old");
+    std::fs::write(old.join("secrets.json"), b"{}").expect("secret");
+
+    let (server, listen) = started(&home, &old).await;
+    let client = reqwest::Client::new();
+    let person =
+        json!({ "fluxer_user_id": "123", "display_name": "Lisa", "avatar": "example-rig" });
+    let put = client
+        .put(format!("http://{listen}/api/participants/123"))
+        .json(&person)
+        .send()
+        .await
+        .expect("put");
+    assert!(put.status().is_success(), "{}", put.status());
+    let reply = client
+        .get(format!("http://{listen}/api/backup"))
+        .send()
+        .await
+        .expect("backup");
+    assert_eq!(
+        reply.headers()["content-type"],
+        "application/x-fluxtuber-backup"
+    );
+    let bytes = reply.bytes().await.expect("bytes");
+    let (files, _) = fluxtuber_format::backup::read(&bytes).expect("a backup");
+    let names: Vec<&str> = files.iter().map(|(n, _)| n.as_str()).collect();
+    assert!(names.contains(&"roster.json"), "{names:?}");
+    assert!(!names.iter().any(|n| n.contains("secret")), "{names:?}");
+    let file = dir.path().join("settings.fluxtuber-backup");
+    std::fs::write(&file, &bytes).expect("save");
+
+    // A running server refuses a restore into its folder.
+    let busy = run(program(
+        &home,
+        &[
+            "--listen",
+            listen.as_str(),
+            "--data-dir",
+            old.to_str().expect("utf-8"),
+        ],
+    )
+    .args(["restore", file.to_str().expect("utf-8")]));
+    assert!(!busy.status.success(), "{}", text(&busy));
+    drop(server);
+
+    let new = dir.path().join("new");
+    let unused = format!("127.0.0.1:{}", free_port());
+    let restored = run(program(
+        &home,
+        &[
+            "--listen",
+            unused.as_str(),
+            "--data-dir",
+            new.to_str().expect("utf-8"),
+        ],
+    )
+    .args(["restore", file.to_str().expect("utf-8")]));
+    assert!(restored.status.success(), "{}", text(&restored));
+    assert!(
+        !new.join("secrets.json").exists(),
+        "keys stay where they were made"
+    );
+    let (_server, listen) = started(&home, &new).await;
+    let state: Value = client
+        .get(format!("http://{listen}/api/state"))
+        .send()
+        .await
+        .expect("state")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(state["participants"][0]["display_name"], "Lisa");
+}

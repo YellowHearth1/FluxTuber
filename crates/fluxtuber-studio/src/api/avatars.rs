@@ -86,7 +86,7 @@ impl Client {
     }
 
     /// The body of a successful answer, or the server's error.
-    async fn bytes(reply: reqwest::Response) -> Result<Vec<u8>, ApiError> {
+    pub(super) async fn bytes(reply: reqwest::Response) -> Result<Vec<u8>, ApiError> {
         if !reply.status().is_success() {
             return Self::reply::<serde_json::Value>(Ok(reply))
                 .await

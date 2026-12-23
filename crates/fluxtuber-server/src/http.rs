@@ -115,6 +115,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::moods_http::routes())
         .merge(crate::mic_http::routes())
         .merge(crate::avatars_http::routes())
+        .merge(crate::backup_http::routes())
         .merge(crate::import_http::routes())
         .merge(crate::autostart_http::routes())
         .merge(crate::fluxer_http::routes())

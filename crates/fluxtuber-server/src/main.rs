@@ -38,7 +38,32 @@ async fn run(args: Args) -> Result<(), String> {
             Ok(())
         }
         Some(Command::Autostart { action }) => autostart(&args, action),
+        Some(Command::Restore { ref file }) => restore(&args, file),
     }
+}
+
+/// `fluxtuber restore FILE`: only while no FluxTuber answers on --listen, because a running
+/// one keeps its own copy of the settings and would write it over the restored files.
+fn restore(args: &Args, file: &std::path::Path) -> Result<(), String> {
+    if fluxtuber_server::health::check(args.listen).is_ok() {
+        return Err(format!(
+            "FluxTuber is running on {}; stop it first, then restore",
+            args.listen
+        ));
+    }
+    let input =
+        std::fs::File::open(file).map_err(|e| format!("cannot open {}: {e}", file.display()))?;
+    let (files, skipped) = fluxtuber_format::backup::read_from(input)
+        .map_err(|e| format!("{}: {e}", file.display()))?;
+    let dir = args.resolved_data_dir();
+    let written = fluxtuber_server::backup::restore(&dir, &files)
+        .map_err(|e| format!("cannot write into {}: {e}", dir.display()))?;
+    println!("Restored {written} files into {}.", dir.display());
+    if skipped > 0 {
+        println!("Left out {skipped} files that do not belong in a backup.");
+    }
+    println!("Start FluxTuber and connect Twitch, SyrnykCast and Fluxer again where you use them.");
+    Ok(())
 }
 
 /// `fluxtuber autostart on|off|status`.

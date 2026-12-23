@@ -502,6 +502,7 @@ impl Client {
 }
 
 mod avatars;
+mod backup;
 mod effects;
 mod moods;
 mod rewards;

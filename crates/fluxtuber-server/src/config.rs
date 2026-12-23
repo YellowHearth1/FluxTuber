@@ -66,6 +66,14 @@ pub enum Command {
         #[arg(value_enum)]
         action: AutostartAction,
     },
+    /// Puts a settings backup (saved from the FluxTuber window or `/api/backup`) into the data
+    /// folder: the list of people, reward rules, the Fluxer address, avatars and effects.
+    /// Stop FluxTuber first. Sign-ins to Twitch, SyrnykCast and Fluxer are not in a backup and
+    /// are made again afterwards.
+    Restore {
+        /// The `.fluxtuber-backup` file.
+        file: std::path::PathBuf,
+    },
 }
 
 /// What `fluxtuber autostart` should do.
