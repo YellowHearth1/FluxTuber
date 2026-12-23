@@ -16,10 +16,10 @@
 //! - `ignoreBounce`: the sprite stays put while the avatar jumps;
 //! - `frames` and `animSpeed`: a sprite sheet of `frames` pictures side by side, played as
 //!   [`sheet`] says;
-//! - `drag` and `stretchAmount`: the sprite trails behind and stretches, brought over as a
-//!   FluxTuber `drag` (see [`crate::drag`]);
-//! - physics that FluxTuber does not have yet (`rotDrag`, limits) and clipping to the parent
-//!   (`clipped`), which are reported.
+//! - `drag`, `stretchAmount` and `rotDrag`: the sprite trails behind, stretches and turns,
+//!   brought over as a FluxTuber `drag` (see [`crate::drag`]);
+//! - physics that FluxTuber does not have yet (turning without trailing, limits) and clipping
+//!   to the parent (`clipped`), which are reported.
 //!
 //! Placement: a sprite's origin sits at `pos` from its parent's origin, and its picture is drawn
 //! centred at `offset` from its own origin. FluxTuber puts the pivot on that origin, so the
@@ -339,7 +339,12 @@ impl<'s> Builder<'s, '_> {
             hop: None,
             spin: None,
             breathe: None,
-            drag: crate::drag::of(sprite.num("drag"), sprite.num("stretchAmount"), 1.0),
+            drag: crate::drag::of(
+                sprite.num("drag"),
+                sprite.num("stretchAmount"),
+                sprite.num("rotDrag"),
+                1.0,
+            ),
             flip_x: false,
             flip_y: false,
             opacity: 1.0,
@@ -364,8 +369,9 @@ impl<'s> Builder<'s, '_> {
     }
 
     fn note_quirks(&mut self, sprite: &Sprite<'_>) {
-        // Trailing and stretching come along as `drag`; turning by the trail does not.
-        if sprite.num("rotDrag") != 0.0 {
+        // Trailing, stretching and turning come along as `drag`; turning by the trail of a
+        // sprite that does not trail (it turns by its own speed in Plus) does not.
+        if sprite.num("rotDrag") != 0.0 && sprite.num("drag") <= 1.0 {
             self.warnings
                 .add(WarningCode::MotionLinksIgnored, &sprite.name);
         }

@@ -74,6 +74,7 @@ pub enum ArrangeMsg {
     Trail(bool),
     TrailFollow(f32),
     TrailStretch(f32),
+    TrailTurn(f32),
     /// Whether the chosen part hops when speech starts.
     Hop(bool),
     /// Whether the chosen part stays put while the whole avatar jumps.

@@ -829,6 +829,7 @@ arrange-drag = Trails behind, like hair or a tail
 arrange-drag-hint = When the avatar jumps or shakes, or a part it hangs from sways, it catches up a moment later.
 arrange-drag-follow = Catches up in: { $s } s
 arrange-drag-stretch = Stretches while behind: { $pct }% per 100 px
+arrange-drag-turn = Turns while behind: { $deg }° per 100 px (minus turns the other way)
 arrange-sway-x = Sway sideways: { $px } px
 arrange-sway-y = Sway up and down: { $px } px
 arrange-sway-speed = Sway speed: { $pct }%

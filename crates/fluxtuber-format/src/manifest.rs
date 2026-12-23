@@ -17,7 +17,10 @@ mod effects;
 mod rainbow;
 mod rig_check;
 mod sheet;
-pub use drag::{DRAG_MS, Drag, MAX_DRAG_STRETCH, MAX_DRAG_STRETCH_SHARE, follow};
+pub use drag::{
+    DRAG_MS, Drag, MAX_DRAG_STRETCH, MAX_DRAG_STRETCH_SHARE, MAX_DRAG_TURN, MAX_DRAG_TURN_DEG,
+    follow,
+};
 pub use effects::{Blink, Bounce, BounceKind, Effects, MAX_SQUISH, Scream};
 pub use rainbow::{RAINBOW_MS, rainbow_at};
 use rig_check::validate_rig;

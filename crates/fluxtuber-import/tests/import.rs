@@ -474,10 +474,12 @@ fn pngtuber_plus_parts_land_where_plus_draws_them() {
 #[test]
 fn pngtuber_plus_trailing_sprites_come_along() {
     use fluxtuber_import::pngtuber_plus;
-    // The scarf trails a tenth of the gap a frame and stretches; the hat only turns by its trail.
+    // The scarf trails a tenth of the gap a frame, stretches and turns; the hat turns by its
+    // speed without trailing, which is reported.
     let mut save: serde_json::Value = serde_json::from_slice(&plus_bytes()).expect("json");
     save["7"]["drag"] = 10.into();
     save["7"]["stretchAmount"] = 5.into();
+    save["7"]["rotDrag"] = 2.into();
     let bytes = serde_json::to_vec(&save).expect("json");
     let imported = pngtuber_plus::import(&bytes, "Plus").expect("imports");
     let named = |n: &str| {
@@ -488,7 +490,7 @@ fn pngtuber_plus_trailing_sprites_come_along() {
             .unwrap_or_else(|| panic!("{n} is missing"))
     };
     let drag = named("scarf").drag.expect("the scarf trails");
-    assert_eq!((drag.follow_ms, drag.stretch), (158, 0.5));
+    assert_eq!((drag.follow_ms, drag.stretch, drag.turn), (158, 0.5, 20.0));
     assert_eq!(named("hat").drag, None);
     let codes: Vec<WarningCode> = imported.warnings.iter().map(|w| w.code.clone()).collect();
     assert!(

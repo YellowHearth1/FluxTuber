@@ -399,6 +399,7 @@ function animate(view, id, now) {
         lag = ftMotion.trail(view.trails, p, wx, wy, now);
         x += lag[0];
         y += lag[1];
+        angle += ftMotion.turnAt(p.drag, lag);
         if (lag[0] !== 0 || lag[1] !== 0) next = Math.min(next, now);
       }
     }

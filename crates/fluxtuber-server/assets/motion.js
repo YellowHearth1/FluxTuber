@@ -47,6 +47,12 @@ const ftMotion = (() => {
     return Math.min(Math.max(((drag && drag.stretch) || 0) * Math.abs(lagPx) / 100, 0), 0.6);
   }
 
+  // How far a trailing part turns while `lag` behind, across and down, in degrees.
+  function turnAt(drag, lag) {
+    const t = ((drag && drag.turn) || 0) * (lag[0] + lag[1]) / 100;
+    return Math.min(Math.max(t, -90), 90);
+  }
+
   // A trailing part this close to where it belongs, in canvas pixels, is put there.
   const SETTLED_PX = 0.2;
 
@@ -77,7 +83,7 @@ const ftMotion = (() => {
     return k === 0 ? "" : ` scale(${1 - k / 2}, ${1 + k})`;
   }
 
-  return { breath, hopAt, squash, mirror, follow, stretchAt, trail, stretch };
+  return { breath, hopAt, squash, mirror, follow, stretchAt, turnAt, trail, stretch };
 })();
 
 if (typeof module !== "undefined") module.exports = ftMotion;

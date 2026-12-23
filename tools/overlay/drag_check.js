@@ -36,4 +36,11 @@ assert.deepStrictEqual(lag, [0, 0], "caught up and settled");
 assert.strictEqual(ftMotion.stretch(part, [0, 0]), "", "no stretch at rest");
 assert.strictEqual(ftMotion.stretch(part, [0, 40]), " scale(0.9, 1.2)", "stretch while behind");
 assert.strictEqual(ftMotion.stretch({ drag: { follow_ms: 100 } }, [0, 40]), "", "no stretch asked");
+// The same as `the_turn_follows_the_lag_up_to_a_limit`.
+const turning = { follow_ms: 100, turn: 30 };
+near(ftMotion.turnAt(turning, [0, 0]), 0, "no turn at rest");
+near(ftMotion.turnAt(turning, [10, 30]), 12, "turns with the lag");
+near(ftMotion.turnAt(turning, [0, -20]), -6, "the other way");
+near(ftMotion.turnAt(turning, [0, 1000]), 90, "the turn's limit");
+near(ftMotion.turnAt(drag, [0, 40]), 0, "no turn asked");
 console.log("overlay drag: all checks passed");

@@ -32,7 +32,7 @@ pub(super) fn of(layer: Node) -> Option<Drag> {
     .max(0.0);
     let held = number(layer, "motionDrag", 0.0).clamp(0.0, 0.999);
     // Holding back `held` of every step closes `1 - held` of the gap a frame.
-    let soft_ms = crate::drag::of(1.0 / (1.0 - held), 0.0, 1.0).map_or(0, |d| d.follow_ms);
+    let soft_ms = crate::drag::of(1.0 / (1.0 - held), 0.0, 0.0, 1.0).map_or(0, |d| d.follow_ms);
     let follow_ms = (delay_s * 1000.0).round() as u32 + soft_ms;
     if follow_ms < *DRAG_MS.start() {
         return None;
@@ -40,6 +40,7 @@ pub(super) fn of(layer: Node) -> Option<Drag> {
     Some(Drag {
         follow_ms: follow_ms.min(*DRAG_MS.end()),
         stretch: 0.0,
+        turn: 0.0,
     })
 }
 

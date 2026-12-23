@@ -81,8 +81,9 @@ impl Arrange {
         self.trails.values().any(|t| t.lag != (0.0, 0.0))
     }
 
-    /// Draws trailing parts, and the parts hanging from them, as far behind as they are, and
-    /// stretches the trailing pictures themselves.
+    /// Draws trailing parts, and the parts hanging from them, as far behind as they are and
+    /// turned as far, and stretches the trailing pictures themselves. (The overlay also swings
+    /// the hanging parts round the turn; the preview only turns them.)
     pub(super) fn place_trails(&self, placed: &mut [Placed]) {
         if self.trails.is_empty() {
             return;
@@ -93,9 +94,10 @@ impl Arrange {
                 continue;
             };
             for link in avatar_pose::chain(part, &by_id) {
-                if let Some(t) = self.trails.get(&link.id) {
+                if let (Some(t), Some(drag)) = (self.trails.get(&link.id), link.drag) {
                     p.x += t.lag.0;
                     p.y += t.lag.1;
+                    p.angle_deg += drag.turn_at(t.lag);
                 }
             }
             if let (Some(drag), Some(t)) = (part.drag, self.trails.get(&part.id)) {

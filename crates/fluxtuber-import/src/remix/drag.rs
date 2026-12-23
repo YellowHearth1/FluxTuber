@@ -1,5 +1,5 @@
-//! Remix sprites that trail behind and stretch (`dragSpeed`, `stretchAmount`), as a FluxTuber
-//! `drag`; see [`crate::drag`]. Remix weakens the stretch by the sprite's `phys_eff` out of 200.
+//! Remix sprites that trail behind, stretch and turn (`dragSpeed`, `stretchAmount`, `rdragStr`),
+//! as a FluxTuber `drag`; see [`crate::drag`]. Remix weakens the stretch by the sprite's `phys_eff` out of 200.
 
 use fluxtuber_format::manifest::Drag;
 
@@ -14,6 +14,7 @@ pub(super) fn of(st: &Variant) -> Option<Drag> {
     crate::drag::of(
         num("dragSpeed").unwrap_or(0.0),
         num("stretchAmount").unwrap_or(0.0),
+        num("rdragStr").unwrap_or(0.0),
         num("phys_eff").unwrap_or(DEFAULT_EFFICIENCY) / 200.0,
     )
 }

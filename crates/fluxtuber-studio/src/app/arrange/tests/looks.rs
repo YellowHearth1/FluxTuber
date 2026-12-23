@@ -176,6 +176,7 @@ fn a_trailing_part_falls_behind_the_jump_in_the_live_preview_and_catches_up() {
     edit(&mut a, ArrangeMsg::Trail(true));
     edit(&mut a, ArrangeMsg::TrailFollow(0.2));
     edit(&mut a, ArrangeMsg::TrailStretch(1.0));
+    edit(&mut a, ArrangeMsg::TrailTurn(30.0));
     edit(&mut a, ArrangeMsg::SlideEnd);
     let drag = a.chosen_part().expect("body").drag.expect("trails");
     assert_eq!((drag.follow_ms, drag.stretch), (200, 1.0));
@@ -201,10 +202,11 @@ fn a_trailing_part_falls_behind_the_jump_in_the_live_preview_and_catches_up() {
     };
     let placed = body(&a);
     assert!(placed.stretch.1 > 1.0, "the trailing picture stretches");
+    assert!(placed.angle_deg > 0.0, "and turns while it is below");
     // The preview's made-up speech is silent from 5.1 s to 6 s: the body catches up and stays.
     run(&mut a, 120, 5_900);
     assert_eq!(a.trails["body"].lag, (0.0, 0.0));
-    assert_eq!(body(&a).stretch, (1.0, 1.0));
+    assert_eq!((body(&a).stretch, body(&a).angle_deg), ((1.0, 1.0), 0.0));
     // Off with the preview: nothing is left behind.
     edit(&mut a, ArrangeMsg::Preview);
     a.follow_trails();

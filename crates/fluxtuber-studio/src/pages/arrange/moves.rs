@@ -193,6 +193,12 @@ pub(super) fn trail<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
             ArrangeMsg::TrailStretch(v)
         ))
         .step(0.05_f32)
+        .on_release(release.clone()),
+        widgets::muted(t!("arrange-drag-turn", deg = format!("{:.0}", d.turn)), c),
+        slider(-90.0..=90.0, d.turn.clamp(-90.0, 90.0), |v| msg(
+            ArrangeMsg::TrailTurn(v)
+        ))
+        .step(1.0_f32)
         .on_release(release),
     ]
     .spacing(size::XS)
