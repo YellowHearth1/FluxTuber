@@ -554,3 +554,31 @@ fn the_live_preview_plays_a_sprite_sheet() {
     a.sync_frames();
     assert!(a.pictures.keys().all(|k| !k.contains('#')), "frames let go");
 }
+
+#[test]
+fn a_rainbow_part_changes_colour_only_in_the_live_preview() {
+    let mut a = opened();
+    a.chosen = Some("body".into());
+    edit(&mut a, ArrangeMsg::Tint(Some("#99ddff".into())));
+    edit(&mut a, ArrangeMsg::Rainbow(true));
+    edit(&mut a, ArrangeMsg::RainbowSeconds(6.0));
+    assert_eq!(a.chosen_part().expect("body").rainbow_ms, Some(6000));
+    let tint = |a: &Arrange| {
+        a.pose()
+            .into_iter()
+            .find(|p| p.id == "body")
+            .and_then(|p| p.tint)
+    };
+    assert_eq!(
+        tint(&a),
+        Some([0x99, 0xdd, 0xff]),
+        "the tint while the preview is off"
+    );
+    edit(&mut a, ArrangeMsg::Preview);
+    a.clock_ms = 0;
+    assert_eq!(tint(&a), Some([255, 0, 0]));
+    a.clock_ms = 2000;
+    assert_eq!(tint(&a), Some([0, 255, 0]), "a third of the round");
+    edit(&mut a, ArrangeMsg::Rainbow(false));
+    assert_eq!(a.chosen_part().expect("body").rainbow_ms, None);
+}

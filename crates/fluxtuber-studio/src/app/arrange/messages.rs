@@ -55,6 +55,9 @@ pub enum ArrangeMsg {
     Blend(fluxtuber_format::Blend),
     /// The chosen part's tint as `#rrggbb`, or none.
     Tint(Option<String>),
+    /// The chosen part's picture goes round the rainbow: once every so many seconds, or never.
+    Rainbow(bool),
+    RainbowSeconds(f32),
     /// The chosen part's picture is a sprite sheet, or `None` for a single picture.
     Sheet(Option<fluxtuber_format::Sheet>),
     /// The same while a slider of the sheet moves: one undo step for the whole drag.

@@ -39,6 +39,17 @@ pub(super) fn validate_rig(rig: &Rig) -> Result<()> {
         {
             return bad(format!("part {:?} has a tint that is not #rrggbb", part.id));
         }
+        if part
+            .rainbow_ms
+            .is_some_and(|ms| !super::RAINBOW_MS.contains(&ms))
+        {
+            return bad(format!(
+                "part {:?} has a rainbow round outside {}..={} ms",
+                part.id,
+                super::RAINBOW_MS.start(),
+                super::RAINBOW_MS.end()
+            ));
+        }
         if let Some(sheet) = part.sheet
             && !sheet.is_valid()
         {

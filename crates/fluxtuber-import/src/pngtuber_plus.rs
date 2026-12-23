@@ -342,6 +342,7 @@ impl<'s> Builder<'s, '_> {
             blend: fluxtuber_format::Blend::Normal,
             ignore_bounce: sprite.flag("ignoreBounce"),
             tint: None,
+            rainbow_ms: None,
             sheet,
         };
         self.drafts.push(Draft { part, size });

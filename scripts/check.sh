@@ -38,6 +38,7 @@ if command -v node >/dev/null 2>&1; then
     node tools/overlay/voice_check.js crates/fluxtuber-server/assets >/dev/null
     node tools/overlay/expressions_check.js crates/fluxtuber-server/assets >/dev/null
     node tools/overlay/sheets_check.js crates/fluxtuber-server/assets
+    node tools/overlay/rainbow_check.js crates/fluxtuber-server/assets
     node tools/editor/editor_check.js "$tmp/editor"
     for f in frames rig; do
         python3 -I tools/format/check_archive.py "$tmp/editor/$f.fluxtuber"

@@ -2,7 +2,7 @@
 //! the live preview, roles and the undo history.
 
 use fluxtuber_format::builder;
-use fluxtuber_format::manifest::{BREATH_MS, MAX_BREATHE, MAX_SPIN, MAX_SQUASH};
+use fluxtuber_format::manifest::{BREATH_MS, MAX_BREATHE, MAX_SPIN, MAX_SQUASH, RAINBOW_MS};
 use fluxtuber_format::{Bounce, Breathe, Spin};
 
 use std::time::Instant;
@@ -11,6 +11,9 @@ use super::{
     Arrange, ArrangeMsg, JUMP_MS, MAX_JUMP_PX, MAX_PART_NAME, MAX_SHAKE_PX, View, ZOOM_STEP,
 };
 use crate::arrange;
+
+/// A new rainbow goes round once in four seconds.
+const RAINBOW_START_MS: u32 = 4000;
 
 /// Changes that stay inside the open editor.
 pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
@@ -105,6 +108,13 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         ArrangeMsg::Opacity(v) => a.slide(|p| p.opacity = v.clamp(0.0, 1.0)),
         ArrangeMsg::Blend(blend) => a.toggle(|p| p.blend = blend),
         ArrangeMsg::Tint(tint) => a.toggle(|p| p.tint = tint),
+        ArrangeMsg::Rainbow(on) => a.toggle(|p| p.rainbow_ms = on.then_some(RAINBOW_START_MS)),
+        ArrangeMsg::RainbowSeconds(s) => a.slide(|p| {
+            if p.rainbow_ms.is_some() {
+                let ms = (s * 1000.0).round() as u32;
+                p.rainbow_ms = Some(ms.clamp(*RAINBOW_MS.start(), *RAINBOW_MS.end()));
+            }
+        }),
         ArrangeMsg::Sheet(sheet) => a.toggle(|p| super::sheet::set(p, sheet)),
         ArrangeMsg::SheetSlide(sheet) => a.slide(|p| super::sheet::set(p, Some(sheet))),
         ArrangeMsg::Spin(on) => a.toggle(|p| p.spin = on.then_some(Spin { deg_per_s: 45.0 })),

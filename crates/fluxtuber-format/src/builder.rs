@@ -406,6 +406,7 @@ fn layers(
             blend: crate::Blend::Normal,
             ignore_bounce: layer.stays,
             tint: None,
+            rainbow_ms: None,
             sheet: None,
         });
     }

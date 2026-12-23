@@ -4,7 +4,7 @@
 
 use fluxtuber_format::{Blend, Part};
 use iced::Element;
-use iced::widget::{column, slider};
+use iced::widget::{checkbox, column, slider};
 
 use super::msg;
 use crate::app::{ArrangeMsg, Message};
@@ -33,6 +33,10 @@ const TINTS: [Option<&str>; 9] = [
     Some("#ddaaff"),
     Some("#bbbbbb"),
 ];
+
+/// Slowest round of the rainbow the slider offers, in seconds; slower ones can be written in
+/// the file.
+const MAX_RAINBOW_S_HERE: f32 = 30.0;
 
 fn tint_name(tint: Option<&str>) -> String {
     let key = match tint {
@@ -96,6 +100,28 @@ pub(super) fn mix<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
         ),
     ]
     .spacing(size::XS);
+    out = out.push(
+        checkbox(part.rainbow_ms.is_some())
+            .label(t!("arrange-rainbow"))
+            .on_toggle(|on| msg(ArrangeMsg::Rainbow(on))),
+    );
+    if let Some(ms) = part.rainbow_ms {
+        let seconds = ms as f32 / 1000.0;
+        out = out
+            .push(widgets::muted(
+                t!("arrange-rainbow-seconds", n = format!("{seconds:.1}")),
+                c,
+            ))
+            .push(
+                slider(
+                    0.5..=MAX_RAINBOW_S_HERE,
+                    seconds.min(MAX_RAINBOW_S_HERE),
+                    |v| msg(ArrangeMsg::RainbowSeconds(v)),
+                )
+                .step(0.5_f32)
+                .on_release(msg(ArrangeMsg::SlideEnd)),
+            );
+    }
     if part.blend != Blend::Normal {
         out = out.push(widgets::muted(t!("arrange-blend-hint"), c));
     }

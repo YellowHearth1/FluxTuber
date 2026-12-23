@@ -101,7 +101,9 @@ marks what comes from general knowledge only.
     positions, pictures and motion are not carried over. Since 2026-12-23 sprite sheets (`hframes` × `vframes`, frame order left to right, then down)
     become FluxTuber sheets, played at `animation_speed` frames a second, once with `one_shot`,
     or standing on `frame` with `non_animated_sheet`; `advanced_lipsync` mouth frames and
-    frames that follow the mouse stand on the first frame with a warning. `WiggleApp` tails are
+    frames that follow the mouse stand on the first frame with a warning. A `rainbow` sprite
+    turns its hue by `rainbow_speed` of a round each second (multiplying a pure colour); it
+    becomes `rainbow_ms`, given to its children too unless `rainbow_self` is set. `WiggleApp` tails are
     simplified with a warning. The five demo models convert; renders of *PickleModel* and
     *PicklesModelJoypad* matched Remix's layout by eye.
 

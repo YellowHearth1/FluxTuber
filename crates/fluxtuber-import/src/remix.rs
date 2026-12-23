@@ -25,6 +25,7 @@ use crate::godot::{self, Variant};
 use crate::png;
 use crate::rig::{Draft, StoredPicture, finish, round2};
 
+mod rainbow;
 mod sheet;
 
 /// Frames per second Remix assumes when `should_delta` is off and movement counts frames.
@@ -279,12 +280,14 @@ pub(crate) fn visibility_expressions(
     out
 }
 
-/// Where a child hangs in its parent's frame and the parent's draw order.
+/// Where a child hangs in its parent's frame, the parent's draw order, and the rainbow it
+/// passes on to its children.
 #[derive(Clone)]
 struct ParentInfo {
     id: String,
     offset: (f64, f64),
     z: i32,
+    rainbow_ms: Option<u32>,
 }
 
 impl Builder<'_, '_> {
@@ -328,6 +331,8 @@ impl Builder<'_, '_> {
             None => position,
         };
         let id = format!("p{}", self.drafts.len() + 1);
+        let (own_rainbow, passes_on) = rainbow::of(st);
+        let rainbow_ms = own_rainbow.or(parent.as_ref().and_then(|p| p.rainbow_ms));
         let (image, size, pivot) = match picture {
             Some(StoredPicture { path, size: (w, h) }) => {
                 // A sprite sheet is placed by one frame, as Remix draws it.
@@ -364,6 +369,7 @@ impl Builder<'_, '_> {
             blend: fluxtuber_format::Blend::Normal,
             ignore_bounce: false,
             tint: None,
+            rainbow_ms,
             sheet,
             mic: Visibility::Any,
             sound: Visibility::Any,
@@ -371,7 +377,13 @@ impl Builder<'_, '_> {
         };
         self.drafts.push(Draft { part, size });
         self.shown_in.push((id.clone(), visible));
-        let me = ParentInfo { id, offset, z };
+        let me = ParentInfo {
+            id,
+            offset,
+            z,
+            rainbow_ms: if passes_on { own_rainbow } else { None }
+                .or(parent.as_ref().and_then(|p| p.rainbow_ms)),
+        };
         let parent_of_children = self.first_index.get(&sprite.id) == Some(&index);
         let children: Vec<usize> = if parent_of_children {
             self.sprites

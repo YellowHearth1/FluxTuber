@@ -155,6 +155,8 @@ files" card, press "Place the parts" next to the avatar.
    multiply for shading, screen and add for light and glow, overlay), mirroring, turn and size.
    Blending shows in OBS; the window draws the part normally. "Tint" multiplies the picture by a
    colour, in OBS and in the window: draw such a part light (white or grey) and colour it here.
+   "Goes round the colours of the rainbow" does that with every colour in turn, as fast as you
+   set it; "Live preview" shows it.
    "The picture is a sprite sheet" is for a part drawn as several frames side by side, like a
    blinking light or a flickering flame: say how many frames are in a row and how many rows,
    and how many frames a second OBS plays (0 stands on one frame). The window shows one frame,

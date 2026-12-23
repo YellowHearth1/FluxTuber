@@ -195,10 +195,16 @@ function buildView(participant, manifest) {
         img.ftOpacity = Number.isFinite(part.opacity) ? Math.min(1, Math.max(0, part.opacity)) : 1;
         const tint = ftTint(part.tint);
         if (tint) img.style.filter = tint;
+        if (part.rainbow_ms > 0) {
+          img.ftRainbowMs = part.rainbow_ms;
+          img.ftRainbowFrom = performance.now();
+        }
         if (img.ftOpacity < 1) img.style.opacity = String(img.ftOpacity);
         canvas.append(img);
       }
       const chain = ancestors(part, byId);
+      // A rainbow only changes colour: frames keep coming, but the picture needs no layer.
+      if (img && img.ftRainbowMs) view.moving = true;
       if (chain.some((p) => p.wobble || p.spin || p.breathe)) {
         view.moving = true;
         // Moves every frame: its own compositor layer saves repainting the avatar.
@@ -387,6 +393,7 @@ function animate(view, id, now) {
     if (stays) y += jump;
     const at = `translate(${x - (part.pivot_x || 0)}px, ${y - (part.pivot_y || 0)}px)`;
     put(img, "transform", `${at} rotate(${angle}deg) scale(${scale})${ftMotion.squash(part, sinceTalk)}${ftMotion.mirror(part, img)}`);
+    if (img.ftRainbowMs) ftRainbow(img, img.ftRainbowMs, now - img.ftRainbowFrom);
   }
   return next;
 }

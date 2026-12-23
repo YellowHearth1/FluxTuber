@@ -276,6 +276,7 @@ pub fn import(
                 blend: fluxtuber_format::Blend::Normal,
                 ignore_bounce: false,
                 tint: None,
+                rainbow_ms: None,
                 sheet,
                 mic: Visibility::Any,
                 sound: Visibility::Any,

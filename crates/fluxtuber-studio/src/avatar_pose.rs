@@ -256,13 +256,28 @@ pub fn pose_shown(parts: &[Part], look: Look, clock: Option<Clock>, shown: &Show
                 stretch: stretch(part, clock),
                 opacity: part.opacity.clamp(0.0, 1.0),
                 ignores_bounce: chain(part, &by_id).iter().any(|p| p.ignore_bounce),
-                tint: part
-                    .tint
-                    .as_deref()
-                    .and_then(fluxtuber_format::manifest::parse_tint),
+                tint: tint_at(part, clock),
             })
         })
         .collect()
+}
+
+/// Steps of the rainbow the preview shows in one round: each step is one more coloured copy of
+/// the picture, so the round is cut into a few.
+const RAINBOW_STEPS: f64 = 24.0;
+
+/// The colour a part's picture is multiplied by at this moment: its tint, or in the live
+/// preview the colour of its rainbow.
+fn tint_at(part: &Part, clock: Option<Clock>) -> Option<[u8; 3]> {
+    if let (Some(period), Some(c)) = (part.rainbow_ms, clock) {
+        let period_f = f64::from(period.max(1));
+        let step = (f64::from(c.seconds) * 1000.0 / period_f * RAINBOW_STEPS).floor();
+        let ms = step / RAINBOW_STEPS * period_f;
+        return Some(fluxtuber_format::manifest::rainbow_at(period, ms));
+    }
+    part.tint
+        .as_deref()
+        .and_then(fluxtuber_format::manifest::parse_tint)
 }
 
 /// Parts by id.

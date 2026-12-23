@@ -161,6 +161,7 @@ impl Layered {
             blend: Blend::Normal,
             ignore_bounce: false,
             tint: None,
+            rainbow_ms: None,
             sheet: None,
         };
         LayerRole::guess(&name).apply(&mut part);

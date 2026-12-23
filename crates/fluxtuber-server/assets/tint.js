@@ -28,3 +28,43 @@ function ftTint(color) {
   }
   return ftTintFilters.get(id);
 }
+
+// A rainbow part (`rainbow_ms`): its picture multiplied by a pure colour whose hue starts at red
+// and goes round once every `period` milliseconds, as fluxtuber_format::manifest::rainbow_at
+// counts. Each such picture has a filter of its own, changed in place, at most a step a degree.
+let ftRainbowCount = 0;
+function ftRainbowAt(period, ms) {
+  let share = (ms / Math.max(1, period)) % 1;
+  if (share < 0) share += 1;
+  const turn = share * 6;
+  const sector = Math.floor(turn);
+  const f = turn - sector;
+  const up = Math.round(f * 255), down = Math.round((1 - f) * 255);
+  return [[255, up, 0], [down, 255, 0], [0, 255, up], [0, down, 255], [up, 0, 255], [255, 0, down]][sector];
+}
+function ftRainbow(img, period, ms) {
+  if (!img.ftRainbowMatrix) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    svg.style.position = "absolute";
+    const filter = document.createElementNS(ns, "filter");
+    filter.id = `ft-rainbow-${++ftRainbowCount}`;
+    filter.setAttribute("color-interpolation-filters", "sRGB");
+    const matrix = document.createElementNS(ns, "feColorMatrix");
+    matrix.setAttribute("type", "matrix");
+    filter.append(matrix);
+    svg.append(filter);
+    document.body.append(svg);
+    img.ftRainbowMatrix = matrix;
+    img.style.filter = `url(#${filter.id})`;
+  }
+  const step = Math.floor((ms / Math.max(1, period)) * 360);
+  if (img.ftRainbowStep === step) return;
+  img.ftRainbowStep = step;
+  const [r, g, b] = ftRainbowAt(period, (step / 360) * period).map((c) => Math.round((c / 255) * 10000) / 10000);
+  img.ftRainbowMatrix.setAttribute("values", `${r} 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 1 0`);
+}
+
+if (typeof module !== "undefined") module.exports = { ftTint, ftRainbowAt, ftRainbow };

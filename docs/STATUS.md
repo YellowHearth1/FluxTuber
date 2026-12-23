@@ -73,7 +73,7 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   in, and RahiTuber states come along as toggles and expressions. Still missing: global hotkeys.
 - **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
-  tinted, and sprite sheets play (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).
+  tinted or go round the rainbow, and sprite sheets play (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).
 - Viewers on everyone's avatar (an effect can already move one part, and a rule can limit each
   viewer), rooms with guests' own microphones, physics, a full editor.
 
