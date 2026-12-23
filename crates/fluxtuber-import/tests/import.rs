@@ -262,6 +262,48 @@ fn rahituber_details() {
 }
 
 #[test]
+fn rahituber_states_become_toggles_and_expressions() {
+    let xml = br#"<Config>
+  <layers>
+    <layer id="hat" name="Hat" visible="0"><IdleSprite path="Hat.PNG"/></layer>
+    <layer id="head" name="Head"><IdleSprite path="head_idle.png"/></layer>
+    <layer id="arm" name="Arm"><TagList><Tag visible="1">limbs</Tag></TagList><IdleSprite path="arm.png"/></layer>
+    <layer id="ghost" name="Ghost" visible="0"><IdleSprite path="missing.png"/></layer>
+  </layers>
+  <hotkeys>
+    <hotkey name="Hat"><state id="hat" state="1"/></hotkey>
+    <hotkey name="No arms"><tagState tagId="limbs" state="0"/><state id="hat" state="2"/></hotkey>
+  </hotkeys>
+</Config>"#;
+    let imported = rahituber::import(xml, &rahi_pictures(), "Rahi").expect("states should load");
+    let manifest = &imported.archive.manifest;
+    let id = |n: &str| {
+        parts(&imported.archive)
+            .iter()
+            .find(|p| p.name == n)
+            .map(|p| p.id.clone())
+            .expect("part should be there")
+    };
+    assert_eq!(
+        manifest.toggles.len(),
+        1,
+        "showing a hidden layer is a toggle"
+    );
+    assert_eq!(manifest.toggles[0].name, "hat");
+    assert_eq!(manifest.toggles[0].parts, [id("Hat")]);
+    assert_eq!(manifest.expressions.len(), 1);
+    assert_eq!(manifest.expressions[0].name, "no-arms");
+    assert_eq!(manifest.expressions[0].label.as_deref(), Some("No arms"));
+    assert_eq!(manifest.expressions[0].hide, [id("Arm")]);
+    assert!(parts(&imported.archive).iter().all(|p| p.name != "Ghost"));
+    let bytes = imported
+        .archive
+        .write()
+        .expect("the result should be a valid avatar");
+    fluxtuber_format::AvatarArchive::read(&bytes).expect("and read back");
+}
+
+#[test]
 fn rahituber_errors() {
     let mut pictures = rahi_pictures();
     pictures.remove("arm.png");

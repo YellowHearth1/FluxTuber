@@ -70,7 +70,7 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   mute with M, works behind another tab). One inside the program itself needs a new dependency.
 - **Expressions:** expressions, toggles, rewards that switch them, Remix states, PNGTuber Plus
   costumes and control by HTTP from hotkeys or a Stream Deck ([guide](guide/control.md)) are
-  in. Still missing: global hotkeys and RahiTuber states.
+  in, and RahiTuber states come along as toggles and expressions. Still missing: global hotkeys.
 - **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
   tinted, and sprite sheets play (PNGTuber Remix and PNGTuber Plus sheets come along).

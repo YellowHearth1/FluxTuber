@@ -11,7 +11,8 @@
 //! top-level FluxTuber part.
 //!
 //! Picture paths in the file point to the author's own computer, so pictures are matched by
-//! file name only, ignoring letter case.
+//! file name only, ignoring letter case. States (hotkeys that show and hide layers) become
+//! toggles and expressions; see [`states`].
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -22,6 +23,8 @@ use crate::Imported;
 use crate::error::{ImportError, WarningCode, Warnings};
 use crate::png;
 use crate::rig::{Draft, StoredPicture, finish, round2};
+
+mod states;
 
 /// RahiTuber's own defaults for attributes a file leaves out.
 mod defaults {
@@ -121,7 +124,21 @@ pub fn import(
         .collect();
 
     let mut warnings = Warnings::default();
-    let mut drafts = Vec::new();
+    let folder_of = |layer: &Node| layer.attribute("inFolder").and_then(|id| folders.get(id));
+    let states = states::read(root, &layers);
+    let views: Vec<states::Layer> = layers
+        .iter()
+        .filter(|l| !flag(**l, "isFolder", false))
+        .map(|l| states::Layer::of(*l, folder_of(l).copied()))
+        .collect();
+    let changes = states.changes(&views, &mut warnings);
+    // Layers hidden at first are kept when a state brings them in.
+    let brought_in: std::collections::HashSet<&str> = changes
+        .iter()
+        .flat_map(|c| c.show.iter().map(String::as_str))
+        .collect();
+    let mut parts_of: HashMap<String, Vec<String>> = HashMap::new();
+    let mut drafts: Vec<Draft> = Vec::new();
     let mut store = PictureStore {
         pictures,
         images: BTreeMap::new(),
@@ -139,14 +156,15 @@ pub fn import(
 
     let count = layers.len();
     for (index, layer) in layers.iter().enumerate() {
-        if flag(*layer, "isFolder", false) || !flag(*layer, "visible", true) {
+        if flag(*layer, "isFolder", false) {
+            continue;
+        }
+        let folder = folder_of(layer);
+        let view = states::Layer::of(*layer, folder.copied());
+        if !states.shows_at_first(&view) && !brought_in.contains(view.id) {
             continue;
         }
         let label = layer.attribute("name").unwrap_or("").to_owned();
-        let folder = layer.attribute("inFolder").and_then(|id| folders.get(id));
-        if folder.is_some_and(|f| !flag(*f, "visible", true)) {
-            continue;
-        }
         let place = placement(*layer, folder.copied());
         note_quirks(*layer, &label, place, &mut warnings);
 
@@ -206,6 +224,7 @@ pub fn import(
         // The first layer is drawn on top; every picture of one layer shares its draw order.
         let z = i32::try_from(count - index).unwrap_or(i32::MAX);
         let pivot = (number(*layer, "pivotX", 0.5), number(*layer, "pivotY", 0.5));
+        let first_part = drafts.len();
         for (picture, mouth, eyes, scream, suffix) in variants {
             let Some(LayerPicture {
                 stored: StoredPicture { path, size: (w, h) },
@@ -252,9 +271,16 @@ pub fn import(
                 size: Some((w, h)),
             });
         }
+        if !view.id.is_empty() {
+            let made = drafts[first_part..].iter().map(|d| d.part.id.clone());
+            parts_of.entry(view.id.to_owned()).or_default().extend(made);
+        }
         take_effects(*layer, &mut effects);
     }
-    let archive = finish(name, drafts, store.images, effects)?;
+    let mut archive = finish(name, drafts, store.images, effects)?;
+    let (expressions, toggles) = states::to_moods(&changes, &parts_of, &mut warnings);
+    archive.manifest.expressions = expressions;
+    archive.manifest.toggles = toggles;
     Ok(Imported {
         archive,
         warnings: warnings.into_vec(),

@@ -20,7 +20,7 @@ Source: the maintainer's requests, from 2026-12-17 on.
 | R9 | Redeem effects (pet the avatar, throw a tomato, …) drawn on top of the right avatar wherever it is on the scene. | done (8 built-in effects plus own ones from the wizard, the editor or a `.fluxtuber-effect` file; costumes; queued per avatar, "stop all") |
 | R10 | Redeems from **Twitch** (EventSub) and **SyrnykCast** (app API). | done against mocks; live test with the maintainer's accounts pending |
 | R11 | The streamer can use FluxTuber for their own PNGTuber (local microphone) or not use it for themselves at all. | planned |
-| R12 | Import **PNGTuber Remix** (`.pngRemix`) and **RahiTuber** (XML) avatars. | done (`fluxtuber-import`, "Import an avatar" button); first state only, see RESEARCH §3–4 |
+| R12 | Import **PNGTuber Remix** (`.pngRemix`) and **RahiTuber** (XML) avatars. | done (`fluxtuber-import`, "Import an avatar" button); states become expressions or toggles, see RESEARCH §3–4 |
 | R13 | Own portable avatar file that friends can make (parts or 2–4 frames) and send as one file ready to import. | done (`.fluxtuber`, docs/FORMAT.md) |
 | R14 | Collect ideas for the features streamers expect. | done (docs/PLAN-PNGTUBER.md §2) |
 | R15 | Packaging: Docker and Podman, PKGBUILD for Arch-based systems, autostart script, consider AppImage. | done except AppImage: container image (built and run here), PKGBUILD (steps run outside makepkg; not built on Artix yet), dinit/OpenRC/systemd services, "start when I log in" switch and `fluxtuber autostart` (docs/INSTALL.uk.md) |

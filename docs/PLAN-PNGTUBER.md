@@ -50,7 +50,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Local API for Stream Deck / bots | ◐ (speaking, expression, toggles, effects; [guide](guide/control.md)) |
 | MIDI / gamepad triggers | ✘ |
 | PSD import, auto-crop, file manager | ✘ |
-| Import Remix / RahiTuber | ✔ (first state only) |
+| Import Remix / RahiTuber | ✔ (Remix states and RahiTuber states become expressions or toggles) |
 
 ## 3. Product shape (decisions this plan makes)
 

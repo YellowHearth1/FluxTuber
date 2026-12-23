@@ -129,6 +129,14 @@ marks what comes from general knowledge only.
     author's own folders.
   - Not carried over (warned): `motionParent` physics, mirroring, uneven stretch, scream and
     phoneme mouths.
+  - States (2026-12-23, from the RahiTuber source): `<Config><hotkeys><hotkey name enabled
+    activeType …>` with `<state id=LAYER state=…>` (0 hide, 1 show, 2 no change; old files write
+    `visible=`) and `<tagState tagId=TAG state=…>`. A layer lists tags in
+    `<TagList><Tag visible=START>name</Tag></TagList>`, and shows only when it, its folder and
+    all its tags show. The importer works out which layers each state brings in and takes away:
+    a state that only brings in hidden layers becomes a toggle, any other an expression. Key,
+    held or timed switching, schedules and permanent states are not carried over; FluxTuber
+    switches through its own keys, rewards and API.
 
 ## 4b. PNGTuber Plus saves (2026-12-22, from real `.save` files)
 
