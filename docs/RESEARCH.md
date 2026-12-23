@@ -106,7 +106,9 @@ marks what comes from general knowledge only.
     becomes `rainbow_ms`, given to its children too unless `rainbow_self` is set. `tint`
     multiplies a sprite's own picture and `colored` the sprite and its children (with alpha);
     both become the part's `tint` and `opacity`. `blend_mode` Add and Multiply are kept; Subtract,
-    Burn, HardMix and Cursed are drawn normally with a warning. `WiggleApp` tails are
+    Burn, HardMix and Cursed are drawn normally with a warning. `should_rotate` adds
+    `should_rot_speed` radians to the turn every drawn frame; at Remix's usual 60 frames a second
+    it becomes a `spin`. `WiggleApp` tails are
     simplified with a warning. The five demo models convert; renders of *PickleModel* and
     *PicklesModelJoypad* matched Remix's layout by eye.
 

@@ -28,6 +28,7 @@ use crate::rig::{Draft, StoredPicture, finish, round2};
 mod look;
 mod rainbow;
 mod sheet;
+mod spin;
 
 /// Frames per second Remix assumes when `should_delta` is off and movement counts frames.
 const REMIX_FRAMES_PER_SECOND: f64 = 60.0;
@@ -374,7 +375,7 @@ impl Builder<'_, '_> {
             eyes: visibility(st, "should_blink", "open_eyes"),
             wobble: self.wobble(st),
             hop: None,
-            spin: None,
+            spin: spin::of(st),
             breathe: None,
             flip_x: sprite.flip_h,
             flip_y: sprite.flip_v,
