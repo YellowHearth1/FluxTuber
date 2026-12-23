@@ -85,6 +85,32 @@ async function main() {
   assert.strictEqual(await visible(page), drawn, "toggles back as they were");
   assert.ok(new Set(seen.map((s) => s.split(": ")[1])).size > 1, `some mood changes the picture: ${seen}`);
 
+  // One button round the expressions shows the same pictures as switching them one by one,
+  // and comes back to as drawn; one button round a group shows each of its toggles in turn.
+  for (let i = 0; i <= avatar.expressions.length; i++) {
+    const mood = await api("POST", `/api/people/${person}/expression/next`, {});
+    await page.waitForTimeout(400);
+    const name = mood.expression || "as drawn";
+    const expected = i < avatar.expressions.length ? seen[i + 1] : seen[0];
+    assert.strictEqual(`${name}: ${await visible(page)}`, expected, `one button, step ${i + 1}`);
+  }
+  const groups = [...new Set(avatar.toggles.map((t) => t.group).filter(Boolean))];
+  for (const g of groups) {
+    const members = avatar.toggles.filter((t) => t.group === g).map((t) => t.name);
+    // From none of them on, whatever the file starts with.
+    for (const m of members) await api("POST", `/api/people/${person}/toggles/${m}`, { on: false });
+    const steps = [];
+    for (let i = 0; i <= members.length; i++) {
+      const mood = await api("POST", `/api/people/${person}/groups/${g}/next`, {});
+      steps.push(members.filter((m) => mood.toggles.includes(m)).join("+") || "none");
+    }
+    assert.deepStrictEqual(steps, [...members, "none"], `one button round the group ${g}`);
+    seen.push(`round ${g}: ${steps.join(" > ")}`);
+  }
+  await asDrawn(avatar);
+  await page.waitForTimeout(400);
+  assert.strictEqual(await visible(page), drawn, "as drawn after the rounds");
+
   // The control page switches the same moods and follows changes made elsewhere.
   const control = await page.context().newPage();
   control.on("pageerror", (e) => problems.push(`control page error: ${e.message}`));
