@@ -135,7 +135,8 @@ PNGTuber Plus save comes with `costume-2`, `costume-3`… for its costumes. Rahi
 keep their names: a state that only puts on hidden layers (glasses, a hat) becomes a toggle, any
 other an expression. Sprite sheets from all three programs (several frames of one part drawn
 side by side in one picture) play in OBS at their own speed; the window shows their first frame,
-and "Live preview" plays them.
+and "Live preview" plays them. Parts that drag or stretch behind in PNGTuber Plus or Remix,
+and RahiTuber layers that follow another layer late, trail behind in FluxTuber too.
 
 ## 5. Place the parts with the mouse
 

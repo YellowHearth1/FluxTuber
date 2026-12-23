@@ -1,0 +1,83 @@
+//! RahiTuber layers that move with another layer (`motionParent`) a moment later
+//! (`motionDelayTime` seconds, or `motionDelay` frames in older saves) and with a soft follow
+//! (`motionDrag`, the share of each frame's step it holds back). FluxTuber moves every layer
+//! with the whole avatar, so such a layer becomes a part that trails behind (`drag`): it
+//! catches up over the delay plus the soft follow. Copying the other layer's own turning and
+//! size is not carried over, and that is still reported.
+
+use fluxtuber_format::manifest::{DRAG_MS, Drag};
+use roxmltree::Node;
+
+use super::number;
+
+/// Frames a second RahiTuber counts `motionDelay` and `motionDrag` in.
+const FPS: f64 = 60.0;
+
+/// Whether the layer follows another layer's motion at all.
+pub(super) fn linked(layer: Node) -> bool {
+    layer
+        .attribute("motionParent")
+        .is_some_and(|p| !p.is_empty() && p != "-1")
+}
+
+/// The trailing of a layer that follows another layer late or softly, if it does.
+pub(super) fn of(layer: Node) -> Option<Drag> {
+    if !linked(layer) {
+        return None;
+    }
+    let delay_s = match layer.attribute("motionDelayTime") {
+        Some(_) => number(layer, "motionDelayTime", 0.0),
+        None => number(layer, "motionDelay", 0.0) / FPS,
+    }
+    .max(0.0);
+    let held = number(layer, "motionDrag", 0.0).clamp(0.0, 0.999);
+    // Holding back `held` of every step closes `1 - held` of the gap a frame.
+    let soft_ms = crate::drag::of(1.0 / (1.0 - held), 0.0, 1.0).map_or(0, |d| d.follow_ms);
+    let follow_ms = (delay_s * 1000.0).round() as u32 + soft_ms;
+    if follow_ms < *DRAG_MS.start() {
+        return None;
+    }
+    Some(Drag {
+        follow_ms: follow_ms.min(*DRAG_MS.end()),
+        stretch: 0.0,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use roxmltree::Document;
+
+    fn drag(xml: &str) -> Option<Drag> {
+        let doc = Document::parse(xml).expect("test xml");
+        of(doc.root_element())
+    }
+
+    #[test]
+    fn a_late_or_soft_follower_trails_behind() {
+        let late = drag(r#"<layer motionParent="abc" motionDelayTime="0.25"/>"#);
+        assert_eq!(late.map(|d| d.follow_ms), Some(250));
+        // An older save counts the delay in frames.
+        let frames = drag(r#"<layer motionParent="abc" motionDelay="12"/>"#);
+        assert_eq!(frames.map(|d| d.follow_ms), Some(200));
+        // Holding back nine tenths a frame: about 158 ms.
+        let soft = drag(r#"<layer motionParent="abc" motionDrag="0.9"/>"#);
+        assert_eq!(soft.map(|d| d.follow_ms), Some(158));
+        let both = drag(r#"<layer motionParent="abc" motionDelayTime="0.1" motionDrag="0.9"/>"#);
+        assert_eq!(both.map(|d| d.follow_ms), Some(258));
+    }
+
+    #[test]
+    fn no_link_or_no_lag_is_no_trail() {
+        assert_eq!(drag(r#"<layer motionDelayTime="0.25"/>"#), None);
+        assert_eq!(
+            drag(r#"<layer motionParent="-1" motionDelayTime="0.25"/>"#),
+            None
+        );
+        assert_eq!(drag(r#"<layer motionParent="abc"/>"#), None);
+        assert_eq!(
+            drag(r#"<layer motionParent="abc" motionDelayTime="99"/>"#).map(|d| d.follow_ms),
+            Some(*DRAG_MS.end())
+        );
+    }
+}

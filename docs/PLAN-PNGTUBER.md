@@ -40,7 +40,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | GIF/APNG/WebP play modes, sprite sheets, frozen frame | ✔ (`gif=` in the overlay link; sprite sheets loop, play once or stand on a frame) |
 | Tint, blend modes, rainbow, fade in/out | ✔ (tint, rainbow, opacity, blend modes multiply, screen, add, overlay, cross-fade `fade=`, effects that fade the avatar or a part) |
 | Clip masks | ✘ |
-| Drag / spring / stretch physics, motion parent | ◐ (parts trail behind and stretch, also from Plus and Remix; no springs, turning by the trail or motion parents) |
+| Drag / spring / stretch physics, motion parent | ◐ (parts trail behind and stretch, also from Plus, Remix and RahiTuber; no springs, turning by the trail, or copying another layer's turning and size) |
 | Appendages (tails, hair, ropes) | ✘ (imported as plain pictures) |
 | Follow mouse / keyboard / gamepad | ✘ |
 | Face tracking (OpenSeeFace) | ✘ |

@@ -27,6 +27,7 @@ use crate::rig::{Draft, StoredPicture, finish, round2};
 mod anim;
 mod breath;
 mod look;
+mod motion;
 mod states;
 
 /// RahiTuber's own defaults for attributes a file leaves out.
@@ -246,6 +247,7 @@ pub fn import(
         let z = i32::try_from(count - index).unwrap_or(i32::MAX);
         let pivot = (number(*layer, "pivotX", 0.5), number(*layer, "pivotY", 0.5));
         let (breathe, sway) = breath::of(*layer);
+        let drag = motion::of(*layer);
         let first_part = drafts.len();
         for (picture, mouth, eyes, scream, suffix) in variants {
             let Some(picture) = picture else {
@@ -277,7 +279,7 @@ pub fn import(
                 hop: None,
                 spin: None,
                 breathe,
-                drag: None,
+                drag,
                 flip_x: false,
                 flip_y: false,
                 opacity,
@@ -413,10 +415,9 @@ fn placement(layer: Node, folder: Option<Node>) -> Place {
 }
 
 fn note_quirks(layer: Node, label: &str, place: Place, warnings: &mut Warnings) {
-    if layer
-        .attribute("motionParent")
-        .is_some_and(|p| !p.is_empty() && p != "-1")
-    {
+    // A late or soft follower trails behind (see `motion`); copying the other layer's own
+    // turning and size is still left out.
+    if motion::linked(layer) {
         warnings.add(WarningCode::MotionLinksIgnored, label);
     }
     if place.sx < 0.0 || place.sy < 0.0 {

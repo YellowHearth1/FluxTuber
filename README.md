@@ -78,7 +78,8 @@ direct peer-to-peer links, are being built.
   hide them, upload avatar files, try everything with "hold to talk" test buttons.
 - Import avatars from PNGTuber Remix (`.pngRemix`), PNGTuber Plus (`.save`) and RahiTuber (the
   `.xml` file together with its pictures) with the **Import an avatar** button. Their states
-  become expressions and toggles, and sprite sheets keep playing. The page tells you what could
+  become expressions and toggles, sprite sheets keep playing, and parts that drag behind keep
+  trailing. The page tells you what could
   not be carried over.
 - **Remove background** (chroma key) for any avatar, in the window or on the control page (which
   also lets you click the background on a preview): pick the colour, move the sliders, save.
