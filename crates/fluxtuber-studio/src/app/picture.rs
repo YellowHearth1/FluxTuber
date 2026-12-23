@@ -26,6 +26,8 @@ pub struct Picture {
     mirrored: [OnceLock<Handle>; 3],
     /// Tinted copies, made the first time a part with that tint and mirroring is drawn.
     tinted: Arc<Mutex<Vec<(Tinted, Handle)>>>,
+    /// The sprite sheet the picture was decoded as one frame of, if any.
+    pub sheet: Option<Sheet>,
 }
 
 /// Which tinted copy: mirrored left to right, upside down, and the colour.
@@ -105,7 +107,8 @@ pub fn decode(bytes: &[u8]) -> Option<Picture> {
 /// (the first, or the one it stands still on), with that frame's size, as the overlay draws it.
 pub fn decode_frame(bytes: &[u8], sheet: Option<Sheet>) -> Option<Picture> {
     let mut picture = image::load_from_memory(bytes).ok()?;
-    if let Some(sheet) = sheet.filter(Sheet::is_valid) {
+    let sheet = sheet.filter(Sheet::is_valid);
+    if let Some(sheet) = sheet {
         let (w, h) = sheet.frame_size(picture.width() as f32, picture.height() as f32);
         let shown = if sheet.fps > 0.0 { 0 } else { sheet.frame };
         let (column, row) = (shown % sheet.columns, shown / sheet.columns);
@@ -136,6 +139,7 @@ pub fn decode_frame(bytes: &[u8], sheet: Option<Sheet>) -> Option<Picture> {
         mask,
         mirrored: Default::default(),
         tinted: Default::default(),
+        sheet,
     })
 }
 
@@ -294,6 +298,7 @@ mod tests {
             },
             mirrored: Default::default(),
             tinted: Default::default(),
+            sheet: None,
         };
         assert!(picture.solid_at_mirrored(2.0, 5.0, false, false));
         assert!(!picture.solid_at_mirrored(2.0, 5.0, true, false));

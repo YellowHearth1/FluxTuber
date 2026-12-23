@@ -6,6 +6,10 @@ use crate::app::picture::decode;
 
 /// A see-through 100×100 picture with a solid square from (40, 40) to (60, 60).
 fn square() -> Picture {
+    decode(&square_png()).expect("decodes")
+}
+
+fn square_png() -> Vec<u8> {
     let mut img = image::RgbaImage::new(100, 100);
     for y in 40..60 {
         for x in 40..60 {
@@ -19,7 +23,7 @@ fn square() -> Picture {
             image::ImageFormat::Png,
         )
         .expect("png");
-    decode(&bytes).expect("decodes")
+    bytes
 }
 
 fn opened() -> Arrange {
@@ -428,4 +432,32 @@ fn a_tint_shows_in_the_preview_and_can_be_undone() {
     assert_eq!(tint(&a), Some([0x99, 0xdd, 0xff]));
     edit(&mut a, ArrangeMsg::Undo);
     assert_eq!(tint(&a), None);
+}
+
+#[test]
+fn a_sprite_sheet_shows_one_frame_and_undo_brings_the_whole_picture_back() {
+    let mut a = opened();
+    if let Some(archive) = a.archive.as_mut() {
+        archive.images.insert("images/sq.png".into(), square_png());
+    }
+    let size = |a: &Arrange| {
+        let p = &a.pictures["images/sq.png"];
+        (p.width, p.height)
+    };
+    a.chosen = Some("body".into());
+    edit(
+        &mut a,
+        ArrangeMsg::Sheet(Some(fluxtuber_format::Sheet {
+            columns: 4,
+            rows: 2,
+            fps: 8.0,
+            once: false,
+            frame: 0,
+        })),
+    );
+    a.sync_sheets();
+    assert_eq!(size(&a), (25.0, 50.0), "one frame of a 4 × 2 sheet");
+    edit(&mut a, ArrangeMsg::Undo);
+    a.sync_sheets();
+    assert_eq!(size(&a), (100.0, 100.0));
 }

@@ -26,6 +26,7 @@ mod board;
 mod jump;
 mod mix;
 mod moves;
+mod sheet;
 
 use board::Board;
 
@@ -258,6 +259,7 @@ fn chosen<'a>(part: &Part, side: u32, c: Colors) -> Element<'a, Message> {
             .push(moves::breathe(part, c))
             .push(moves::stays(part, c))
             .push(mix::mix(part, c))
+            .push(sheet::sheet(part, c))
             // One per line: side by side, the longer label wraps in a narrow column.
             .push(
                 checkbox(part.flip_x)

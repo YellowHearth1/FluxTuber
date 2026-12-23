@@ -55,6 +55,10 @@ pub enum ArrangeMsg {
     Blend(fluxtuber_format::Blend),
     /// The chosen part's tint as `#rrggbb`, or none.
     Tint(Option<String>),
+    /// The chosen part's picture is a sprite sheet, or `None` for a single picture.
+    Sheet(Option<fluxtuber_format::Sheet>),
+    /// The same while a slider of the sheet moves: one undo step for the whole drag.
+    SheetSlide(fluxtuber_format::Sheet),
     /// Whether the chosen part keeps turning, and how fast, in degrees per second.
     Spin(bool),
     SpinSpeed(f32),
