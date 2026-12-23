@@ -137,6 +137,11 @@ marks what comes from general knowledge only.
     a state that only brings in hidden layers becomes a toggle, any other an expression. Key,
     held or timed switching, schedules and permanent states are not carried over; FluxTuber
     switches through its own keys, rewards and API.
+  - Sprite sheets (2026-12-23, from the RahiTuber source): a picture element holds
+    `<anim gridX gridY frameW frameH fps fCount loop/>`; older files keep it on the layer as
+    `<idleAnim>`, `<talkAnim>`, `<blinkAnim>`, `<talkBlinkAnim>`, `<screamAnim>`. FluxTuber plays
+    the grid at `fps`, once when `loop` is false; a grid that `fCount` does not fill stands on its
+    first frame (warned), because the empty cells would flash. Placement counts one frame.
 
 ## 4b. PNGTuber Plus saves (2026-12-22, from real `.save` files)
 

@@ -24,6 +24,7 @@ use crate::error::{ImportError, WarningCode, Warnings};
 use crate::png;
 use crate::rig::{Draft, StoredPicture, finish, round2};
 
+mod anim;
 mod states;
 
 /// RahiTuber's own defaults for attributes a file leaves out.
@@ -81,11 +82,26 @@ pub fn picture_key(path: &str) -> String {
         .to_lowercase()
 }
 
-/// One picture of a layer and how far it sits from the idle picture.
+/// One picture of a layer, how far it sits from the idle picture, and its sprite sheet.
 #[derive(Clone)]
 struct LayerPicture {
     stored: StoredPicture,
     offset: (f64, f64),
+    sheet: Option<fluxtuber_format::Sheet>,
+}
+
+impl LayerPicture {
+    /// The size of one frame: the whole picture unless it is a sprite sheet.
+    fn frame(&self) -> (f64, f64) {
+        let (w, h) = self.stored.size;
+        match self.sheet {
+            Some(s) => {
+                let (fw, fh) = s.frame_size(w as f32, h as f32);
+                (f64::from(fw), f64::from(fh))
+            }
+            None => (f64::from(w), f64::from(h)),
+        }
+    }
 }
 
 /// A layer's placement, after adding its folder's.
@@ -169,7 +185,7 @@ pub fn import(
         note_quirks(*layer, &label, place, &mut warnings);
 
         let idle = store.load(*layer, "IdleSprite", &mut warnings)?;
-        let Some(idle_size) = idle.as_ref().map(|p| p.stored.size) else {
+        let Some(idle_size) = idle.as_ref().map(LayerPicture::frame) else {
             continue;
         };
         let talk = store.load(*layer, "TalkSprite", &mut warnings)?;
@@ -226,17 +242,16 @@ pub fn import(
         let pivot = (number(*layer, "pivotX", 0.5), number(*layer, "pivotY", 0.5));
         let first_part = drafts.len();
         for (picture, mouth, eyes, scream, suffix) in variants {
-            let Some(LayerPicture {
-                stored: StoredPicture { path, size: (w, h) },
-                offset,
-            }) = picture
-            else {
+            let Some(picture) = picture else {
                 continue;
             };
+            let (w, h) = picture.frame();
+            let (offset, sheet) = (picture.offset, picture.sheet);
+            let path = picture.stored.path;
             // The pivot is a point on the idle picture; other pictures are centred on the idle
-            // picture's centre moved by their idle offset.
-            let pivot_x = f64::from(w) / 2.0 + offset.0 + (pivot.0 - 0.5) * f64::from(idle_size.0);
-            let pivot_y = f64::from(h) / 2.0 + offset.1 + (pivot.1 - 0.5) * f64::from(idle_size.1);
+            // picture's centre moved by their idle offset. A sprite sheet counts one frame.
+            let pivot_x = w / 2.0 + offset.0 + (pivot.0 - 0.5) * idle_size.0;
+            let pivot_y = h / 2.0 + offset.1 + (pivot.1 - 0.5) * idle_size.1;
             let part = Part {
                 id: format!("p{}", drafts.len() + 1),
                 name: format!("{label}{suffix}").chars().take(100).collect(),
@@ -261,14 +276,14 @@ pub fn import(
                 blend: fluxtuber_format::Blend::Normal,
                 ignore_bounce: false,
                 tint: None,
-                sheet: None,
+                sheet,
                 mic: Visibility::Any,
                 sound: Visibility::Any,
                 scream,
             };
             drafts.push(Draft {
                 part,
-                size: Some((w, h)),
+                size: Some((w.round().max(1.0) as u32, h.round().max(1.0) as u32)),
             });
         }
         if !view.id.is_empty() {
@@ -312,11 +327,16 @@ impl PictureStore<'_> {
             number(node, "idleOffsetX", 0.0),
             number(node, "idleOffsetY", 0.0),
         );
+        let (sheet, simplified) = anim::of(layer, element);
+        if simplified {
+            warnings.add(WarningCode::AnimationIgnored, &picture_key(path));
+        }
         let key = picture_key(path);
         if let Some(stored) = self.stored.get(&key) {
             return Ok(Some(LayerPicture {
                 stored: stored.clone(),
                 offset,
+                sheet,
             }));
         }
         let bytes = self
@@ -331,7 +351,11 @@ impl PictureStore<'_> {
         self.images.insert(path.clone(), bytes.clone());
         let stored = StoredPicture { path, size };
         self.stored.insert(key, stored.clone());
-        Ok(Some(LayerPicture { stored, offset }))
+        Ok(Some(LayerPicture {
+            stored,
+            offset,
+            sheet,
+        }))
     }
 }
 

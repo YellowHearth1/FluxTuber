@@ -304,6 +304,25 @@ fn rahituber_states_become_toggles_and_expressions() {
 }
 
 #[test]
+fn rahituber_sprite_sheets_play_and_count_one_frame() {
+    let xml = br#"<Config><layers>
+    <layer id="arm" name="Arm" pivotX="0.5" pivotY="0.5">
+      <IdleSprite path="arm.png"><anim gridX="2" gridY="1" fps="5" fCount="2" loop="1"/></IdleSprite>
+    </layer>
+  </layers></Config>"#;
+    let imported = rahituber::import(xml, &rahi_pictures(), "Rahi").expect("sheet should load");
+    let arm = &parts(&imported.archive)[0];
+    let sheet = arm.sheet.expect("a sheet");
+    assert_eq!((sheet.columns, sheet.rows, sheet.fps), (2, 1, 5.0));
+    assert_eq!(
+        (arm.pivot_x, arm.pivot_y),
+        (3.0, 15.0),
+        "the middle of one 6 × 30 frame"
+    );
+    assert!(imported.warnings.is_empty(), "{:?}", imported.warnings);
+}
+
+#[test]
 fn rahituber_errors() {
     let mut pictures = rahi_pictures();
     pictures.remove("arm.png");
