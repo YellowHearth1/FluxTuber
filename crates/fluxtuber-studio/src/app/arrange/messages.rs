@@ -69,6 +69,11 @@ pub enum ArrangeMsg {
     Breathe(bool),
     BreatheAmount(f32),
     BreathePeriod(f32),
+    /// Whether the chosen part trails behind the avatar's movement, how slowly it catches up
+    /// (seconds) and how much it stretches while behind.
+    Trail(bool),
+    TrailFollow(f32),
+    TrailStretch(f32),
     /// Whether the chosen part hops when speech starts.
     Hop(bool),
     /// Whether the chosen part stays put while the whole avatar jumps.

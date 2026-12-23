@@ -23,6 +23,7 @@ use crate::godot::{self, Variant};
 use crate::png;
 use crate::rig::{Draft, StoredPicture, finish, round2};
 
+mod drag;
 mod effects;
 mod look;
 mod rainbow;
@@ -370,6 +371,7 @@ impl Builder<'_, '_> {
             hop: None,
             spin: spin::of(st),
             breathe: None,
+            drag: drag::of(st),
             flip_x: sprite.flip_h,
             flip_y: sprite.flip_v,
             opacity,

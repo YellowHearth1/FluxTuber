@@ -85,6 +85,7 @@ rigCase("rig deafened counts as muted", { deafened: ["1"] }, "body,mic_off,deaf"
   const round = (r) => `${Math.round(r.jump)}${r.moving ? " moving" : ""}`;
   const fresh = () => ({ talkStartedAt: 0 });
   say("start: top of the jump", round(at(undefined, true, undefined, 50, fresh())), "10 moving");
+  say("start: a frame begun just before the speech event waits for it", round(at("start", true, undefined, -8, fresh())), "0 moving");
   say("start: still after it", round(at("start", true, undefined, 250, fresh())), "0");
   say("rhythm: top of the third jump", round(at("rhythm", true, undefined, 250, fresh())), "10 moving");
   const r = fresh();

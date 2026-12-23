@@ -277,6 +277,7 @@ pub fn import(
                 hop: None,
                 spin: None,
                 breathe,
+                drag: None,
                 flip_x: false,
                 flip_y: false,
                 opacity,

@@ -210,6 +210,7 @@ function buildView(participant, manifest) {
         // Moves every frame: its own compositor layer saves repainting the avatar.
         if (img) img.style.willChange = "transform";
       }
+      if (chain.some((p) => p.drag)) view.trails = new Map();
       for (const p of chain) if (p.hop) view.hopMs = Math.max(view.hopMs || 0, p.hop.duration_ms || 250);
       view.parts.push({ part, img, chain, appliedUrl: img ? imageUrl(participant.avatar, part.image) : null });
     }
@@ -319,7 +320,8 @@ function animate(view, id, now) {
   const squish = ftBounce.squish(view, fx.squish_on_blink, now);
   // A part's own hop keeps frames coming for as long as the longest hop lasts.
   const sinceTalk = now - view.talkStartedAt;
-  const hopping = view.hopMs > 0 && sinceTalk >= 0 && sinceTalk < view.hopMs;
+  // A frame's time can be a moment before the speech event that woke it (see bounce.js).
+  const hopping = view.hopMs > 0 && sinceTalk > -100 && sinceTalk < view.hopMs;
   // Talking moves need every frame; a slow sway, turn or breath looks as smooth at about 30
   // frames a second and costs half as much.
   const still = Math.min(view.nextBlinkAt, view.blinkUntil > now ? view.blinkUntil : Infinity, loud.until);
@@ -373,6 +375,7 @@ function animate(view, id, now) {
     let x = 0, y = 0, angle = 0, scale = 1;
     // A part that ignores the jump (and everything hanging from it) is moved back down by it.
     let stays = false;
+    let lag = [0, 0];
     for (const p of chain) {
       stays = stays || p.ignore_bounce === true;
       const talkingMouth = p.mouth === "open" && (p.scream || "any") === "any";
@@ -390,6 +393,14 @@ function animate(view, id, now) {
       y += scale * (lx * Math.sin(rad) + ly * Math.cos(rad));
       angle += (p.rotation_deg || 0) + (p.spin ? ((p.spin.deg_per_s || 0) * seconds) % 360 : 0);
       scale *= (p.scale ?? 1) * ftMotion.breath(p.breathe, seconds);
+      if (p.drag && view.trails) {
+        // Where the part would be on screen, in canvas pixels, with the whole avatar's move.
+        const wx = x + loud.dx, wy = y + loud.dy - (stays ? 0 : jump);
+        lag = ftMotion.trail(view.trails, p, wx, wy, now);
+        x += lag[0];
+        y += lag[1];
+        if (lag[0] !== 0 || lag[1] !== 0) next = Math.min(next, now);
+      }
     }
     showImg(img, visible);
     if (!visible && !FADE) continue;
@@ -397,7 +408,7 @@ function animate(view, id, now) {
     // on its own compositor layer, no repaint either.
     if (stays) y += jump;
     const at = `translate(${x - (part.pivot_x || 0)}px, ${y - (part.pivot_y || 0)}px)`;
-    put(img, "transform", `${at} rotate(${angle}deg) scale(${scale})${ftMotion.squash(part, sinceTalk)}${ftMotion.mirror(part, img)}`);
+    put(img, "transform", `${at} rotate(${angle}deg) scale(${scale})${ftMotion.squash(part, sinceTalk)}${ftMotion.stretch(part, part.drag ? lag : [0, 0])}${ftMotion.mirror(part, img)}`);
     if (img.ftRainbowMs) ftRainbow(img, img.ftRainbowMs, now - img.ftRainbowFrom);
   }
   return next;

@@ -163,6 +163,9 @@ files" card, press "Place the parts" next to the avatar.
    and "Live preview" plays them; the pivot keeps its place in the frame. Draw the frames the same size, touching each other. If the
    window says the picture does not split into equal frames, choose the same file again with
    "Replace picture…": FluxTuber cut its empty edges when it was added.
+   "Trails behind, like hair or a tail" makes the part catch up a moment later when the avatar
+   jumps or shakes, or when a part it hangs from sways; set how quickly it catches up and how
+   much it stretches while it is behind. It shows in OBS.
    "Stays put when the avatar jumps"
    suits a desk, a microphone or a frame in front of the character: the part and everything
    hanging from it stay where they are while the rest jumps.

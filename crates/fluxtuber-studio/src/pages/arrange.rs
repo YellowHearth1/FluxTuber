@@ -268,6 +268,7 @@ fn chosen<'a>(
             .push(moves::hop(part, side, c))
             .push(moves::spin(part, c))
             .push(moves::breathe(part, c))
+            .push(moves::trail(part, c))
             .push(moves::stays(part, c))
             .push(mix::mix(part, c))
             .push(sheet::sheet(part, whole, c))

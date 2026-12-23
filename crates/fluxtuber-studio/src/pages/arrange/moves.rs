@@ -2,7 +2,7 @@
 //! speech starts; and whether it stays put while the whole avatar jumps.
 
 use fluxtuber_format::Part;
-use fluxtuber_format::manifest::{BREATH_MS, MAX_SQUASH};
+use fluxtuber_format::manifest::{BREATH_MS, DRAG_MS, MAX_SQUASH};
 use iced::Element;
 use iced::widget::{checkbox, column, slider};
 
@@ -153,6 +153,46 @@ pub(super) fn breathe<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
             msg(ArrangeMsg::BreathePeriod(v))
         })
         .step(0.1_f32)
+        .on_release(release),
+    ]
+    .spacing(size::XS)
+    .into()
+}
+
+/// Whether the chosen part trails behind the avatar's movement like hair or a tail, how slowly
+/// it catches up and how much it stretches meanwhile.
+pub(super) fn trail<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
+    let toggle = checkbox(part.drag.is_some())
+        .label(t!("arrange-drag"))
+        .on_toggle(|on| msg(ArrangeMsg::Trail(on)));
+    let Some(d) = part.drag else {
+        return column![toggle, widgets::muted(t!("arrange-drag-hint"), c)]
+            .spacing(size::XS)
+            .into();
+    };
+    let seconds = d.follow_ms as f32 / 1000.0;
+    // A second is already a slow, heavy tail; the file takes more.
+    let (shortest, longest) = (*DRAG_MS.start() as f32 / 1000.0, 1.0);
+    let release = msg(ArrangeMsg::SlideEnd);
+    column![
+        toggle,
+        widgets::muted(t!("arrange-drag-follow", s = format!("{seconds:.2}")), c),
+        slider(shortest..=longest, seconds.clamp(shortest, longest), |v| {
+            msg(ArrangeMsg::TrailFollow(v))
+        })
+        .step(0.01_f32)
+        .on_release(release.clone()),
+        widgets::muted(
+            t!(
+                "arrange-drag-stretch",
+                pct = format!("{:.0}", d.stretch * 100.0)
+            ),
+            c
+        ),
+        slider(0.0..=2.0, d.stretch.min(2.0), |v| msg(
+            ArrangeMsg::TrailStretch(v)
+        ))
+        .step(0.05_f32)
         .on_release(release),
     ]
     .spacing(size::XS)

@@ -16,8 +16,10 @@
 //! - `ignoreBounce`: the sprite stays put while the avatar jumps;
 //! - `frames` and `animSpeed`: a sprite sheet of `frames` pictures side by side, played as
 //!   [`sheet`] says;
-//! - physics that FluxTuber does not have yet (`drag`, `rotDrag`, `stretchAmount`, limits) and
-//!   clipping to the parent (`clipped`), which are reported.
+//! - `drag` and `stretchAmount`: the sprite trails behind and stretches, brought over as a
+//!   FluxTuber `drag` (see [`crate::drag`]);
+//! - physics that FluxTuber does not have yet (`rotDrag`, limits) and clipping to the parent
+//!   (`clipped`), which are reported.
 //!
 //! Placement: a sprite's origin sits at `pos` from its parent's origin, and its picture is drawn
 //! centred at `offset` from its own origin. FluxTuber puts the pivot on that origin, so the
@@ -337,6 +339,7 @@ impl<'s> Builder<'s, '_> {
             hop: None,
             spin: None,
             breathe: None,
+            drag: crate::drag::of(sprite.num("drag"), sprite.num("stretchAmount"), 1.0),
             flip_x: false,
             flip_y: false,
             opacity: 1.0,
@@ -361,10 +364,8 @@ impl<'s> Builder<'s, '_> {
     }
 
     fn note_quirks(&mut self, sprite: &Sprite<'_>) {
-        let physics = ["drag", "rotDrag", "stretchAmount"]
-            .iter()
-            .any(|k| sprite.num(k) != 0.0);
-        if physics {
+        // Trailing and stretching come along as `drag`; turning by the trail does not.
+        if sprite.num("rotDrag") != 0.0 {
             self.warnings
                 .add(WarningCode::MotionLinksIgnored, &sprite.name);
         }

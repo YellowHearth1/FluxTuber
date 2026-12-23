@@ -8,6 +8,7 @@
 //! No other program's code is used: the importers follow the files' observable structure.
 
 pub mod bundle;
+mod drag;
 mod drawn;
 pub mod error;
 pub mod godot;

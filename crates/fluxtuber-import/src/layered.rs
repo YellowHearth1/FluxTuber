@@ -155,6 +155,7 @@ impl Layered {
             hop: None,
             spin: None,
             breathe: None,
+            drag: None,
             flip_x: false,
             flip_y: false,
             opacity: 1.0,

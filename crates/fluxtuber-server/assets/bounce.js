@@ -11,8 +11,14 @@
   // How fast the avatar follows the voice: about this many milliseconds to get most of the way.
   const FOLLOW_MS = 60;
 
+  // How much earlier than a speech event a frame's time can be.
+  const EARLY_MS = 100;
+
   function once(view, b, now) {
     const t = (now - view.talkStartedAt) / b.duration_ms;
+    // A frame's time is when the frame began, which can be a moment before the speech event
+    // that woke it: the jump is about to start, so frames must keep coming.
+    if (t < 0 && t > -EARLY_MS / b.duration_ms) return { jump: 0, moving: true };
     return t >= 0 && t < 1 ? { jump: Math.sin(Math.PI * t) * b.height_px, moving: true } : { jump: 0, moving: false };
   }
 

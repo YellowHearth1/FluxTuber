@@ -12,10 +12,12 @@ use crate::costume::{Anchors, Costume, costume_paths, validate_costumes};
 use crate::error::{FormatError, Result};
 use crate::expression::{self, Expression, Toggle, expression_paths};
 
+mod drag;
 mod effects;
 mod rainbow;
 mod rig_check;
 mod sheet;
+pub use drag::{DRAG_MS, Drag, MAX_DRAG_STRETCH, MAX_DRAG_STRETCH_SHARE, follow};
 pub use effects::{Blink, Bounce, BounceKind, Effects, MAX_SQUISH, Scream};
 pub use rainbow::{RAINBOW_MS, rainbow_at};
 use rig_check::validate_rig;
@@ -265,6 +267,10 @@ pub struct Part {
     /// follow.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub breathe: Option<Breathe>,
+    /// Trailing behind the avatar's movement and its parents' sway, like hair or a tail, and
+    /// stretching along the way. Optional; children follow the trailing part.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drag: Option<Drag>,
     /// Mirror the picture left to right around its own centre. Children are not mirrored.
     #[serde(default, skip_serializing_if = "is_false")]
     pub flip_x: bool,

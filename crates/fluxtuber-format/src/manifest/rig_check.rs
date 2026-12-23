@@ -75,6 +75,9 @@ pub(super) fn validate_rig(rig: &Rig) -> Result<()> {
         {
             return bad(format!("part {:?} has a broken spin", part.id));
         }
+        if part.drag.is_some_and(|d| !d.is_valid()) {
+            return bad(format!("part {:?} has a broken drag", part.id));
+        }
         if let Some(b) = part.breathe
             && !(b.amount.is_finite()
                 && (0.0..=MAX_BREATHE).contains(&b.amount)

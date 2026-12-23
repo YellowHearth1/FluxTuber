@@ -35,7 +35,49 @@ const ftMotion = (() => {
     return ` translate(${dx}px, ${dy}px) scale(${sx}, ${sy}) translate(${-dx}px, ${-dy}px)`;
   }
 
-  return { breath, hopAt, squash, mirror };
+  // A trailing part (`drag`) moves towards where it should be, closing about two thirds of the
+  // gap every `follow_ms`, whatever the frame rate. The format's drag.rs counts the same.
+  function follow(at, target, dtMs, followMs) {
+    const keep = Math.exp(-Math.max(dtMs, 0) / Math.max(followMs || 150, 1));
+    return [target[0] + (at[0] - target[0]) * keep, target[1] + (at[1] - target[1]) * keep];
+  }
+
+  // How much longer a trailing picture is when it is `lagPx` behind: a share of its height.
+  function stretchAt(drag, lagPx) {
+    return Math.min(Math.max(((drag && drag.stretch) || 0) * Math.abs(lagPx) / 100, 0), 0.6);
+  }
+
+  // A trailing part this close to where it belongs, in canvas pixels, is put there.
+  const SETTLED_PX = 0.2;
+
+  // How far behind a trailing part is drawn this frame, as [dx, dy] in canvas pixels, given
+  // where it should be. Each part is followed once a frame, so its children use the same lag.
+  function trail(trails, part, wx, wy, now) {
+    let t = trails.get(part.id);
+    if (!t) {
+      t = { at: [wx, wy], time: now, lag: [0, 0] };
+      trails.set(part.id, t);
+    } else if (t.time !== now) {
+      t.at = follow(t.at, [wx, wy], now - t.time, part.drag.follow_ms);
+      t.time = now;
+      t.lag = [t.at[0] - wx, t.at[1] - wy];
+      // Close enough: the part settles where it belongs and the frames can stop.
+      if (Math.abs(t.lag[0]) + Math.abs(t.lag[1]) < SETTLED_PX) {
+        t.at = [wx, wy];
+        t.lag = [0, 0];
+      }
+    }
+    return t.lag;
+  }
+
+  // The picture of a trailing part grows longer and a little narrower about its pivot.
+  function stretch(part, lag) {
+    if (!part.drag || !part.drag.stretch) return "";
+    const k = stretchAt(part.drag, Math.hypot(lag[0], lag[1]));
+    return k === 0 ? "" : ` scale(${1 - k / 2}, ${1 + k})`;
+  }
+
+  return { breath, hopAt, squash, mirror, follow, stretchAt, trail, stretch };
 })();
 
 if (typeof module !== "undefined") module.exports = ftMotion;

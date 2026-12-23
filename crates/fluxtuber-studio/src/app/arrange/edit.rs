@@ -2,8 +2,9 @@
 //! the live preview, roles and the undo history.
 
 use fluxtuber_format::builder;
+use fluxtuber_format::manifest::Drag;
 use fluxtuber_format::manifest::{
-    BREATH_MS, MAX_BREATHE, MAX_SPIN, MAX_SQUASH, MAX_SQUISH, RAINBOW_MS,
+    BREATH_MS, DRAG_MS, MAX_BREATHE, MAX_DRAG_STRETCH, MAX_SPIN, MAX_SQUASH, MAX_SQUISH, RAINBOW_MS,
 };
 use fluxtuber_format::{Bounce, Breathe, Spin};
 
@@ -143,6 +144,23 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
             if let Some(b) = p.breathe.as_mut() {
                 let ms = (seconds * 1000.0).round() as u32;
                 b.period_ms = ms.clamp(*BREATH_MS.start(), *BREATH_MS.end());
+            }
+        }),
+        ArrangeMsg::Trail(on) => a.toggle(|p| {
+            p.drag = on.then_some(Drag {
+                follow_ms: 150,
+                stretch: 0.0,
+            });
+        }),
+        ArrangeMsg::TrailFollow(seconds) => a.slide(|p| {
+            if let Some(d) = p.drag.as_mut() {
+                let ms = (seconds * 1000.0).round() as u32;
+                d.follow_ms = ms.clamp(*DRAG_MS.start(), *DRAG_MS.end());
+            }
+        }),
+        ArrangeMsg::TrailStretch(stretch) => a.slide(|p| {
+            if let Some(d) = p.drag.as_mut() {
+                d.stretch = stretch.clamp(0.0, MAX_DRAG_STRETCH);
             }
         }),
         ArrangeMsg::Hop(on) => {
