@@ -520,3 +520,37 @@ fn a_replaced_picture_keeps_the_pivot_on_the_drawing_and_undo_brings_the_old_one
         Some("images/replaced-1.png")
     );
 }
+
+#[test]
+fn the_live_preview_plays_a_sprite_sheet() {
+    let mut a = opened();
+    if let Some(archive) = a.archive.as_mut() {
+        archive.images.insert("images/sq.png".into(), square_png());
+    }
+    a.chosen = Some("body".into());
+    let sheet = fluxtuber_format::Sheet {
+        columns: 4,
+        rows: 1,
+        fps: 2.0,
+        once: false,
+        frame: 0,
+    };
+    edit(&mut a, ArrangeMsg::Sheet(Some(sheet)));
+    a.sync_sheets();
+    let shown = |a: &Arrange| {
+        a.pose()
+            .into_iter()
+            .find(|p| p.id == "body")
+            .map(|p| p.image)
+            .expect("body")
+    };
+    assert_eq!(shown(&a), "images/sq.png", "still while the preview is off");
+    edit(&mut a, ArrangeMsg::Preview);
+    a.sync_frames();
+    a.clock_ms = 1600;
+    assert_eq!(shown(&a), "images/sq.png#4x1#3");
+    assert_eq!(a.pictures[&shown(&a)].width, 25.0);
+    edit(&mut a, ArrangeMsg::Preview);
+    a.sync_frames();
+    assert!(a.pictures.keys().all(|k| !k.contains('#')), "frames let go");
+}

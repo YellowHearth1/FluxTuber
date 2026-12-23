@@ -156,7 +156,7 @@ files" card, press "Place the parts" next to the avatar.
    "The picture is a sprite sheet" is for a part drawn as several frames side by side, like a
    blinking light or a flickering flame: say how many frames are in a row and how many rows,
    and how many frames a second OBS plays (0 stands on one frame). The window shows one frame,
-   and the pivot keeps its place in it. Draw the frames the same size, touching each other. If the
+   and "Live preview" plays them; the pivot keeps its place in the frame. Draw the frames the same size, touching each other. If the
    window says the picture does not split into equal frames, choose the same file again with
    "Replace picture…": FluxTuber cut its empty edges when it was added.
    "Stays put when the avatar jumps"

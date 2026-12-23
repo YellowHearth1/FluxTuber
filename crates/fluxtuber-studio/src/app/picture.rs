@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use fluxtuber_format::{AvatarBody, Manifest, Sheet};
 use iced::widget::image::Handle;
+use image::DynamicImage;
 
 /// Longest side a picture is decoded to. The canvas shows the avatar at a few hundred pixels,
 /// so bigger copies would only cost memory.
@@ -108,25 +109,50 @@ pub fn decode(bytes: &[u8]) -> Option<Picture> {
 /// The same for a part's picture: of a sprite sheet only the frame the part shows at rest
 /// (the first, or the one it stands still on), with that frame's size, as the overlay draws it.
 pub fn decode_frame(bytes: &[u8], sheet: Option<Sheet>) -> Option<Picture> {
-    let mut picture = image::load_from_memory(bytes).ok()?;
+    let picture = image::load_from_memory(bytes).ok()?;
     let whole = (picture.width(), picture.height());
     let sheet = sheet.filter(Sheet::is_valid);
-    if let Some(sheet) = sheet {
-        let (w, h) = sheet.frame_size(picture.width() as f32, picture.height() as f32);
-        let shown = if sheet.fps > 0.0 { 0 } else { sheet.frame };
-        let (column, row) = (shown % sheet.columns, shown / sheet.columns);
-        picture = picture.crop_imm(
-            (column as f32 * w).round() as u32,
-            (row as f32 * h).round() as u32,
-            (w.round() as u32).max(1),
-            (h.round() as u32).max(1),
-        );
+    let frame = match sheet {
+        Some(s) => cut(&picture, s, if s.fps > 0.0 { 0 } else { s.frame }),
+        None => picture,
+    };
+    Some(prepare(frame, whole, sheet))
+}
+
+/// Every frame of a sprite sheet in playing order, for the live preview.
+pub fn decode_frames(bytes: &[u8], sheet: Sheet) -> Vec<Picture> {
+    let Ok(picture) = image::load_from_memory(bytes) else {
+        return Vec::new();
+    };
+    if !sheet.is_valid() {
+        return Vec::new();
     }
-    let (width, height) = (picture.width() as f32, picture.height() as f32);
-    let small = if picture.width() > DECODE_SIDE || picture.height() > DECODE_SIDE {
-        picture.thumbnail(DECODE_SIDE, DECODE_SIDE)
+    let whole = (picture.width(), picture.height());
+    (0..sheet.frames())
+        .map(|i| prepare(cut(&picture, sheet, i), whole, Some(sheet)))
+        .collect()
+}
+
+/// Frame `index` of a sprite sheet.
+fn cut(picture: &DynamicImage, sheet: Sheet, index: u32) -> DynamicImage {
+    let (w, h) = sheet.frame_size(picture.width() as f32, picture.height() as f32);
+    let (column, row) = (index % sheet.columns, index / sheet.columns);
+    picture.crop_imm(
+        (column as f32 * w).round() as u32,
+        (row as f32 * h).round() as u32,
+        (w.round() as u32).max(1),
+        (h.round() as u32).max(1),
+    )
+}
+
+/// One picture or frame, shrunk to [`DECODE_SIDE`], ready to draw. `whole` is the size of the
+/// file it came from.
+fn prepare(frame: DynamicImage, whole: (u32, u32), sheet: Option<Sheet>) -> Picture {
+    let (width, height) = (frame.width() as f32, frame.height() as f32);
+    let small = if frame.width() > DECODE_SIDE || frame.height() > DECODE_SIDE {
+        frame.thumbnail(DECODE_SIDE, DECODE_SIDE)
     } else {
-        picture
+        frame
     };
     let coarse = small.thumbnail(MASK_SIDE, MASK_SIDE).into_rgba8();
     let mask = Mask {
@@ -135,7 +161,7 @@ pub fn decode_frame(bytes: &[u8], sheet: Option<Sheet>) -> Option<Picture> {
         solid: coarse.pixels().map(|p| p.0[3] > SOLID).collect(),
     };
     let rgba = small.into_rgba8();
-    Some(Picture {
+    Picture {
         handle: Handle::from_rgba(rgba.width(), rgba.height(), rgba.into_raw()),
         width,
         height,
@@ -144,7 +170,7 @@ pub fn decode_frame(bytes: &[u8], sheet: Option<Sheet>) -> Option<Picture> {
         tinted: Default::default(),
         sheet,
         whole,
-    })
+    }
 }
 
 /// The sprite sheet of each picture path that a part shows as one, so it is decoded as a frame.

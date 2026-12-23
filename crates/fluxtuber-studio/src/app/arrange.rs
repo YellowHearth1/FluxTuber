@@ -287,7 +287,12 @@ impl Arrange {
             since_talk_ms: arrange::talk_started(self.clock_ms)
                 .map(|start| (self.clock_ms - start) as f32),
         });
-        avatar_pose::pose_shown(&self.parts, self.look_now(), clock, &self.shown())
+        let mut placed =
+            avatar_pose::pose_shown(&self.parts, self.look_now(), clock, &self.shown());
+        if self.preview {
+            self.play_sheets(&mut placed, self.clock_ms);
+        }
+        placed
     }
 
     /// The avatar file's expressions and toggles, empty while it loads.
@@ -515,6 +520,7 @@ impl App {
                     a.pictures = pictures.into_iter().collect();
                     a.archive = Some(archive);
                     a.swapped.clear();
+                    a.sync_frames();
                     if a.chosen_part().is_none() {
                         a.chosen = None;
                     }
@@ -538,6 +544,7 @@ impl App {
                 if let Some(a) = self.arrange.as_mut() {
                     edit(a, other);
                     a.sync_sheets();
+                    a.sync_frames();
                 }
             }
         }
