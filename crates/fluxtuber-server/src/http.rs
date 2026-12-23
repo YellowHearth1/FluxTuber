@@ -72,6 +72,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/assets/bounce.js", get(|| asset(BOUNCE_JS, JS)))
         .route("/assets/tint.js", get(|| asset(TINT_JS, JS)))
         .route("/assets/motion.js", get(|| asset(MOTION_JS, JS)))
+        .route("/assets/clip.js", get(|| asset(CLIP_JS, JS)))
         .route("/assets/sheets.js", get(|| asset(SHEETS_JS, JS)))
         .route("/assets/mic-worklet.js", get(|| asset(MIC_WORKLET_JS, JS)))
         .route(
@@ -144,6 +145,7 @@ const MIC_JS: &str = include_str!("../assets/mic.js");
 const BOUNCE_JS: &str = include_str!("../assets/bounce.js");
 const TINT_JS: &str = include_str!("../assets/tint.js");
 const MOTION_JS: &str = include_str!("../assets/motion.js");
+const CLIP_JS: &str = include_str!("../assets/clip.js");
 const SHEETS_JS: &str = include_str!("../assets/sheets.js");
 const MIC_WORKLET_JS: &str = include_str!("../assets/mic-worklet.js");
 const MIC_HTML: &str = include_str!("../assets/mic.html");

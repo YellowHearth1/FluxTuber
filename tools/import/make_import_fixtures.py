@@ -158,7 +158,8 @@ REMIX_SPRITES = [
         position=Vec2((5.0, 20.0)), offset=Vec2((3.0, 10.0)), rotation=0.3,
         scale=Vec2((1.5, 1.5)), z_index=1)),
     ("Head", 1002.0, 1001.0, 12, False, remix_state(
-        position=Vec2((0.0, -40.0)), offset=Vec2((2.0, -5.0)), rotation=F32(-0.2), z_index=1)),
+        position=Vec2((0.0, -40.0)), offset=Vec2((2.0, -5.0)), rotation=F32(-0.2), z_index=1,
+        clip=2)),
     ("MouthOpen", 1003.0, 1002.0, 13, False, remix_state(
         position=Vec2((0.0, 8.0)), should_talk=True, open_mouth=True)),
     ("MouthClosed", 1004.0, 1002.0, 14, False, remix_state(

@@ -288,6 +288,10 @@ pub struct Part {
     /// drawing program.
     #[serde(default, skip_serializing_if = "Blend::is_normal")]
     pub blend: Blend,
+    /// Drawn only where its parent's picture is, like a pattern on a shirt or a shadow on a
+    /// face (a clipping mask in a drawing program). Ignored when the parent has no picture.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub clip: bool,
     /// Stays where it is while the whole avatar jumps (`effects.bounce_on_talk`), like a desk
     /// or a microphone in front of the character. Children stay with it.
     #[serde(default, skip_serializing_if = "is_false")]

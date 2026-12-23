@@ -160,6 +160,7 @@ impl Layered {
             flip_y: false,
             opacity: 1.0,
             blend: Blend::Normal,
+            clip: false,
             ignore_bounce: false,
             tint: None,
             rainbow_ms: None,

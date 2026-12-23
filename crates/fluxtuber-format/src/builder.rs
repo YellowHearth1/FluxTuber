@@ -405,6 +405,7 @@ fn layers(
             flip_y: false,
             opacity: 1.0,
             blend: crate::Blend::Normal,
+            clip: false,
             ignore_bounce: layer.stays,
             tint: None,
             rainbow_ms: None,

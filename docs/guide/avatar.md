@@ -167,6 +167,9 @@ files" card, press "Place the parts" next to the avatar.
    "Trails behind, like hair or a tail" makes the part catch up a moment later when the avatar
    jumps or shakes, or when a part it hangs from sways; set how quickly it catches up and how
    much it stretches and turns while it is behind. It shows in OBS and in "Live preview".
+   "Shows only on the part it hangs from" is a clipping mask, as in a drawing program: a
+   pattern on a shirt or a blush on a cheek is cut to the parent's picture. OBS cuts it; the
+   window shows it whole.
    "Stays put when the avatar jumps"
    suits a desk, a microphone or a frame in front of the character: the part and everything
    hanging from it stay where they are while the rest jumps.

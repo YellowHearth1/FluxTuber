@@ -1,6 +1,6 @@
 //! How the chosen part's picture mixes with the parts under it: how see-through it is, its
-//! blend mode as in a drawing program, and a colour it is multiplied by (docs/FORMAT.md,
-//! `opacity`, `blend` and `tint`).
+//! blend mode as in a drawing program, a colour it is multiplied by, and whether it shows only
+//! on its parent (docs/FORMAT.md, `opacity`, `blend`, `tint` and `clip`).
 
 use fluxtuber_format::{Blend, Part};
 use iced::Element;
@@ -124,6 +124,17 @@ pub(super) fn mix<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
     }
     if part.blend != Blend::Normal {
         out = out.push(widgets::muted(t!("arrange-blend-hint"), c));
+    }
+    // Clipping needs a parent to clip to.
+    if part.parent.is_some() {
+        out = out.push(
+            checkbox(part.clip)
+                .label(t!("arrange-clip"))
+                .on_toggle(|on| msg(ArrangeMsg::Clip(on))),
+        );
+        if part.clip {
+            out = out.push(widgets::muted(t!("arrange-clip-hint"), c));
+        }
     }
     out.into()
 }

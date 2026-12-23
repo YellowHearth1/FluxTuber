@@ -26,7 +26,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   `rahituber_check.js` (a RahiTuber set with states, a tint, a sprite sheet and breathing,
   imported and switched through the local API) were added and passed; `bounce_check.js` now
   also checks the squash on blinking, and `drag_check.js` a part that trails behind a jump; `moods_check.js` also steps round the
-  expressions and a group of toggles with one button. The same day every browser check above passed again.
+  expressions and a group of toggles with one button, and `clip_check.js` checks a part clipped
+  to its parent, also turned. The same day every browser check above passed again.
 
 ## Not checked yet
 

@@ -39,7 +39,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Idle breathing, constant spin, squish on blink | ✔ |
 | GIF/APNG/WebP play modes, sprite sheets, frozen frame | ✔ (`gif=` in the overlay link; sprite sheets loop, play once or stand on a frame) |
 | Tint, blend modes, rainbow, fade in/out | ✔ (tint, rainbow, opacity, blend modes multiply, screen, add, overlay, cross-fade `fade=`, effects that fade the avatar or a part) |
-| Clip masks | ✘ |
+| Clip masks | ◐ (a part can show only on its parent's picture, also from Plus and Remix; the window draws it whole; Krita and PSD clipping layers not yet) |
 | Drag / spring / stretch physics, motion parent | ◐ (parts trail behind, stretch and turn, also from Plus, Remix and RahiTuber; no springs, turning without trailing, or copying another layer's turning and size) |
 | Appendages (tails, hair, ropes) | ✘ (imported as plain pictures) |
 | Follow mouse / keyboard / gamepad | ✘ |

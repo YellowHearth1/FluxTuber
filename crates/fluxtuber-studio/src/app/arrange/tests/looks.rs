@@ -1,5 +1,5 @@
 //! How parts look in the open «Розставити частини»: sprite sheets, replaced pictures, rainbows
-//! the squash on blinking and parts that trail behind.
+//! the squash on blinking, parts that trail behind and clipping.
 
 use super::*;
 
@@ -211,4 +211,18 @@ fn a_trailing_part_falls_behind_the_jump_in_the_live_preview_and_catches_up() {
     edit(&mut a, ArrangeMsg::Preview);
     a.follow_trails();
     assert!(a.trails.is_empty());
+}
+
+#[test]
+fn clipping_to_the_parent_is_one_undoable_step() {
+    let mut a = opened();
+    if let Some(mouth) = a.parts.iter_mut().find(|p| p.id == "mouth") {
+        mouth.parent = Some("body".into());
+    }
+    a.chosen = Some("mouth".into());
+    edit(&mut a, ArrangeMsg::Clip(true));
+    assert!(a.chosen_part().expect("mouth").clip);
+    assert!(a.changed());
+    edit(&mut a, ArrangeMsg::Undo);
+    assert!(!a.chosen_part().expect("mouth").clip);
 }

@@ -284,6 +284,7 @@ pub fn import(
                 flip_y: false,
                 opacity,
                 blend: fluxtuber_format::Blend::Normal,
+                clip: false,
                 ignore_bounce: false,
                 tint,
                 rainbow_ms: None,

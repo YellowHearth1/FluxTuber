@@ -349,6 +349,8 @@ impl<'s> Builder<'s, '_> {
             flip_y: false,
             opacity: 1.0,
             blend: fluxtuber_format::Blend::Normal,
+            // Plus draws a clipped sprite only inside its parent.
+            clip: sprite.flag("clipped") && parent.is_some(),
             ignore_bounce: sprite.flag("ignoreBounce"),
             tint: None,
             rainbow_ms: None,
@@ -375,7 +377,9 @@ impl<'s> Builder<'s, '_> {
             self.warnings
                 .add(WarningCode::MotionLinksIgnored, &sprite.name);
         }
-        if sprite.flag("clipped") {
+        // A clipped sprite comes along as `clip`, except at the top, where there is nothing to
+        // clip to.
+        if sprite.flag("clipped") && sprite.parent.is_none() {
             self.warnings.add(WarningCode::MasksIgnored, &sprite.name);
         }
         let kind = sprite.fields.get("type").and_then(Value::as_str);

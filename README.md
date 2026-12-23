@@ -99,7 +99,8 @@ direct peer-to-peer links, are being built.
   one button can also step round all the expressions or a group of toggles.
 - An OBS overlay with bounce, dimming, blinking and wobbling, sharp pixel art, parts that stay
   put while the avatar jumps, a jump when the expression changes, a squash on every blink,
-  sprite sheets, tints, parts that go round the rainbow and parts that trail behind like hair. The link can put the avatars at the
+  sprite sheets, tints, parts that go round the rainbow, parts that trail behind like hair and
+  parts clipped to the picture under them. The link can put the avatars at the
   left, in the middle or at the right, label them with names, cross-fade pictures, start GIFs
   from the first frame and leave someone out ([guide](docs/guide/obs.md)).
 - A **microphone page** for streaming without Fluxer voice: the avatar talks when the browser

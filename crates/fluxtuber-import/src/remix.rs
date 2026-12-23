@@ -284,6 +284,8 @@ struct ParentInfo {
     offset: (f64, f64),
     z: i32,
     rainbow_ms: Option<u32>,
+    /// Remix draws this sprite's children only where its picture is (`clip`).
+    clips: bool,
     /// Remix's `colored` of this sprite and those above it, laid over each other.
     color: look::Rgba,
 }
@@ -372,6 +374,7 @@ impl Builder<'_, '_> {
             spin: spin::of(st),
             breathe: None,
             drag: drag::of(st),
+            clip: parent.as_ref().is_some_and(|p| p.clips),
             flip_x: sprite.flip_h,
             flip_y: sprite.flip_v,
             opacity,
@@ -392,6 +395,9 @@ impl Builder<'_, '_> {
             z,
             rainbow_ms: if passes_on { own_rainbow } else { None }
                 .or(parent.as_ref().and_then(|p| p.rainbow_ms)),
+            // Godot's clip modes: 1 clips the children and hides the sprite itself, 2 clips them
+            // and draws it too. FluxTuber always draws it (reported for mode 1).
+            clips: num("clip") >= 1.0,
             color,
         };
         let parent_of_children = self.first_index.get(&sprite.id) == Some(&index);
@@ -425,6 +431,9 @@ impl Builder<'_, '_> {
         if sprite.quarter_turns.rem_euclid(4) != 0 {
             self.warnings
                 .add(WarningCode::QuarterTurnIgnored, &sprite.name);
+        }
+        if st.get("clip").and_then(Variant::as_f64) == Some(1.0) {
+            self.warnings.add(WarningCode::MasksIgnored, &sprite.name);
         }
         if sprite.kind != "Sprite2D" {
             self.warnings

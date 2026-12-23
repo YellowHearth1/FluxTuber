@@ -152,6 +152,9 @@ function buildView(participant, manifest) {
     nextBlinkAt: performance.now() + randomBlinkDelay(manifest),
     blinkUntil: 0,
     parts: [],
+    // Each part's picture by part id, and this frame's transforms while some part is clipped.
+    pictures: new Map(),
+    transforms: null,
     // Wobbling parts move all the time; everything else changes only on blinks and talk.
     moving: false,
     // Rig parts the expression and toggles hide now (expressions.js).
@@ -200,7 +203,10 @@ function buildView(participant, manifest) {
           img.ftRainbowFrom = performance.now();
         }
         if (img.ftOpacity < 1) img.style.opacity = String(img.ftOpacity);
-        canvas.append(img);
+        img.ftPart = part;
+        view.pictures.set(part.id, img);
+        if (ftClip.attach(canvas, img, part, byId.get(part.parent))) view.transforms = new Map();
+        else canvas.append(img);
       }
       const chain = ancestors(part, byId);
       // A rainbow only changes colour: frames keep coming, but the picture needs no layer.
@@ -409,8 +415,15 @@ function animate(view, id, now) {
     // on its own compositor layer, no repaint either.
     if (stays) y += jump;
     const at = `translate(${x - (part.pivot_x || 0)}px, ${y - (part.pivot_y || 0)}px)`;
-    put(img, "transform", `${at} rotate(${angle}deg) scale(${scale})${ftMotion.squash(part, sinceTalk)}${ftMotion.stretch(part, part.drag ? lag : [0, 0])}${ftMotion.mirror(part, img)}`);
+    const transform = `${at} rotate(${angle}deg) scale(${scale})${ftMotion.squash(part, sinceTalk)}${ftMotion.stretch(part, part.drag ? lag : [0, 0])}${ftMotion.mirror(part, img)}`;
+    // A clipped part is placed by clip.js, relative to its parent, once every part has moved.
+    if (view.transforms) view.transforms.set(part.id, transform);
+    if (!img.ftClip) put(img, "transform", transform);
     if (img.ftRainbowMs) ftRainbow(img, img.ftRainbowMs, now - img.ftRainbowFrom);
+  }
+  if (view.transforms) {
+    ftClip.place(view, view.transforms, view.pictures, put);
+    view.transforms.clear();
   }
   return next;
 }

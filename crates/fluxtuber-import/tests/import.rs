@@ -162,6 +162,9 @@ fn remix_details() {
     assert_eq!(named("EyeClosed").eyes, Visibility::Closed);
     assert!(named("EyeClosed").flip_x);
     assert_eq!(named("Head").z, 2, "z adds up down the tree");
+    // The head clips its children: the mouths and the eye show only on the head.
+    assert!(named("MouthOpen").clip && named("EyeClosed").clip);
+    assert!(!named("Head").clip && !named("Body").clip);
     // Wobble: 2 radians per second is 2 / 2π cycles per second.
     let wobble = named("Whole").wobble.expect("fixture should load");
     assert_eq!(wobble.x_amp, 10.0);
@@ -472,7 +475,7 @@ fn pngtuber_plus_parts_land_where_plus_draws_them() {
 }
 
 #[test]
-fn pngtuber_plus_trailing_sprites_come_along() {
+fn pngtuber_plus_trailing_and_clipped_sprites_come_along() {
     use fluxtuber_import::pngtuber_plus;
     // The scarf trails a tenth of the gap a frame, stretches and turns; the hat turns by its
     // speed without trailing, which is reported.
@@ -480,6 +483,7 @@ fn pngtuber_plus_trailing_sprites_come_along() {
     save["7"]["drag"] = 10.into();
     save["7"]["stretchAmount"] = 5.into();
     save["7"]["rotDrag"] = 2.into();
+    save["2"]["clipped"] = true.into();
     let bytes = serde_json::to_vec(&save).expect("json");
     let imported = pngtuber_plus::import(&bytes, "Plus").expect("imports");
     let named = |n: &str| {
@@ -492,6 +496,8 @@ fn pngtuber_plus_trailing_sprites_come_along() {
     let drag = named("scarf").drag.expect("the scarf trails");
     assert_eq!((drag.follow_ms, drag.stretch, drag.turn), (158, 0.5, 20.0));
     assert_eq!(named("hat").drag, None);
+    // The flower is clipped to the hat it hangs from; a top-level sprite would have nothing.
+    assert!(named("flower").clip && !named("hat").clip);
     let codes: Vec<WarningCode> = imported.warnings.iter().map(|w| w.code.clone()).collect();
     assert!(
         codes.contains(&WarningCode::MotionLinksIgnored),

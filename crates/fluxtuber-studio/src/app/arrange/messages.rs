@@ -77,6 +77,8 @@ pub enum ArrangeMsg {
     TrailTurn(f32),
     /// Whether the chosen part hops when speech starts.
     Hop(bool),
+    /// Whether the chosen part shows only where its parent's picture is.
+    Clip(bool),
     /// Whether the chosen part stays put while the whole avatar jumps.
     Stays(bool),
     /// How high it hops, in canvas pixels.
