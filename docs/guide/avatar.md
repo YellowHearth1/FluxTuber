@@ -147,7 +147,8 @@ files" card, press "Place the parts" next to the avatar.
    around it.
 3. "What the picture shows" shows the avatar talking, blinking or with the microphone off. Below
    it you can look at the expressions and toggles; the avatar file does not change.
-4. Under the picture is everything about the chosen part: its name, when it shows, swaying,
+4. Under the picture is everything about the chosen part: its name, "Replace picture…" for a
+   redrawn picture (the part keeps its place, and "Undo" brings the old one back), when it shows, swaying,
    hopping, turning, breathing, "Opacity", "How it mixes with the parts under it" (normal,
    multiply for shading, screen and add for light and glow, overlay), mirroring, turn and size.
    Blending shows in OBS; the window draws the part normally. "Tint" multiplies the picture by a
@@ -155,7 +156,9 @@ files" card, press "Place the parts" next to the avatar.
    "The picture is a sprite sheet" is for a part drawn as several frames side by side, like a
    blinking light or a flickering flame: say how many frames are in a row and how many rows,
    and how many frames a second OBS plays (0 stands on one frame). The window shows one frame,
-   and the pivot keeps its place in it. Draw the frames the same size, touching each other.
+   and the pivot keeps its place in it. Draw the frames the same size, touching each other. If the
+   window says the picture does not split into equal frames, choose the same file again with
+   "Replace picture…": FluxTuber cut its empty edges when it was added.
    "Stays put when the avatar jumps"
    suits a desk, a microphone or a frame in front of the character: the part and everything
    hanging from it stay where they are while the rest jumps.

@@ -9,7 +9,7 @@ use super::msg;
 use crate::app::{ArrangeMsg, MAX_SHEET_SIDE_HERE, Message};
 use crate::i18n::t;
 use crate::theme::{Colors, size};
-use crate::widgets;
+use crate::widgets::{self, Tone};
 
 /// Fastest speed the slider offers; faster sheets are rare and can be written in the file.
 const MAX_FPS_HERE: f32 = 30.0;
@@ -23,7 +23,8 @@ const NEW: Sheet = Sheet {
     frame: 0,
 };
 
-pub(super) fn sheet<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
+/// `whole` is the size of the picture file, to tell when the frames can not be equal.
+pub(super) fn sheet<'a>(part: &Part, whole: Option<(u32, u32)>, c: Colors) -> Element<'a, Message> {
     let toggle = checkbox(part.sheet.is_some())
         .label(t!("arrange-sheet"))
         .on_toggle(|on| msg(ArrangeMsg::Sheet(on.then_some(NEW))));
@@ -69,6 +70,14 @@ pub(super) fn sheet<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
         .on_release(release.clone()),
     ]
     .spacing(size::XS);
+    if let Some((w, h)) = whole.filter(|&(w, h)| uneven(s, w, h)) {
+        let text = t!(
+            "arrange-sheet-uneven",
+            width = w.to_string(),
+            height = h.to_string()
+        );
+        out = out.push(widgets::status(text, Tone::Wait, c));
+    }
     if s.fps > 0.0 {
         out = out.push(
             checkbox(s.once)
@@ -94,4 +103,23 @@ pub(super) fn sheet<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
             );
     }
     out.into()
+}
+
+/// True when the picture does not split into equal whole frames: most often because its empty
+/// edges were cut off when it was added, before it was marked as a sheet.
+fn uneven(s: Sheet, width: u32, height: u32) -> bool {
+    !width.is_multiple_of(s.columns.max(1)) || !height.is_multiple_of(s.rows.max(1))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frames_must_split_the_picture_evenly() {
+        let four = Sheet { columns: 4, ..NEW };
+        assert!(!uneven(four, 400, 100));
+        assert!(uneven(four, 398, 100), "two pixels were cut off");
+        assert!(uneven(Sheet { rows: 3, ..four }, 400, 100));
+    }
 }

@@ -106,4 +106,9 @@ pub enum ArrangeMsg {
     Undo,
     Redo,
     Save,
+    /// Choose another picture file for the chosen part.
+    ChoosePicture,
+    /// The file the person chose, or `None` when they closed the window.
+    PictureChosen(Option<std::path::PathBuf>),
+    PictureRead(Result<Vec<u8>, ApiError>),
 }

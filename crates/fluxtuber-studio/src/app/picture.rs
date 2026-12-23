@@ -28,6 +28,8 @@ pub struct Picture {
     tinted: Arc<Mutex<Vec<(Tinted, Handle)>>>,
     /// The sprite sheet the picture was decoded as one frame of, if any.
     pub sheet: Option<Sheet>,
+    /// Width and height of the whole file, before a sheet's frame was cut out.
+    pub whole: (u32, u32),
 }
 
 /// Which tinted copy: mirrored left to right, upside down, and the colour.
@@ -107,6 +109,7 @@ pub fn decode(bytes: &[u8]) -> Option<Picture> {
 /// (the first, or the one it stands still on), with that frame's size, as the overlay draws it.
 pub fn decode_frame(bytes: &[u8], sheet: Option<Sheet>) -> Option<Picture> {
     let mut picture = image::load_from_memory(bytes).ok()?;
+    let whole = (picture.width(), picture.height());
     let sheet = sheet.filter(Sheet::is_valid);
     if let Some(sheet) = sheet {
         let (w, h) = sheet.frame_size(picture.width() as f32, picture.height() as f32);
@@ -140,6 +143,7 @@ pub fn decode_frame(bytes: &[u8], sheet: Option<Sheet>) -> Option<Picture> {
         mirrored: Default::default(),
         tinted: Default::default(),
         sheet,
+        whole,
     })
 }
 
@@ -299,6 +303,7 @@ mod tests {
             mirrored: Default::default(),
             tinted: Default::default(),
             sheet: None,
+            whole: (10, 10),
         };
         assert!(picture.solid_at_mirrored(2.0, 5.0, false, false));
         assert!(!picture.solid_at_mirrored(2.0, 5.0, true, false));

@@ -225,6 +225,11 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
             a.remember();
             a.fx.pixel_art = on;
         }
-        ArrangeMsg::Toggle(_) | ArrangeMsg::Loaded(_) | ArrangeMsg::Save => {}
+        ArrangeMsg::Toggle(_)
+        | ArrangeMsg::Loaded(_)
+        | ArrangeMsg::Save
+        | ArrangeMsg::ChoosePicture
+        | ArrangeMsg::PictureChosen(_)
+        | ArrangeMsg::PictureRead(_) => {}
     }
 }

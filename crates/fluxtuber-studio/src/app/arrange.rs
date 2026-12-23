@@ -155,6 +155,9 @@ pub struct Arrange {
     undo: Vec<Snapshot>,
     redo: Vec<Snapshot>,
     pub saving: bool,
+    /// Pictures added or replaced in this window since the file was loaded, by path. Those that
+    /// no part uses any more are left out on save.
+    swapped: BTreeSet<String>,
 }
 
 /// Everything one undo step brings back.
@@ -190,6 +193,7 @@ impl Arrange {
             undo: Vec::new(),
             redo: Vec::new(),
             saving: false,
+            swapped: BTreeSet::new(),
         }
     }
 
@@ -510,6 +514,7 @@ impl App {
                     a.saved_fx = a.fx.clone();
                     a.pictures = pictures.into_iter().collect();
                     a.archive = Some(archive);
+                    a.swapped.clear();
                     if a.chosen_part().is_none() {
                         a.chosen = None;
                     }
@@ -526,6 +531,9 @@ impl App {
                 self.error = Some(e);
             }
             ArrangeMsg::Save => return self.save_arrange(),
+            m @ (ArrangeMsg::ChoosePicture
+            | ArrangeMsg::PictureChosen(_)
+            | ArrangeMsg::PictureRead(_)) => return self.update_replace(m),
             other => {
                 if let Some(a) = self.arrange.as_mut() {
                     edit(a, other);
@@ -547,6 +555,7 @@ impl App {
             rig.parts = a.parts.clone();
         }
         archive.manifest.effects = a.fx.clone();
+        replace::drop_unused(&mut archive, &a.swapped);
         a.saving = true;
         self.error = None;
         Task::perform(save(self.client.clone(), a.avatar.clone(), archive), |r| {
@@ -558,6 +567,7 @@ impl App {
 mod edit;
 mod files;
 mod messages;
+mod replace;
 mod sheet;
 mod zoom;
 

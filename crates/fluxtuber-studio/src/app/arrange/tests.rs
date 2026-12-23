@@ -461,3 +461,62 @@ fn a_sprite_sheet_shows_one_frame_and_undo_brings_the_whole_picture_back() {
     a.sync_sheets();
     assert_eq!(size(&a), (100.0, 100.0));
 }
+
+#[test]
+fn a_replaced_picture_keeps_the_pivot_on_the_drawing_and_undo_brings_the_old_one_back() {
+    let mut a = opened();
+    if let Some(archive) = a.archive.as_mut() {
+        archive.images.insert("images/sq.png".into(), square_png());
+    }
+    let big = {
+        let img = image::RgbaImage::from_pixel(200, 50, image::Rgba([0, 0, 0, 255]));
+        let mut bytes = Vec::new();
+        image::DynamicImage::ImageRgba8(img)
+            .write_to(
+                &mut std::io::Cursor::new(&mut bytes),
+                image::ImageFormat::Png,
+            )
+            .expect("png");
+        bytes
+    };
+    assert_eq!(
+        a.replace_picture(big.clone()),
+        Err(replace::Refused::NoPart),
+        "nothing is chosen"
+    );
+    a.chosen = Some("body".into());
+    assert_eq!(
+        a.replace_picture(b"not a picture".to_vec()),
+        Err(replace::Refused::NotAPicture)
+    );
+    assert_eq!(a.replace_picture(big), Ok(()));
+    let body = a.chosen_part().expect("body").clone();
+    assert_eq!(body.image.as_deref(), Some("images/replaced-1.png"));
+    assert_eq!((body.pivot_x, body.pivot_y), (100.0, 25.0));
+    let mouth = a.parts.iter().find(|p| p.id == "mouth").expect("mouth");
+    assert_eq!(
+        mouth.image.as_deref(),
+        Some("images/sq.png"),
+        "only the chosen part"
+    );
+    assert!(a.changed());
+
+    edit(&mut a, ArrangeMsg::Undo);
+    let body = a.chosen_part().expect("body");
+    assert_eq!(body.image.as_deref(), Some("images/sq.png"));
+    let mut archive = a.archive.clone().expect("open");
+    if let AvatarBody::Rig(rig) = &mut archive.manifest.avatar {
+        rig.parts = a.parts.clone();
+    }
+    replace::drop_unused(&mut archive, &a.swapped);
+    assert!(
+        !archive.images.contains_key("images/replaced-1.png"),
+        "a picture nobody uses is not saved"
+    );
+    assert!(archive.images.contains_key("images/sq.png"));
+    edit(&mut a, ArrangeMsg::Redo);
+    assert_eq!(
+        a.chosen_part().expect("body").image.as_deref(),
+        Some("images/replaced-1.png")
+    );
+}

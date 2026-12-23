@@ -19,6 +19,7 @@ use crate::app::{App, Arrange, ArrangeMsg, LookFlag, Message, Tool};
 use crate::arrange;
 use crate::arrange::checks::{self, Problem};
 use crate::i18n::t;
+use crate::picker::Picker;
 use crate::theme::{Colors, size};
 use crate::widgets::{self, Kind};
 
@@ -238,7 +239,13 @@ fn role_hint(role: LayerRole) -> String {
 }
 
 /// The chosen part's numbers and layer buttons.
-fn chosen<'a>(part: &Part, side: u32, c: Colors) -> Element<'a, Message> {
+/// `whole` is the size of the part's picture file, when it is loaded.
+fn chosen<'a>(
+    part: &Part,
+    side: u32,
+    whole: Option<(u32, u32)>,
+    c: Colors,
+) -> Element<'a, Message> {
     let angle = part.rotation_deg;
     let scale = part.scale;
     let mut settings = column![widgets::field(
@@ -251,6 +258,10 @@ fn chosen<'a>(part: &Part, side: u32, c: Colors) -> Element<'a, Message> {
     .spacing(size::S);
     // Groups only hold other parts: they have no picture to show, sway or mirror.
     if part.image.is_some() {
+        if Picker::installed().is_some() {
+            let choose = Some(msg(ArrangeMsg::ChoosePicture));
+            settings = settings.push(widgets::secondary(t!("arrange-replace"), choose, c));
+        }
         settings = settings
             .push(role(part, c))
             .push(moves::sway(part, side, c))
@@ -259,7 +270,7 @@ fn chosen<'a>(part: &Part, side: u32, c: Colors) -> Element<'a, Message> {
             .push(moves::breathe(part, c))
             .push(moves::stays(part, c))
             .push(mix::mix(part, c))
-            .push(sheet::sheet(part, c))
+            .push(sheet::sheet(part, whole, c))
             // One per line: side by side, the longer label wraps in a narrow column.
             .push(
                 checkbox(part.flip_x)
@@ -458,7 +469,10 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
     .width(Length::Fill)
     .height(Length::Fixed(CANVAS_HEIGHT));
     let side: Element<'a, Message> = match a.chosen_part() {
-        Some(part) => chosen(part, a.canvas_side(), c),
+        Some(part) => {
+            let whole = part.image.as_ref().and_then(|i| a.pictures.get(i));
+            chosen(part, a.canvas_side(), whole.map(|p| p.whole), c)
+        }
         None => widgets::muted(t!("arrange-none-chosen"), c),
     };
     let save = a.changed() && !a.saving;
