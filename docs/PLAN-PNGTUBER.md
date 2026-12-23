@@ -32,7 +32,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | 2–4 frame avatars | ✔ |
 | Layered rigs: parent tree, pivot, z, wobble, blink, mouth | ✔ |
 | Several **expressions / states** with hotkeys | ◐ (studio buttons, rewards, local API; no global keys yet) |
-| Part **toggles / assets / costumes** (hat on, cycles, held) | ◐ (toggles with groups, costumes as effects; no held or cycle) |
+| Part **toggles / assets / costumes** (hat on, cycles, held) | ◐ (toggles with groups, one button round a group or the expressions, held through the local API; costumes as effects; no global keys yet) |
 | Scream picture by loudness | ✔ (scream level and shake; Remix, Plus and RahiTuber scream pictures come along) |
 | **Phoneme mouths** | ✘ |
 | Bounce types (loudness, rhythm, once, on state change) | ✔ |

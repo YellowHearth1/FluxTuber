@@ -381,3 +381,65 @@ async fn another_avatar_is_put_on_as_drawn() {
         "only JSON, so other websites can not send it"
     );
 }
+
+#[tokio::test]
+async fn one_button_steps_round_the_expressions_and_a_group() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let host = start(dir.path()).await;
+    let http = reqwest::Client::new();
+    let base = format!("http://{host}");
+    let r = http
+        .post(format!("{base}/api/avatars"))
+        .header("content-type", UPLOAD_CONTENT_TYPE)
+        .body(moody_rig())
+        .send()
+        .await
+        .expect("upload");
+    let avatar = r.json::<Value>().await.expect("json")["id"].clone();
+    http.put(format!("{base}/api/participants/42"))
+        .json(&json!({ "display_name": "Друг", "avatar": avatar }))
+        .send()
+        .await
+        .expect("participant");
+
+    let step = |route: String| {
+        let http = http.clone();
+        async move {
+            let r = http
+                .post(route)
+                .json(&json!({}))
+                .send()
+                .await
+                .expect("step");
+            (r.status().as_u16(), r.json::<Value>().await.expect("json"))
+        }
+    };
+    let hats = format!("{base}/api/people/42/groups/hats/next");
+    let mut seen = Vec::new();
+    for _ in 0..3 {
+        seen.push(step(hats.clone()).await.1["toggles"].clone());
+    }
+    assert_eq!(seen, [json!(["cap"]), json!(["crown"]), json!([])]);
+    let moods = format!("{base}/api/people/42/expression/next");
+    assert_eq!(step(moods.clone()).await.1["expression"], "sleepy");
+    assert_eq!(step(moods.clone()).await.1.get("expression"), None);
+
+    let (status, body) = step(format!("{base}/api/people/42/groups/shoes/next")).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (404, Some("unknown_group"))
+    );
+    let (status, body) = step(format!("{base}/api/people/7/expression/next")).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (404, Some("unknown_person"))
+    );
+    let r = http
+        .post(&moods)
+        .header("content-type", "text/plain")
+        .body("{}")
+        .send()
+        .await
+        .expect("form");
+    assert_eq!(r.status(), 415);
+}

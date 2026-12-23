@@ -80,24 +80,38 @@ impl Client {
     }
 }
 
+/// What the `#` lines of [`commands`] call the commands that are not one expression or toggle.
+pub struct CommandNames<'a> {
+    /// Clears the expression.
+    pub as_drawn: &'a str,
+    /// Steps round the expressions with one button.
+    pub next_expression: &'a str,
+    /// Steps round a group of toggles with one button; the group's name follows it.
+    pub next_in_group: &'a str,
+}
+
 /// Ready `curl` commands that switch one person's expressions and toggles, for hotkeys or a
-/// Stream Deck (docs/guide/control.md). `as_drawn` names the command that clears the
-/// expression; every command has a `#` line with what it does above it.
+/// Stream Deck (docs/guide/control.md); every command has a `#` line with what it does above
+/// it. With two expressions or more, and for every group of toggles, a command that steps
+/// round them suits a single button.
 pub fn commands(
     base: &str,
     person: &str,
     expressions: &[Look],
     toggles: &[ToggleLook],
-    as_drawn: &str,
+    names: &CommandNames<'_>,
 ) -> String {
     const JSON: &str = "-H 'Content-Type: application/json'";
     let label = |name: &str, label: &Option<String>| label.clone().unwrap_or_else(|| name.into());
     let expression = |body: &str| {
         format!("curl -s -X PUT {JSON} -d '{body}' {base}/api/people/{person}/expression\n")
     };
+    let step = |what: &str, route: &str| {
+        format!("# {what}\ncurl -s -X POST {JSON} -d '{{}}' {base}/api/people/{person}/{route}\n")
+    };
     let mut out = String::new();
     if !expressions.is_empty() {
-        out += &format!("# {as_drawn}\n");
+        out += &format!("# {}\n", names.as_drawn);
         out += &expression(r#"{"expression":null}"#);
     }
     for e in expressions {
@@ -109,6 +123,16 @@ pub fn commands(
             "# {}\ncurl -s -X POST {JSON} -d '{{}}' {base}/api/people/{person}/toggles/{}\n",
             label(&t.name, &t.label),
             t.name
+        );
+    }
+    if expressions.len() > 1 {
+        out += &step(names.next_expression, "expression/next");
+    }
+    let groups: BTreeSet<&str> = toggles.iter().filter_map(|t| t.group.as_deref()).collect();
+    for g in groups {
+        out += &step(
+            &format!("{}: {g}", names.next_in_group),
+            &format!("groups/{g}/next"),
         );
     }
     out
@@ -146,13 +170,7 @@ mod tests {
             on: false,
             group: None,
         }];
-        let text = commands(
-            "http://127.0.0.1:7878",
-            "42",
-            &looks,
-            &toggles,
-            "як намальовано",
-        );
+        let text = commands("http://127.0.0.1:7878", "42", &looks, &toggles, &NAMES);
         let lines: Vec<&str> = text.lines().collect();
         assert_eq!(lines.len(), 6, "{text}");
         assert_eq!(lines[0], "# як намальовано");
@@ -166,6 +184,44 @@ mod tests {
             lines[5].starts_with("curl -s -X POST -H 'Content-Type: application/json' -d '{}'")
         );
         assert!(lines[5].ends_with("/api/people/42/toggles/cap"));
-        assert!(commands("http://x", "1", &[], &[], "-").is_empty());
+        assert!(commands("http://x", "1", &[], &[], &NAMES).is_empty());
+    }
+
+    const NAMES: CommandNames<'static> = CommandNames {
+        as_drawn: "як намальовано",
+        next_expression: "наступний вираз",
+        next_in_group: "наступний у групі",
+    };
+
+    #[test]
+    fn one_button_commands_step_round_expressions_and_groups() {
+        let look = |name: &str| Look {
+            name: name.into(),
+            label: None,
+        };
+        let hat = |name: &str, group: Option<&str>| ToggleLook {
+            name: name.into(),
+            label: None,
+            on: false,
+            group: group.map(str::to_owned),
+        };
+        let toggles = [
+            hat("cap", Some("hats")),
+            hat("glasses", None),
+            hat("crown", Some("hats")),
+        ];
+        let text = commands("http://h", "42", &[look("a"), look("b")], &toggles, &NAMES);
+        let lines: Vec<&str> = text.lines().collect();
+        let n = lines.len();
+        assert_eq!(lines[n - 4], "# наступний вираз");
+        assert!(lines[n - 3].ends_with(" http://h/api/people/42/expression/next"));
+        assert_eq!(
+            lines[n - 2],
+            "# наступний у групі: hats",
+            "one line per group"
+        );
+        assert!(lines[n - 1].ends_with(" http://h/api/people/42/groups/hats/next"));
+        let one = commands("http://h", "42", &[look("a")], &[], &NAMES);
+        assert!(!one.contains("/next"), "one expression needs no round");
     }
 }

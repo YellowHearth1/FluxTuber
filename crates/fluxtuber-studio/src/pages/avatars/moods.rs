@@ -88,7 +88,11 @@ pub fn view<'a>(
         &p.fluxer_user_id,
         &avatar.expressions,
         &avatar.toggles,
-        &t!("moods-as-drawn"),
+        &crate::api::CommandNames {
+            as_drawn: &t!("moods-as-drawn"),
+            next_expression: &t!("moods-next-expression"),
+            next_in_group: &t!("moods-next-in-group"),
+        },
     );
     part = part.push(widgets::secondary(
         t!("moods-copy-commands"),

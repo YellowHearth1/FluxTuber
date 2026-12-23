@@ -56,6 +56,30 @@ For a button that always turns it on or always off, write `{"on":true}` or `{"on
 instead of `{}`. When toggles share a group (say, all hats), turning one on takes the others
 in that group off.
 
+For a toggle that is on only while you hold a key or a Stream Deck button, send `{"on":true}`
+when it is pressed and `{"on":false}` when it is let go, if your program can run a command on
+both.
+
+## One button for several looks
+
+One button can step round all the expressions: as drawn, then each expression in turn, then
+as drawn again.
+
+```sh
+curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{}' http://127.0.0.1:7878/api/people/42/expression/next
+```
+
+The same for a group of toggles, say the hats: no hat, then each hat in turn, then no hat again.
+
+```sh
+curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{}' http://127.0.0.1:7878/api/people/42/groups/hats/next
+```
+
+The group's name is what follows `"group"` next to the toggles in the list of avatars. The
+"Copy commands for hotkeys" button adds these commands too.
+
 ## Another avatar
 
 A person can keep several avatars in the library and switch between them with a button. Put on

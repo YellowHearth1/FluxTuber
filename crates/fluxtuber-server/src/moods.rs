@@ -30,6 +30,8 @@ pub enum MoodError {
     UnknownExpression(String),
     #[error("the avatar has no toggle {0:?}")]
     UnknownToggle(String),
+    #[error("the avatar has no group of toggles {0:?}")]
+    UnknownGroup(String),
 }
 
 /// The mood after switching to `name`, or back to the avatar as drawn with `None`.
@@ -71,6 +73,54 @@ pub fn with_toggle(
     Ok(Mood {
         expression: mood.expression.clone(),
         toggles: Some(next),
+    })
+}
+
+/// The mood after one step round the expressions, for a single button: as drawn, then each
+/// expression in the file's order, then as drawn again.
+pub fn with_next_expression(mood: &Mood, expressions: &[Expression]) -> Mood {
+    let at = mood
+        .expression
+        .as_deref()
+        .and_then(|now| expressions.iter().position(|e| e.name == now));
+    let next = match at {
+        None => expressions.first(),
+        Some(i) => expressions.get(i + 1),
+    };
+    Mood {
+        expression: next.map(|e| e.name.clone()),
+        toggles: mood.toggles.clone(),
+    }
+}
+
+/// The mood after one step round a group of toggles, for a single button: none of them, then
+/// each in the file's order, then none again.
+pub fn with_next_in_group(mood: &Mood, toggles: &[Toggle], group: &str) -> Result<Mood, MoodError> {
+    let members: Vec<&Toggle> = toggles
+        .iter()
+        .filter(|t| t.group.as_deref() == Some(group))
+        .collect();
+    if members.is_empty() {
+        return Err(MoodError::UnknownGroup(group.to_owned()));
+    }
+    let mut now = mood
+        .toggles
+        .clone()
+        .unwrap_or_else(|| expression::toggles_at_start(toggles));
+    let at = members.iter().position(|t| now.contains(&t.name));
+    for t in &members {
+        now.remove(&t.name);
+    }
+    let next = match at {
+        None => members.first(),
+        Some(i) => members.get(i + 1),
+    };
+    if let Some(t) = next {
+        now.insert(t.name.clone());
+    }
+    Ok(Mood {
+        expression: mood.expression.clone(),
+        toggles: Some(now),
     })
 }
 
@@ -159,6 +209,65 @@ mod tests {
         let m = with_toggle(&m, &list, "glasses", Some(false)).expect("glasses");
         assert_eq!(m.toggles, names(&["crown"]));
         assert!(with_toggle(&m, &list, "hat", None).is_err());
+    }
+
+    #[test]
+    fn one_button_goes_round_the_expressions() {
+        let moods = ["sad", "glad"].map(|name| Expression {
+            name: name.into(),
+            hide: vec!["p".into()],
+            ..Expression::default()
+        });
+        let mut m = Mood {
+            expression: None,
+            toggles: names(&["cap"]),
+        };
+        let mut seen = Vec::new();
+        for _ in 0..4 {
+            m = with_next_expression(&m, &moods);
+            seen.push(m.expression.clone());
+        }
+        let expected = [Some("sad"), Some("glad"), None, Some("sad")];
+        assert_eq!(seen, expected.map(|e| e.map(str::to_owned)));
+        assert_eq!(m.toggles, names(&["cap"]), "toggles stay");
+        // An expression the avatar no longer has starts the round again.
+        let gone = Mood {
+            expression: Some("old".into()),
+            toggles: None,
+        };
+        assert_eq!(
+            with_next_expression(&gone, &moods).expression.as_deref(),
+            Some("sad")
+        );
+        assert!(with_next_expression(&gone, &[]).is_plain());
+    }
+
+    #[test]
+    fn one_button_goes_round_a_group_of_toggles() {
+        let list = [
+            toggle("glasses", None, true),
+            toggle("cap", Some("hats"), false),
+            toggle("crown", Some("hats"), false),
+        ];
+        let mut m = Mood::default();
+        let mut seen = Vec::new();
+        for _ in 0..4 {
+            m = with_next_in_group(&m, &list, "hats").expect("hats");
+            seen.push(m.toggles.clone());
+        }
+        assert_eq!(
+            seen,
+            [
+                names(&["cap", "glasses"]),
+                names(&["crown", "glasses"]),
+                names(&["glasses"]),
+                names(&["cap", "glasses"]),
+            ]
+        );
+        assert_eq!(
+            with_next_in_group(&m, &list, "shoes"),
+            Err(MoodError::UnknownGroup("shoes".into()))
+        );
     }
 
     #[test]

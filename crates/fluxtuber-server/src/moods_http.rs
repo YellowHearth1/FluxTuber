@@ -3,7 +3,11 @@
 //! - `GET /api/moods`: every avatar not shown as drawn;
 //! - `PUT /api/people/{id}/expression` with `{"expression": "sad"}`, or `null` for the avatar
 //!   as drawn;
+//! - `POST /api/people/{id}/expression/next` with `{}`: one step round the expressions (as
+//!   drawn, each expression, as drawn again), for a single button;
 //! - `POST /api/people/{id}/toggles/{name}` with `{}` to flip it, or `{"on": true}` to set it;
+//! - `POST /api/people/{id}/groups/{group}/next` with `{}`: one step round a group of toggles
+//!   (none, each toggle, none again);
 //! - `PUT /api/people/{id}/avatar` with `{"avatar": "<avatar id>"}` to wear another avatar
 //!   from the library, shown as drawn.
 //!
@@ -27,7 +31,9 @@ pub fn routes() -> Router<Arc<AppState>> {
     Router::new()
         .route("/api/moods", get(list))
         .route("/api/people/{id}/expression", put(set_expression))
+        .route("/api/people/{id}/expression/next", post(next_expression))
         .route("/api/people/{id}/toggles/{name}", post(set_toggle))
+        .route("/api/people/{id}/groups/{group}/next", post(next_in_group))
         .route("/api/people/{id}/avatar", put(set_avatar))
 }
 
@@ -114,6 +120,7 @@ fn mood_error(e: MoodError) -> Response {
     let code = match e {
         MoodError::UnknownExpression(_) => "unknown_expression",
         MoodError::UnknownToggle(_) => "unknown_toggle",
+        MoodError::UnknownGroup(_) => "unknown_group",
     };
     api_error(StatusCode::NOT_FOUND, code, e)
 }
@@ -158,6 +165,44 @@ async fn set_toggle(
     };
     let now = state.hub.mood(&id);
     match moods::with_toggle(&now, &manifest.toggles, &name, body.on) {
+        Ok(mood) => {
+            state.hub.set_mood(&id, mood.clone());
+            Json(mood).into_response()
+        }
+        Err(e) => mood_error(e),
+    }
+}
+
+/// An empty JSON body: a step needs no settings, but a JSON body keeps plain forms on other
+/// websites out, as for the other changes.
+#[derive(Deserialize)]
+struct StepBody {}
+
+async fn next_expression(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+    Json(_): Json<StepBody>,
+) -> Response {
+    let (id, manifest) = match person(&state, id).await {
+        Ok(found) => found,
+        Err(answer) => return answer,
+    };
+    let mood = moods::with_next_expression(&state.hub.mood(&id), &manifest.expressions);
+    state.hub.set_mood(&id, mood.clone());
+    Json(mood).into_response()
+}
+
+async fn next_in_group(
+    State(state): State<Arc<AppState>>,
+    Path((id, group)): Path<(String, String)>,
+    Json(_): Json<StepBody>,
+) -> Response {
+    let (id, manifest) = match person(&state, id).await {
+        Ok(found) => found,
+        Err(answer) => return answer,
+    };
+    let now = state.hub.mood(&id);
+    match moods::with_next_in_group(&now, &manifest.toggles, &group) {
         Ok(mood) => {
             state.hub.set_mood(&id, mood.clone());
             Json(mood).into_response()

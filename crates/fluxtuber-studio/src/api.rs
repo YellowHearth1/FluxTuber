@@ -508,7 +508,7 @@ mod moods;
 mod rewards;
 
 pub use effects::{CostumeChoice, EffectSummary, Force};
-pub use moods::{Look, Mood, ToggleLook, commands as mood_commands};
+pub use moods::{CommandNames, Look, Mood, ToggleLook, commands as mood_commands};
 pub use rewards::{Platform, RewardLog, RewardOutcome, Rewards};
 
 #[cfg(test)]
