@@ -23,6 +23,7 @@ vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "costumes.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "bounce.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "motion.js"), "utf8"), ctx);
+vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "mouths.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "overlay.js"), "utf8") +
   "\n;globalThis.__t = { animate, setPresence: (p) => readPresence(p), setSpeaking: (s) => { speaking = new Set(s); } };", ctx);
 const t = ctx.__t;

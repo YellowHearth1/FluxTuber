@@ -51,6 +51,9 @@ enum FromPage {
         level: f32,
         #[serde(default)]
         muted: bool,
+        /// The vowel the page hears, if it hears one.
+        #[serde(default)]
+        vowel: Option<fluxtuber_format::Vowel>,
     },
 }
 
@@ -107,6 +110,7 @@ async fn hear(socket: &mut WebSocket, state: &AppState) {
             speaking,
             level,
             muted,
+            vowel,
         }) = serde_json::from_str::<FromPage>(&text)
         else {
             continue;
@@ -120,6 +124,7 @@ async fn hear(socket: &mut WebSocket, state: &AppState) {
         let speaking = speaking && !muted;
         let was_speaking = state.hub.is_speaking(&id);
         state.hub.set_speaking(&id, speaking);
+        state.hub.set_vowel(&id, vowel);
         let now = Instant::now();
         let due = last_level.is_none_or(|t| now.duration_since(t) >= LEVEL_GAP);
         if due || was_speaking != speaking {

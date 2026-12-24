@@ -355,6 +355,7 @@ impl<'s> Builder<'s, '_> {
             tint: None,
             rainbow_ms: None,
             sheet,
+            vowel: None,
         };
         self.drafts.push(Draft { part, size });
         self.shown_in.push((id.clone(), shown));

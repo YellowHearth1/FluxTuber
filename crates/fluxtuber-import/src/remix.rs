@@ -383,6 +383,7 @@ impl Builder<'_, '_> {
             tint,
             rainbow_ms,
             sheet,
+            vowel: None,
             mic: Visibility::Any,
             sound: Visibility::Any,
             scream: Visibility::Any,

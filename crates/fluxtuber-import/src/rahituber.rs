@@ -289,6 +289,7 @@ pub fn import(
                 tint,
                 rainbow_ms: None,
                 sheet,
+                vowel: None,
                 mic: Visibility::Any,
                 sound: Visibility::Any,
                 scream,

@@ -121,6 +121,10 @@ curl -s -X POST -H 'Content-Type: application/json' \
 
 Send the same with `false` afterwards, or the mouth stays open.
 
+A tool that hears which vowel is spoken can add `"vowel":"a"` (or `i`, `u`, `e`, `o`) while
+`speaking` is `true`; an avatar with a mouth drawn for that vowel shows it. The vowel goes away
+when the person goes quiet.
+
 ## When it does not work
 
 - `415` means the command lacks `-H 'Content-Type: application/json'` or `-d`. FluxTuber takes

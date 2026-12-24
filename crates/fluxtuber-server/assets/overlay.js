@@ -63,8 +63,9 @@ let speaking = new Set();
 let presence = { active: false, inVoice: new Set(), muted: new Set(), deafened: new Set(), pictures: new Map() };
 let known = new Set(); // every Fluxer ID on the list, hidden ones too
 let strangers = new Map(); // fluxer id -> { url, view } for people in voice who are not on the list
-// Loudness from 0 to 1 by Fluxer id, for people whose source reports it (the microphone page).
-const levels = new Map();
+// Loudness from 0 to 1 and the vowel heard, by Fluxer id, where the source reports them (the
+// microphone page).
+const levels = new Map(), vowels = new Map();
 let moods = {}; // fluxer id -> { expression, toggles } for avatars not shown as drawn
 
 function clampNumber(text, fallback, min, max) {
@@ -370,10 +371,9 @@ function animate(view, id, now) {
     return next;
   }
   const seconds = now / 1000;
-  // A scream mouth takes the place of the talking mouth; without one the talking mouth stays.
-  if (view.canScream === undefined) view.canScream = view.parts.some(({ part }) => part.scream === "open");
-  const screaming = loud.screaming && view.canScream;
+  const screaming = ftMouths.screams(view, loud.screaming);
   const worn = view.costume ? view.costume.saved : null;
+  const vowel = ftMouths.pick(view, talking, vowels.get(id));
   for (const { part, img, chain, appliedUrl } of view.parts) {
     if (!img) continue;
     if (img.ftSheet && !(worn && worn.has(img))) next = Math.min(next, ftSheets.play(img, appliedUrl, now));
@@ -384,10 +384,9 @@ function animate(view, id, now) {
     let lag = [0, 0];
     for (const p of chain) {
       stays = stays || p.ignore_bounce === true;
-      const talkingMouth = p.mouth === "open" && (p.scream || "any") === "any";
       visible = visible && shows(p.mouth, talking) && shows(p.eyes, eyesOpen)
         && shows(p.mic, !muted) && shows(p.sound, !deafened) && shows(p.scream, screaming)
-        && !(screaming && talkingMouth) && !(view.hidden && view.hidden.has(p.id));
+        && ftMouths.shows(p, vowel, screaming) && !(view.hidden && view.hidden.has(p.id));
       let lx = p.x || 0, ly = p.y || 0;
       if (p.hop) ly -= ftMotion.hopAt(p.hop, sinceTalk) * (p.hop.height_px || 0);
       if (p.wobble) {
@@ -578,6 +577,7 @@ function connect() {
     }
     if (ev.t === "stop_effects") ftEffects.stopAll();
     if (ev.t === "level") { levels.set(ev.fluxer_user_id, ev.level); wake(); }
+    if (ev.t === "vowel") { vowels.set(ev.fluxer_user_id, ev.vowel); wake(); }
     if (ev.t === "speaking") {
       if (ev.speaking) {
         speaking.add(ev.fluxer_user_id);

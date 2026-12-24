@@ -73,6 +73,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/assets/tint.js", get(|| asset(TINT_JS, JS)))
         .route("/assets/motion.js", get(|| asset(MOTION_JS, JS)))
         .route("/assets/clip.js", get(|| asset(CLIP_JS, JS)))
+        .route("/assets/mouths.js", get(|| asset(MOUTHS_JS, JS)))
         .route("/assets/sheets.js", get(|| asset(SHEETS_JS, JS)))
         .route("/assets/mic-worklet.js", get(|| asset(MIC_WORKLET_JS, JS)))
         .route(
@@ -146,6 +147,7 @@ const BOUNCE_JS: &str = include_str!("../assets/bounce.js");
 const TINT_JS: &str = include_str!("../assets/tint.js");
 const MOTION_JS: &str = include_str!("../assets/motion.js");
 const CLIP_JS: &str = include_str!("../assets/clip.js");
+const MOUTHS_JS: &str = include_str!("../assets/mouths.js");
 const SHEETS_JS: &str = include_str!("../assets/sheets.js");
 const MIC_WORKLET_JS: &str = include_str!("../assets/mic-worklet.js");
 const MIC_HTML: &str = include_str!("../assets/mic.html");
@@ -463,6 +465,9 @@ async fn delete_participant(
 struct SpeakingBody {
     fluxer_user_id: String,
     speaking: bool,
+    /// The vowel the person makes, for local tools that hear it; only while speaking.
+    #[serde(default)]
+    vowel: Option<fluxtuber_format::Vowel>,
 }
 
 /// Sets someone's speaking state by hand. The control page's test buttons use it, and so can
@@ -476,6 +481,7 @@ async fn post_speaking(
         return bad_fluxer_id();
     }
     state.hub.set_speaking(&id, body.speaking);
+    state.hub.set_vowel(&id, body.vowel);
     StatusCode::NO_CONTENT.into_response()
 }
 

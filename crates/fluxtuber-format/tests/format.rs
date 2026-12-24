@@ -513,3 +513,25 @@ fn pixel_art_is_left_out_when_off_and_read_when_on() {
     m["effects"]["pixel_art"] = serde_json::json!("yes");
     assert!(Manifest::from_json(m.to_string().as_bytes()).is_err());
 }
+
+#[test]
+fn vowel_mouths_round_trip_and_unknown_vowels_are_refused() {
+    let rig = AvatarArchive::read(RIG).expect("rig reads");
+    let plain = serde_json::to_value(&rig.manifest).expect("json");
+    assert!(
+        plain["avatar"]["parts"][0].get("vowel").is_none(),
+        "not written when none"
+    );
+    let mut m = plain.clone();
+    m["avatar"]["parts"][0]["vowel"] = serde_json::json!("o");
+    let parsed = Manifest::from_json(m.to_string().as_bytes()).expect("o is a vowel");
+    let fluxtuber_format::AvatarBody::Rig(r) = &parsed.avatar else {
+        panic!("a rig");
+    };
+    assert_eq!(r.parts[0].vowel, Some(fluxtuber_format::Vowel::O));
+    let again = serde_json::to_value(&parsed).expect("json");
+    assert_eq!(again["avatar"]["parts"][0]["vowel"], "o");
+    let mut wrong = plain;
+    wrong["avatar"]["parts"][0]["vowel"] = serde_json::json!("x");
+    assert!(Manifest::from_json(wrong.to_string().as_bytes()).is_err());
+}

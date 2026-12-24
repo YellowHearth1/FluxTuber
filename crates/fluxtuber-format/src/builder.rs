@@ -410,6 +410,7 @@ fn layers(
             tint: None,
             rainbow_ms: None,
             sheet: None,
+            vowel: None,
         });
     }
     let has = |role| list.iter().any(|l| l.role == role);

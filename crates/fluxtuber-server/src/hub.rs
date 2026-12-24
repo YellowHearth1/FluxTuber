@@ -5,6 +5,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
+use fluxtuber_format::Vowel;
 use fluxtuber_redeems::EffectId;
 
 use crate::moods::{Mood, Moods};
@@ -39,6 +40,14 @@ pub enum Event {
         fluxer_user_id: String,
         /// Loudness from 0 to 1.
         level: f32,
+    },
+    /// Which vowel a talking participant makes, for sources that hear it (the microphone
+    /// page). `None` when no vowel is heard, and always once the person stops talking.
+    Vowel {
+        /// Fluxer user ID.
+        fluxer_user_id: String,
+        /// The vowel, written as one letter.
+        vowel: Option<Vowel>,
     },
     /// Participants or avatars changed; the overlay should fetch the state again.
     Roster,
@@ -109,6 +118,8 @@ pub struct Hub {
     speaking: Mutex<BTreeSet<String>>,
     /// The last loudness step sent per person, by Fluxer user ID. Silent people are left out.
     levels: Mutex<BTreeMap<String, u8>>,
+    /// The vowel each talking person makes now, by Fluxer user ID, where a source hears it.
+    vowels: Mutex<BTreeMap<String, Vowel>>,
     presence: Mutex<Presence>,
     sender: broadcast::Sender<Event>,
     next_effect: AtomicU64,
@@ -136,6 +147,7 @@ impl Hub {
         Self {
             speaking: Mutex::new(BTreeSet::new()),
             levels: Mutex::new(BTreeMap::new()),
+            vowels: Mutex::new(BTreeMap::new()),
             presence: Mutex::new(Presence::default()),
             sender,
             next_effect: AtomicU64::new(1),
@@ -164,6 +176,29 @@ impl Hub {
                 speaking,
             });
         }
+        if !speaking {
+            self.set_vowel(fluxer_user_id, None);
+        }
+    }
+
+    /// Records which vowel someone makes and tells the overlays when it changed. Nobody makes a
+    /// vowel while quiet, so a vowel for a quiet person is dropped.
+    pub fn set_vowel(&self, fluxer_user_id: &str, vowel: Option<Vowel>) {
+        let vowel = vowel.filter(|_| self.is_speaking(fluxer_user_id));
+        {
+            let mut vowels = self.vowels.lock().unwrap_or_else(|p| p.into_inner());
+            if vowels.get(fluxer_user_id).copied() == vowel {
+                return;
+            }
+            match vowel {
+                Some(v) => vowels.insert(fluxer_user_id.to_owned(), v),
+                None => vowels.remove(fluxer_user_id),
+            };
+        }
+        let _ = self.sender.send(Event::Vowel {
+            fluxer_user_id: fluxer_user_id.to_owned(),
+            vowel,
+        });
     }
 
     /// Records how loud someone is, from 0 to 1, and tells the overlays when it moved by a step.
@@ -363,6 +398,28 @@ mod tests {
         );
         assert!(rx.try_recv().is_err());
         assert!(hub.speaking_now().is_empty());
+    }
+
+    #[test]
+    fn vowels_come_only_while_talking_and_go_when_talking_stops() {
+        let hub = Hub::new();
+        hub.set_vowel("42", Some(Vowel::A));
+        let mut rx = hub.subscribe();
+        assert!(rx.try_recv().is_err(), "a quiet person makes no vowel");
+        hub.set_speaking("42", true);
+        hub.set_vowel("42", Some(Vowel::O));
+        hub.set_vowel("42", Some(Vowel::O));
+        hub.set_speaking("42", false);
+        let vowels: Vec<Event> = std::iter::from_fn(|| rx.try_recv().ok())
+            .filter(|e| matches!(e, Event::Vowel { .. }))
+            .collect();
+        let vowel = |v| Event::Vowel {
+            fluxer_user_id: "42".into(),
+            vowel: v,
+        };
+        assert_eq!(vowels, [vowel(Some(Vowel::O)), vowel(None)]);
+        let json = serde_json::to_string(&vowel(Some(Vowel::E))).expect("json");
+        assert_eq!(json, r#"{"t":"vowel","fluxer_user_id":"42","vowel":"e"}"#);
     }
 
     #[test]

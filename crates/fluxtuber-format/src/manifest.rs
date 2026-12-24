@@ -309,6 +309,44 @@ pub struct Part {
     /// when the picture is a single frame.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sheet: Option<Sheet>,
+    /// A mouth drawn for one vowel: shown while the person talks and that vowel is heard
+    /// (from the microphone page), in place of the plain talking mouth. Not written when the
+    /// part is no such mouth.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vowel: Option<Vowel>,
+}
+
+/// A vowel a mouth can be drawn for. Five shapes cover most talking: wide open, spread,
+/// small and round, half open, round.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Vowel {
+    /// "a" as in "father".
+    A,
+    /// "i" as in "see".
+    I,
+    /// "u" as in "blue".
+    U,
+    /// "e" as in "bed".
+    E,
+    /// "o" as in "more".
+    O,
+}
+
+impl Vowel {
+    /// All five, in the order the editors list them.
+    pub const ALL: [Vowel; 5] = [Vowel::A, Vowel::I, Vowel::U, Vowel::E, Vowel::O];
+
+    /// The letter it is written with in files and messages.
+    pub fn letter(self) -> &'static str {
+        match self {
+            Vowel::A => "a",
+            Vowel::I => "i",
+            Vowel::U => "u",
+            Vowel::E => "e",
+            Vowel::O => "o",
+        }
+    }
 }
 
 /// The red, green and blue of a `#rrggbb` colour, or `None` when it is written another way.

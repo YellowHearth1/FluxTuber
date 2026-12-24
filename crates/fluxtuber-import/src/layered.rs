@@ -173,6 +173,7 @@ impl Layered {
             tint: None,
             rainbow_ms: None,
             sheet: None,
+            vowel: None,
         };
         LayerRole::guess(&name).apply(&mut part);
         if guess_sway(&name) {
