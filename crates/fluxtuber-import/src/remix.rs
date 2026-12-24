@@ -386,6 +386,7 @@ impl Builder<'_, '_> {
             sheet,
             vowel: None,
             hit: hit::of(st),
+            bend: None,
             mic: Visibility::Any,
             sound: Visibility::Any,
             scream: Visibility::Any,

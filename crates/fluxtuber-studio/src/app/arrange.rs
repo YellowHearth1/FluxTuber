@@ -548,7 +548,7 @@ mod zoom;
 use edit::edit;
 pub use files::Loaded;
 use files::{load, rig_parts, save};
-pub use messages::ArrangeMsg;
+pub use messages::{ArrangeMsg, BendKnob};
 pub use sheet::MAX_SIDE_HERE as MAX_SHEET_SIDE_HERE;
 
 #[cfg(test)]

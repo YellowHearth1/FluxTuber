@@ -87,7 +87,8 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
   tinted or go round the rainbow, and sprite sheets play (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).
   Parts trail behind, stretch, turn and spring, and mouths can be drawn for the vowels a, i, u,
-  e, o, which the microphone page hears. Parts can be knocked back when a thrown effect hits.
+  e, o, which the microphone page hears. Parts can be knocked back when a thrown effect hits, and tails, hair and
+  ropes bend, sag and wag in OBS.
 - Viewers on everyone's avatar (an effect can already move one part, and a rule can limit each
   viewer), rooms with guests' own microphones, physics, a full editor.
 

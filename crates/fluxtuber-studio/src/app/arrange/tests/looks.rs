@@ -302,3 +302,30 @@ fn a_part_can_be_set_to_be_knocked_back_by_hits() {
     edit(&mut a, ArrangeMsg::Hit(false));
     assert_eq!(a.chosen_part().expect("body").hit, None);
 }
+
+#[test]
+fn a_part_can_bend_and_wag() {
+    use crate::app::BendKnob;
+    let mut a = opened();
+    a.chosen = Some("body".into());
+    edit(&mut a, ArrangeMsg::Bend(true));
+    let bend = |a: &Arrange| a.chosen_part().expect("body").bend.expect("bends");
+    assert_eq!(bend(&a), fluxtuber_format::manifest::Bend::default());
+    edit(&mut a, ArrangeMsg::BendSet(BendKnob::WagMs, 500.0));
+    assert_eq!(bend(&a).wag, None, "no wag yet, so no wag speed");
+    edit(&mut a, ArrangeMsg::BendSet(BendKnob::WagDeg, 20.0));
+    edit(&mut a, ArrangeMsg::BendSet(BendKnob::WagMs, 50.0));
+    edit(&mut a, ArrangeMsg::BendSet(BendKnob::Gravity, 3.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    let b = bend(&a);
+    assert_eq!(
+        b.wag.map(|w| (w.deg, w.period_ms)),
+        Some((20.0, 100)),
+        "kept in range"
+    );
+    assert_eq!(b.gravity, 1.0);
+    edit(&mut a, ArrangeMsg::BendSet(BendKnob::WagDeg, 0.0));
+    assert_eq!(bend(&a).wag, None, "0 degrees is no wag");
+    edit(&mut a, ArrangeMsg::Bend(false));
+    assert_eq!(a.chosen_part().expect("body").bend, None);
+}

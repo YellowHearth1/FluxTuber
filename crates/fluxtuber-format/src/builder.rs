@@ -414,6 +414,7 @@ fn layers(
                 .then(|| guess_vowel(&layer.name))
                 .flatten(),
             hit: None,
+            bend: None,
         });
     }
     let has = |role| list.iter().any(|l| l.role == role);

@@ -41,7 +41,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Tint, blend modes, rainbow, fade in/out | ✔ (tint, rainbow, opacity, blend modes multiply, screen, add, overlay, cross-fade `fade=`, effects that fade the avatar or a part) |
 | Clip masks | ◐ (a part can show only on its parent's picture, also from Plus, Remix and PSD clipping layers; the window draws it whole; Krita's clipping not yet) |
 | Drag / spring / stretch physics, motion parent | ◐ (parts trail behind, stretch, turn and spring, also from Plus, Remix and RahiTuber; no turning without trailing, or copying another layer's turning and size) |
-| Appendages (tails, hair, ropes) | ✘ (imported as plain pictures) |
+| Appendages (tails, hair, ropes) | ◐ (a part can bend along its length, swing, sag and wag in OBS; the window draws it straight; Remix appendages still come in as plain pictures) |
 | Follow mouse / keyboard / gamepad | ✘ |
 | Face tracking (OpenSeeFace) | ✘ |
 | Normal-map light, meshes | ✘ |
@@ -291,7 +291,10 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
 - Motion parent with drag, spring, distance limit, stretch (linear / keep volume); "ignore
   bounce" (done 2026-12-22 as part `ignore_bounce`, also read from PNGTuber Plus); physics from parent motion; hit reactions for throwables.
 - Appendages (chain of segments, stiffness, damping, gravity, curvature, auto wag, anchor),
-  drawn on a WebGL2 canvas; Remix `WiggleApp` import stops being a warning.
+  drawn on a WebGL2 canvas; Remix `WiggleApp` import stops being a warning. Done 2026-12-25
+  without WebGL: part `bend` draws the picture as triangle strips on a 2D canvas
+  (`assets/bend.js`, `tools/overlay/bend_check.js`, `tools/browser/bend_check.js`); no anchor
+  to a second part yet, and Remix appendages wait for a real file to compare with.
 - Clip to parent / clip masks; follow gamepad / MIDI / keyboard (mouse on X11 only, §3.7).
 
 ### Stage G — Full editor in the studio (L)

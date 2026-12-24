@@ -3,10 +3,12 @@
 
 use fluxtuber_format::builder;
 use fluxtuber_format::manifest::{
+    BEND_STIFFNESS, Bend, Drag, Hit, MAX_BEND_DEG, MAX_HIT_TURN, WAG_MS, Wag,
+};
+use fluxtuber_format::manifest::{
     BREATH_MS, DRAG_MS, MAX_BREATHE, MAX_DRAG_SPRING, MAX_DRAG_STRETCH, MAX_DRAG_TURN, MAX_SPIN,
     MAX_SQUASH, MAX_SQUISH, RAINBOW_MS,
 };
-use fluxtuber_format::manifest::{Drag, Hit, MAX_HIT_TURN};
 use fluxtuber_format::{Bounce, Breathe, Spin};
 
 use std::time::Instant;
@@ -15,6 +17,35 @@ use super::{
     Arrange, ArrangeMsg, JUMP_MS, MAX_JUMP_PX, MAX_PART_NAME, MAX_SHAKE_PX, View, ZOOM_STEP,
 };
 use crate::arrange;
+
+/// Sets one of a bend's numbers, kept in range; a wag of 0 degrees is no wag.
+fn set_bend(b: &mut Bend, knob: super::BendKnob, value: f32) {
+    use super::BendKnob;
+    let wag = b.wag.unwrap_or(Wag {
+        deg: 0.0,
+        period_ms: 1_000,
+    });
+    match knob {
+        BendKnob::Stiffness => {
+            b.stiffness = value.clamp(*BEND_STIFFNESS.start(), *BEND_STIFFNESS.end())
+        }
+        BendKnob::Damping => b.damping = value.clamp(0.0, 1.0),
+        BendKnob::Gravity => b.gravity = value.clamp(-1.0, 1.0),
+        BendKnob::WagDeg => {
+            let deg = value.clamp(0.0, MAX_BEND_DEG);
+            b.wag = (deg > 0.0).then_some(Wag { deg, ..wag });
+        }
+        BendKnob::WagMs => {
+            if b.wag.is_some() {
+                let ms = (value.round() as u32).clamp(*WAG_MS.start(), *WAG_MS.end());
+                b.wag = Some(Wag {
+                    period_ms: ms,
+                    ..wag
+                });
+            }
+        }
+    }
+}
 
 /// A new knock back: a ninetieth of the canvas (12 pixels on 1080) and a slight turn.
 fn new_hit(side: u32) -> Hit {
@@ -192,6 +223,12 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
             let side = a.canvas_side();
             a.toggle(|part| part.hop = on.then(|| builder::hop(side)));
         }
+        ArrangeMsg::Bend(on) => a.toggle(|part| part.bend = on.then(Bend::default)),
+        ArrangeMsg::BendSet(knob, value) => a.slide(|p| {
+            if let Some(b) = p.bend.as_mut() {
+                set_bend(b, knob, value);
+            }
+        }),
         ArrangeMsg::Hit(on) => {
             let side = a.canvas_side();
             a.toggle(|part| part.hit = on.then(|| new_hit(side)));

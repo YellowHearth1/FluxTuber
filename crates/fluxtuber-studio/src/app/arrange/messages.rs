@@ -81,6 +81,10 @@ pub enum ArrangeMsg {
     Vowel(Option<fluxtuber_format::Vowel>),
     /// Whether the chosen part hops when speech starts.
     Hop(bool),
+    /// Whether the chosen part bends along its length, like a tail or hair.
+    Bend(bool),
+    /// One of the bend's numbers.
+    BendSet(BendKnob, f32),
     /// Whether the chosen part is knocked back when a thrown thing hits the avatar.
     Hit(bool),
     /// How far it is pushed, in canvas pixels.
@@ -135,4 +139,19 @@ pub enum ArrangeMsg {
     /// The file the person chose, or `None` when they closed the window.
     PictureChosen(Option<std::path::PathBuf>),
     PictureRead(Result<Vec<u8>, ApiError>),
+}
+
+/// The numbers of a bend the editor offers; the file can set a few more.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BendKnob {
+    /// How quickly it swings back.
+    Stiffness,
+    /// How quickly the swinging dies down.
+    Damping,
+    /// How much it sags.
+    Gravity,
+    /// How far it wags either way, in degrees; 0 does not wag.
+    WagDeg,
+    /// How long one wag lasts, in milliseconds.
+    WagMs,
 }

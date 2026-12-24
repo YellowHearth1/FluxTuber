@@ -37,6 +37,7 @@ const FILES: &[(&str, &str, &str)] = &[
     ("tint.js", include_str!("../assets/tint.js"), JS),
     ("motion.js", include_str!("../assets/motion.js"), JS),
     ("clip.js", include_str!("../assets/clip.js"), JS),
+    ("bend.js", include_str!("../assets/bend.js"), JS),
     ("mouths.js", include_str!("../assets/mouths.js"), JS),
     ("sheets.js", include_str!("../assets/sheets.js"), JS),
     (

@@ -167,7 +167,10 @@ function buildView(participant, manifest) {
         img.ftPart = part;
         view.pictures.set(part.id, img);
         if (ftClip.attach(canvas, img, part, byId.get(part.parent))) view.transforms = new Map();
-        else canvas.append(img);
+        else {
+          canvas.append(img);
+          ftBend.attach(img, part, wake);
+        }
       }
       const chain = ancestors(part, byId);
       // A rainbow only changes colour: frames keep coming, but the picture needs no layer.
@@ -369,6 +372,7 @@ function animate(view, id, now) {
       }
     }
     showImg(img, visible);
+    if (img.ftBend) ftBend.mirror(img, put);
     if (!visible && !FADE) continue;
     // Only the transform changes, never left and top, so a swaying part needs no layout and,
     // on its own compositor layer, no repaint either.
@@ -379,6 +383,8 @@ function animate(view, id, now) {
     if (view.transforms) view.transforms.set(part.id, transform);
     if (!img.ftClip) put(img, "transform", transform);
     if (img.ftRainbowMs) ftRainbow(img, img.ftRainbowMs, now - img.ftRainbowFrom);
+    // A part that bends is drawn bent beside its hidden picture, from where its pivot is now.
+    if (img.ftBend) next = Math.min(next, ftBend.follow(img, transform, x + loud.dx, y + loud.dy - jump, angle, scale, view.scale, now, put));
   }
   if (view.transforms) {
     ftClip.place(view, view.transforms, view.pictures, put);

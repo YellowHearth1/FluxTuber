@@ -238,7 +238,8 @@ const ftCostumes = (() => {
         const parts = view.parts || [];
         const byId = parts.filter(({ part, img }) => img && part.id === key);
         const found = byId.length ? byId : parts.filter(({ part, img }) => img && part.name === key);
-        return found.map(({ img }) => img);
+        // A part that bends is drawn on its canvas, so that is what moves.
+        return found.map(({ img }) => (img.ftBend ? img.ftBend.canvas : img));
       },
       // The pictures knocked back when a thrown thing hits (parts with `hit` and the parts
       // hanging from them), each with the nearest such part's `hit` and whether it is that part.
@@ -246,7 +247,7 @@ const ftCostumes = (() => {
         const out = [];
         for (const { part, img, chain } of view.parts || []) {
           const holder = img && [...(chain || [part])].reverse().find((p) => p.hit);
-          if (holder) out.push({ img, hit: holder.hit, own: holder === part });
+          if (holder) out.push({ img: img.ftBend ? img.ftBend.canvas : img, hit: holder.hit, own: holder === part });
         }
         return out;
       },

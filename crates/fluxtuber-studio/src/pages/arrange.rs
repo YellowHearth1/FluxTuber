@@ -23,6 +23,7 @@ use crate::picker::Picker;
 use crate::theme::{Colors, size};
 use crate::widgets::{self, Kind};
 
+mod bend;
 mod board;
 mod jump;
 mod mix;
@@ -305,6 +306,7 @@ fn chosen<'a>(
             .push(moves::spin(part, c))
             .push(moves::breathe(part, c))
             .push(moves::trail(part, c))
+            .push(bend::bend(part, c))
             .push(moves::hit(part, side, c))
             .push(moves::stays(part, c))
             .push(mix::mix(part, c))

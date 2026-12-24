@@ -12,12 +12,14 @@ use crate::costume::{Anchors, Costume, costume_paths, validate_costumes};
 use crate::error::{FormatError, Result};
 use crate::expression::{self, Expression, Toggle, expression_paths};
 
+mod bend;
 mod drag;
 mod effects;
 mod hit;
 mod rainbow;
 mod rig_check;
 mod sheet;
+pub use bend::{BEND_SEGMENTS, BEND_STIFFNESS, Bend, MAX_BEND_DEG, WAG_MS, Wag};
 pub use drag::{
     DRAG_MS, Drag, MAX_DRAG_SPRING, MAX_DRAG_STRETCH, MAX_DRAG_STRETCH_SHARE, MAX_DRAG_TURN,
     MAX_DRAG_TURN_DEG, SPRING_STEP_MS, Swing, follow, swing,
@@ -320,6 +322,10 @@ pub struct Part {
     /// children are pushed with it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hit: Option<Hit>,
+    /// Bends along its length, like a tail, hair or a rope. Optional; older readers draw it
+    /// straight.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bend: Option<Bend>,
 }
 
 /// A vowel a mouth can be drawn for. Five shapes cover most talking: wide open, spread,
