@@ -897,6 +897,7 @@ undo-button = Повернути
 undo-shrink = Аватар «{ $name }» зменшено.
 undo-avatar-deleted = Аватар «{ $name }» видалено.
 avatar-delete = Видалити
+avatar-delete-worn = Його носить хтось зі списку, тож зараз його не видалити.
 error-avatar-in-use = Цей аватар носить хтось зі списку. Спершу дайте йому інший.
 error-builtin-avatar = Вбудовані аватари не видаляються.
 shrink-to = Зменшити до (менше роботи для OBS і відеокарти)

@@ -894,6 +894,7 @@ undo-button = Bring back
 undo-shrink = “{ $name }” was made smaller.
 undo-avatar-deleted = “{ $name }” was deleted.
 avatar-delete = Delete
+avatar-delete-worn = Somebody on the list wears it, so it can not be deleted now.
 error-avatar-in-use = Somebody on the list wears this avatar. Give them another one first.
 error-builtin-avatar = Built-in avatars can not be deleted.
 shrink-to = Shrink to (less work for OBS and the graphics card)

@@ -163,6 +163,11 @@ fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
         let dressing = app.costumes.as_ref().filter(|d| d.avatar == a.id);
         let placing = app.arrange.as_deref().filter(|r| r.avatar == a.id);
         let mut buttons = Vec::new();
+        // The server keeps an avatar somebody wears; «Повернути» brings a deleted one back.
+        let worn = app
+            .data
+            .as_ref()
+            .is_some_and(|s| s.participants.iter().any(|p| p.avatar == a.id));
         // Built-in avatars can not be changed, so they get no buttons.
         if !a.builtin {
             // Only an avatar made of parts has parts to place.
@@ -208,11 +213,6 @@ fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
                 Some(Message::Chroma(ChromaMsg::Toggle(a.id.clone()))),
                 c,
             ));
-            // The server keeps an avatar somebody wears; «Повернути» brings a deleted one back.
-            let worn = app
-                .data
-                .as_ref()
-                .is_some_and(|s| s.participants.iter().any(|p| p.avatar == a.id));
             buttons.push(widgets::danger(
                 t!("avatar-delete"),
                 (!worn).then(|| Message::DeleteAvatar(a.id.clone())),
@@ -223,6 +223,9 @@ fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
         let mut entry = column![widgets::body(line)].spacing(size::XS);
         if !buttons.is_empty() {
             entry = entry.push(widgets::actions(buttons));
+            if worn {
+                entry = entry.push(widgets::muted(t!("avatar-delete-worn"), c));
+            }
         }
         if let Some(shrink) = shrink_choice(a) {
             entry = entry.push(shrink);
