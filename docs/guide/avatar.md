@@ -77,7 +77,8 @@ A usual set of layers:
 | mouths for "a", "ee", "oo", "e", "o" (optional) | "Mouth open: while talking", then "Mouth for a vowel" in "Place the parts" |
 
 Name the files like "mouth open.png" or "eyes closed.png" and the editor picks the right
-"When to show it" by itself. It also knows "mic off", "muted", "headphones" and "scream".
+"When to show it" by itself. It also knows "mic off", "muted", "headphones" and "scream", and
+"mouth a", "mouth ee", "mouth oo", "mouth e" or "mouth o" for the mouths drawn for vowels.
 
 **Straight from Krita, GIMP, MyPaint, Photoshop or Photopea (.kra, .ora, .psd).** Keep each part on its own layer and give
 the layers the same names as above ("mouth open", "eyes closed", "hair" and so on). Krita's own
@@ -142,6 +143,8 @@ other an expression. Sprite sheets from all three programs (several frames of on
 side by side in one picture) play in OBS at their own speed; the window shows their first frame,
 and "Live preview" plays them. Parts that drag or stretch behind in PNGTuber Plus or Remix,
 and RahiTuber layers that follow another layer late or on a spring, trail behind in FluxTuber too.
+RahiTuber's mouths for sounds become mouths for vowels: open is "a", wide "e", teeth "ee",
+narrow "oo".
 
 ## 5. Place the parts with the mouse
 

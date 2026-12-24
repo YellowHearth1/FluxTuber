@@ -326,6 +326,49 @@ fn rahituber_sprite_sheets_play_and_count_one_frame() {
 }
 
 #[test]
+fn rahituber_mouths_for_sounds_become_vowel_mouths() {
+    let xml = br#"<Config><layers>
+    <layer id="head" name="Head" talking="1" usePhonemes="1">
+      <IdleSprite path="head_idle.png"/>
+      <TalkSprite path="head_talk.png"/>
+      <OpenSprite path="head_scream.png"/>
+      <NarrowSprite path="head_blink.png"/>
+      <PlosiveSprite path="head_talk.png"/>
+    </layer>
+    <layer id="arm" name="Arm" talking="1">
+      <IdleSprite path="arm.png"/>
+      <WideSprite path="arm.png"/>
+    </layer>
+  </layers></Config>"#;
+    let imported = rahituber::import(xml, &rahi_pictures(), "Rahi").expect("mouths should load");
+    let parts = parts(&imported.archive);
+    let named = |n: &str| parts.iter().find(|p| p.name == n);
+    let open = named("Head (a)").expect("the open mouth is the a mouth");
+    assert_eq!(
+        (open.mouth, open.vowel),
+        (Visibility::Open, Some(fluxtuber_format::Vowel::A))
+    );
+    let narrow = named("Head (u)").expect("the narrow mouth is the u mouth");
+    assert_eq!(narrow.vowel, Some(fluxtuber_format::Vowel::U));
+    assert_eq!(
+        named("Head (talk)").map(|p| p.vowel),
+        Some(None),
+        "the plain talking mouth stays"
+    );
+    assert!(
+        named("Arm (e)").is_none(),
+        "without usePhonemes RahiTuber does not use them either"
+    );
+    let codes: Vec<_> = imported.warnings.iter().map(|w| w.code.clone()).collect();
+    assert!(
+        codes.contains(&WarningCode::ExtraMouthShapesIgnored),
+        "the plosive mouth and the arm's wide mouth are reported"
+    );
+    let bytes = imported.archive.write().expect("a valid avatar");
+    fluxtuber_format::AvatarArchive::read(&bytes).expect("and read back");
+}
+
+#[test]
 fn rahituber_errors() {
     let mut pictures = rahi_pictures();
     pictures.remove("arm.png");

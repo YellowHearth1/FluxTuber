@@ -16,7 +16,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use fluxtuber_format::{Blink, Bounce, BounceKind, Effects, Part, Visibility};
+use fluxtuber_format::{Blink, Bounce, BounceKind, Effects, Part, Visibility, Vowel};
 use roxmltree::{Document, Node};
 
 use crate::Imported;
@@ -55,7 +55,17 @@ fn bounce_kind(bounce_type: i64) -> Option<BounceKind> {
     }
 }
 
-/// Mouth pictures FluxTuber does not use, listed so the user hears they were skipped.
+/// RahiTuber's mouth shapes for sounds (with `usePhonemes` on) that FluxTuber has a vowel
+/// mouth for: open becomes "a", wide "e", sibilance (teeth showing) "i", narrow "u".
+const VOWEL_SPRITES: [(&str, Vowel); 4] = [
+    ("OpenSprite", Vowel::A),
+    ("WideSprite", Vowel::E),
+    ("SibilanceSprite", Vowel::I),
+    ("NarrowSprite", Vowel::U),
+];
+
+/// Mouth pictures FluxTuber does not use, listed so the user hears they were skipped. The
+/// first four are used when the layer has `usePhonemes` on (see [`VOWEL_SPRITES`]).
 /// `ScreamSprite` is used: it becomes a part shown while screaming.
 const EXTRA_MOUTH_SPRITES: [&str; 10] = [
     "OpenSprite",
@@ -198,8 +208,17 @@ pub fn import(
         let blink = store.load(*layer, "BlinkSprite", &mut warnings)?;
         let talk_blink = store.load(*layer, "TalkBlinkSprite", &mut warnings)?;
         let scream = store.load(*layer, "ScreamSprite", &mut warnings)?;
+        let mut sounds = Vec::new();
+        if flag(*layer, "talking", false) && flag(*layer, "usePhonemes", false) {
+            for (tag, vowel) in VOWEL_SPRITES {
+                if let Some(picture) = store.load(*layer, tag, &mut warnings)? {
+                    sounds.push((picture, vowel));
+                }
+            }
+        }
 
-        let swaps = flag(*layer, "talking", false) && talk.is_some();
+        // With mouths for sounds the layer swaps while talking even without a talking picture.
+        let swaps = flag(*layer, "talking", false) && (talk.is_some() || !sounds.is_empty());
         let blinks = flag(*layer, "useBlink", false) && blink.is_some();
         let talk_blinks = blinks && flag(*layer, "talkBlink", false) && talk_blink.is_some();
         let (mouth_idle, mouth_talk) = if swaps {
@@ -213,33 +232,50 @@ pub fn import(
             Visibility::Any
         };
 
-        // (picture, mouth, eyes, scream, name suffix)
+        // (picture, mouth, eyes, scream, vowel, name suffix)
         let any = Visibility::Any;
-        let mut variants = vec![(idle, mouth_idle, eyes_open, any, "")];
+        let mut variants = vec![(idle, mouth_idle, eyes_open, any, None, String::new())];
+        let talk_eyes = if talk_blinks {
+            Visibility::Open
+        } else {
+            Visibility::Any
+        };
         if swaps {
-            let eyes = if talk_blinks {
-                Visibility::Open
-            } else {
-                Visibility::Any
-            };
-            variants.push((talk, mouth_talk, eyes, any, " (talk)"));
+            variants.push((talk, mouth_talk, talk_eyes, any, None, " (talk)".into()));
+        }
+        // Mouths for sounds stand in for the talking picture while the vowel is heard.
+        for (picture, vowel) in sounds {
+            let suffix = format!(" ({})", vowel.letter());
+            let mouth = (
+                Some(picture),
+                mouth_talk,
+                talk_eyes,
+                any,
+                Some(vowel),
+                suffix,
+            );
+            variants.push(mouth);
         }
         if blinks {
-            variants.push((blink, mouth_idle, Visibility::Closed, any, " (blink)"));
+            let suffix = " (blink)".into();
+            variants.push((blink, mouth_idle, Visibility::Closed, any, None, suffix));
         }
         if talk_blinks {
+            let suffix = " (talk blink)".into();
             variants.push((
                 talk_blink,
                 mouth_talk,
                 Visibility::Closed,
                 any,
-                " (talk blink)",
+                None,
+                suffix,
             ));
         }
         // The scream picture stands in for the talking one while screaming; the talking
         // picture hides then because the avatar has a scream part (docs/FORMAT.md).
         if swaps && scream.is_some() {
-            variants.push((scream, mouth_talk, any, Visibility::Open, " (scream)"));
+            let suffix = " (scream)".into();
+            variants.push((scream, mouth_talk, any, Visibility::Open, None, suffix));
             effects.scream.get_or_insert(defaults::SCREAM);
         }
 
@@ -249,7 +285,7 @@ pub fn import(
         let (breathe, sway) = breath::of(*layer);
         let drag = motion::of(*layer);
         let first_part = drafts.len();
-        for (picture, mouth, eyes, scream, suffix) in variants {
+        for (picture, mouth, eyes, scream, vowel, suffix) in variants {
             let Some(picture) = picture else {
                 continue;
             };
@@ -289,7 +325,7 @@ pub fn import(
                 tint,
                 rainbow_ms: None,
                 sheet,
-                vowel: None,
+                vowel,
                 mic: Visibility::Any,
                 sound: Visibility::Any,
                 scream,
@@ -428,7 +464,11 @@ fn note_quirks(layer: Node, label: &str, place: Place, warnings: &mut Warnings) 
     if (place.sx.abs() - place.sy.abs()).abs() > 0.01 {
         warnings.add(WarningCode::StretchAveraged, label);
     }
+    let used = flag(layer, "usePhonemes", false) && flag(layer, "talking", false);
     let extra_mouth = EXTRA_MOUTH_SPRITES.iter().any(|tag| {
+        if used && VOWEL_SPRITES.iter().any(|(t, _)| t == tag) {
+            return false;
+        }
         child(layer, tag)
             .and_then(|n| n.attribute("path"))
             .is_some_and(|p| !p.is_empty())

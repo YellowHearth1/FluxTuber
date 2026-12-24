@@ -13,7 +13,7 @@ use crate::manifest::{
     AvatarBody, Blink, Bounce, BounceKind, Canvas, Effects, FORMAT_ID, FORMAT_VERSION, Frames, Hop,
     MAX_NAME_CHARS, Manifest, Part, Rig, Scream, Wobble,
 };
-pub use roles::{LayerRole, guess_sway};
+pub use roles::{LayerRole, guess_sway, guess_vowel};
 
 /// Square canvas sizes offered by the editors, smallest first.
 pub const CANVAS_PRESETS: [u32; 5] = [720, 1080, 1440, 2160, 4320];
@@ -410,7 +410,9 @@ fn layers(
             tint: None,
             rainbow_ms: None,
             sheet: None,
-            vowel: None,
+            vowel: (layer.role == LayerRole::MouthOpen)
+                .then(|| guess_vowel(&layer.name))
+                .flatten(),
         });
     }
     let has = |role| list.iter().any(|l| l.role == role);

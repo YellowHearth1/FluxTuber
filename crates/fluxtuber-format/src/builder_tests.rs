@@ -187,6 +187,8 @@ fn guesses_follow_the_web_editor() {
     assert_eq!(LayerRole::guess("mouth_talk.png"), LayerRole::MouthOpen);
     assert_eq!(LayerRole::guess("рот.png"), LayerRole::MouthClosed);
     assert_eq!(LayerRole::guess("body.png"), LayerRole::Always);
+    assert_eq!(LayerRole::guess("mouth a.png"), LayerRole::MouthOpen);
+    assert_eq!(LayerRole::guess("рот_о"), LayerRole::MouthOpen);
     assert_eq!(LayerRole::guess("Mic_muted.png"), LayerRole::MicOff);
     assert_eq!(LayerRole::guess("мікрофон.png"), LayerRole::MicOff);
     assert_eq!(LayerRole::guess("headphones.png"), LayerRole::SoundOff);
@@ -356,4 +358,23 @@ fn a_layer_that_stays_put_ignores_the_jump() {
     };
     let stays: Vec<bool> = rig.parts.iter().map(|p| p.ignore_bounce).collect();
     assert_eq!(stays, [false, true]);
+}
+
+#[test]
+fn vowel_mouths_are_guessed_from_names() {
+    use crate::Vowel;
+    for (name, vowel) in [
+        ("mouth a.png", Some(Vowel::A)),
+        ("Mouth EE.png", Some(Vowel::I)),
+        ("рот_о.png", Some(Vowel::O)),
+        ("губи у", Some(Vowel::U)),
+        ("mouth-e", Some(Vowel::E)),
+        ("рот і.kra", Some(Vowel::I)),
+        ("mouth open.png", None),
+        ("a.png", None),
+        ("eyes o.png", None),
+        ("mouth.a", None),
+    ] {
+        assert_eq!(guess_vowel(name), vowel, "{name}");
+    }
 }

@@ -176,6 +176,7 @@ impl Layered {
             vowel: None,
         };
         LayerRole::guess(&name).apply(&mut part);
+        part.vowel = fluxtuber_format::builder::guess_vowel(&name);
         if guess_sway(&name) {
             part.wobble = Some(sway(self.canvas.width.max(self.canvas.height)));
         }

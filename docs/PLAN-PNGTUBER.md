@@ -34,7 +34,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Several **expressions / states** with hotkeys | ◐ (studio buttons, rewards, local API; no global keys yet) |
 | Part **toggles / assets / costumes** (hat on, cycles, held) | ◐ (toggles with groups, one button round a group or the expressions, held through the local API; costumes as effects; no global keys yet) |
 | Scream picture by loudness | ✔ (scream level and shake; Remix, Plus and RahiTuber scream pictures come along) |
-| **Phoneme mouths** | ◐ (mouths for the vowels a, i, u, e, o, heard by the browser microphone page, with its own calibration for the streamer's voice; not from Fluxer voice, and no consonant mouths) |
+| **Phoneme mouths** | ◐ (mouths for the vowels a, i, u, e, o, heard by the browser microphone page, with its own calibration for the streamer's voice; RahiTuber's mouths for sounds and layers named "mouth a" come along; not from Fluxer voice, no consonant mouths, and Remix's advanced lip sync not read) |
 | Bounce types (loudness, rhythm, once, on state change) | ✔ |
 | Idle breathing, constant spin, squish on blink | ✔ |
 | GIF/APNG/WebP play modes, sprite sheets, frozen frame | ✔ (`gif=` in the overlay link; sprite sheets loop, play once or stand on a frame) |

@@ -1,7 +1,7 @@
 //! What each full-canvas layer of the simple editor does, guessed from its name and chosen by
 //! hand: when it shows (talking, silent, blinking, microphone or sound off, screaming).
 
-use crate::manifest::{Part, Visibility};
+use crate::manifest::{Part, Visibility, Vowel};
 
 /// When a full-canvas layer is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -87,6 +87,9 @@ impl LayerRole {
         if any(&["scream", "shout", "yell", "крик", "крич", "вереск"]) {
             return Self::Scream;
         }
+        if guess_vowel(file_name).is_some() {
+            return Self::MouthOpen;
+        }
         if any(&["mouth", "рот", "губ"]) {
             return if any(&["open", "talk", "відкр", "говор"]) {
                 Self::MouthOpen
@@ -151,4 +154,35 @@ pub fn guess_sway(file_name: &str) -> bool {
     ["hair", "tail", "ear", "волос", "хвіст", "хвост", "вух"]
         .iter()
         .any(|w| name.contains(w))
+}
+
+/// The vowel a mouth's file or layer name is drawn for, in English and Ukrainian: a mouth word
+/// ("mouth", "рот", "губи") and a word that is one vowel ("a", "ee", "oo", "е", "о"…), like
+/// "mouth a.png", "рот_о" or "Mouth EE". Anything else is no vowel mouth.
+pub fn guess_vowel(file_name: &str) -> Option<Vowel> {
+    let name = file_name.to_lowercase();
+    let stem = name
+        .rsplit_once('.')
+        .filter(|(_, ext)| {
+            (1..=4).contains(&ext.len()) && ext.chars().all(|c| c.is_ascii_alphanumeric())
+        })
+        .map_or(name.as_str(), |(stem, _)| stem);
+    let words: Vec<&str> = stem
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let mouth = words
+        .iter()
+        .any(|w| w.starts_with("mouth") || w.starts_with("рот") || w.starts_with("губ"));
+    if !mouth {
+        return None;
+    }
+    words.iter().find_map(|w| match *w {
+        "a" | "ah" | "а" => Some(Vowel::A),
+        "i" | "ee" | "і" | "и" => Some(Vowel::I),
+        "u" | "oo" | "w" | "у" => Some(Vowel::U),
+        "e" | "eh" | "е" | "є" | "э" => Some(Vowel::E),
+        "o" | "oh" | "о" => Some(Vowel::O),
+        _ => None,
+    })
 }
