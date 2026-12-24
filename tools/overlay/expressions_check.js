@@ -34,7 +34,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const file of ["costumes.js", "expressions.js", "bounce.js", "motion.js", "mouths.js"]) {
+for (const file of ["costumes.js", "expressions.js", "bounce.js", "motion.js", "mouths.js", "overlay-options.js"]) {
   vm.runInContext(fs.readFileSync(path.join(dir, file), "utf8"), ctx);
 }
 vm.runInContext(fs.readFileSync(path.join(dir, "overlay.js"), "utf8") +

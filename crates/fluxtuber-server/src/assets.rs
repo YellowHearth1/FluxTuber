@@ -1,0 +1,103 @@
+//! The scripts and the style sheet the pages load, built into the program, at `/assets/…`.
+
+use std::sync::Arc;
+
+use axum::Router;
+use axum::http::header;
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+
+use crate::http::AppState;
+
+const JS: &str = "text/javascript; charset=utf-8";
+const CSS: &str = "text/css; charset=utf-8";
+
+/// Every file, by its path under `/assets/`, with its content type.
+const FILES: &[(&str, &str, &str)] = &[
+    ("overlay.js", include_str!("../assets/overlay.js"), JS),
+    (
+        "overlay-options.js",
+        include_str!("../assets/overlay-options.js"),
+        JS,
+    ),
+    ("control.js", include_str!("../assets/control.js"), JS),
+    ("i18n.js", include_str!("../assets/i18n.js"), JS),
+    ("zip.js", include_str!("../assets/zip.js"), JS),
+    ("chroma.js", include_str!("../assets/chroma.js"), JS),
+    ("effects.js", include_str!("../assets/effects.js"), JS),
+    ("costumes.js", include_str!("../assets/costumes.js"), JS),
+    (
+        "expressions.js",
+        include_str!("../assets/expressions.js"),
+        JS,
+    ),
+    ("animation.js", include_str!("../assets/animation.js"), JS),
+    ("mic.js", include_str!("../assets/mic.js"), JS),
+    ("bounce.js", include_str!("../assets/bounce.js"), JS),
+    ("tint.js", include_str!("../assets/tint.js"), JS),
+    ("motion.js", include_str!("../assets/motion.js"), JS),
+    ("clip.js", include_str!("../assets/clip.js"), JS),
+    ("mouths.js", include_str!("../assets/mouths.js"), JS),
+    ("sheets.js", include_str!("../assets/sheets.js"), JS),
+    (
+        "mic-worklet.js",
+        include_str!("../assets/mic-worklet.js"),
+        JS,
+    ),
+    ("vowel-ear.js", include_str!("../assets/vowel-ear.js"), JS),
+    ("mic-vowels.js", include_str!("../assets/mic-vowels.js"), JS),
+    (
+        "effects-core.js",
+        include_str!("../assets/effects-core.js"),
+        JS,
+    ),
+    ("redeems.js", include_str!("../assets/redeems.js"), JS),
+    ("editor.js", include_str!("../assets/editor.js"), JS),
+    ("voice.js", include_str!("../assets/voice.js"), JS),
+    // The official LiveKit browser client, unchanged (see `assets/vendor/README.md`).
+    (
+        "vendor/livekit-client.umd.js",
+        include_str!("../assets/vendor/livekit-client.umd.js"),
+        JS,
+    ),
+    (
+        "editor-core.js",
+        include_str!("../assets/editor-core.js"),
+        JS,
+    ),
+    (
+        "editor-texts.js",
+        include_str!("../assets/editor-texts.js"),
+        JS,
+    ),
+    (
+        "chroma-panel.js",
+        include_str!("../assets/chroma-panel.js"),
+        JS,
+    ),
+    ("style.css", include_str!("../assets/style.css"), CSS),
+];
+
+pub fn routes() -> Router<Arc<AppState>> {
+    FILES
+        .iter()
+        .fold(Router::new(), |router, &(path, body, content_type)| {
+            router.route(
+                &format!("/assets/{path}"),
+                get(move || asset(body, content_type)),
+            )
+        })
+}
+
+/// A built-in file. `no-cache` makes the browser ask again each time, so a new version of the
+/// program is used at once; the files are small and come from the same computer.
+pub(crate) async fn asset(body: &'static str, content_type: &'static str) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, content_type),
+            (header::CACHE_CONTROL, "no-cache"),
+        ],
+        body,
+    )
+        .into_response()
+}

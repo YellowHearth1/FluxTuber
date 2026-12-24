@@ -1,6 +1,7 @@
 //! FluxTuber server library: everything the `fluxtuber` binary is made of, exposed so the
 //! integration tests can start a real server.
 
+pub mod assets;
 pub mod autostart;
 pub mod autostart_http;
 pub mod avatars_http;

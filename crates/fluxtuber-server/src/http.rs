@@ -16,6 +16,7 @@ use serde_json::json;
 use tokio::sync::{RwLock, broadcast};
 use tracing::debug;
 
+use crate::assets::asset;
 use crate::config::AccessMode;
 use crate::hub::{Event, Hub};
 use crate::library::{Library, LibraryError, Participant, valid_fluxer_id};
@@ -59,49 +60,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             "/editor",
             get(|| asset(EDITOR_HTML, "text/html; charset=utf-8")),
         )
-        .route("/assets/overlay.js", get(|| asset(OVERLAY_JS, JS)))
-        .route("/assets/control.js", get(|| asset(CONTROL_JS, JS)))
-        .route("/assets/i18n.js", get(|| asset(I18N_JS, JS)))
-        .route("/assets/zip.js", get(|| asset(ZIP_JS, JS)))
-        .route("/assets/chroma.js", get(|| asset(CHROMA_JS, JS)))
-        .route("/assets/effects.js", get(|| asset(EFFECTS_JS, JS)))
-        .route("/assets/costumes.js", get(|| asset(COSTUMES_JS, JS)))
-        .route("/assets/expressions.js", get(|| asset(EXPRESSIONS_JS, JS)))
-        .route("/assets/animation.js", get(|| asset(ANIMATION_JS, JS)))
-        .route("/assets/mic.js", get(|| asset(MIC_JS, JS)))
-        .route("/assets/bounce.js", get(|| asset(BOUNCE_JS, JS)))
-        .route("/assets/tint.js", get(|| asset(TINT_JS, JS)))
-        .route("/assets/motion.js", get(|| asset(MOTION_JS, JS)))
-        .route("/assets/clip.js", get(|| asset(CLIP_JS, JS)))
-        .route("/assets/mouths.js", get(|| asset(MOUTHS_JS, JS)))
-        .route("/assets/sheets.js", get(|| asset(SHEETS_JS, JS)))
-        .route("/assets/mic-worklet.js", get(|| asset(MIC_WORKLET_JS, JS)))
-        .route("/assets/vowel-ear.js", get(|| asset(VOWEL_EAR_JS, JS)))
-        .route("/assets/mic-vowels.js", get(|| asset(MIC_VOWELS_JS, JS)))
-        .route(
-            "/assets/effects-core.js",
-            get(|| asset(EFFECTS_CORE_JS, JS)),
-        )
-        .route("/assets/redeems.js", get(|| asset(REDEEMS_JS, JS)))
-        .route("/assets/editor.js", get(|| asset(EDITOR_JS, JS)))
-        .route("/assets/voice.js", get(|| asset(VOICE_JS, JS)))
-        .route(
-            "/assets/vendor/livekit-client.umd.js",
-            get(|| asset(LIVEKIT_JS, JS)),
-        )
-        .route("/assets/editor-core.js", get(|| asset(EDITOR_CORE_JS, JS)))
-        .route(
-            "/assets/editor-texts.js",
-            get(|| asset(EDITOR_TEXTS_JS, JS)),
-        )
-        .route(
-            "/assets/chroma-panel.js",
-            get(|| asset(CHROMA_PANEL_JS, JS)),
-        )
-        .route(
-            "/assets/style.css",
-            get(|| asset(STYLE_CSS, "text/css; charset=utf-8")),
-        )
+        .merge(crate::assets::routes())
         .route("/api/health", get(health))
         .route("/api/state", get(get_state))
         .route("/api/avatars", get(list_avatars).post(upload_avatar))
@@ -131,51 +90,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         .with_state(state)
 }
 
-const JS: &str = "text/javascript; charset=utf-8";
 const CONTROL_HTML: &str = include_str!("../assets/control.html");
 const OVERLAY_HTML: &str = include_str!("../assets/overlay.html");
-const OVERLAY_JS: &str = include_str!("../assets/overlay.js");
-const CONTROL_JS: &str = include_str!("../assets/control.js");
-const I18N_JS: &str = include_str!("../assets/i18n.js");
-const ZIP_JS: &str = include_str!("../assets/zip.js");
-const CHROMA_JS: &str = include_str!("../assets/chroma.js");
-const CHROMA_PANEL_JS: &str = include_str!("../assets/chroma-panel.js");
-const EFFECTS_JS: &str = include_str!("../assets/effects.js");
-const COSTUMES_JS: &str = include_str!("../assets/costumes.js");
-const EXPRESSIONS_JS: &str = include_str!("../assets/expressions.js");
-const ANIMATION_JS: &str = include_str!("../assets/animation.js");
-const MIC_JS: &str = include_str!("../assets/mic.js");
-const BOUNCE_JS: &str = include_str!("../assets/bounce.js");
-const TINT_JS: &str = include_str!("../assets/tint.js");
-const MOTION_JS: &str = include_str!("../assets/motion.js");
-const CLIP_JS: &str = include_str!("../assets/clip.js");
-const MOUTHS_JS: &str = include_str!("../assets/mouths.js");
-const SHEETS_JS: &str = include_str!("../assets/sheets.js");
-const MIC_WORKLET_JS: &str = include_str!("../assets/mic-worklet.js");
-const VOWEL_EAR_JS: &str = include_str!("../assets/vowel-ear.js");
-const MIC_VOWELS_JS: &str = include_str!("../assets/mic-vowels.js");
 const MIC_HTML: &str = include_str!("../assets/mic.html");
-const EFFECTS_CORE_JS: &str = include_str!("../assets/effects-core.js");
-const REDEEMS_JS: &str = include_str!("../assets/redeems.js");
 const EDITOR_HTML: &str = include_str!("../assets/editor.html");
-const EDITOR_JS: &str = include_str!("../assets/editor.js");
-const EDITOR_CORE_JS: &str = include_str!("../assets/editor-core.js");
-const EDITOR_TEXTS_JS: &str = include_str!("../assets/editor-texts.js");
-const VOICE_JS: &str = include_str!("../assets/voice.js");
-/// The official LiveKit browser client, unchanged (see `assets/vendor/README.md`).
-const LIVEKIT_JS: &str = include_str!("../assets/vendor/livekit-client.umd.js");
-const STYLE_CSS: &str = include_str!("../assets/style.css");
-
-async fn asset(body: &'static str, content_type: &'static str) -> Response {
-    (
-        [
-            (header::CONTENT_TYPE, content_type),
-            (header::CACHE_CONTROL, "no-cache"),
-        ],
-        body,
-    )
-        .into_response()
-}
 
 /// Refuses requests whose `Host` header is a domain name we were not told about.
 ///
