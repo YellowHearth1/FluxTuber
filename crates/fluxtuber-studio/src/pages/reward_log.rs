@@ -137,6 +137,7 @@ mod tests {
             display_name: "Оля".into(),
             avatar: "a".into(),
             visible: true,
+            wardrobe: Vec::new(),
         }];
         let fired = RewardLog {
             at: 0,

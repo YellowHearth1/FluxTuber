@@ -55,6 +55,7 @@ fn summary(rule: &Rule, people: &[Participant], effects: &[EffectSummary]) -> St
         match crate::app::MoodKind::of(Some(m)) {
             crate::app::MoodKind::ToggleOff => t!("rule-mood-summary-off", name = name),
             crate::app::MoodKind::ToggleOn => t!("rule-mood-summary-on", name = name),
+            crate::app::MoodKind::NextAvatar => t!("rule-mood-summary-next-avatar"),
             _ => t!("rule-mood-summary", name = name),
         }
     });

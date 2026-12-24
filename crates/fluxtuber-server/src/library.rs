@@ -19,6 +19,9 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tracing::warn;
 
+mod wardrobe;
+pub use wardrobe::{MAX_WARDROBE, next_avatar};
+
 /// Example avatar drawn with whole frames.
 const EXAMPLE_FRAMES: &[u8] =
     include_bytes!("../../fluxtuber-format/tests/fixtures/frames_basic.fluxtuber");
@@ -77,6 +80,9 @@ pub struct Participant {
     /// Shown on stream or hidden.
     #[serde(default = "yes")]
     pub visible: bool,
+    /// The person's own avatars to switch between, in turn (see [`next_avatar`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wardrobe: Vec<String>,
 }
 
 fn yes() -> bool {
@@ -353,6 +359,16 @@ impl Library {
             Err(e) => return Err(io_err(&path)(e)),
         }
         self.avatars.remove(id);
+        // Nobody keeps a deleted avatar to switch to.
+        let mut changed = false;
+        for p in &mut self.roster {
+            let before = p.wardrobe.len();
+            p.wardrobe.retain(|a| a != id);
+            changed |= p.wardrobe.len() != before;
+        }
+        if changed {
+            self.save_roster()?;
+        }
         Ok(())
     }
 
@@ -417,6 +433,7 @@ impl Library {
                 p.avatar
             )));
         }
+        wardrobe::check(&p.wardrobe, &self.avatars)?;
         let name = p.display_name.trim();
         if name.is_empty() || name.chars().count() > 64 {
             return Err(LibraryError::Invalid(
@@ -531,6 +548,7 @@ mod tests {
             display_name: " Друг ".into(),
             avatar: id.clone(),
             visible: true,
+            wardrobe: Vec::new(),
         })
         .expect("add");
         let again = Library::open(dir.path()).expect("reopen");
@@ -571,6 +589,7 @@ mod tests {
             display_name: "A".into(),
             avatar: EXAMPLE_RIG_ID.into(),
             visible: true,
+            wardrobe: Vec::new(),
         };
         assert!(lib.upsert_participant(p.clone()).is_err());
         let p = Participant {

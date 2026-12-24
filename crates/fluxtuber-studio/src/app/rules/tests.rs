@@ -95,6 +95,10 @@ fn mood_changes_keep_what_still_fits_and_need_a_name() {
     );
     assert_eq!(remood(Some(&named), MoodKind::Nothing), None);
     assert_eq!(MoodKind::of(Some(&off)), MoodKind::ToggleOff);
+    let next = remood(Some(&off), MoodKind::NextAvatar).expect("next avatar");
+    assert!(next.next_avatar && next.toggle.is_none(), "{next:?}");
+    assert_eq!(next.seconds, off.seconds, "the time stays");
+    assert_eq!(MoodKind::of(Some(&next)), MoodKind::NextAvatar);
 
     let mut o = open("Корона", "", Target::Everyone);
     o.rule.effect = EffectId::default();

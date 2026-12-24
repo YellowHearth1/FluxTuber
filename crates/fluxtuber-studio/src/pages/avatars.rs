@@ -21,6 +21,7 @@ const SHRINK_FROM: u32 = 1080;
 
 mod costume_choices;
 mod moods;
+pub(crate) mod wardrobe;
 
 fn msg(m: RosterMsg) -> Message {
     Message::Roster(m)
@@ -71,6 +72,11 @@ fn person<'a>(p: &'a Participant, options: &[Choice], app: &'a App) -> Element<'
             .spacing(size::M)
             .align_y(iced::Alignment::Center),
         ]
+        .push(
+            app.data
+                .as_ref()
+                .and_then(|d| wardrobe::view(p, &d.avatars, c)),
+        )
         .push(moods_of(p, app))
         .push(costumes(p, app))
         // On its own line, so it never gets squeezed next to a long name.

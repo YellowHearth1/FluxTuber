@@ -137,6 +137,7 @@ mod tests {
             display_name: "Я".into(),
             avatar: "example-rig".into(),
             visible: true,
+            wardrobe: Vec::new(),
         });
         assert_eq!(facts(&data).next(), Some(Item::Token));
         data.fluxer.has_token = true;
@@ -156,6 +157,7 @@ mod tests {
             display_name: "Я".into(),
             avatar: "example-rig".into(),
             visible: true,
+            wardrobe: Vec::new(),
         });
         fn facts(d: &Snapshot, copied: bool) -> Facts<'_> {
             Facts {

@@ -95,10 +95,10 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
 
 - Friends keep their own avatars: a friend uploads once and every streamer who has them sees
   the update.
-- An avatar library per person with one active, switched by a reward or a hotkey (the local API
-  `PUT /api/people/{id}/avatar` is in).
 - Per-stream overrides of a friend's picture or effects.
 
 Already done: only people in voice are shown, muted people are marked and can have their own
 pictures, people who are not on the list show their Fluxer profile picture, and the link can
-place the row, name everyone, cross-fade pictures and leave people out (`hide=`).
+place the row, name everyone, cross-fade pictures and leave people out (`hide=`). A person can
+keep several avatars and switch between them in turn, by a reward rule, a button in the program
+or the local API (`POST /api/people/{id}/avatar/next`).

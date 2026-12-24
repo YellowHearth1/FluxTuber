@@ -66,6 +66,13 @@ impl Client {
         Self::reply::<serde_json::Value>(reply).await.map(|_| ())
     }
 
+    /// Puts on the person's next avatar to switch to, round their list.
+    pub async fn next_avatar(self, person: String) -> Result<(), ApiError> {
+        let url = format!("{}/api/people/{person}/avatar/next", self.base);
+        let reply = self.http.post(url).json(&json!({})).send().await;
+        Self::reply::<serde_json::Value>(reply).await.map(|_| ())
+    }
+
     /// Switches one of a person's toggles on or off.
     pub async fn set_toggle(
         self,

@@ -166,7 +166,16 @@ function renderPeople(participants) {
       if (!confirm(t("removeConfirm"))) return;
       try { await api("DELETE", `/api/participants/${p.fluxer_user_id}`); showError(null); } catch (e) { showError(e); }
     });
-    controls.append(select, label, talkButton(p), remove);
+    controls.append(select, label, talkButton(p));
+    // The person's avatars to switch between are ticked in the program; here one button steps.
+    if ((p.wardrobe || []).length > 1) {
+      const next = document.createElement("button");
+      next.textContent = t("nextAvatar");
+      next.addEventListener("click", () =>
+        api("POST", `/api/people/${p.fluxer_user_id}/avatar/next`, {}).then(() => showError(null), showError));
+      controls.append(next);
+    }
+    controls.append(remove);
     row.append(info, controls, moodBox(p));
     box.append(row);
   }

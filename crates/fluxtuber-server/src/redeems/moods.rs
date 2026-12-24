@@ -1,5 +1,6 @@
-//! Rules that change an avatar's expression or a toggle (docs/PLAN-PNGTUBER.md §3.5): set it,
-//! and with `seconds`, put it back afterwards unless something else changed it meanwhile.
+//! Rules that change an avatar's expression or a toggle (docs/PLAN-PNGTUBER.md §3.5), or put on
+//! the person's next avatar: set it, and with `seconds`, put it back afterwards unless something
+//! else changed it meanwhile.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -52,6 +53,9 @@ fn still_set(manifest: &Manifest, mood: &Mood, action: &MoodAction) -> bool {
 /// Applies a rule's expression or toggle to one person. Avatars without that name are left
 /// alone, so one rule serves friends whose files differ.
 pub async fn apply(state: &Arc<AppState>, target: &str, action: &MoodAction) {
+    if action.next_avatar {
+        return next_avatar(state, target, action.seconds).await;
+    }
     let Some(manifest) = manifest_of(state, target).await else {
         return;
     };
@@ -86,6 +90,30 @@ pub async fn apply(state: &Arc<AppState>, target: &str, action: &MoodAction) {
         if let Some(back) = back {
             state.hub.set_mood(&target, back);
         }
+    });
+}
+
+/// Puts on the person's next avatar to switch to; with `seconds`, the one before comes back
+/// then, unless the person wears another one by that time.
+async fn next_avatar(state: &Arc<AppState>, target: &str, seconds: u32) {
+    let mut was = None;
+    let worn = crate::moods_http::wear(state, target, |p| {
+        was = Some(p.avatar.clone());
+        crate::library::next_avatar(p).map(str::to_owned)
+    })
+    .await;
+    let (Ok(Some(worn)), Some(was)) = (worn, was) else {
+        return;
+    };
+    if seconds == 0 {
+        return;
+    }
+    let (state, target) = (state.clone(), target.to_owned());
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(u64::from(seconds))).await;
+        // `wear` refuses an avatar that has left the library since.
+        let _ =
+            crate::moods_http::wear(&state, &target, |p| (p.avatar == worn).then_some(was)).await;
     });
 }
 

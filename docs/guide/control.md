@@ -93,6 +93,15 @@ curl -s -X PUT -H 'Content-Type: application/json' \
 `curl -s http://127.0.0.1:7878/api/avatars` lists the avatar names (after `"id"`). The new
 avatar appears as drawn: the expression and toggles of the old one do not carry over.
 
+With one button for all of them: on the Avatars page, tick under the person the avatars to
+switch between. Then this command puts on the next one in turn, and a reward rule with "put on
+the next avatar" does the same, for good or for a while:
+
+```sh
+curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{}' http://127.0.0.1:7878/api/people/42/avatar/next
+```
+
 ## Effect
 
 Play "Shake" on person `42`:

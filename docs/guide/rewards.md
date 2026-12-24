@@ -54,10 +54,12 @@ A rule says which reward, which effect and on whom.
 4. "Effect": one of the eight built-in ones ("Shake", "Tomato", "Bonk" and so on) or your own.
    The [effects guide](effects.md) shows how to make your own. "no effect" suits a rule that
    only changes an expression or a toggle.
-5. "Expression or toggle" (optional): the reward switches the avatar to an expression
+5. "Expression, toggle or avatar" (optional): the reward switches the avatar to an expression
    ("Sleepy"), or switches a toggle (a crown, glasses) on or off. "How long" chooses when it goes
    back, or "until switched again". The avatar file sets which expressions and toggles there
    are; avatars without that name stay as they are. The "Avatars" page switches them by hand.
+   "put on the next avatar" puts on the next of the person's avatars to switch between, which
+   you tick under them on the "Avatars" page; someone with one avatar stays as they are.
 6. "On whom":
    - "everyone on stream";
    - "one person", then pick them in "Who";

@@ -91,19 +91,23 @@ pub enum MoodKind {
     Expression,
     ToggleOn,
     ToggleOff,
+    /// The person's next avatar to switch to.
+    NextAvatar,
 }
 
 impl MoodKind {
-    pub const ALL: [MoodKind; 4] = [
+    pub const ALL: [MoodKind; 5] = [
         MoodKind::Nothing,
         MoodKind::Expression,
         MoodKind::ToggleOn,
         MoodKind::ToggleOff,
+        MoodKind::NextAvatar,
     ];
 
     pub fn of(mood: Option<&MoodAction>) -> Self {
         match mood {
             None => MoodKind::Nothing,
+            Some(m) if m.next_avatar => MoodKind::NextAvatar,
             Some(m) if m.toggle.is_none() => MoodKind::Expression,
             Some(m) if m.on => MoodKind::ToggleOn,
             Some(_) => MoodKind::ToggleOff,
@@ -136,6 +140,11 @@ pub fn remood(mood: Option<&MoodAction>, kind: MoodKind) -> Option<MoodAction> {
     };
     match kind {
         MoodKind::Nothing => None,
+        MoodKind::NextAvatar => Some(MoodAction {
+            next_avatar: true,
+            seconds,
+            ..MoodAction::default()
+        }),
         MoodKind::Expression => Some(MoodAction {
             expression: Some(name),
             seconds,
@@ -256,7 +265,9 @@ pub fn problem(open: &Open) -> Option<Problem> {
     if open.rule.effect.is_none() && open.rule.mood.is_none() {
         return Some(Problem::NoAction);
     }
-    if open.rule.mood.is_some() && mood_name(open.rule.mood.as_ref()).is_empty() {
+    if open.rule.mood.as_ref().is_some_and(|m| !m.next_avatar)
+        && mood_name(open.rule.mood.as_ref()).is_empty()
+    {
         return Some(Problem::NoMoodName);
     }
     None
@@ -308,6 +319,9 @@ async fn try_mood(
     id: &str,
     mood: &MoodAction,
 ) -> Result<(), ApiError> {
+    if mood.next_avatar {
+        return client.clone().next_avatar(id.to_owned()).await;
+    }
     let result = match (&mood.expression, &mood.toggle) {
         (Some(name), _) => {
             client

@@ -73,6 +73,9 @@ pub struct Participant {
     pub avatar: String,
     /// Shown on stream.
     pub visible: bool,
+    /// Avatars to switch between in turn, with the one worn among them; empty for none.
+    #[serde(default)]
+    pub wardrobe: Vec<String>,
 }
 
 /// An avatar in the library.
@@ -462,6 +465,7 @@ impl Client {
             "display_name": person.display_name,
             "avatar": person.avatar,
             "visible": person.visible,
+            "wardrobe": person.wardrobe,
         });
         let url = format!("{}/api/participants/{}", self.base, person.fluxer_user_id);
         Self::no_content(self.http.put(url).json(&body).send().await).await

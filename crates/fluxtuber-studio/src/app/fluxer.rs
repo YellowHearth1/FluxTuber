@@ -90,6 +90,7 @@ fn roster_entry(app: &App, person: &Person) -> Participant {
             .map(|p| p.avatar.clone())
             .unwrap_or_else(|| first_avatar(app)),
         visible: existing.is_none_or(|p| p.visible),
+        wardrobe: existing.map(|p| p.wardrobe.clone()).unwrap_or_default(),
     }
 }
 

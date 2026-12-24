@@ -26,6 +26,7 @@ fn kind_name(kind: MoodKind) -> String {
         MoodKind::Expression => t!("rule-mood-expression"),
         MoodKind::ToggleOn => t!("rule-mood-toggle-on"),
         MoodKind::ToggleOff => t!("rule-mood-toggle-off"),
+        MoodKind::NextAvatar => t!("rule-mood-next-avatar"),
     }
 }
 
@@ -77,19 +78,25 @@ pub fn view<'a>(open: &Open, app: &'a App) -> Element<'a, Message> {
     let c = app.colors();
     let mood: Option<&MoodAction> = open.rule.mood.as_ref();
     let kind = MoodKind::of(mood);
-    let mut part = column![
-        widgets::choose(
-            t!("rule-mood"),
-            picks(&MoodKind::ALL, kind_name),
-            kind,
-            |k| msg(RulesMsg::MoodKind(k)),
-        ),
-        widgets::muted(t!("rule-mood-hint"), c),
-    ]
+    let mut part = column![widgets::choose(
+        t!("rule-mood"),
+        picks(&MoodKind::ALL, kind_name),
+        kind,
+        |k| msg(RulesMsg::MoodKind(k)),
+    ),]
     .spacing(size::S);
+    if kind != MoodKind::NextAvatar {
+        part = part.push(widgets::muted(t!("rule-mood-hint"), c));
+    }
     let Some(mood) = mood else {
         return part.into();
     };
+    if kind == MoodKind::NextAvatar {
+        return part
+            .push(widgets::muted(t!("rule-mood-next-avatar-hint"), c))
+            .push(duration(mood))
+            .into();
+    }
     let mut options = names(app, kind != MoodKind::Expression);
     let current = mood_name(Some(mood)).to_owned();
     // A name saved earlier stays choosable after its avatar left the library.
@@ -109,11 +116,15 @@ pub fn view<'a>(open: &Open, app: &'a App) -> Element<'a, Message> {
             |n| msg(RulesMsg::MoodName(n)),
         ));
     }
-    part = part.push(widgets::choose(
+    part.push(duration(mood)).into()
+}
+
+/// How long the change stays.
+fn duration<'a>(mood: &MoodAction) -> Element<'a, Message> {
+    widgets::choose(
         t!("rule-mood-for"),
         picks(&DURATIONS, duration_name),
         mood.seconds,
         |s| msg(RulesMsg::MoodSeconds(s)),
-    ));
-    part.into()
+    )
 }

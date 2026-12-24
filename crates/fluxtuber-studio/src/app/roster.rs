@@ -27,6 +27,10 @@ pub struct Form {
 pub enum RosterMsg {
     /// Give a person another avatar.
     SetAvatar(String, String),
+    /// Tick an avatar on or off in a person's list to switch between: Fluxer ID, avatar id.
+    Wardrobe(String, String, bool),
+    /// Put on a person's next avatar from that list.
+    NextAvatar(String),
     /// Show or hide a person on stream.
     ToggleVisible(String),
     /// Take a person off the roster.
@@ -71,6 +75,14 @@ impl App {
                 Some(p) => self.act(client.put_participant(Participant { avatar, ..p })),
                 None => Task::none(),
             },
+            RosterMsg::Wardrobe(id, avatar, on) => match find(self, &id) {
+                Some(p) => {
+                    let wardrobe = ticked(&p, &avatar, on);
+                    self.act(client.put_participant(Participant { wardrobe, ..p }))
+                }
+                None => Task::none(),
+            },
+            RosterMsg::NextAvatar(id) => self.act(client.next_avatar(id)),
             RosterMsg::ToggleVisible(id) => match find(self, &id) {
                 Some(p) => self.act(client.put_participant(Participant {
                     visible: !p.visible,
@@ -136,6 +148,7 @@ impl App {
                     display_name: std::mem::take(&mut self.roster.new_name).trim().to_owned(),
                     avatar: super::fluxer::first_avatar(self),
                     visible: true,
+                    wardrobe: Vec::new(),
                 };
                 self.act(client.put_participant(person))
             }
@@ -178,4 +191,58 @@ pub(super) fn read_limited(path: &std::path::Path, limit: u64) -> Result<Vec<u8>
         return Err(fail("too_big", meta.len().to_string()));
     }
     std::fs::read(path).map_err(|e| fail("read_failed", e.to_string()))
+}
+
+/// The list after `avatar` is ticked on or off: the worn one stays first, and a list with only
+/// the worn one is no list.
+pub fn ticked(p: &Participant, avatar: &str, on: bool) -> Vec<String> {
+    let mut list: Vec<String> = p.wardrobe.clone();
+    if !list.contains(&p.avatar) {
+        list.insert(0, p.avatar.clone());
+    }
+    if !on {
+        list.retain(|a| a != avatar || a == &p.avatar);
+    } else if !list.iter().any(|a| a == avatar) {
+        list.push(avatar.to_owned());
+    }
+    if list.len() < 2 {
+        list.clear();
+    }
+    list
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn person(avatar: &str, wardrobe: &[&str]) -> Participant {
+        Participant {
+            fluxer_user_id: "1".into(),
+            display_name: "A".into(),
+            avatar: avatar.into(),
+            visible: true,
+            wardrobe: wardrobe.iter().map(|s| (*s).to_owned()).collect(),
+        }
+    }
+
+    #[test]
+    fn the_worn_avatar_stays_in_the_list() {
+        assert_eq!(ticked(&person("a", &[]), "b", true), ["a", "b"]);
+        assert_eq!(
+            ticked(&person("a", &["a", "b"]), "c", true),
+            ["a", "b", "c"]
+        );
+        assert!(
+            ticked(&person("a", &["a", "b"]), "b", false).is_empty(),
+            "only the worn one left"
+        );
+        assert_eq!(
+            ticked(&person("b", &["a", "b", "c"]), "b", false),
+            ["a", "b", "c"]
+        );
+        assert_eq!(
+            ticked(&person("b", &["a", "b", "c"]), "a", false),
+            ["b", "c"]
+        );
+    }
 }

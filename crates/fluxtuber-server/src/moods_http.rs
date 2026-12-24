@@ -9,7 +9,9 @@
 //! - `POST /api/people/{id}/groups/{group}/next` with `{}`: one step round a group of toggles
 //!   (none, each toggle, none again);
 //! - `PUT /api/people/{id}/avatar` with `{"avatar": "<avatar id>"}` to wear another avatar
-//!   from the library, shown as drawn.
+//!   from the library, shown as drawn;
+//! - `POST /api/people/{id}/avatar/next` with `{}`: the person's next avatar to switch to
+//!   (their `wardrobe`), round the list.
 //!
 //! Bodies must be JSON, which a plain form on another website can not send.
 
@@ -35,6 +37,7 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/api/people/{id}/toggles/{name}", post(set_toggle))
         .route("/api/people/{id}/groups/{group}/next", post(next_in_group))
         .route("/api/people/{id}/avatar", put(set_avatar))
+        .route("/api/people/{id}/avatar/next", post(next_avatar))
 }
 
 #[derive(Deserialize)]
@@ -53,6 +56,40 @@ async fn set_avatar(
     if !valid_fluxer_id(&id) {
         return bad_fluxer_id();
     }
+    match wear(&state, &id, |_| Some(body.avatar)).await {
+        Ok(_) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => e,
+    }
+}
+
+#[derive(Deserialize)]
+struct Empty {}
+
+/// Puts the person's next avatar from their wardrobe on. Answers which one, or `null` when they
+/// have nothing else to switch to.
+async fn next_avatar(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+    Json(_): Json<Empty>,
+) -> Response {
+    let id = stored_id(&state, id);
+    if !valid_fluxer_id(&id) {
+        return bad_fluxer_id();
+    }
+    let step = |p: &crate::library::Participant| crate::library::next_avatar(p).map(str::to_owned);
+    match wear(&state, &id, step).await {
+        Ok(worn) => Json(serde_json::json!({ "avatar": worn })).into_response(),
+        Err(e) => e,
+    }
+}
+
+/// Puts the avatar that `pick` chooses on this person, if it is another one, and answers which
+/// avatar they wear now. Shared with the rules that switch avatars.
+pub(crate) async fn wear(
+    state: &AppState,
+    id: &str,
+    pick: impl FnOnce(&crate::library::Participant) -> Option<String>,
+) -> Result<Option<String>, Response> {
     let mut library = state.library.write().await;
     let Some(now) = library
         .roster()
@@ -60,27 +97,27 @@ async fn set_avatar(
         .find(|p| p.fluxer_user_id == id)
         .cloned()
     else {
-        return api_error(
+        return Err(api_error(
             StatusCode::NOT_FOUND,
             "unknown_person",
             "nobody on the list has this Fluxer ID",
-        );
+        ));
     };
-    if now.avatar == body.avatar {
-        return StatusCode::NO_CONTENT.into_response();
-    }
+    let Some(avatar) = pick(&now).filter(|a| *a != now.avatar) else {
+        return Ok(None);
+    };
     let result = library.upsert_participant(crate::library::Participant {
-        avatar: body.avatar,
+        avatar: avatar.clone(),
         ..now
     });
     drop(library);
     match result {
         Ok(()) => {
-            state.hub.set_mood(&id, moods::Mood::default());
+            state.hub.set_mood(id, moods::Mood::default());
             state.hub.roster_changed();
-            StatusCode::NO_CONTENT.into_response()
+            Ok(Some(avatar))
         }
-        Err(e) => library_error(e),
+        Err(e) => Err(library_error(e)),
     }
 }
 

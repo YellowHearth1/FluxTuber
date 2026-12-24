@@ -18,8 +18,9 @@ pub const MAX_PARAMS: usize = 8;
 pub const MAX_MOOD_SECONDS: u32 = 3600;
 
 /// What a rule does to the avatar's expression or toggles (docs/PLAN-PNGTUBER.md §3.5): one
-/// of the two, by the name the avatar file gives it. Avatars without such a name stay as they
-/// are, so one rule can serve friends whose files differ.
+/// of the two, by the name the avatar file gives it, or the person's next avatar to switch to.
+/// Avatars without such a name stay as they are, so one rule can serve friends whose files
+/// differ.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MoodAction {
     /// Switch to this expression.
@@ -31,6 +32,9 @@ pub struct MoodAction {
     /// For a toggle: switch it on (`true`, the default) or off.
     #[serde(default = "yes")]
     pub on: bool,
+    /// Put on the person's next avatar to switch to (their `wardrobe` on the list) instead.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub next_avatar: bool,
     /// Go back to how it was after this many seconds; 0 keeps the change.
     #[serde(default)]
     pub seconds: u32,
@@ -42,6 +46,7 @@ impl Default for MoodAction {
             expression: None,
             toggle: None,
             on: true,
+            next_avatar: false,
             seconds: 0,
         }
     }
@@ -54,10 +59,13 @@ impl MoodAction {
                 && n.bytes()
                     .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
         };
-        match (&self.expression, &self.toggle) {
-            (Some(n), None) | (None, Some(n)) if name_ok(n) => {}
-            (Some(_), Some(_)) => {
-                return Err("a rule changes an expression or a toggle, not both".into());
+        match (&self.expression, &self.toggle, self.next_avatar) {
+            (Some(n), None, false) | (None, Some(n), false) if name_ok(n) => {}
+            (None, None, true) => {}
+            (Some(_), Some(_), _) | (Some(_), _, true) | (_, Some(_), true) => {
+                return Err(
+                    "a rule changes an expression, a toggle or the avatar, only one".into(),
+                );
             }
             _ => return Err("expression or toggle name is 1–32 of a-z 0-9 - _".into()),
         }

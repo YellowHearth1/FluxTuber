@@ -405,6 +405,9 @@ struct ParticipantBody {
     avatar: String,
     #[serde(default = "default_true")]
     visible: bool,
+    /// Avatars to switch between; left out, the list stays as it is.
+    #[serde(default)]
+    wardrobe: Option<Vec<String>>,
 }
 
 fn default_true() -> bool {
@@ -432,13 +435,24 @@ async fn put_participant(
     if !valid_fluxer_id(&id) {
         return bad_fluxer_id();
     }
+    let mut library = state.library.write().await;
+    let wardrobe = body.wardrobe.unwrap_or_else(|| {
+        library
+            .roster()
+            .iter()
+            .find(|p| p.fluxer_user_id == id)
+            .map(|p| p.wardrobe.clone())
+            .unwrap_or_default()
+    });
     let p = Participant {
         fluxer_user_id: id,
         display_name: body.display_name,
         avatar: body.avatar,
         visible: body.visible,
+        wardrobe,
     };
-    let result = state.library.write().await.upsert_participant(p);
+    let result = library.upsert_participant(p);
+    drop(library);
     match result {
         Ok(()) => {
             state.hub.roster_changed();
