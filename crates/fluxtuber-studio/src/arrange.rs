@@ -155,6 +155,12 @@ pub fn talking_at(ms: u32) -> bool {
     speech_step(ms / SPEECH_STEP_MS)
 }
 
+/// The vowel the live preview's made-up speech makes at this moment: a new one every 200 ms,
+/// round all five, so every mouth drawn for a vowel shows now and then.
+pub fn vowel_at(ms: u32) -> fluxtuber_format::Vowel {
+    fluxtuber_format::Vowel::ALL[(ms / 200) as usize % fluxtuber_format::Vowel::ALL.len()]
+}
+
 /// When the burst of speech going on at this moment began.
 pub fn talk_started(ms: u32) -> Option<u32> {
     let mut step = ms / SPEECH_STEP_MS;

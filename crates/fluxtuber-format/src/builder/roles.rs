@@ -106,8 +106,12 @@ impl LayerRole {
         })
     }
 
-    /// Sets when a part shows: mouth, eyes, microphone and sound, by this role.
+    /// Sets when a part shows: mouth, eyes, microphone and sound, by this role. Only a talking
+    /// mouth can be a mouth for a vowel, so any other role drops the part's vowel.
     pub fn apply(self, part: &mut Part) {
+        if self != Self::MouthOpen {
+            part.vowel = None;
+        }
         let s = self.shown();
         part.mouth = s.mouth;
         part.eyes = s.eyes;

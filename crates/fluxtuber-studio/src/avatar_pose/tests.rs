@@ -129,3 +129,46 @@ fn a_scream_mouth_takes_the_place_of_the_talking_mouth() {
     let ids: Vec<String> = pose(&plain, screaming).into_iter().map(|p| p.id).collect();
     assert_eq!(ids, ["talk", "calm"]);
 }
+
+#[test]
+fn vowel_mouths_take_the_place_of_the_plain_one_as_in_the_overlay() {
+    let m = rig(serde_json::json!([
+        { "id": "shut", "image": "images/s.png", "mouth": "closed" },
+        { "id": "talk", "image": "images/t.png", "mouth": "open" },
+        { "id": "a", "image": "images/a.png", "mouth": "open", "vowel": "a" },
+        { "id": "o", "image": "images/o.png", "mouth": "open", "vowel": "o" },
+        { "id": "scream", "image": "images/x.png", "mouth": "open", "scream": "open" }
+    ]));
+    let AvatarBody::Rig(r) = &m.avatar else {
+        panic!("a rig");
+    };
+    let shown = |look: Look| -> Vec<String> {
+        pose(&r.parts, look.for_parts(&r.parts))
+            .into_iter()
+            .map(|p| p.id)
+            .collect()
+    };
+    let talk = |vowel| Look {
+        talking: true,
+        vowel,
+        ..Look::REST
+    };
+    assert_eq!(shown(Look::REST), ["shut"]);
+    assert_eq!(shown(talk(None)), ["talk"]);
+    assert_eq!(shown(talk(Some(Vowel::O))), ["o"]);
+    assert_eq!(shown(talk(Some(Vowel::E))), ["talk"], "no mouth for e");
+    let scream = Look {
+        screaming: true,
+        ..talk(Some(Vowel::A))
+    };
+    assert_eq!(shown(scream), ["scream"]);
+    // Drawn only with vowel mouths: talk without a vowel shows the a mouth.
+    let only: Vec<Part> = r
+        .parts
+        .iter()
+        .filter(|p| p.id == "shut" || p.vowel.is_some())
+        .cloned()
+        .collect();
+    let look = talk(None).for_parts(&only);
+    assert_eq!(look.vowel, Some(Vowel::A));
+}

@@ -246,6 +246,28 @@ fn a_springy_part_swings_past_in_the_live_preview_and_settles() {
 }
 
 #[test]
+fn a_talking_mouth_can_be_drawn_for_a_vowel_and_other_roles_drop_it() {
+    use fluxtuber_format::{Vowel, builder::LayerRole};
+    let mut a = opened();
+    a.chosen = Some("mouth".into());
+    edit(&mut a, ArrangeMsg::Role(LayerRole::MouthOpen));
+    edit(&mut a, ArrangeMsg::Vowel(Some(Vowel::O)));
+    assert_eq!(a.chosen_part().expect("mouth").vowel, Some(Vowel::O));
+    edit(&mut a, ArrangeMsg::Undo);
+    assert_eq!(a.chosen_part().expect("mouth").vowel, None);
+    edit(&mut a, ArrangeMsg::Vowel(Some(Vowel::A)));
+    edit(&mut a, ArrangeMsg::Role(LayerRole::EyesOpen));
+    assert_eq!(
+        a.chosen_part().expect("mouth").vowel,
+        None,
+        "only a talking mouth has a vowel"
+    );
+    // The live preview's made-up speech goes round the vowels.
+    assert_eq!(crate::arrange::vowel_at(0), Vowel::A);
+    assert_eq!(crate::arrange::vowel_at(450), Vowel::U);
+}
+
+#[test]
 fn clipping_to_the_parent_is_one_undoable_step() {
     let mut a = opened();
     if let Some(mouth) = a.parts.iter_mut().find(|p| p.id == "mouth") {

@@ -230,6 +230,7 @@ impl Arrange {
             talking: arrange::talking_at(self.clock_ms),
             eyes_closed: arrange::blinking_at(self.clock_ms, self.effects().blink),
             screaming: arrange::screaming_at(self.clock_ms, self.fx.scream),
+            vowel: Some(arrange::vowel_at(self.clock_ms)),
             ..self.look
         }
     }

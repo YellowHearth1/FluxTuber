@@ -74,6 +74,7 @@ A usual set of layers:
 | crossed-out microphone, tape over the mouth (optional) | "Microphone off" |
 | headphones or covered ears (optional) | "Sound off" |
 | a wide open mouth (optional) | "Screaming mouth: when very loud" |
+| mouths for "a", "ee", "oo", "e", "o" (optional) | "Mouth open: while talking", then "Mouth for a vowel" in "Place the parts" |
 
 Name the files like "mouth open.png" or "eyes closed.png" and the editor picks the right
 "When to show it" by itself. It also knows "mic off", "muted", "headphones" and "scream".
@@ -168,6 +169,9 @@ files" card, press "Place the parts" next to the avatar.
    and "Live preview" plays them; the pivot keeps its place in the frame. Draw the frames the same size, touching each other. If the
    window says the picture does not split into equal frames, choose the same file again with
    "Replace picture…": FluxTuber cut its empty edges when it was added.
+   A part with "Mouth open" also gets "Mouth for a vowel": draw a mouth for "a", "ee", "oo", "e"
+   or "o" and the microphone page shows it while you say that vowel, in place of the plain
+   talking mouth. "Live preview" goes round the vowels so you can see each mouth.
    "Trails behind, like hair or a tail" makes the part catch up a moment later when the avatar
    jumps or shakes, or when a part it hangs from sways; set how quickly it catches up and how
    much it stretches and turns while it is behind. "Springs" makes it swing past where it

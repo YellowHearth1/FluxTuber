@@ -80,6 +80,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
             a.clock_ms = u32::try_from(ms).unwrap_or(u32::MAX);
             a.follow_trails();
         }
+        ArrangeMsg::Vowel(vowel) => a.toggle(|part| part.vowel = vowel),
         ArrangeMsg::Role(role) => {
             if let Some(id) = a.chosen.clone() {
                 a.remember();

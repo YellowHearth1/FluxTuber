@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use fluxtuber_format::expression::Shown;
-use fluxtuber_format::{AvatarBody, Breathe, Hop, Manifest, Part, Visibility};
+use fluxtuber_format::{AvatarBody, Breathe, Hop, Manifest, Part, Visibility, Vowel};
 
 /// One picture of the avatar as shown.
 #[derive(Debug, Clone, PartialEq)]
@@ -83,6 +83,9 @@ pub struct Look {
     pub sound_off: bool,
     /// Talking very loudly (docs/FORMAT.md, `scream`).
     pub screaming: bool,
+    /// The vowel heard; after [`Look::for_parts`], the vowel whose mouth shows (FORMAT.md,
+    /// `vowel`), or none for the plain talking mouth.
+    pub vowel: Option<Vowel>,
 }
 
 impl Look {
@@ -93,6 +96,7 @@ impl Look {
         mic_off: false,
         sound_off: false,
         screaming: false,
+        vowel: None,
     };
 
     /// Whether a part with these settings shows now (its parents are checked apart).
@@ -104,14 +108,21 @@ impl Look {
                 Visibility::Closed => !open,
             }
         }
-        // While screaming, the scream mouth takes the place of the talking mouth.
-        let talking_mouth = part.mouth == Visibility::Open && part.scream == Visibility::Any;
+        // While screaming, the scream mouth takes the place of every talking mouth, and a vowel
+        // mouth takes the place of the plain one (the overlay's mouths.js does the same).
+        let plain_mouth = part.mouth == Visibility::Open
+            && part.scream == Visibility::Any
+            && part.vowel.is_none();
+        let mouth_fits = match part.vowel {
+            Some(v) => self.vowel == Some(v) && !self.screaming,
+            None => !((self.screaming || self.vowel.is_some()) && plain_mouth),
+        };
         fits(part.mouth, self.talking)
             && fits(part.eyes, !self.eyes_closed)
             && fits(part.mic, !self.mic_off)
             && fits(part.sound, !self.sound_off)
             && fits(part.scream, self.screaming)
-            && !(self.screaming && talking_mouth)
+            && mouth_fits
     }
 
     /// The look as the overlay draws it for this avatar: screaming needs talking and a part
@@ -120,9 +131,34 @@ impl Look {
         let can_scream = parts.iter().any(|p| p.scream == Visibility::Open);
         Look {
             screaming: self.screaming && self.talking && can_scream,
+            vowel: shown_vowel(parts, self.talking, self.vowel),
             ..self
         }
     }
+}
+
+/// Which vowel mouth shows: the heard vowel if the avatar has a mouth for it; with no vowel
+/// heard or none drawn for it, the plain talking mouth (`None`), or the `a` mouth (else the
+/// first) of an avatar drawn only with vowel mouths. As the overlay's mouths.js.
+fn shown_vowel(parts: &[Part], talking: bool, heard: Option<Vowel>) -> Option<Vowel> {
+    if !talking {
+        return None;
+    }
+    let drawn: Vec<Vowel> = parts.iter().filter_map(|p| p.vowel).collect();
+    if heard.is_some_and(|v| drawn.contains(&v)) {
+        return heard;
+    }
+    let plain = parts
+        .iter()
+        .any(|p| p.vowel.is_none() && p.mouth == Visibility::Open && p.scream == Visibility::Any);
+    if plain || drawn.is_empty() {
+        return None;
+    }
+    Some(if drawn.contains(&Vowel::A) {
+        Vowel::A
+    } else {
+        drawn[0]
+    })
 }
 
 /// Where a part's origin sits on the canvas and how it is turned and sized there.

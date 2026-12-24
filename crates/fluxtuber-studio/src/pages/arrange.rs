@@ -5,8 +5,8 @@
 
 use std::collections::HashMap;
 
-use fluxtuber_format::Part;
 use fluxtuber_format::builder::LayerRole;
+use fluxtuber_format::{Part, Vowel};
 use iced::mouse;
 use iced::widget::canvas::Canvas;
 use iced::widget::{
@@ -220,8 +220,44 @@ fn role<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
         .width(Length::Fill),
     ]
     .push(now.map(|r| widgets::muted(role_hint(r), c)))
+    .push((now == Some(LayerRole::MouthOpen)).then(|| vowel(part, c)))
     .spacing(size::XS)
     .into()
+}
+
+/// Which vowel a talking mouth is drawn for, or none for the plain talking mouth.
+fn vowel<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
+    let mut options = vec![widgets::Pick {
+        value: None,
+        label: t!("arrange-vowel-none"),
+    }];
+    options.extend(Vowel::ALL.map(|v| widgets::Pick {
+        value: Some(v),
+        label: t!("arrange-vowel-one", vowel = vowel_letter(v)),
+    }));
+    let chosen = options.iter().find(|p| p.value == part.vowel).cloned();
+    column![
+        text(t!("arrange-vowel")).size(size::TEXT_S),
+        pick_list(options, chosen, |p: widgets::Pick<Option<Vowel>>| {
+            msg(ArrangeMsg::Vowel(p.value))
+        })
+        .padding(size::S)
+        .width(Length::Fill),
+        widgets::muted(t!("arrange-vowel-hint"), c),
+    ]
+    .spacing(size::XS)
+    .into()
+}
+
+/// A vowel as the window's language writes it.
+fn vowel_letter(v: Vowel) -> String {
+    match v {
+        Vowel::A => t!("vowel-a"),
+        Vowel::I => t!("vowel-i"),
+        Vowel::U => t!("vowel-u"),
+        Vowel::E => t!("vowel-e"),
+        Vowel::O => t!("vowel-o"),
+    }
 }
 
 /// What a role does and which movements suit parts with it.
