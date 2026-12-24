@@ -54,6 +54,11 @@ The microphone page also tells how loud you talk. An avatar whose jump in "Place
 shout. An avatar with a "Screaming" picture or a screaming mouth shows it and shakes when you are
 very loud.
 
+It also hears which vowel you make: "a", "ee", "oo", "e" or "o". An avatar with mouths drawn
+for vowels shows the one for the vowel you say. Under "Vowels", press each vowel and hold it for
+about a second: the page then knows your own voice and hears you far better. "Forget my vowels"
+goes back to the usual measures. A high voice in particular needs this, or "oo" and "o" mix up.
+
 ## Extra settings in the link
 
 Add settings to the end of the link, each after an `&`. If the link has no `?` yet, put the first

@@ -43,8 +43,18 @@
     </label>
     <p class="muted" data-t="micHint"></p>
   </section>
+  <section aria-labelledby="mic-vowels-title">
+    <h2 id="mic-vowels-title" data-t="micVowels"></h2>
+    <p class="muted" data-t="micVowelsIntro"></p>
+    <p id="mic-heard" class="muted" aria-live="off"></p>
+    <div class="row" id="mic-vowel-buttons"></div>
+    <p id="mic-vowel-status" role="status"></p>
+    <button id="mic-vowels-reset" data-t="micVowelsReset" hidden></button>
+  </section>
 </main>
 <script src="/assets/i18n.js"></script>
+<script src="/assets/vowel-ear.js"></script>
+<script src="/assets/mic-vowels.js"></script>
 <script src="/assets/mic.js"></script>
 </body>
 </html>

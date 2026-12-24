@@ -1,7 +1,7 @@
 // Microphone page: listens to a microphone in this browser and tells FluxTuber when the chosen
 // person talks, for streaming without Fluxer voice. Loudness comes from mic-worklet.js on the
 // audio thread; the page turns it into "talking" with a threshold and a hold time, and sends
-// who talks and how loud over the /api/mic socket. The server makes the person quiet when the
+// who talks, how loud and which vowel (mic-vowels.js) over the /api/mic socket. The server makes the person quiet when the
 // socket closes, so a closed or frozen tab does not leave the avatar talking.
 "use strict";
 
@@ -53,7 +53,8 @@ function openSocket() {
 function send(person, on, loudness) {
   if (!person || !socket || socket.readyState !== WebSocket.OPEN) return;
   const off = muted && person === $("mic-who").value;
-  socket.send(JSON.stringify({ t: "mic", fluxer_user_id: person, speaking: on, level: on ? loudness : 0, muted: off }));
+  const vowel = on ? ftMicVowels.now() : null;
+  socket.send(JSON.stringify({ t: "mic", fluxer_user_id: person, speaking: on, level: on ? loudness : 0, muted: off, vowel }));
   lastSent = performance.now();
   sentFor = person;
 }
@@ -72,7 +73,7 @@ function setTalking(on, value = 0) {
   send($("mic-who").value, on, aboveThreshold(value));
 }
 
-function onLevel(rms) {
+function onLevel({ rms, formants }) {
   const value = level(rms);
   $("mic-bar").style.width = `${Math.round(value * 100)}%`;
   if (muted) return;
@@ -83,7 +84,9 @@ function onLevel(rms) {
   } else if (talking && now - lastLoud > Number($("mic-hold").value)) {
     setTalking(false);
   }
-  if (talking && now - lastSent >= SEND_GAP_MS) send($("mic-who").value, true, aboveThreshold(value));
+  const before = ftMicVowels.now();
+  const vowel = ftMicVowels.hear(formants, talking);
+  if (talking && (vowel !== before || now - lastSent >= SEND_GAP_MS)) send($("mic-who").value, true, aboveThreshold(value));
 }
 
 async function listDevices() {
@@ -120,6 +123,7 @@ async function start() {
       audio: { deviceId: device ? { exact: device } : undefined, echoCancellation: false, autoGainControl: false, noiseSuppression: true },
     });
     context = new AudioContext();
+    await context.audioWorklet.addModule("/assets/vowel-ear.js");
     await context.audioWorklet.addModule("/assets/mic-worklet.js");
     const node = new AudioWorkletNode(context, "ft-level");
     node.port.onmessage = (e) => onLevel(e.data);
@@ -160,6 +164,7 @@ function showSliders() {
 
 async function init() {
   ftTranslatePage();
+  ftMicVowels.init();
   for (const key of ["threshold", "hold"]) {
     const input = $(`mic-${key}`);
     if (stored(key)) input.value = stored(key);

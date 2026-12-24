@@ -34,7 +34,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Several **expressions / states** with hotkeys | ◐ (studio buttons, rewards, local API; no global keys yet) |
 | Part **toggles / assets / costumes** (hat on, cycles, held) | ◐ (toggles with groups, one button round a group or the expressions, held through the local API; costumes as effects; no global keys yet) |
 | Scream picture by loudness | ✔ (scream level and shake; Remix, Plus and RahiTuber scream pictures come along) |
-| **Phoneme mouths** | ✘ |
+| **Phoneme mouths** | ◐ (mouths for the vowels a, i, u, e, o, heard by the browser microphone page, with its own calibration for the streamer's voice; not from Fluxer voice, and no consonant mouths) |
 | Bounce types (loudness, rhythm, once, on state change) | ✔ |
 | Idle breathing, constant spin, squish on blink | ✔ |
 | GIF/APNG/WebP play modes, sprite sheets, frozen frame | ✔ (`gif=` in the overlay link; sprite sheets loop, play once or stand on a frame) |
@@ -262,7 +262,11 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   actions.
 - Phonemes A/E/S/P/W from the local mic: own band analysis written from the idea (not RahiTuber's
   code), with a calibration screen («скажи "а"») instead of hidden tolerances. New dep (ask):
-  `realfft` or `rustfft`.
+  `realfft` or `rustfft`. Done 2026-12-24 for vowels without a new dependency: the browser
+  microphone page finds F1 and F2 by linear prediction on the audio thread
+  (`assets/vowel-ear.js`), with a calibration per vowel; parts take `vowel` (FORMAT.md);
+  `tools/overlay/vowel_ear_check.js`, `tools/browser/vowel_check.js` and
+  `tools/browser/vowel_mic_check.js` (a made-up voice as Chromium's fake microphone).
 
 ### Stage E — Rooms: shared PNGTubing without Fluxer (L)
 
