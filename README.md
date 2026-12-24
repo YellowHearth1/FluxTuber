@@ -79,8 +79,8 @@ direct peer-to-peer links, are being built.
 - Import avatars from PNGTuber Remix (`.pngRemix`), PNGTuber Plus (`.save`) and RahiTuber (the
   `.xml` file together with its pictures) with the **Import an avatar** button. Their states
   become expressions and toggles, sprite sheets keep playing, and parts that drag behind keep
-  trailing. The page tells you what could
-  not be carried over.
+  trailing. The page tells you what could not be carried over. An avatar you no longer need
+  can be deleted, and brought back with one press.
 - **Remove background** (chroma key) for any avatar, in the window or on the control page (which
   also lets you click the background on a preview): pick the colour, move the sliders, save.
   Works for green screens with shadows and for white paper.
