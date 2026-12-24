@@ -20,6 +20,7 @@ mod reward_log;
 mod rewards;
 mod rule_editor;
 mod rule_mood;
+mod rule_trigger;
 mod settings;
 mod start;
 mod voice;

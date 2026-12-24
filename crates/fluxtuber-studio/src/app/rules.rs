@@ -162,6 +162,8 @@ pub enum RulesMsg {
     /// Switch a rule on or off straight from the list.
     Toggle(usize),
     /// Fields of the open rule.
+    Trigger(TriggerKind),
+    AtLeast(String),
     Reward(String),
     Source(SourceFilter),
     Effect(EffectId),
@@ -199,6 +201,7 @@ fn blank_rule() -> Rule {
         id: String::new(),
         enabled: true,
         source: SourceFilter::Any,
+        trigger: Default::default(),
         reward: String::new(),
         effect: EffectId::new("tomato"),
         mood: None,
@@ -232,7 +235,7 @@ pub enum Problem {
 /// greyed-out "Save" button.
 pub fn problem(open: &Open) -> Option<Problem> {
     let reward = open.rule.reward.trim();
-    if reward.is_empty() {
+    if reward.is_empty() && open.rule.trigger.is_reward() {
         return Some(Problem::NoReward);
     }
     if reward.chars().count() > MAX_REWARD_LEN {
@@ -475,6 +478,8 @@ impl App {
             open.viewer_cooldown.clone(),
         );
         match message {
+            RulesMsg::Trigger(kind) => trigger::retrigger(rule, *kind),
+            RulesMsg::AtLeast(typed) => trigger::set_at_least(rule, typed),
             RulesMsg::Reward(v) => rule.reward = v.chars().take(MAX_REWARD_LEN).collect(),
             RulesMsg::Source(v) => rule.source = *v,
             RulesMsg::Effect(v) => {
@@ -577,3 +582,5 @@ impl App {
 
 #[cfg(test)]
 mod tests;
+mod trigger;
+pub use trigger::TriggerKind;

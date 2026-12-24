@@ -213,6 +213,15 @@ marks what comes from general knowledge only.
   No event or keepalive within the keepalive time means reconnect and subscribe again.
   `session_reconnect` gives `reconnect_url`; subscriptions move with it. `revocation` carries
   `user_removed`, `authorization_revoked` or `version_removed`. Limits: 3 sockets, total cost 10.
+- Other events (EventSub reference, channel page, fetched 2026-12-24): `channel.follow` version 2,
+  condition `broadcaster_user_id` and `moderator_user_id`, scope `moderator:read:followers`,
+  event `user_name`; `channel.subscribe` v1, scope `channel:read:subscriptions`, event `tier`,
+  `is_gift`; `channel.subscription.gift` v1, same scope, event `total`, `is_anonymous` (user
+  fields null then); `channel.cheer` v1, scope `bits:read`, event `bits`, `message`,
+  `is_anonymous`; `channel.raid` v1, condition exactly one of `from_broadcaster_user_id` or
+  `to_broadcaster_user_id`, no scope, event `from_broadcaster_user_name`, `viewers`.
+  FluxTuber asks at sign-in only for the scopes its rules need, and counts a gifted
+  subscription once, by the gift. The token answer's `scope` list is kept with the tokens.
 - `channel.channel_points_custom_reward_redemption.add` version `1`, condition
   `broadcaster_user_id`, scope `channel:read:redemptions`; event fields `id, user_name,
   user_input, status, reward {id, title, cost, prompt}`.

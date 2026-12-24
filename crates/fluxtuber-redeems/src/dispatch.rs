@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 
 use crate::effect::EffectId;
-use crate::rules::{MAX_COOLDOWN_SECONDS, Rule, Source, Target, same_text};
+use crate::rules::{Happened, MAX_COOLDOWN_SECONDS, Rule, Source, Target, Trigger, same_text};
 
 /// Most effects that may start within [`EFFECT_WINDOW`]. A raid that redeems forty tomatoes
 /// should not bury the stream; the rest are skipped and the platform keeps them as unfulfilled.
@@ -33,8 +33,10 @@ pub struct Redemption {
     pub reward_title: String,
     /// Viewer's display name.
     pub viewer: String,
-    /// Text the viewer typed, empty if none.
+    /// Text the viewer typed, empty if none (a cheer's message for cheers).
     pub input: String,
+    /// What happened: a reward, or a follow, subscription, gift, cheer or raid.
+    pub happened: Happened,
 }
 
 /// Someone shown on stream, as far as targeting is concerned.
@@ -216,13 +218,29 @@ fn skipped(reason: Skipped) -> Outcome {
     Outcome::Skipped { reason }
 }
 
-/// The first switched-on rule for this platform and reward.
+/// The first switched-on rule for this platform and reward, or for this follow, subscription,
+/// gift, cheer or raid. Of gifts, cheers and raids that several rules answer, the rule with the
+/// biggest "at least" wins, so 500 bits can play a bigger effect than 1 bit.
 pub fn find_rule<'a>(rules: &'a [Rule], redemption: &Redemption) -> Option<&'a Rule> {
-    rules.iter().find(|r| {
+    let mut fitting = rules.iter().filter(|r| {
         r.enabled
             && r.source.allows(redemption.source)
-            && r.matches_reward(&redemption.reward_id, &redemption.reward_title)
-    })
+            && match redemption.happened {
+                Happened::Reward => {
+                    r.trigger == Trigger::Reward
+                        && r.matches_reward(&redemption.reward_id, &redemption.reward_title)
+                }
+                other => r.trigger.matches(other),
+            }
+    });
+    let first = fitting.next()?;
+    Some(fitting.fold(first, |best, r| {
+        if r.trigger.at_least() > best.trigger.at_least() {
+            r
+        } else {
+            best
+        }
+    }))
 }
 
 /// A number for the dice, different on every start of the program.

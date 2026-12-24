@@ -57,7 +57,9 @@ pub use picture::Picture;
 pub use points::{Points, PointsMsg, Spot};
 pub use preview::{Look, Voice, frame as preview_frame, layers as preview_layers};
 pub use roster::RosterMsg;
-pub use rules::{MoodKind, Note, Open, Problem, RulesMsg, TargetKind, mood_name, problem};
+pub use rules::{
+    MoodKind, Note, Open, Problem, RulesMsg, TargetKind, TriggerKind, mood_name, problem,
+};
 pub use settings::SettingsMsg;
 pub use wizard::{Step as WizardStep, Wizard, WizardMsg};
 

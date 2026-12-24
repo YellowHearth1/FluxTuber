@@ -71,6 +71,12 @@ pub struct LogEntry {
     pub source: Source,
     /// Reward title.
     pub reward: String,
+    /// For anything but a reward: `follow`, `subscribe`, `gift`, `cheer` or `raid`, with
+    /// how many subscriptions, bits or viewers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trigger: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub amount: Option<u32>,
     /// Viewer name.
     pub viewer: String,
     /// What happened.
@@ -157,6 +163,10 @@ impl Redeems {
             "twitch": {
                 "client_id": inner.settings.twitch_client_id,
                 "link": *self.twitch_state.borrow(),
+                // Rules for follows, subscriptions or bits that this sign-in may not hear.
+                "sign_in_again": inner.secrets.twitch.as_ref().is_some_and(|t| {
+                    fluxtuber_redeems::twitch::needs_sign_in_again(&inner.settings.rules, &t.scopes)
+                }),
             },
             "log": inner.log,
             "costume_overrides": inner.settings.costume_overrides,
@@ -281,11 +291,22 @@ impl Redeems {
     }
 
     fn remember(&self, redemption: &Redemption, outcome: &Outcome) {
+        use fluxtuber_redeems::Happened;
+        let (trigger, amount) = match redemption.happened {
+            Happened::Reward => (None, None),
+            Happened::Follow => (Some("follow"), None),
+            Happened::Subscribe => (Some("subscribe"), None),
+            Happened::Gift { count } => (Some("gift"), Some(count)),
+            Happened::Cheer { bits } => (Some("cheer"), Some(bits)),
+            Happened::Raid { viewers } => (Some("raid"), Some(viewers)),
+        };
         let mut inner = self.lock();
         inner.log.push_front(LogEntry {
             at: unix_ms(),
             source: redemption.source,
             reward: redemption.reward_title.clone(),
+            trigger,
+            amount,
             viewer: redemption.viewer.clone(),
             outcome: outcome.clone(),
         });
@@ -481,7 +502,11 @@ fn run_syrnykcast(state: &Arc<AppState>, client: SyrnykCast, token: String) {
 pub async fn connect_twitch(state: &Arc<AppState>, client_id: &str) -> Result<LinkState, String> {
     let client = Twitch::new(client_id, state.redeems.twitch_endpoints.clone())
         .map_err(|e| e.to_string())?;
-    let start = client.device_start().await.map_err(|e| e.to_string())?;
+    let scopes = fluxtuber_redeems::twitch::scopes_for(&state.redeems.lock().settings.rules);
+    let start = client
+        .device_start(&scopes)
+        .await
+        .map_err(|e| e.to_string())?;
     let pairing = LinkState::Pairing {
         code: start.user_code.clone(),
         approve_url: start.verification_uri.clone(),

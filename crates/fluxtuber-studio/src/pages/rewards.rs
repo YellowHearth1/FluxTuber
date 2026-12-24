@@ -26,6 +26,20 @@ pub fn person_label(id: &str, people: &[Participant]) -> String {
 }
 
 /// "Tomato · Twitch · whoever the viewer names", in one line.
+/// The rule's title in the list: the reward's name, or the trigger with its number.
+fn rule_title(rule: &Rule) -> String {
+    let kind = crate::app::TriggerKind::of(rule.trigger);
+    match rule.trigger.at_least() {
+        _ if rule.trigger.is_reward() => rule.reward.trim().to_owned(),
+        0 => super::rule_trigger::trigger_name(kind),
+        n => t!(
+            "trigger-title-at-least",
+            what = super::rule_trigger::trigger_name(kind),
+            count = n
+        ),
+    }
+}
+
 fn summary(rule: &Rule, people: &[Participant], effects: &[EffectSummary]) -> String {
     let who = match &rule.target {
         Target::Everyone => t!("target-everyone"),
@@ -66,7 +80,7 @@ fn rule_line<'a>(
                 .on_toggle_maybe((!busy).then_some(move |_| msg(RulesMsg::Toggle(index)))),
             container(
                 column![
-                    widgets::body(widgets::short(rule.reward.trim(), widgets::NAME_CHARS)),
+                    widgets::body(widgets::short(&rule_title(rule), widgets::NAME_CHARS)),
                     widgets::muted(summary(rule, people, rule_editor::known_effects(app)), c),
                 ]
                 .spacing(size::XS)

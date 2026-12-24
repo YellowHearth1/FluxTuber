@@ -282,6 +282,7 @@ async fn a_reward_switches_an_expression_for_a_while() {
         reward_title: title.into(),
         viewer: "Ann".into(),
         input: String::new(),
+        happened: Default::default(),
     };
     send.send(redeem("1", "Сонний")).await.expect("send");
     assert_eq!(

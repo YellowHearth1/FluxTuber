@@ -21,6 +21,9 @@ pub struct Platform {
     /// SyrnykCast site address last used.
     #[serde(default)]
     pub url: Option<String>,
+    /// Twitch: the rules need a permission the sign-in did not give, so sign in again.
+    #[serde(default)]
+    pub sign_in_again: bool,
 }
 
 /// Viewer rewards, as far as the window shows them now.
@@ -55,6 +58,12 @@ pub struct RewardLog {
     pub source: Source,
     /// Reward title.
     pub reward: String,
+    /// For anything but a reward: `follow`, `subscribe`, `gift`, `cheer` or `raid`.
+    #[serde(default)]
+    pub trigger: Option<String>,
+    /// How many subscriptions, bits or viewers came with it.
+    #[serde(default)]
+    pub amount: Option<u32>,
     /// Viewer name.
     pub viewer: String,
     /// What happened.

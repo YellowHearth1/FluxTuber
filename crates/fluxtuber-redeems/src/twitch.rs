@@ -1,5 +1,5 @@
-//! Twitch channel points: sign-in on a phone with the device code flow, and redemptions over
-//! EventSub WebSocket.
+//! Twitch channel points, follows, subscriptions, gifts, bits and raids: sign-in on a phone with
+//! the device code flow, and the events over EventSub WebSocket (the kinds are in `events`).
 //!
 //! Facts from dev.twitch.tv (fetched 2026-12-17), written down in docs/RESEARCH.md §5:
 //! public clients sign in with the Device Code Grant Flow and need no client secret; their
@@ -21,12 +21,10 @@ use tracing::{info, warn};
 
 use crate::dispatch::Redemption;
 use crate::link::{Backoff, LinkError, LinkState, http_client};
-use crate::rules::Source;
 
-/// Permission FluxTuber asks for: reading channel point redemptions, nothing more.
-pub const SCOPE: &str = "channel:read:redemptions";
-/// The EventSub subscription for new redemptions.
-pub const REDEMPTION_ADD: &str = "channel.channel_points_custom_reward_redemption.add";
+mod events;
+use events::{EXTRA, Incoming, Kind, REDEMPTION_ADD, parse_message};
+pub use events::{POINTS_SCOPE, needs_sign_in_again, scopes_for};
 /// Seconds Twitch may stay silent before sending a keepalive (allowed 10 to 600).
 pub const KEEPALIVE_SECONDS: u64 = 30;
 /// Extra time on top of the keepalive before we decide the socket is dead.
@@ -66,6 +64,10 @@ pub struct Tokens {
     pub access_token: String,
     /// Token that gets a new access token.
     pub refresh_token: String,
+    /// The permissions this sign-in gave. Empty for sign-ins kept before FluxTuber wrote them
+    /// down, which asked for redemptions only.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scopes: Vec<String>,
 }
 
 /// A started sign-in.
@@ -81,6 +83,8 @@ pub struct DeviceStart {
     pub expires_in: Duration,
     /// How often to poll.
     pub interval: Duration,
+    /// The permissions asked for, space-separated.
+    pub scopes: String,
 }
 
 /// The signed-in channel.
@@ -104,6 +108,8 @@ pub struct Twitch {
 struct TokenAnswer {
     access_token: String,
     refresh_token: String,
+    #[serde(default)]
+    scope: Vec<String>,
 }
 
 impl Twitch {
@@ -122,12 +128,13 @@ impl Twitch {
         })
     }
 
-    /// Starts a sign-in: the streamer opens the page and confirms the code.
-    pub async fn device_start(&self) -> Result<DeviceStart, LinkError> {
+    /// Starts a sign-in asking for these permissions ([`scopes_for`]): the streamer opens the
+    /// page and confirms the code.
+    pub async fn device_start(&self, scopes: &str) -> Result<DeviceStart, LinkError> {
         let body: Value = self
             .http
             .post(format!("{}/oauth2/device", self.endpoints.id_base))
-            .form(&[("client_id", self.client_id.as_str()), ("scopes", SCOPE)])
+            .form(&[("client_id", self.client_id.as_str()), ("scopes", scopes)])
             .send()
             .await?
             .error_for_status()?
@@ -145,6 +152,7 @@ impl Twitch {
             verification_uri: text("verification_uri")?,
             expires_in: Duration::from_secs(body["expires_in"].as_u64().unwrap_or(1800)),
             interval: Duration::from_secs(body["interval"].as_u64().unwrap_or(5).max(1)),
+            scopes: scopes.to_owned(),
         })
     }
 
@@ -163,8 +171,8 @@ impl Twitch {
                 .form(&[
                     ("client_id", self.client_id.as_str()),
                     // The reference table says `scopes`, the example says `scope`; send both.
-                    ("scopes", SCOPE),
-                    ("scope", SCOPE),
+                    ("scopes", start.scopes.as_str()),
+                    ("scope", start.scopes.as_str()),
                     ("device_code", start.device_code.as_str()),
                     ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
                 ])
@@ -175,6 +183,7 @@ impl Twitch {
                 return Ok(Tokens {
                     access_token: t.access_token,
                     refresh_token: t.refresh_token,
+                    scopes: t.scope,
                 });
             }
             let body: Value = response.json().await.unwrap_or(Value::Null);
@@ -203,9 +212,16 @@ impl Twitch {
             return Err(LinkError::Unauthorized);
         }
         let t: TokenAnswer = response.error_for_status()?.json().await?;
+        // A refresh keeps the permissions; an answer without them changes nothing.
+        let scopes = if t.scope.is_empty() {
+            tokens.scopes.clone()
+        } else {
+            t.scope
+        };
         Ok(Tokens {
             access_token: t.access_token,
             refresh_token: t.refresh_token,
+            scopes,
         })
     }
 
@@ -231,6 +247,7 @@ impl Twitch {
 
     async fn subscribe(
         &self,
+        kind: Kind,
         access_token: &str,
         user_id: &str,
         session_id: &str,
@@ -244,9 +261,9 @@ impl Twitch {
             .bearer_auth(access_token)
             .header("Client-Id", &self.client_id)
             .json(&json!({
-                "type": REDEMPTION_ADD,
-                "version": "1",
-                "condition": { "broadcaster_user_id": user_id },
+                "type": kind.name,
+                "version": kind.version,
+                "condition": kind.condition(user_id),
                 "transport": { "method": "websocket", "session_id": session_id },
             }))
             .send()
@@ -332,17 +349,28 @@ impl Twitch {
         );
         let (mut socket, mut keepalive) = connect(&url).await?;
         let session_id = keepalive.session_id.clone();
+        let points = REDEMPTION_ADD;
         match self
-            .subscribe(&tokens.access_token, &me.user_id, &session_id)
+            .subscribe(points, &tokens.access_token, &me.user_id, &session_id)
             .await
         {
             Err(LinkError::Unauthorized) => {
                 *tokens = self.refresh(tokens).await?;
                 save(tokens);
-                self.subscribe(&tokens.access_token, &me.user_id, &session_id)
+                self.subscribe(points, &tokens.access_token, &me.user_id, &session_id)
                     .await?;
             }
             other => other?,
+        }
+        // Follows, subscriptions, bits and raids where the sign-in allows them. One Twitch
+        // refuses leaves the redemptions working.
+        for kind in EXTRA.into_iter().filter(|k| k.allowed(&tokens.scopes)) {
+            if let Err(e) = self
+                .subscribe(kind, &tokens.access_token, &me.user_id, &session_id)
+                .await
+            {
+                warn!("Twitch: no {} events: {e}", kind.name);
+            }
         }
         info!("Twitch: receiving redemptions for {}", me.login);
         state.send_replace(LinkState::Connected {
@@ -423,52 +451,6 @@ fn parse_welcome(text: &str) -> Option<Welcome> {
     })
 }
 
-/// A socket message, reduced to what matters here.
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Incoming {
-    Redemption(Redemption),
-    Reconnect(String),
-    Revoked(String),
-    Other,
-}
-
-fn parse_message(text: &str) -> Incoming {
-    let Ok(v) = serde_json::from_str::<Value>(text) else {
-        return Incoming::Other;
-    };
-    let meta = &v["metadata"];
-    match meta["message_type"].as_str() {
-        Some("notification") if meta["subscription_type"] == REDEMPTION_ADD => {
-            let e = &v["payload"]["event"];
-            let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
-            match e["id"].as_str() {
-                Some(id) => Incoming::Redemption(Redemption {
-                    source: Source::Twitch,
-                    id: id.to_owned(),
-                    reward_id: text(&e["reward"]["id"]),
-                    reward_title: text(&e["reward"]["title"]),
-                    viewer: text(&e["user_name"]),
-                    input: text(&e["user_input"]),
-                }),
-                None => Incoming::Other,
-            }
-        }
-        Some("session_reconnect") => match v["payload"]["session"]["reconnect_url"].as_str() {
-            Some(url) if url.starts_with("wss://") || url.starts_with("ws://") => {
-                Incoming::Reconnect(url.to_owned())
-            }
-            _ => Incoming::Other,
-        },
-        Some("revocation") => Incoming::Revoked(
-            v["payload"]["subscription"]["status"]
-                .as_str()
-                .unwrap_or("unknown")
-                .to_owned(),
-        ),
-        _ => Incoming::Other,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -482,26 +464,6 @@ mod tests {
                 session_id: "S1".into(),
                 keepalive_seconds: 12
             })
-        );
-        let note = r#"{"metadata":{"message_id":"m2","message_type":"notification","message_timestamp":"t","subscription_type":"channel.channel_points_custom_reward_redemption.add","subscription_version":"1"},"payload":{"subscription":{},"event":{"id":"E1","broadcaster_user_id":"1","user_id":"9","user_login":"ann","user_name":"Ann","user_input":"Olya","status":"unfulfilled","reward":{"id":"R1","title":"Bonk","cost":100,"prompt":""},"redeemed_at":"t"}}}"#;
-        let Incoming::Redemption(r) = parse_message(note) else {
-            panic!("not a redemption")
-        };
-        assert_eq!(
-            (r.id.as_str(), r.reward_title.as_str(), r.input.as_str()),
-            ("E1", "Bonk", "Olya")
-        );
-        let reconnect = r#"{"metadata":{"message_type":"session_reconnect"},"payload":{"session":{"reconnect_url":"wss://x/ws?id=1"}}}"#;
-        assert_eq!(
-            parse_message(reconnect),
-            Incoming::Reconnect("wss://x/ws?id=1".into())
-        );
-        let bad = r#"{"metadata":{"message_type":"session_reconnect"},"payload":{"session":{"reconnect_url":"file:///etc"}}}"#;
-        assert_eq!(parse_message(bad), Incoming::Other);
-        let revoked = r#"{"metadata":{"message_type":"revocation"},"payload":{"subscription":{"status":"authorization_revoked"}}}"#;
-        assert_eq!(
-            parse_message(revoked),
-            Incoming::Revoked("authorization_revoked".into())
         );
     }
 

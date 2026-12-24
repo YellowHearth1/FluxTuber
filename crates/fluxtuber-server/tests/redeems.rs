@@ -87,6 +87,7 @@ fn redemption(id: &str, title: &str, input: &str) -> Redemption {
         reward_title: title.into(),
         viewer: "Ann".into(),
         input: input.into(),
+        happened: Default::default(),
     }
 }
 
@@ -505,5 +506,80 @@ async fn per_person_costume_choices_go_with_the_play_and_survive_a_restart() {
             .as_deref(),
         Some("frog"),
         "kept in redeems.json"
+    );
+}
+
+#[tokio::test]
+async fn cheers_and_raids_play_their_rules_and_the_log_names_them() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (host, state) = start_in(dir.path()).await;
+    let http = reqwest::Client::new();
+    let mut ws = overlay_with_people(&host).await;
+    let rules: Value = http
+        .put(format!("http://{host}/api/redeems/rules"))
+        .json(&json!([
+            {"trigger": {"kind": "cheer", "at_least": 1}, "effect": "hearts", "target": {"kind": "from_text"}},
+            {"trigger": {"kind": "cheer", "at_least": 500}, "effect": "tomato", "target": {"kind": "everyone"}},
+            {"trigger": {"kind": "raid", "at_least": 10}, "effect": "shake", "target": {"kind": "everyone"}},
+        ]))
+        .send()
+        .await
+        .expect("put")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(rules[0]["trigger"]["kind"], "cheer", "{rules}");
+    let send = |id: &str, happened: fluxtuber_redeems::Happened, input: &str| Redemption {
+        happened,
+        ..redemption(id, "", input)
+    };
+    let to_dispatcher = redeems::sender(&state);
+    // A small cheer with a name in its message plays the small rule on that person.
+    to_dispatcher
+        .send(send(
+            "c1",
+            fluxtuber_redeems::Happened::Cheer { bits: 100 },
+            "Olya you rock",
+        ))
+        .await
+        .expect("send");
+    let e = next_effect(&mut ws).await;
+    assert_eq!(
+        (e["effect"].as_str(), e["fluxer_user_id"].as_str()),
+        (Some("hearts"), Some("42"))
+    );
+    // A small raid plays nothing; the log says which raid it was.
+    to_dispatcher
+        .send(send(
+            "r1",
+            fluxtuber_redeems::Happened::Raid { viewers: 3 },
+            "",
+        ))
+        .await
+        .expect("send");
+    let mut log = Value::Null;
+    for _ in 0..50 {
+        let view: Value = http
+            .get(format!("http://{host}/api/redeems"))
+            .send()
+            .await
+            .expect("get")
+            .json()
+            .await
+            .expect("json");
+        if view["log"].as_array().map_or(0, Vec::len) == 2 {
+            log = view["log"].clone();
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(
+        (log[0]["trigger"].as_str(), log[0]["amount"].as_u64()),
+        (Some("raid"), Some(3))
+    );
+    assert_eq!(log[0]["outcome"]["result"], "skipped", "{log}");
+    assert_eq!(
+        (log[1]["trigger"].as_str(), log[1]["amount"].as_u64()),
+        (Some("cheer"), Some(100))
     );
 }

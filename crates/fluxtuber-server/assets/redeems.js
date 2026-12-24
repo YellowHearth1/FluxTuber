@@ -66,6 +66,22 @@ const ftRedeems = (() => {
     const reward = el("input", { type: "text", value: rule.reward, maxLength: 100, placeholder: t("rdReward") });
     reward.setAttribute("aria-label", t("rdReward"));
     reward.addEventListener("input", () => { rule.reward = reward.value; changed(); });
+    // What sets the rule off: a reward, or a follow, subscription, gift, cheer or raid on Twitch.
+    const kindNow = (rule.trigger && rule.trigger.kind) || "reward";
+    const trigger = el("select", { ariaLabel: t("rdTrigger") });
+    for (const k of ["reward", "follow", "subscribe", "gift", "cheer", "raid"]) trigger.append(option(k, t("tr_" + k), kindNow === k));
+    trigger.addEventListener("change", () => {
+      const k = trigger.value;
+      if (k === "reward") delete rule.trigger;
+      else rule.trigger = ["gift", "cheer", "raid"].includes(k) ? { kind: k, at_least: 1 } : { kind: k };
+      if (k !== "reward") rule.source = "twitch";
+      changed();
+      render();
+    });
+    const atLeast = el("input", { type: "number", min: 1, max: 1000000, step: 1, value: (rule.trigger && rule.trigger.at_least) || 1, className: "short" });
+    atLeast.addEventListener("input", () => { rule.trigger.at_least = Math.max(1, Math.min(1000000, Math.round(Number(atLeast.value) || 1))); changed(); });
+    const triggerExtra = kindNow === "reward" ? reward
+      : rule.trigger && rule.trigger.at_least !== undefined ? el("label", { className: "muted" }, [t("rdAtLeast") + " ", atLeast]) : el("span");
 
     const source = el("select", { ariaLabel: t("rdSource") });
     for (const s of ["any", "twitch", "syrnykcast"]) source.append(option(s, t("src_" + s), rule.source === s));
@@ -101,10 +117,11 @@ const ftRedeems = (() => {
 
     const parts = [
       el("label", {}, [on, " ", t("rdOn")]),
-      reward, source, effect, kind, targetExtra,
+      // Follows, subscriptions, bits and raids come only from Twitch: no platform to pick.
+      trigger, triggerExtra, ...(kindNow === "reward" ? [source] : []), effect, kind, targetExtra,
       el("label", { className: "muted" }, [t("rdCooldown") + " ", cooldown]),
     ];
-    if (rule.source !== "twitch") {
+    if (rule.source !== "twitch" && kindNow === "reward") {
       const done = el("input", { type: "checkbox", checked: !!rule.mark_done });
       done.addEventListener("change", () => { rule.mark_done = done.checked; changed(); });
       parts.push(el("label", { className: "muted" }, [done, " ", t("rdMarkDone")]));
@@ -199,7 +216,8 @@ const ftRedeems = (() => {
       const outcome = entry.outcome.result === "fired"
         ? `${effectNameById(entry.outcome.effect)} → ${entry.outcome.targets.map(nameOf).join(", ")}`
         : t("skip_" + entry.outcome.reason);
-      list.append(el("li", { textContent: `${time} · ${t("src_" + entry.source)} · ${entry.reward} · ${entry.viewer}: ${outcome}` }));
+      const what = entry.trigger ? `${t("tr_" + entry.trigger)}${entry.amount ? ` (${entry.amount})` : ""}` : entry.reward;
+      list.append(el("li", { textContent: `${time} · ${t("src_" + entry.source)} · ${what} · ${entry.viewer}: ${outcome}` }));
     }
   }
 
@@ -214,6 +232,7 @@ const ftRedeems = (() => {
       effects = view.effects;
       renderLink($("sc-link"), view.syrnykcast.link);
       renderLink($("tw-link"), view.twitch.link);
+      $("tw-again").hidden = !view.twitch.sign_in_again;
       if (first) {
         if (view.syrnykcast.url) $("sc-url").value = view.syrnykcast.url;
         if (view.twitch.client_id) $("tw-client").value = view.twitch.client_id;

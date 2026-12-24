@@ -241,34 +241,30 @@ pub fn view<'a>(open: &Open, app: &'a App) -> Element<'a, Message> {
         } else {
             t!("rule-new-title")
         }),
-        widgets::field(
-            t!("rule-reward"),
-            &rule.reward,
-            |s| msg(RulesMsg::Reward(s)),
-            None,
-            false
-        ),
-        widgets::muted(t!("rule-reward-hint"), c),
+        super::rule_trigger::view(open, c),
+    ]
+    // Follows, subscriptions, bits and raids come only from Twitch: no platform to pick.
+    .push(rule.trigger.is_reward().then(|| {
         choose(
             t!("rule-source"),
             picks(
                 &[
                     SourceFilter::Any,
                     SourceFilter::Twitch,
-                    SourceFilter::Syrnykcast
+                    SourceFilter::Syrnykcast,
                 ],
-                source_name
+                source_name,
             ),
             rule.source,
-            RulesMsg::Source
-        ),
-        choose(
-            t!("rule-effect"),
-            effect_picks(known_effects(app)),
-            rule.effect.clone(),
-            RulesMsg::Effect
-        ),
-    ]
+            RulesMsg::Source,
+        )
+    }))
+    .push(choose(
+        t!("rule-effect"),
+        effect_picks(known_effects(app)),
+        rule.effect.clone(),
+        RulesMsg::Effect,
+    ))
     .push(param_sliders(open, app))
     .push(super::rule_mood::view(open, app))
     .push(who(open, app))
@@ -287,7 +283,7 @@ pub fn view<'a>(open: &Open, app: &'a App) -> Element<'a, Message> {
         false,
     ))
     .spacing(size::M);
-    if rule.source != SourceFilter::Twitch {
+    if rule.source != SourceFilter::Twitch && rule.trigger.is_reward() {
         form = form.push(
             checkbox(rule.mark_done)
                 .label(t!("rule-mark-done"))

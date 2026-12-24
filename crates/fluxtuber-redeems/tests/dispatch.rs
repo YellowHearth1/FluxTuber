@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 use fluxtuber_redeems::dispatch::{
-    EFFECT_WINDOW, MAX_EFFECTS_PER_WINDOW, person_named, resolve_targets, roll,
+    EFFECT_WINDOW, MAX_EFFECTS_PER_WINDOW, find_rule, person_named, resolve_targets, roll,
 };
 use fluxtuber_redeems::{
     Dispatcher, OnStream, Outcome, Redemption, Rule, Skipped, Source, SourceFilter, Target,
@@ -31,6 +31,7 @@ fn rule(id: &str, reward: &str, effect: &str, target: Target) -> Rule {
         id: id.into(),
         enabled: true,
         source: SourceFilter::Any,
+        trigger: Default::default(),
         reward: reward.into(),
         effect: effect.into(),
         mood: None,
@@ -49,6 +50,7 @@ fn redemption(id: &str, source: Source, title: &str, input: &str) -> Redemption 
         reward_title: title.into(),
         viewer: "viewer".into(),
         input: input.into(),
+        happened: Default::default(),
     }
 }
 
@@ -455,4 +457,74 @@ fn new_targets_keep_their_json_names() {
             target
         );
     }
+}
+
+#[test]
+fn follows_cheers_and_raids_find_their_rules() {
+    use fluxtuber_redeems::{Happened, Trigger};
+    let with = |id: &str, effect: &str, trigger: Trigger| Rule {
+        trigger,
+        ..rule(id, "", effect, Target::Everyone)
+    };
+    let rules = [
+        rule("pet", "Pet", "pet", Target::Everyone),
+        with("follow", "hearts", Trigger::Follow),
+        with("small", "spin", Trigger::Cheer { at_least: 1 }),
+        with("big", "tomato", Trigger::Cheer { at_least: 500 }),
+        with("raid", "shake", Trigger::Raid { at_least: 10 }),
+    ];
+    let happened = |what: Happened| Redemption {
+        happened: what,
+        ..redemption("x", Source::Twitch, "", "")
+    };
+    let found = |what: Happened| find_rule(&rules, &happened(what)).map(|r| r.id.as_str());
+    assert_eq!(found(Happened::Follow), Some("follow"));
+    assert_eq!(found(Happened::Cheer { bits: 100 }), Some("small"));
+    assert_eq!(
+        found(Happened::Cheer { bits: 999 }),
+        Some("big"),
+        "the biggest fitting wins"
+    );
+    assert_eq!(
+        found(Happened::Raid { viewers: 3 }),
+        None,
+        "too small a raid"
+    );
+    assert_eq!(found(Happened::Subscribe), None);
+    // A reward named like nothing finds no follow rule, and a reward still finds its rule.
+    assert_eq!(
+        find_rule(&rules, &redemption("y", Source::Twitch, "Pet", "")).map(|r| r.id.as_str()),
+        Some("pet")
+    );
+    assert_eq!(
+        find_rule(&rules, &redemption("z", Source::Twitch, "", "")),
+        None
+    );
+    // Only rewards need a name, and "at least" is 1 or more.
+    assert!(
+        with("f", "spin", Trigger::Follow)
+            .validate(|_| true)
+            .is_ok()
+    );
+    assert!(
+        rule("r", "", "spin", Target::Everyone)
+            .validate(|_| true)
+            .is_err()
+    );
+    assert!(
+        with("g", "spin", Trigger::Gift { at_least: 0 })
+            .validate(|_| true)
+            .is_err()
+    );
+    let json =
+        serde_json::to_value(with("c", "spin", Trigger::Cheer { at_least: 100 })).expect("json");
+    assert_eq!(
+        json["trigger"],
+        serde_json::json!({ "kind": "cheer", "at_least": 100 })
+    );
+    let plain = serde_json::to_value(rule("p", "Pet", "pet", Target::Everyone)).expect("json");
+    assert!(
+        plain.get("trigger").is_none(),
+        "older files stay as they were"
+    );
 }

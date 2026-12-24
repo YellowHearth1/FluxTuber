@@ -42,7 +42,14 @@ no need to post it anywhere. "Disconnect" undoes the connection.
 A rule says which reward, which effect and on whom.
 
 1. Press "Add a rule".
-2. "Reward name": exactly as on Twitch or in SyrnykCast. Upper and lower case do not matter.
+2. "What sets the rule off": a channel points reward, or, from Twitch only, a follow, a new
+   subscription, gifted subscriptions, bits or a raid. For gifts, bits and raids, "at least"
+   says how many; when several rules fit, the one with the biggest number plays, so 500 bits can
+   play a bigger effect than 10. Bits with a name in the message work with "whoever the viewer
+   names" below. FluxTuber asks Twitch only for what your rules need, so after adding the first
+   rule for follows, subscriptions or bits, the page asks you to sign in to Twitch once more.
+   For a reward, "Reward name": exactly as on Twitch or in SyrnykCast. Upper and lower case do
+   not matter.
 3. "From": Twitch, SyrnykCast or both.
 4. "Effect": one of the eight built-in ones ("Shake", "Tomato", "Bonk" and so on) or your own.
    The [effects guide](effects.md) shows how to make your own. "no effect" suits a rule that

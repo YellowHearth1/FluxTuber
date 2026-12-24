@@ -98,6 +98,13 @@ fn card<'a>(kind: Kind, platform: &Platform, app: &'a App) -> Element<'a, Messag
         status(kind.name, &platform.link, app),
     ]
     .spacing(size::M);
+    if platform.sign_in_again {
+        part = part.push(widgets::status(
+            t!("link-twitch-again"),
+            widgets::Tone::Wait,
+            c,
+        ));
+    }
     match &platform.link {
         Link::Off | Link::NeedsSetup { .. } => {
             let ready = !kind.typed.trim().is_empty() || kind.saved.is_some();
@@ -134,6 +141,10 @@ fn card<'a>(kind: Kind, platform: &Platform, app: &'a App) -> Element<'a, Messag
                 ));
         }
         Link::Connecting | Link::Connected { .. } => {
+            if platform.sign_in_again {
+                let again = kind.saved.is_some().then_some(msg(kind.connect.clone()));
+                part = part.push(widgets::primary(t!("link-sign-in-again"), again, c));
+            }
             part = part.push(widgets::secondary(
                 t!("link-disconnect"),
                 Some(msg(kind.disconnect)),

@@ -27,10 +27,16 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   imported and switched through the local API) were added and passed; `bounce_check.js` now
   also checks the squash on blinking, and `drag_check.js` a part that trails behind a jump; `moods_check.js` also steps round the
   expressions and a group of toggles with one button, and `clip_check.js` checks a part clipped
-  to its parent, also turned. The same day every browser check above passed again.
+  to its parent, also turned. The same day every browser check above passed again. On
+  2026-12-24 `drag_check.js` gained a springy part, `vowel_check.js` checks mouths drawn for
+  vowels, and `vowel_mic_check.js` plays a made-up voice as Chromium's microphone and checks that
+  the microphone page hears "a", "i" and "o" in turn (Chromium started with a fake microphone
+  playing a WAV file the check writes); `mic_check.js` passed with that microphone too.
 
 ## Not checked yet
 
+- **A real voice.** Vowels were heard only from made-up voices (a buzz through textbook
+  formants); a real microphone and a real voice were never tried.
 - **Real services.** Twitch and SyrnykCast redeems were tested only against imitations of both
   services. Fluxer voice was tested only against a pretend instance; a real LiveKit room was never
   joined.
@@ -80,6 +86,8 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
 - **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
   tinted or go round the rainbow, and sprite sheets play (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).
+  Parts trail behind, stretch, turn and spring, and mouths can be drawn for the vowels a, i, u,
+  e, o, which the microphone page hears.
 - Viewers on everyone's avatar (an effect can already move one part, and a rule can limit each
   viewer), rooms with guests' own microphones, physics, a full editor.
 

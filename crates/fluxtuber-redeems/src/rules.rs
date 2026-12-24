@@ -104,6 +104,99 @@ impl SourceFilter {
     }
 }
 
+/// What sets a rule off. Everything but a reward comes from Twitch only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Trigger {
+    /// A channel points (or SyrnykCast) reward with the rule's `reward` name.
+    #[default]
+    Reward,
+    /// Someone follows the channel.
+    Follow,
+    /// Someone subscribes or subscribes again, not as a gift.
+    Subscribe,
+    /// Someone gives at least this many subscriptions at once.
+    Gift {
+        /// Fewest subscriptions given.
+        #[serde(default = "one")]
+        at_least: u32,
+    },
+    /// Someone cheers at least this many bits at once.
+    Cheer {
+        /// Fewest bits.
+        #[serde(default = "one")]
+        at_least: u32,
+    },
+    /// Another channel raids with at least this many viewers.
+    Raid {
+        /// Fewest viewers.
+        #[serde(default = "one")]
+        at_least: u32,
+    },
+}
+
+/// The most a trigger's "at least" may be: far beyond any real cheer, gift or raid.
+pub const MAX_AT_LEAST: u32 = 1_000_000;
+
+impl Trigger {
+    /// A reward, the kind every older rule has; not written to files.
+    pub fn is_reward(&self) -> bool {
+        *self == Self::Reward
+    }
+
+    /// The trigger's "at least", or 0 for triggers without one.
+    pub fn at_least(self) -> u32 {
+        match self {
+            Self::Gift { at_least } | Self::Cheer { at_least } | Self::Raid { at_least } => {
+                at_least
+            }
+            _ => 0,
+        }
+    }
+
+    /// Whether this trigger answers what happened.
+    pub fn matches(self, happened: Happened) -> bool {
+        match (self, happened) {
+            (Self::Follow, Happened::Follow) | (Self::Subscribe, Happened::Subscribe) => true,
+            (Self::Gift { at_least }, Happened::Gift { count }) => count >= at_least,
+            (Self::Cheer { at_least }, Happened::Cheer { bits }) => bits >= at_least,
+            (Self::Raid { at_least }, Happened::Raid { viewers }) => viewers >= at_least,
+            _ => false,
+        }
+    }
+}
+
+/// What happened on the platform, besides a reward.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Happened {
+    /// A reward was redeemed.
+    #[default]
+    Reward,
+    /// Someone followed.
+    Follow,
+    /// Someone subscribed, not as a gift.
+    Subscribe,
+    /// Someone gave this many subscriptions.
+    Gift {
+        /// Subscriptions given.
+        count: u32,
+    },
+    /// Someone cheered this many bits.
+    Cheer {
+        /// Bits.
+        bits: u32,
+    },
+    /// A raid came with this many viewers.
+    Raid {
+        /// Viewers.
+        viewers: u32,
+    },
+}
+
+fn one() -> u32 {
+    1
+}
+
 /// Whose avatar the effect plays on.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -140,7 +233,11 @@ pub struct Rule {
     /// Which platform.
     #[serde(default)]
     pub source: SourceFilter,
-    /// Reward title (any letter case) or the reward's id.
+    /// What sets the rule off; a reward unless written otherwise.
+    #[serde(default, skip_serializing_if = "Trigger::is_reward")]
+    pub trigger: Trigger,
+    /// Reward title (any letter case) or the reward's id. Empty for other triggers.
+    #[serde(default)]
     pub reward: String,
     /// What plays; empty when the rule only changes the expression or a toggle.
     #[serde(default)]
@@ -184,8 +281,16 @@ impl Rule {
     /// Checks the limits. Returns a short English reason when something is wrong.
     pub fn validate(&self, valid_id: impl Fn(&str) -> bool) -> Result<(), String> {
         let reward = self.reward.trim();
-        if reward.is_empty() {
-            return Err("reward name is empty".into());
+        match self.trigger {
+            Trigger::Reward if reward.is_empty() => return Err("reward name is empty".into()),
+            Trigger::Gift { at_least }
+            | Trigger::Cheer { at_least }
+            | Trigger::Raid { at_least }
+                if !(1..=MAX_AT_LEAST).contains(&at_least) =>
+            {
+                return Err(format!("\"at least\" is 1 to {MAX_AT_LEAST}"));
+            }
+            _ => {}
         }
         if reward.chars().count() > MAX_REWARD_LEN {
             return Err(format!(

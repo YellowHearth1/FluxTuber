@@ -270,7 +270,7 @@ fn notification(event_id: &str) -> Value {
 fn twitch_mock(state: Arc<Tw>) -> Router {
     Router::new()
         .route("/oauth2/device", post(|Form(f): Form<Vec<(String, String)>>| async move {
-            assert!(f.contains(&("scopes".into(), "channel:read:redemptions".into())));
+            assert!(f.contains(&("scopes".into(), "channel:read:redemptions bits:read".into())));
             Json(json!({"device_code": "dev1", "expires_in": 60, "interval": 1, "user_code": "ABCD-EFGH",
                         "verification_uri": "https://www.twitch.tv/activate?public=true&device-code=ABCD-EFGH"}))
         }))
@@ -279,7 +279,7 @@ fn twitch_mock(state: Arc<Tw>) -> Router {
             if get("grant_type") == "refresh_token" {
                 assert_eq!(get("refresh_token"), "refresh-old");
                 return Json(json!({"access_token": "access-new", "refresh_token": "refresh-new", "expires_in": 14000,
-                                   "scope": ["channel:read:redemptions"], "token_type": "bearer"})).into_response();
+                                   "scope": ["channel:read:redemptions", "bits:read"], "token_type": "bearer"})).into_response();
             }
             assert_eq!(get("device_code"), "dev1");
             let mut n = s.polls.lock().expect("lock");
@@ -288,7 +288,7 @@ fn twitch_mock(state: Arc<Tw>) -> Router {
                 return (StatusCode::BAD_REQUEST, Json(json!({"status": 400, "message": "authorization_pending"}))).into_response();
             }
             Json(json!({"access_token": "access-old", "refresh_token": "refresh-old", "expires_in": 14000,
-                        "scope": ["channel:read:redemptions"], "token_type": "bearer"})).into_response()
+                        "scope": ["channel:read:redemptions", "bits:read"], "token_type": "bearer"})).into_response()
         }))
         .route("/oauth2/validate", get(|headers: HeaderMap| async move {
             // The first token is treated as expired, so the client has to refresh.
@@ -300,9 +300,11 @@ fn twitch_mock(state: Arc<Tw>) -> Router {
         .route("/helix/eventsub/subscriptions", post(|State(s): State<Arc<Tw>>, headers: HeaderMap, Json(body): Json<Value>| async move {
             assert_eq!(headers.get("client-id").and_then(|v| v.to_str().ok()), Some("cid"));
             assert_eq!(headers.get("authorization").and_then(|v| v.to_str().ok()), Some("Bearer access-new"));
-            assert_eq!(body["type"], "channel.channel_points_custom_reward_redemption.add");
-            assert_eq!(body["condition"]["broadcaster_user_id"], "77");
-            s.subscriptions.lock().expect("lock").push(body["transport"]["session_id"].as_str().unwrap_or_default().to_owned());
+            let kind = body["type"].as_str().unwrap_or_default().to_owned();
+            let channel = if kind == "channel.raid" { &body["condition"]["to_broadcaster_user_id"] } else { &body["condition"]["broadcaster_user_id"] };
+            assert_eq!(channel, "77", "{kind}");
+            let session = body["transport"]["session_id"].as_str().unwrap_or_default();
+            s.subscriptions.lock().expect("lock").push(format!("{session} {kind}"));
             (StatusCode::ACCEPTED, Json(json!({"data": []})))
         }))
         .route("/ws", get(|State(s): State<Arc<Tw>>, ws: WebSocketUpgrade| async move {
@@ -319,6 +321,9 @@ async fn tw_first(mut socket: WebSocket, addr: String) {
     // Give the client time to subscribe before events flow.
     tokio::time::sleep(Duration::from_millis(300)).await;
     let _ = socket.send(send(notification("E1"))).await;
+    let _ = socket.send(send(json!({"metadata": {"message_id": "cheer-1", "message_type": "notification", "message_timestamp": "t",
+        "subscription_type": "channel.cheer", "subscription_version": "1"},
+        "payload": {"subscription": {}, "event": {"is_anonymous": false, "user_name": "Cy", "message": "bonk Oleh", "bits": 300}}}))).await;
     let _ = socket
         .send(send(
             json!({"metadata": {"message_type": "session_keepalive"}, "payload": {}}),
@@ -352,7 +357,13 @@ async fn twitch_signs_in_refreshes_subscribes_and_follows_reconnect() {
     };
     let twitch = Twitch::new("cid", endpoints).expect("client");
 
-    let start = twitch.device_start().await.expect("device");
+    let start = twitch
+        .device_start(&fluxtuber_redeems::twitch::scopes_for(&[serde_json::from_str(
+            r#"{"trigger":{"kind":"cheer","at_least":100},"effect":"spin","target":{"kind":"everyone"}}"#,
+        )
+        .expect("a rule")]))
+        .await
+        .expect("device");
     assert_eq!(start.user_code, "ABCD-EFGH");
     let tokens = tokio::time::timeout(WAIT, twitch.wait_for_sign_in(&start))
         .await
@@ -384,6 +395,14 @@ async fn twitch_signs_in_refreshes_subscribes_and_follows_reconnect() {
         ),
         ("E1", "Pet", "Oleh")
     );
+    let cheer = next(&mut rx).await;
+    assert_eq!(
+        (cheer.happened, cheer.input.as_str()),
+        (
+            fluxtuber_redeems::Happened::Cheer { bits: 300 },
+            "bonk Oleh"
+        )
+    );
     assert_eq!(
         next(&mut rx).await.id,
         "E2",
@@ -405,8 +424,12 @@ async fn twitch_signs_in_refreshes_subscribes_and_follows_reconnect() {
     );
     assert_eq!(
         *state.subscriptions.lock().expect("lock"),
-        ["S1"],
-        "no new subscription after a reconnect"
+        [
+            "S1 channel.channel_points_custom_reward_redemption.add",
+            "S1 channel.cheer",
+            "S1 channel.raid"
+        ],
+        "bits as the sign-in allows, raids always, and no new subscription after a reconnect"
     );
     assert_eq!(
         saved

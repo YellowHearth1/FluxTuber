@@ -79,10 +79,28 @@ pub fn line(
         "{} · {} · {} · {}: {}",
         ago(entry.at, now_ms),
         platform(entry.source),
-        widgets::short(entry.reward.trim(), widgets::NAME_CHARS),
+        widgets::short(&what(entry), widgets::NAME_CHARS),
         widgets::short(entry.viewer.trim(), widgets::NAME_CHARS),
         outcome(entry, people, effects)
     )
+}
+
+/// The reward's name, or the follow, subscription, gift, cheer or raid with its number.
+fn what(entry: &RewardLog) -> String {
+    use crate::app::TriggerKind;
+    let kind = match entry.trigger.as_deref() {
+        Some("follow") => TriggerKind::Follow,
+        Some("subscribe") => TriggerKind::Subscribe,
+        Some("gift") => TriggerKind::Gift,
+        Some("cheer") => TriggerKind::Cheer,
+        Some("raid") => TriggerKind::Raid,
+        _ => return entry.reward.trim().to_owned(),
+    };
+    let name = super::rule_trigger::trigger_name(kind);
+    match entry.amount {
+        Some(n) => format!("{name} ({n})"),
+        None => name,
+    }
 }
 
 pub fn view<'a>(log: &[RewardLog], people: &[Participant], app: &'a App) -> Element<'a, Message> {
@@ -124,6 +142,8 @@ mod tests {
             at: 0,
             source: Source::Twitch,
             reward: "Tomato".into(),
+            trigger: None,
+            amount: None,
             viewer: "Ann".into(),
             outcome: RewardOutcome::Fired {
                 effect: "tomato".into(),
@@ -140,5 +160,13 @@ mod tests {
             ..fired
         };
         assert!(line(&skipped, &people, &[], 0).ends_with(&t!("skip-cooldown")));
+        let cheer = RewardLog {
+            reward: String::new(),
+            trigger: Some("cheer".into()),
+            amount: Some(300),
+            ..skipped
+        };
+        let words = format!("{} (300)", t!("trigger-cheer"));
+        assert!(line(&cheer, &people, &[], 0).contains(&words));
     }
 }

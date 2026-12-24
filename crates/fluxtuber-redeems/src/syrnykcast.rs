@@ -83,6 +83,7 @@ impl From<ScRedemption> for Redemption {
             reward_title: r.reward_title,
             viewer: r.display_name,
             input: r.input,
+            happened: crate::rules::Happened::Reward,
         }
     }
 }
