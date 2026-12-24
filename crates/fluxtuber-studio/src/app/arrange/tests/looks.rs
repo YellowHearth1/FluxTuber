@@ -280,3 +280,25 @@ fn clipping_to_the_parent_is_one_undoable_step() {
     edit(&mut a, ArrangeMsg::Undo);
     assert!(!a.chosen_part().expect("mouth").clip);
 }
+
+#[test]
+fn a_part_can_be_set_to_be_knocked_back_by_hits() {
+    let mut a = opened();
+    a.chosen = Some("body".into());
+    edit(&mut a, ArrangeMsg::Hit(true));
+    let hit = a.chosen_part().expect("body").hit.expect("knocked back");
+    assert!(
+        hit.push_px > 0.0 && hit.turn_deg > 0.0,
+        "a new knock back moves: {hit:?}"
+    );
+    edit(&mut a, ArrangeMsg::HitPush(30.0));
+    edit(&mut a, ArrangeMsg::HitTurn(-500.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    let hit = a.chosen_part().expect("body").hit.expect("knocked back");
+    assert_eq!(
+        (hit.push_px, hit.turn_deg),
+        (30.0, -fluxtuber_format::manifest::MAX_HIT_TURN)
+    );
+    edit(&mut a, ArrangeMsg::Hit(false));
+    assert_eq!(a.chosen_part().expect("body").hit, None);
+}

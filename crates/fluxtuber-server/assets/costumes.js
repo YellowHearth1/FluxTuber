@@ -240,6 +240,16 @@ const ftCostumes = (() => {
         const found = byId.length ? byId : parts.filter(({ part, img }) => img && part.name === key);
         return found.map(({ img }) => img);
       },
+      // The pictures knocked back when a thrown thing hits (parts with `hit` and the parts
+      // hanging from them), each with the nearest such part's `hit` and whether it is that part.
+      hits() {
+        const out = [];
+        for (const { part, img, chain } of view.parts || []) {
+          const holder = img && [...(chain || [part])].reverse().find((p) => p.hit);
+          if (holder) out.push({ img, hit: holder.hit, own: holder === part });
+        }
+        return out;
+      },
       wear(a, effectId) {
         const found = look(view, a, { avatar: urls.avatar, effect: (path) => urls.effect(effectId, path) });
         if (!found) return false;

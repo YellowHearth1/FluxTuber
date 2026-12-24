@@ -227,6 +227,8 @@ const ftFxCore = (() => {
       const when = at + i * every;
       const outcome = hit ? (layer.projectile_on_hit || { kind: "squash" }) : (layer.projectile_on_miss || { kind: "fly_past" });
       out.push(projectile(layer, when, start, end, size, flight, dir, outcome, num, ctx));
+      // The avatar's own parts that are knocked back by a hit (`hit` on a part) react too.
+      if (hit) out.push({ kind: "hit", at: when + flight, dir });
       const branch = hit ? layer.on_hit : layer.on_miss;
       for (const child of branch || []) {
         out.push(...actions(child, when + flight, num, ctx, end, dir, index));

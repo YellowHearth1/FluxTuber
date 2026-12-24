@@ -14,6 +14,7 @@ use crate::expression::{self, Expression, Toggle, expression_paths};
 
 mod drag;
 mod effects;
+mod hit;
 mod rainbow;
 mod rig_check;
 mod sheet;
@@ -22,6 +23,7 @@ pub use drag::{
     MAX_DRAG_TURN_DEG, SPRING_STEP_MS, Swing, follow, swing,
 };
 pub use effects::{Blink, Bounce, BounceKind, Effects, MAX_SQUISH, Scream};
+pub use hit::{HIT_MS, Hit, MAX_HIT_TURN};
 pub use rainbow::{RAINBOW_MS, rainbow_at};
 use rig_check::validate_rig;
 pub use sheet::{MAX_SHEET_FPS, MAX_SHEET_FRAMES, MAX_SHEET_SIDE, Sheet};
@@ -314,6 +316,10 @@ pub struct Part {
     /// part is no such mouth.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vowel: Option<Vowel>,
+    /// Knocked back when a thrown thing hits the avatar, like a hat that is bumped. Optional;
+    /// children are pushed with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hit: Option<Hit>,
 }
 
 /// A vowel a mouth can be drawn for. Five shapes cover most talking: wide open, spread,

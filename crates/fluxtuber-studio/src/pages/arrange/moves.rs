@@ -2,7 +2,7 @@
 //! speech starts; and whether it stays put while the whole avatar jumps.
 
 use fluxtuber_format::Part;
-use fluxtuber_format::manifest::{BREATH_MS, DRAG_MS, MAX_DRAG_SPRING, MAX_SQUASH};
+use fluxtuber_format::manifest::{BREATH_MS, DRAG_MS, MAX_DRAG_SPRING, MAX_HIT_TURN, MAX_SQUASH};
 use iced::Element;
 use iced::widget::{checkbox, column, slider};
 
@@ -211,6 +211,42 @@ pub(super) fn trail<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
             ArrangeMsg::TrailSpring(v)
         ))
         .step(0.05_f32)
+        .on_release(release),
+    ]
+    .spacing(size::XS)
+    .into()
+}
+
+/// Whether the chosen part is knocked back when a thrown thing hits the avatar, how far and how
+/// much it turns.
+pub(super) fn hit<'a>(part: &Part, side: u32, c: Colors) -> Element<'a, Message> {
+    let toggle = checkbox(part.hit.is_some())
+        .label(t!("arrange-hit"))
+        .on_toggle(|on| msg(ArrangeMsg::Hit(on)));
+    let Some(h) = part.hit else {
+        return column![toggle, widgets::muted(t!("arrange-hit-hint"), c)]
+            .spacing(size::XS)
+            .into();
+    };
+    // Up to a tenth of the canvas, like a hop.
+    let most = side as f32 / 10.0;
+    let release = msg(ArrangeMsg::SlideEnd);
+    column![
+        toggle,
+        widgets::muted(t!("arrange-hit-push", px = format!("{:.0}", h.push_px)), c),
+        slider(0.0..=most, h.push_px.min(most), |v| msg(
+            ArrangeMsg::HitPush(v)
+        ))
+        .step(0.5_f32)
+        .on_release(release.clone()),
+        widgets::muted(
+            t!("arrange-hit-turn", deg = format!("{:.0}", h.turn_deg)),
+            c
+        ),
+        slider(-MAX_HIT_TURN..=MAX_HIT_TURN, h.turn_deg, |v| msg(
+            ArrangeMsg::HitTurn(v)
+        ))
+        .step(1.0_f32)
         .on_release(release),
     ]
     .spacing(size::XS)

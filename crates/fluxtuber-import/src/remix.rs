@@ -25,6 +25,7 @@ use crate::rig::{Draft, StoredPicture, finish, round2};
 
 mod drag;
 mod effects;
+mod hit;
 mod look;
 mod rainbow;
 mod sheet;
@@ -384,6 +385,7 @@ impl Builder<'_, '_> {
             rainbow_ms,
             sheet,
             vowel: None,
+            hit: hit::of(st),
             mic: Visibility::Any,
             sound: Visibility::Any,
             scream: Visibility::Any,

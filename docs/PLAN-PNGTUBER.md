@@ -45,7 +45,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Follow mouse / keyboard / gamepad | ✘ |
 | Face tracking (OpenSeeFace) | ✘ |
 | Normal-map light, meshes | ✘ |
-| Thrown objects hitting the avatar with physics | ◐ (tomato, bonk as drawn effects) |
+| Thrown objects hitting the avatar with physics | ◐ (tomato, bonk as drawn effects; parts marked `hit` are knocked back, also from Remix `can_be_hit`; no real physics) |
 | Move/scale/shake one **part** from outside | ◐ (an effect can move or fade one part) |
 | Local API for Stream Deck / bots | ◐ (speaking, expression, toggles, effects; [guide](guide/control.md)) |
 | MIDI / gamepad triggers | ✘ |
@@ -255,7 +255,7 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   the API. A `motion` effect can name one part (2026-12-22, `tools/browser/part_motion_check.js`),
   so any reward or API call that plays an effect can move just a hat or an ear.
 - **Throwables**: thrown pictures with gravity and spread that hit the avatar (Remix idea);
-  parts marked "can be hit" react (impulse into the Stage F physics later, a simple recoil now).
+  parts marked "can be hit" react (impulse into the Stage F physics later, a simple recoil now: done 2026-12-25 as part `hit`).
   Streamer uploads item pictures; built-in tomato/bonk stay.
 - Targets `speaking` and `random` (done 2026-12-24), `random_in_room`, `me`; Twitch follow / sub / cheer / raid triggers
   (done 2026-12-24: rule `trigger`, gifts too, "at least" with the biggest fitting rule winning);

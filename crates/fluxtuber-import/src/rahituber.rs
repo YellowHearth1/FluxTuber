@@ -326,6 +326,7 @@ pub fn import(
                 rainbow_ms: None,
                 sheet,
                 vowel,
+                hit: None,
                 mic: Visibility::Any,
                 sound: Visibility::Any,
                 scream,

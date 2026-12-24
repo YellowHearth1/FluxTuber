@@ -81,6 +81,12 @@ pub enum ArrangeMsg {
     Vowel(Option<fluxtuber_format::Vowel>),
     /// Whether the chosen part hops when speech starts.
     Hop(bool),
+    /// Whether the chosen part is knocked back when a thrown thing hits the avatar.
+    Hit(bool),
+    /// How far it is pushed, in canvas pixels.
+    HitPush(f32),
+    /// How far it turns, in degrees.
+    HitTurn(f32),
     /// Whether the chosen part shows only where its parent's picture is.
     Clip(bool),
     /// Whether the chosen part stays put while the whole avatar jumps.

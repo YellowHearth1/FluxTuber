@@ -85,6 +85,7 @@ when there is no `deafened`. Without them the normal frames are shown. Older rea
 | `spin` | none | Constant turning about the pivot: `deg_per_s` (−3600 to 3600, negative turns the other way). Children turn with the part. |
 | `breathe` | none | Size going up and down along a sine: `amount` (0 to 0.5 of the size), `period_ms` (100 to 60000, default 3000). Children follow. |
 | `drag` | none (not written) | The part trails behind, like hair or a tail: wherever the avatar's jump, its shaking or a parent's sway would put it, it gets there a moment later, closing about two thirds of the gap every `follow_ms` (10 to 5000, default 150). `stretch` (0 to 10, default 0) makes the picture longer and a little narrower while it is behind: by `stretch` of its height for every 100 canvas pixels of lag, at most 0.6 of it. `turn` (−360 to 360, default 0, not written when 0) turns the part while it is behind: by `turn` degrees for every 100 canvas pixels of lag across plus down, at most 90 degrees either way; its children turn with it. `spring` (0 to 0.95, default 0, not written when 0) makes it springy: it is pulled towards where it belongs and swings past and back before it settles, the more the higher the number; with 0 it only catches up. Children follow the trailing part; older readers ignore it. |
+| `hit` | none (not written) | The part is knocked back when a thrown thing in an effect hits the avatar, like a hat that a tomato bumps: it is pushed `push_px` canvas pixels away from the thrower (0 up to the canvas's longest side, default 12) and turned `turn_deg` degrees away from it (−90 to 90, default 0), then comes back, all in `duration_ms` (50 to 3000, default 400). Parts hanging from it are pushed with it but not turned. A miss knocks nothing. Older readers ignore it. |
 | `clip` | `false` (not written) | `true`: the picture is drawn only where its parent's picture is (not see-through), like a clipping mask in a drawing program: a pattern on a shirt, a blush on a cheek. Ignored when the parent has no picture or is a sprite sheet; older readers draw the part whole. |
 | `flip_x`, `flip_y` | `false` | Mirror the picture around its own centre; children are not mirrored. |
 | `opacity` | `1` | How see-through the picture is, from `0` (not seen) to `1` (as drawn); children keep their own. |
@@ -231,5 +232,5 @@ effects (the `costumes` and `anchors` fields above).
 
 ## Planned for later versions
 
-Mouth shapes (phonemes) and fuller physics (appendages, hits). They will be added as optional fields
+Fuller physics (appendages that bend). They will be added as optional fields
 while old readers can still draw the avatar, or as version 2 if not.

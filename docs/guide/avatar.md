@@ -144,7 +144,9 @@ side by side in one picture) play in OBS at their own speed; the window shows th
 and "Live preview" plays them. Parts that drag or stretch behind in PNGTuber Plus or Remix,
 and RahiTuber layers that follow another layer late or on a spring, trail behind in FluxTuber too.
 RahiTuber's mouths for sounds become mouths for vowels: open is "a", wide "e", teeth "ee",
-narrow "oo".
+narrow "oo". Remix sprites that react to thrown things turn away when a thrown effect hits the
+avatar here too. In "Place the parts" you can mark any part with "Knocked back when a thrown
+thing hits the avatar" and choose how far it moves and turns.
 
 ## 5. Place the parts with the mouse
 

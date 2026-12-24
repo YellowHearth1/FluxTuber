@@ -196,6 +196,24 @@ const ftEffects = (() => {
     else if (a.kind === "text") text(entry, a);
     else if (a.kind === "sound") sound(entry, a);
     else if (a.kind === "costume") costume(entry.root, entry.effect.id, chosen(a, entry.job.extra.costume));
+    else if (a.kind === "hit") knock(entry.root, a.dir);
+  }
+
+  // A thrown thing hit the avatar: parts with `hit`, and the parts hanging from them, are
+  // pushed away from the thrower (`dir` 1 flies to the right) and come back; the part itself
+  // turns too. The avatar's own reaction, so it is not cut short when the effect ends. The
+  // push goes along the part's own drawing, which is the avatar's unless the part is turned.
+  function knock(root, dir) {
+    const avatar = root.ftAvatar;
+    for (const { img, hit, own } of avatar && avatar.hits ? avatar.hits() : []) {
+      const push = dir * (hit.push_px ?? 12);
+      const turn = own ? dir * (hit.turn_deg || 0) : 0;
+      img.animate([
+        { transform: "translate(0px, 0px) rotate(0deg)" },
+        { transform: `translate(${push}px, 0px) rotate(${turn}deg)`, offset: 0.25, easing: "ease-in-out" },
+        { transform: "translate(0px, 0px) rotate(0deg)" },
+      ], { duration: hit.duration_ms || 400, composite: "add" });
+    }
   }
 
   // A motion on one element: the movement adds to what already moves it, and a fade is scaled

@@ -413,6 +413,7 @@ fn layers(
             vowel: (layer.role == LayerRole::MouthOpen)
                 .then(|| guess_vowel(&layer.name))
                 .flatten(),
+            hit: None,
         });
     }
     let has = |role| list.iter().any(|l| l.role == role);

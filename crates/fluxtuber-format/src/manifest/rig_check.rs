@@ -75,6 +75,12 @@ pub(super) fn validate_rig(rig: &Rig) -> Result<()> {
         {
             return bad(format!("part {:?} has a broken spin", part.id));
         }
+        if part
+            .hit
+            .is_some_and(|h| !h.is_valid(MAX_CANVAS_SIDE as f32))
+        {
+            return bad(format!("part {:?} has a broken hit", part.id));
+        }
         if part.drag.is_some_and(|d| !d.is_valid()) {
             return bad(format!("part {:?} has a broken drag", part.id));
         }

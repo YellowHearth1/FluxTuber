@@ -82,11 +82,14 @@ for (const [hit, seed] of [[true, 3], [false, 3]]) {
     close(splat.left + splat.w / 2, W / 2, "splat where it hit");
     const rock = p.actions.find((a) => a.kind === "motion");
     assert.ok(rock.keyframes[1].transform.includes(`rotate(${6 * dir}deg)`), "pushed away from the thrower");
+    const knock = p.actions.find((a) => a.kind === "hit");
+    assert.deepStrictEqual([knock.at, knock.dir], [480, dir], "parts that can be hit are knocked as it lands");
     assert.strictEqual(p.length, 1600);
   } else {
     const centre = fly.left + fly.w / 2;
     assert.ok(dir > 0 ? centre > W : centre < 0, "a miss passes outside the avatar");
     assert.ok(!p.actions.some((a) => a.image === "builtin:splat"), "no splat on a miss");
+    assert.ok(!p.actions.some((a) => a.kind === "hit"), "nothing is knocked on a miss");
     assert.ok(p.actions.some((a) => a.kind === "motion"), "the avatar dodges");
   }
 }

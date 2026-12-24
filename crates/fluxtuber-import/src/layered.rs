@@ -174,6 +174,7 @@ impl Layered {
             rainbow_ms: None,
             sheet: None,
             vowel: None,
+            hit: None,
         };
         LayerRole::guess(&name).apply(&mut part);
         part.vowel = fluxtuber_format::builder::guess_vowel(&name);

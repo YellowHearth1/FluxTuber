@@ -151,5 +151,20 @@ const captions = (root) => root.children.filter((c) => c.className === "fx-viewe
   assert.deepStrictEqual(worn, ["frog:crown"], "a reload keeps the chosen costume");
   await ftEffects.resume(olya, "bonk", { seed: 3, costume: { costume: "crown" } }, 20000);
   assert.strictEqual(worn.length, 1, "a choice adds no costume to an effect without one");
+  // A hit knocks the avatar's own parts that can be hit, away from the thrower and back.
+  const knocked = [];
+  const hat = new FakeNode("img");
+  hat.animate = (frames, options) => { knocked.push({ frames, options }); return new FakeAnimation(hat); };
+  olya.ftAvatar = { ...olya.ftAvatar, hits: () => [{ img: hat, hit: { push_px: 20, turn_deg: 15, duration_ms: 300 }, own: true }] };
+  ftEffects.configure({ timeScale: 0.001 });
+  await ftEffects.play(olya, "tomato", "Ann", false, { seed: 3, hits: { 0: [true] } });
+  await new Promise((r) => setTimeout(r, 40));
+  assert.strictEqual(knocked.length, 1, "the hat was knocked once");
+  assert.ok(/translate\(-?20px, 0px\) rotate\(-?15deg\)/.test(knocked[0].frames[1].transform), JSON.stringify(knocked[0]));
+  assert.strictEqual(knocked[0].options.duration, 300);
+  knocked.length = 0;
+  await ftEffects.play(olya, "tomato", "Ann", false, { seed: 3, hits: { 0: [false] } });
+  await new Promise((r) => setTimeout(r, 40));
+  assert.strictEqual(knocked.length, 0, "a miss knocks nothing");
   console.log("effects player: all checks passed");
 })().catch((e) => { console.error(e); process.exit(1); });

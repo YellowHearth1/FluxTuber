@@ -2,11 +2,11 @@
 //! the live preview, roles and the undo history.
 
 use fluxtuber_format::builder;
-use fluxtuber_format::manifest::Drag;
 use fluxtuber_format::manifest::{
     BREATH_MS, DRAG_MS, MAX_BREATHE, MAX_DRAG_SPRING, MAX_DRAG_STRETCH, MAX_DRAG_TURN, MAX_SPIN,
     MAX_SQUASH, MAX_SQUISH, RAINBOW_MS,
 };
+use fluxtuber_format::manifest::{Drag, Hit, MAX_HIT_TURN};
 use fluxtuber_format::{Bounce, Breathe, Spin};
 
 use std::time::Instant;
@@ -15,6 +15,15 @@ use super::{
     Arrange, ArrangeMsg, JUMP_MS, MAX_JUMP_PX, MAX_PART_NAME, MAX_SHAKE_PX, View, ZOOM_STEP,
 };
 use crate::arrange;
+
+/// A new knock back: a ninetieth of the canvas (12 pixels on 1080) and a slight turn.
+fn new_hit(side: u32) -> Hit {
+    Hit {
+        push_px: (side as f32 / 90.0).round(),
+        turn_deg: 8.0,
+        ..Hit::default()
+    }
+}
 
 /// A new squash on blinking: a tenth of the height.
 const SQUISH_START: f32 = 0.1;
@@ -183,6 +192,20 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
             let side = a.canvas_side();
             a.toggle(|part| part.hop = on.then(|| builder::hop(side)));
         }
+        ArrangeMsg::Hit(on) => {
+            let side = a.canvas_side();
+            a.toggle(|part| part.hit = on.then(|| new_hit(side)));
+        }
+        ArrangeMsg::HitPush(px) => a.slide(|p| {
+            if let Some(h) = p.hit.as_mut() {
+                h.push_px = px.max(0.0);
+            }
+        }),
+        ArrangeMsg::HitTurn(deg) => a.slide(|p| {
+            if let Some(h) = p.hit.as_mut() {
+                h.turn_deg = deg.clamp(-MAX_HIT_TURN, MAX_HIT_TURN);
+            }
+        }),
         ArrangeMsg::Stays(on) => a.toggle(|part| part.ignore_bounce = on),
         ArrangeMsg::Clip(on) => a.toggle(|part| part.clip = on),
         ArrangeMsg::HopHeight(px) => a.slide(|p| {
