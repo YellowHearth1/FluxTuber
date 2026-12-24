@@ -229,7 +229,10 @@ impl Redeems {
             match &mut rule.target {
                 Target::Person { fluxer_user_id } => move_id(fluxer_user_id),
                 Target::FromText { fallback: Some(id) } => move_id(id),
-                Target::FromText { fallback: None } | Target::Everyone => {}
+                Target::FromText { fallback: None }
+                | Target::Everyone
+                | Target::Speaking
+                | Target::Random => {}
             }
         }
         settings.costume_overrides = costume_choice::rehomed(&settings.costume_overrides, |id| {
@@ -336,6 +339,7 @@ async fn dispatch(state: Arc<AppState>, mut receiver: mpsc::Receiver<Redemption>
             .map(|p| OnStream {
                 fluxer_user_id: p.fluxer_user_id.clone(),
                 display_name: p.display_name.clone(),
+                speaking: state.hub.is_speaking(&p.fluxer_user_id),
             })
             .collect();
         let outcome = {

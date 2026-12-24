@@ -44,6 +44,8 @@ pub struct OnStream {
     pub fluxer_user_id: String,
     /// Name the streamer gave them.
     pub display_name: String,
+    /// Speaking right now.
+    pub speaking: bool,
 }
 
 /// An effect to play.
@@ -107,12 +109,17 @@ pub struct Dispatcher {
     recent: VecDeque<Instant>,
     seen_order: VecDeque<(Source, String)>,
     seen: HashSet<(Source, String)>,
+    /// State of the dice for [`Target::Random`].
+    dice: u64,
 }
 
 impl Dispatcher {
-    /// A dispatcher with empty memory.
+    /// A dispatcher with empty memory and dice seeded from the clock.
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            dice: clock_seed(),
+            ..Self::default()
+        }
     }
 
     /// Decides what a redemption does. `now` is passed in so tests can move time.
@@ -152,7 +159,12 @@ impl Dispatcher {
         if self.recent.len() >= MAX_EFFECTS_PER_WINDOW {
             return skipped(Skipped::TooMany);
         }
-        let targets = resolve_targets(&rule.target, &redemption.input, on_stream);
+        let targets = resolve_targets(
+            &rule.target,
+            &redemption.input,
+            on_stream,
+            roll(&mut self.dice),
+        );
         if targets.is_empty() {
             return skipped(Skipped::NoTarget);
         }
@@ -213,11 +225,47 @@ pub fn find_rule<'a>(rules: &'a [Rule], redemption: &Redemption) -> Option<&'a R
     })
 }
 
-/// Fluxer IDs the target points at among the people on stream.
-pub fn resolve_targets(target: &Target, input: &str, on_stream: &[OnStream]) -> Vec<String> {
+/// A number for the dice, different on every start of the program.
+pub fn clock_seed() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos() as u64)
+}
+
+/// Moves the dice on and gives the next number (SplitMix64). Not for anything secret: it only
+/// picks whose avatar a tomato lands on.
+pub fn roll(dice: &mut u64) -> u64 {
+    *dice = dice.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    let mut z = *dice;
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+/// Fluxer IDs the target points at among the people on stream. `roll` is any number; it picks
+/// the person for [`Target::Random`].
+pub fn resolve_targets(
+    target: &Target,
+    input: &str,
+    on_stream: &[OnStream],
+    roll: u64,
+) -> Vec<String> {
     let present = |id: &str| on_stream.iter().any(|p| p.fluxer_user_id == id);
     match target {
         Target::Everyone => on_stream.iter().map(|p| p.fluxer_user_id.clone()).collect(),
+        Target::Speaking => on_stream
+            .iter()
+            .filter(|p| p.speaking)
+            .map(|p| p.fluxer_user_id.clone())
+            .collect(),
+        Target::Random => {
+            let count = on_stream.len() as u64;
+            if count == 0 {
+                Vec::new()
+            } else {
+                vec![on_stream[(roll % count) as usize].fluxer_user_id.clone()]
+            }
+        }
         Target::Person { fluxer_user_id } => {
             if present(fluxer_user_id) {
                 vec![fluxer_user_id.clone()]

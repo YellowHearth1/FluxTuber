@@ -145,7 +145,8 @@ the streamer's own overlay. Extend in four directions:
    shake | bounce | move | scale | spin, seconds }` | `Bounce`.
    Timed actions return to the previous expression/toggle when the time ends (RahiTuber's
    state timeout).
-2. **Targets**: `person`, `from_text` (names + aliases), `everyone`, plus `speaking_now`,
+2. **Targets**: `person`, `from_text` (names + aliases), `everyone`, `speaking` and `random`
+   (both done 2026-12-24: whoever speaks, and one person on stream at random), plus
    `random_in_room`, `me`.
 3. **Triggers**: channel points (have), SyrnykCast (have), then Twitch follow / subscribe /
    cheer bits ≥ N / raid (EventSub, same socket, scopes listed per trigger), then chat commands
@@ -256,7 +257,7 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
 - **Throwables**: thrown pictures with gravity and spread that hit the avatar (Remix idea);
   parts marked "can be hit" react (impulse into the Stage F physics later, a simple recoil now).
   Streamer uploads item pictures; built-in tomato/bonk stay.
-- Targets `speaking_now`, `random_in_room`, `me`; Twitch follow / sub / cheer / raid triggers;
+- Targets `speaking` and `random` (done 2026-12-24), `random_in_room`, `me`; Twitch follow / sub / cheer / raid triggers;
   per-viewer limits (a pause for one viewer per rule, done 2026-12-22); "stop all" covers new
   actions.
 - Phonemes A/E/S/P/W from the local mic: own band analysis written from the idea (not RahiTuber's

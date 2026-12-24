@@ -81,7 +81,10 @@ async fn set_rules(
             Target::Person { fluxer_user_id: id } | Target::FromText { fallback: Some(id) } => {
                 *id = stored_id(&state, std::mem::take(id));
             }
-            Target::FromText { fallback: None } | Target::Everyone => {}
+            Target::FromText { fallback: None }
+            | Target::Everyone
+            | Target::Speaking
+            | Target::Random => {}
         }
     }
     match state.redeems.set_rules(rules) {
@@ -107,7 +110,8 @@ async fn test_rule(
         return api_error(StatusCode::NOT_FOUND, "no_such_rule", id);
     };
     let on_stream = on_stream(&state).await;
-    let targets = resolve_targets(&rule.target, &body.input, &on_stream);
+    let roll = fluxtuber_redeems::dispatch::clock_seed();
+    let targets = resolve_targets(&rule.target, &body.input, &on_stream, roll);
     if targets.is_empty() {
         return api_error(
             StatusCode::CONFLICT,
@@ -142,6 +146,7 @@ async fn on_stream(state: &AppState) -> Vec<OnStream> {
         .map(|p| OnStream {
             fluxer_user_id: p.fluxer_user_id.clone(),
             display_name: p.display_name.clone(),
+            speaking: state.hub.is_speaking(&p.fluxer_user_id),
         })
         .collect()
 }

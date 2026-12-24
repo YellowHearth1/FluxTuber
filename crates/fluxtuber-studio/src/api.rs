@@ -238,6 +238,8 @@ pub struct Snapshot {
     pub moods: std::collections::BTreeMap<String, Mood>,
     /// Microphone pages open now.
     pub mic_pages: usize,
+    /// Fluxer IDs of the people speaking when this was read.
+    pub speaking: Vec<String>,
 }
 
 /// Talks to one server. Cheap to clone.
@@ -259,6 +261,8 @@ struct StateReply {
     moods: std::collections::BTreeMap<String, Mood>,
     #[serde(default)]
     mic_pages: usize,
+    #[serde(default)]
+    speaking: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -415,6 +419,7 @@ impl Client {
             participants: state.participants,
             moods: state.moods,
             mic_pages: state.mic_pages,
+            speaking: state.speaking,
             avatars: avatars?,
             fluxer: fluxer?,
             rewards: rewards?,

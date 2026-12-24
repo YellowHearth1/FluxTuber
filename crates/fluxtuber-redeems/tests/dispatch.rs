@@ -2,7 +2,9 @@
 
 use std::time::{Duration, Instant};
 
-use fluxtuber_redeems::dispatch::{EFFECT_WINDOW, MAX_EFFECTS_PER_WINDOW, person_named};
+use fluxtuber_redeems::dispatch::{
+    EFFECT_WINDOW, MAX_EFFECTS_PER_WINDOW, person_named, resolve_targets, roll,
+};
 use fluxtuber_redeems::{
     Dispatcher, OnStream, Outcome, Redemption, Rule, Skipped, Source, SourceFilter, Target,
 };
@@ -18,6 +20,7 @@ fn people() -> Vec<OnStream> {
     .map(|(id, name)| OnStream {
         fluxer_user_id: id.into(),
         display_name: name.into(),
+        speaking: id == "202" || id == "404",
     })
     .collect()
 }
@@ -410,4 +413,46 @@ fn one_viewer_waits_while_others_can_still_play() {
         ),
         Outcome::Fired(_)
     ));
+}
+
+#[test]
+fn speaking_and_random_targets() {
+    let p = people();
+    assert_eq!(
+        resolve_targets(&Target::Speaking, "", &p, 0),
+        ["202", "404"]
+    );
+    let quiet: Vec<OnStream> = p
+        .iter()
+        .cloned()
+        .map(|mut o| {
+            o.speaking = false;
+            o
+        })
+        .collect();
+    assert!(resolve_targets(&Target::Speaking, "", &quiet, 0).is_empty());
+    assert!(resolve_targets(&Target::Random, "", &[], 7).is_empty());
+    // Every roll picks exactly one person, and over a few rolls everybody gets picked.
+    let mut dice = 1;
+    let mut seen = std::collections::BTreeSet::new();
+    for _ in 0..64 {
+        let picked = resolve_targets(&Target::Random, "", &p, roll(&mut dice));
+        assert_eq!(picked.len(), 1);
+        seen.insert(picked[0].clone());
+    }
+    assert_eq!(seen.len(), p.len());
+}
+
+#[test]
+fn new_targets_keep_their_json_names() {
+    for (target, json) in [
+        (Target::Speaking, r#"{"kind":"speaking"}"#),
+        (Target::Random, r#"{"kind":"random"}"#),
+    ] {
+        assert_eq!(serde_json::to_string(&target).expect("target writes"), json);
+        assert_eq!(
+            serde_json::from_str::<Target>(json).expect("target reads"),
+            target
+        );
+    }
 }

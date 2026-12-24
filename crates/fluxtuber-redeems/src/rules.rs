@@ -121,6 +121,11 @@ pub enum Target {
     },
     /// Everyone shown on stream at once.
     Everyone,
+    /// Everyone on stream who is speaking when the reward comes in. Nothing plays while
+    /// everybody is quiet.
+    Speaking,
+    /// One person on stream, picked at random each time.
+    Random,
 }
 
 /// One rule.
@@ -213,7 +218,7 @@ impl Rule {
         let person = match &self.target {
             Target::Person { fluxer_user_id } => Some(fluxer_user_id),
             Target::FromText { fallback } => fallback.as_ref(),
-            Target::Everyone => None,
+            Target::Everyone | Target::Speaking | Target::Random => None,
         };
         if let Some(id) = person
             && !valid_id(id)

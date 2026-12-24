@@ -56,14 +56,20 @@ pub enum TargetKind {
     FromText,
     /// Everyone on stream.
     Everyone,
+    /// Whoever is speaking.
+    Speaking,
+    /// One person picked at random.
+    Random,
 }
 
 impl TargetKind {
     /// All kinds, in the order the editor lists them.
-    pub const ALL: [TargetKind; 3] = [
+    pub const ALL: [TargetKind; 5] = [
         TargetKind::FromText,
         TargetKind::Person,
         TargetKind::Everyone,
+        TargetKind::Speaking,
+        TargetKind::Random,
     ];
 
     /// The kind of a rule's target.
@@ -72,6 +78,8 @@ impl TargetKind {
             Target::Person { .. } => TargetKind::Person,
             Target::FromText { .. } => TargetKind::FromText,
             Target::Everyone => TargetKind::Everyone,
+            Target::Speaking => TargetKind::Speaking,
+            Target::Random => TargetKind::Random,
         }
     }
 }
@@ -257,7 +265,7 @@ pub fn retarget(target: &Target, kind: TargetKind) -> Target {
         Target::Person { fluxer_user_id } if !fluxer_user_id.is_empty() => {
             Some(fluxer_user_id.clone())
         }
-        Target::Person { .. } | Target::Everyone => None,
+        Target::Person { .. } | Target::Everyone | Target::Speaking | Target::Random => None,
         Target::FromText { fallback } => fallback.clone(),
     };
     match kind {
@@ -266,6 +274,8 @@ pub fn retarget(target: &Target, kind: TargetKind) -> Target {
         },
         TargetKind::FromText => Target::FromText { fallback: keep },
         TargetKind::Everyone => Target::Everyone,
+        TargetKind::Speaking => Target::Speaking,
+        TargetKind::Random => Target::Random,
     }
 }
 
@@ -334,6 +344,7 @@ impl App {
                     .map(|p| OnStream {
                         fluxer_user_id: p.fluxer_user_id.clone(),
                         display_name: p.display_name.clone(),
+                        speaking: d.speaking.contains(&p.fluxer_user_id),
                     })
                     .collect()
             })
@@ -501,7 +512,7 @@ impl App {
                     *fluxer_user_id = id.clone().unwrap_or_default();
                 }
                 Target::FromText { fallback } => *fallback = id.clone(),
-                Target::Everyone => {}
+                Target::Everyone | Target::Speaking | Target::Random => {}
             },
             RulesMsg::Cooldown(v) => {
                 open.cooldown = v.chars().filter(char::is_ascii_digit).take(4).collect();
@@ -530,7 +541,8 @@ impl App {
         let Some(open) = &self.rules.open else {
             return Task::none();
         };
-        let targets = resolve_targets(&open.rule.target, &open.test_text, &self.on_stream());
+        let roll = fluxtuber_redeems::dispatch::clock_seed();
+        let targets = resolve_targets(&open.rule.target, &open.test_text, &self.on_stream(), roll);
         if targets.is_empty() {
             self.note(Note::Bad(crate::i18n::t!("rule-try-nobody")));
             return Task::none();

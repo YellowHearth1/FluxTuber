@@ -30,6 +30,8 @@ fn summary(rule: &Rule, people: &[Participant], effects: &[EffectSummary]) -> St
     let who = match &rule.target {
         Target::Everyone => t!("target-everyone"),
         Target::FromText { .. } => t!("target-from-text"),
+        Target::Speaking => t!("target-speaking"),
+        Target::Random => t!("target-random"),
         Target::Person { fluxer_user_id } => {
             widgets::short(&person_label(fluxer_user_id, people), widgets::NAME_CHARS)
         }
