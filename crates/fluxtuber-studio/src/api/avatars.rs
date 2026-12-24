@@ -75,6 +75,29 @@ impl Client {
         Ok(before)
     }
 
+    /// Deletes an avatar nobody wears and gives back its file, so the deletion can be taken
+    /// back by uploading it again.
+    pub async fn delete_avatar(self, id: String) -> Result<Vec<u8>, ApiError> {
+        let before = self.clone().export_avatar(id.clone()).await?;
+        let request = self.http.delete(format!("{}/api/avatars/{id}", self.base));
+        Self::no_content(request.send().await).await?;
+        Ok(before)
+    }
+
+    /// Adds an avatar file to the library; the same file comes back under the same id when
+    /// that id is free.
+    pub async fn upload_avatar(self, bytes: Vec<u8>) -> Result<(), ApiError> {
+        let reply = self
+            .http
+            .post(format!("{}/api/avatars", self.base))
+            .header(reqwest::header::CONTENT_TYPE, "application/x-fluxtuber")
+            .body(bytes)
+            .send()
+            .await
+            .map_err(ApiError::offline)?;
+        Self::bytes(reply).await.map(|_| ())
+    }
+
     /// Puts a changed copy of the avatar's file in its place, under the same id.
     pub async fn replace_avatar(self, id: String, bytes: Vec<u8>) -> Result<(), ApiError> {
         let request = self

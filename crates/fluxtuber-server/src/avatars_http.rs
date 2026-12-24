@@ -1,6 +1,6 @@
 //! One stored avatar's whole file: saving it out, putting back a changed copy under the same id
-//! (the studio's costume editor changes pictures as well as the manifest), and shrinking it to
-//! a smaller canvas.
+//! (the studio's costume editor changes pictures as well as the manifest), shrinking it to a
+//! smaller canvas, and deleting it.
 
 use std::sync::Arc;
 
@@ -10,7 +10,7 @@ use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use fluxtuber_format::AvatarArchive;
 use serde::Deserialize;
 use serde_json::json;
@@ -22,6 +22,33 @@ pub fn routes() -> Router<Arc<AppState>> {
     Router::new()
         .route("/api/avatars/{id}/file", get(export).put(replace))
         .route("/api/avatars/{id}/shrink", post(shrink))
+        .route("/api/avatars/{id}", delete(remove))
+}
+
+/// `DELETE /api/avatars/{id}`: deletes a stored avatar. A built-in one, or one somebody on
+/// the list wears, is refused with `avatar_in_use` or `builtin_avatar`, so nobody is left
+/// without a picture. The studio keeps the file a while to bring it back.
+async fn remove(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    let mut library = state.library.write().await;
+    if library.avatar(&id).is_none() {
+        return api_error(StatusCode::NOT_FOUND, "unknown_avatar", &id);
+    }
+    if id.starts_with("example-") {
+        return api_error(StatusCode::CONFLICT, "builtin_avatar", &id);
+    }
+    if let Some(p) = library.roster().iter().find(|p| p.avatar == id) {
+        let who = p.display_name.clone();
+        return api_error(StatusCode::CONFLICT, "avatar_in_use", who);
+    }
+    let result = library.remove_avatar(&id);
+    drop(library);
+    match result {
+        Ok(()) => {
+            state.hub.roster_changed();
+            StatusCode::NO_CONTENT.into_response()
+        }
+        Err(e) => library_error(e),
+    }
 }
 
 #[derive(Deserialize)]

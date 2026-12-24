@@ -509,3 +509,72 @@ async fn pages_and_their_files_are_served() {
             .contains("href=\"/editor\"")
     );
 }
+
+#[tokio::test]
+async fn an_avatar_nobody_wears_can_be_deleted_and_uploaded_again() {
+    let (host, dir) = start().await;
+    let http = reqwest::Client::new();
+    let base = format!("http://{host}");
+    let upload = || {
+        http.post(format!("{base}/api/avatars"))
+            .header("content-type", UPLOAD_CONTENT_TYPE)
+            .body(RIG)
+            .send()
+    };
+    let id = upload()
+        .await
+        .expect("upload")
+        .json::<Value>()
+        .await
+        .expect("json")["id"]
+        .as_str()
+        .expect("id")
+        .to_owned();
+    let delete = |id: String| http.delete(format!("{base}/api/avatars/{id}")).send();
+    let error = |r: reqwest::Response| async move {
+        (
+            r.status().as_u16(),
+            r.json::<Value>().await.expect("json")["error"].clone(),
+        )
+    };
+
+    // Worn by someone on the list: refused, with nothing lost.
+    http.put(format!("{base}/api/participants/42"))
+        .json(&json!({ "display_name": "Друг", "avatar": id }))
+        .send()
+        .await
+        .expect("participant");
+    let r = delete(id.clone()).await.expect("delete");
+    assert_eq!(error(r).await, (409, json!("avatar_in_use")));
+    http.delete(format!("{base}/api/participants/42"))
+        .send()
+        .await
+        .expect("off the list");
+
+    let r = delete(id.clone()).await.expect("delete");
+    assert_eq!(r.status(), 204);
+    let file = dir.path().join("avatars").join(format!("{id}.fluxtuber"));
+    assert!(!file.exists(), "the file is gone");
+    let list: Vec<Value> = http
+        .get(format!("{base}/api/avatars"))
+        .send()
+        .await
+        .expect("list")
+        .json()
+        .await
+        .expect("json");
+    assert!(list.iter().all(|a| a["id"] != id.as_str()));
+    let r = delete(id.clone()).await.expect("again");
+    assert_eq!(error(r).await, (404, json!("unknown_avatar")));
+    let r = delete("example-rig".into()).await.expect("built-in");
+    assert_eq!(error(r).await, (409, json!("builtin_avatar")));
+
+    // The same file uploaded again comes back under the same id.
+    let again = upload()
+        .await
+        .expect("upload")
+        .json::<Value>()
+        .await
+        .expect("json");
+    assert_eq!(again["id"], id.as_str());
+}

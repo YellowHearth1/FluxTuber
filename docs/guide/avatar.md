@@ -31,6 +31,10 @@ button "Remove background" next to the avatar. Pick the background colour, move 
 press "Save"; OBS shows the result straight away. To pick the colour by clicking the picture
 itself, use the control page in the browser (<http://127.0.0.1:7878/>).
 
+An avatar you no longer need goes with "Delete" next to it; "Bring back" at the top of the page
+takes that back. An avatar somebody on the list wears can not be deleted: give them another one
+first.
+
 ## 2. Choose how to draw
 
 **A few whole pictures (2–7).** The simplest way. Each picture is the whole

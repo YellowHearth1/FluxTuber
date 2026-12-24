@@ -202,6 +202,10 @@ pub enum Message {
     ShrinkAvatar(String, u32),
     /// An avatar was shrunk: its id and its file from before, or why not.
     Shrunk(String, Result<Vec<u8>, ApiError>),
+    /// Delete an avatar nobody wears from the library.
+    DeleteAvatar(String),
+    /// An avatar was deleted: its id and its file, or why not.
+    AvatarDeleted(String, Result<Vec<u8>, ApiError>),
     /// The template was saved at this path, or why not; `None` when the user closed the
     /// chooser.
     TemplateSaved(Option<Result<String, String>>),
@@ -437,6 +441,8 @@ impl App {
             Message::UndoDelete => self.undo_delete(),
             Message::ShrinkAvatar(id, side) => self.shrink_avatar(id, side),
             Message::Shrunk(id, result) => self.shrunk(id, result),
+            Message::DeleteAvatar(id) => self.delete_avatar(id),
+            Message::AvatarDeleted(id, result) => self.avatar_deleted(id, result),
             Message::TemplateSide(side) => {
                 self.template_side = side;
                 Task::none()

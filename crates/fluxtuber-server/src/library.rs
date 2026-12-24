@@ -329,6 +329,33 @@ impl Library {
         Ok(())
     }
 
+    /// Takes a stored avatar out of the library and deletes its file. Built-in avatars stay,
+    /// and so does an avatar someone on the list wears: they would have nothing to show.
+    pub fn remove_avatar(&mut self, id: &str) -> Result<(), LibraryError> {
+        if id.starts_with("example-") {
+            return Err(LibraryError::Invalid(
+                "built-in avatars can not be deleted".into(),
+            ));
+        }
+        if !self.avatars.contains_key(id) {
+            return Err(LibraryError::Invalid(format!("unknown avatar {id:?}")));
+        }
+        if let Some(p) = self.roster.iter().find(|p| p.avatar == id) {
+            return Err(LibraryError::Invalid(format!(
+                "{} on the list wears this avatar",
+                p.display_name
+            )));
+        }
+        let path = self.dir.join("avatars").join(format!("{id}.fluxtuber"));
+        match std::fs::remove_file(&path) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(io_err(&path)(e)),
+        }
+        self.avatars.remove(id);
+        Ok(())
+    }
+
     /// Switches background removal on with the given settings, or off with `None`. Built-in
     /// avatars stay as they are.
     pub fn set_chroma_key(&mut self, id: &str, key: Option<ChromaKey>) -> Result<(), LibraryError> {

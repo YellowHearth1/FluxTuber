@@ -49,7 +49,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Move/scale/shake one **part** from outside | ◐ (an effect can move or fade one part) |
 | Local API for Stream Deck / bots | ◐ (speaking, expression, toggles, effects; [guide](guide/control.md)) |
 | MIDI / gamepad triggers | ✘ |
-| PSD import, auto-crop, file manager | ◐ (Krita, OpenRaster and PSD import; empty edges cut on the way in; no file manager) |
+| PSD import, auto-crop, file manager | ◐ (Krita, OpenRaster and PSD import; empty edges cut on the way in; avatars can be deleted with undo; no file manager for pictures) |
 | Import Remix / Plus / RahiTuber | ✔ (states become expressions or toggles; sprite sheets play) |
 
 ## 3. Product shape (decisions this plan makes)

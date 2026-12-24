@@ -208,6 +208,16 @@ fn library<'a>(avatars: &'a [Avatar], app: &'a App) -> Element<'a, Message> {
                 Some(Message::Chroma(ChromaMsg::Toggle(a.id.clone()))),
                 c,
             ));
+            // The server keeps an avatar somebody wears; «Повернути» brings a deleted one back.
+            let worn = app
+                .data
+                .as_ref()
+                .is_some_and(|s| s.participants.iter().any(|p| p.avatar == a.id));
+            buttons.push(widgets::danger(
+                t!("avatar-delete"),
+                (!worn).then(|| Message::DeleteAvatar(a.id.clone())),
+                c,
+            ));
         }
         // The buttons go under the name: three beside it squeeze a long name.
         let mut entry = column![widgets::body(line)].spacing(size::XS);
