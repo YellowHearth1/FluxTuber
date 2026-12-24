@@ -42,6 +42,29 @@ const ftMotion = (() => {
     return [target[0] + (at[0] - target[0]) * keep, target[1] + (at[1] - target[1]) * keep];
   }
 
+  // One step of a springy trailing part (`drag.spring` above 0): pulled towards where it should
+  // be and slowed down, so it swings past and back. The format's drag.rs `swing` counts the
+  // same, in steps of at most 4 ms. Without a spring it is `follow`, with no speed.
+  function swing(at, speed, target, dtMs, drag) {
+    const spring = Math.min(Math.max((drag && drag.spring) || 0, 0), 0.95);
+    const followMs = Math.max((drag && drag.follow_ms) || 150, 1);
+    if (spring <= 0) return { at: follow(at, target, dtMs, followMs), speed: [0, 0] };
+    const pull = 2 / followMs;
+    const damping = 2 * (1 - spring) * pull;
+    const dt = Math.min(Math.max(dtMs, 0), 1000);
+    const steps = Math.max(Math.ceil(dt / 4), 1);
+    const h = dt / steps;
+    let [x, y] = at;
+    let [vx, vy] = speed;
+    for (let i = 0; i < steps; i++) {
+      vx += (pull * pull * (target[0] - x) - damping * vx) * h;
+      vy += (pull * pull * (target[1] - y) - damping * vy) * h;
+      x += vx * h;
+      y += vy * h;
+    }
+    return { at: [x, y], speed: [vx, vy] };
+  }
+
   // How much longer a trailing picture is when it is `lagPx` behind: a share of its height.
   function stretchAt(drag, lagPx) {
     return Math.min(Math.max(((drag && drag.stretch) || 0) * Math.abs(lagPx) / 100, 0), 0.6);
@@ -53,23 +76,29 @@ const ftMotion = (() => {
     return Math.min(Math.max(t, -90), 90);
   }
 
-  // A trailing part this close to where it belongs, in canvas pixels, is put there.
+  // A trailing part this close to where it belongs, in canvas pixels, and slower than this,
+  // in pixels a millisecond, is put there.
   const SETTLED_PX = 0.2;
+  const SETTLED_SPEED = 0.002;
 
   // How far behind a trailing part is drawn this frame, as [dx, dy] in canvas pixels, given
   // where it should be. Each part is followed once a frame, so its children use the same lag.
   function trail(trails, part, wx, wy, now) {
     let t = trails.get(part.id);
     if (!t) {
-      t = { at: [wx, wy], time: now, lag: [0, 0] };
+      t = { at: [wx, wy], speed: [0, 0], time: now, lag: [0, 0] };
       trails.set(part.id, t);
     } else if (t.time !== now) {
-      t.at = follow(t.at, [wx, wy], now - t.time, part.drag.follow_ms);
+      const next = swing(t.at, t.speed, [wx, wy], now - t.time, part.drag);
+      t.at = next.at;
+      t.speed = next.speed;
       t.time = now;
       t.lag = [t.at[0] - wx, t.at[1] - wy];
-      // Close enough: the part settles where it belongs and the frames can stop.
-      if (Math.abs(t.lag[0]) + Math.abs(t.lag[1]) < SETTLED_PX) {
+      // Close enough and slow enough: the part settles where it belongs and the frames can stop.
+      if (Math.abs(t.lag[0]) + Math.abs(t.lag[1]) < SETTLED_PX
+        && Math.abs(t.speed[0]) + Math.abs(t.speed[1]) < SETTLED_SPEED) {
         t.at = [wx, wy];
+        t.speed = [0, 0];
         t.lag = [0, 0];
       }
     }
@@ -83,7 +112,7 @@ const ftMotion = (() => {
     return k === 0 ? "" : ` scale(${1 - k / 2}, ${1 + k})`;
   }
 
-  return { breath, hopAt, squash, mirror, follow, stretchAt, turnAt, trail, stretch };
+  return { breath, hopAt, squash, mirror, follow, swing, stretchAt, turnAt, trail, stretch };
 })();
 
 if (typeof module !== "undefined") module.exports = ftMotion;

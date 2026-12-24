@@ -18,6 +18,10 @@ pub struct Drag {
     /// across plus down (up to [`MAX_DRAG_TURN_DEG`] either way); 0 keeps it straight.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub turn: f32,
+    /// How springy the part is, from 0 (it only catches up) to [`MAX_DRAG_SPRING`] (it swings
+    /// past where it belongs and back a few times before it settles).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub spring: f32,
 }
 
 fn is_zero(value: &f32) -> bool {
@@ -32,6 +36,11 @@ pub const MAX_DRAG_STRETCH: f32 = 10.0;
 pub const MAX_DRAG_TURN: f32 = 360.0;
 /// The most a trailing part turns, either way, however far behind it is.
 pub const MAX_DRAG_TURN_DEG: f32 = 90.0;
+/// Largest `spring` a part may have. At 1 a spring would never settle.
+pub const MAX_DRAG_SPRING: f32 = 0.95;
+/// The longest step of the spring's sums, in milliseconds; a longer frame is split into
+/// steps this long, so the swing looks the same at any frame rate.
+pub const SPRING_STEP_MS: f32 = 4.0;
 /// The most a trailing picture grows, as a share of its height, however far behind it is.
 pub const MAX_DRAG_STRETCH_SHARE: f32 = 0.6;
 
@@ -47,6 +56,8 @@ impl Drag {
             && (0.0..=MAX_DRAG_STRETCH).contains(&self.stretch)
             && self.turn.is_finite()
             && self.turn.abs() <= MAX_DRAG_TURN
+            && self.spring.is_finite()
+            && (0.0..=MAX_DRAG_SPRING).contains(&self.spring)
     }
 
     /// How far the part turns when it is `lag` canvas pixels behind, across and down, in
@@ -72,9 +83,99 @@ pub fn follow(at: (f32, f32), target: (f32, f32), dt_ms: f32, follow_ms: u32) ->
     )
 }
 
+/// Where a trailing part is and how fast it moves, in canvas pixels and pixels a millisecond.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Swing {
+    /// Where it is.
+    pub at: (f32, f32),
+    /// How fast it moves; always zero for a part without a spring.
+    pub speed: (f32, f32),
+}
+
+/// One step of trailing with a spring: the part is pulled towards `target` and slowed down,
+/// so with `spring` above 0 it swings past and back. With `spring` 0 it is [`follow`]. The
+/// overlay's `motion.js` counts the same.
+pub fn swing(now: Swing, target: (f32, f32), dt_ms: f32, drag: &Drag) -> Swing {
+    if drag.spring <= 0.0 {
+        return Swing {
+            at: follow(now.at, target, dt_ms, drag.follow_ms),
+            speed: (0.0, 0.0),
+        };
+    }
+    // Twice the inverse of `follow_ms`: a spring that only just does not swing (`spring` 0)
+    // then covers about as much of the gap in `follow_ms` as `follow` does.
+    let pull = 2.0 / drag.follow_ms.max(1) as f32;
+    let damping = 2.0 * (1.0 - drag.spring.clamp(0.0, MAX_DRAG_SPRING)) * pull;
+    let dt = dt_ms.clamp(0.0, 1000.0);
+    let steps = (dt / SPRING_STEP_MS).ceil().max(1.0);
+    let h = dt / steps;
+    let (mut at, mut speed) = (now.at, now.speed);
+    for _ in 0..steps as u32 {
+        speed.0 += (pull * pull * (target.0 - at.0) - damping * speed.0) * h;
+        speed.1 += (pull * pull * (target.1 - at.1) - damping * speed.1) * h;
+        at.0 += speed.0 * h;
+        at.1 += speed.1 * h;
+    }
+    Swing { at, speed }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn springy(spring: f32) -> Drag {
+        Drag {
+            follow_ms: 150,
+            stretch: 0.0,
+            turn: 0.0,
+            spring,
+        }
+    }
+
+    #[test]
+    fn without_a_spring_a_swing_is_a_plain_follow() {
+        let still = Swing::default();
+        let s = swing(still, (100.0, 0.0), 150.0, &springy(0.0));
+        assert_eq!(s.at, follow((0.0, 0.0), (100.0, 0.0), 150.0, 150));
+        assert_eq!(s.speed, (0.0, 0.0));
+    }
+
+    #[test]
+    fn a_springy_part_swings_past_and_settles() {
+        let d = springy(0.7);
+        let mut s = Swing::default();
+        let mut furthest: f32 = 0.0;
+        for _ in 0..200 {
+            s = swing(s, (100.0, 0.0), 16.0, &d);
+            furthest = furthest.max(s.at.0);
+        }
+        assert!(furthest > 110.0, "it should swing past: {furthest}");
+        assert!(
+            (s.at.0 - 100.0).abs() < 0.5 && s.speed.0.abs() < 0.01,
+            "{s:?}"
+        );
+        // A spring that only just does not swing never goes past.
+        let mut calm = Swing::default();
+        for _ in 0..200 {
+            calm = swing(calm, (100.0, 0.0), 16.0, &springy(0.01));
+            assert!(calm.at.0 < 100.5, "{calm:?}");
+        }
+    }
+
+    #[test]
+    fn a_swing_looks_the_same_at_any_frame_rate() {
+        let d = springy(0.6);
+        let one = swing(Swing::default(), (100.0, -40.0), 160.0, &d);
+        let mut many = Swing::default();
+        for _ in 0..10 {
+            many = swing(many, (100.0, -40.0), 16.0, &d);
+        }
+        // The overlay's motion.js gives the same (tools/overlay/drag_check.js).
+        assert!((one.at.0 - 100.4726).abs() < 0.01 && (one.at.1 + 40.1891).abs() < 0.01);
+        assert!((one.speed.0 - 0.5672).abs() < 0.001, "{one:?}");
+        assert!((one.at.0 - many.at.0).abs() < 1.0, "{one:?} {many:?}");
+        assert!((one.at.1 - many.at.1).abs() < 1.0, "{one:?} {many:?}");
+    }
 
     #[test]
     fn a_trailing_part_closes_the_gap_the_same_at_any_frame_rate() {
@@ -94,6 +195,7 @@ mod tests {
             follow_ms: 100,
             stretch: 0.5,
             turn: 0.0,
+            spring: 0.0,
         };
         assert_eq!(d.stretch_at(0.0), 0.0);
         assert!((d.stretch_at(-40.0) - 0.2).abs() < 1e-6);
@@ -106,6 +208,7 @@ mod tests {
             follow_ms: 100,
             stretch: 0.0,
             turn: 30.0,
+            spring: 0.0,
         };
         assert_eq!(d.turn_at((0.0, 0.0)), 0.0);
         assert!((d.turn_at((10.0, 30.0)) - 12.0).abs() < 1e-5);
@@ -119,13 +222,19 @@ mod tests {
             follow_ms: 150,
             stretch: 0.0,
             turn: 400.0,
+            spring: 0.0,
         };
         assert!(!turning.is_valid());
+        assert!(
+            !springy(1.0).is_valid() && !springy(-0.1).is_valid() && !springy(f32::NAN).is_valid()
+        );
+        assert!(springy(MAX_DRAG_SPRING).is_valid());
         assert!(
             Drag {
                 follow_ms: 150,
                 stretch: 0.0,
-                turn: 0.0
+                turn: 0.0,
+                spring: 0.0,
             }
             .is_valid()
         );
@@ -133,7 +242,8 @@ mod tests {
             !Drag {
                 follow_ms: 0,
                 stretch: 0.0,
-                turn: 0.0
+                turn: 0.0,
+                spring: 0.0,
             }
             .is_valid()
         );
@@ -141,7 +251,8 @@ mod tests {
             !Drag {
                 follow_ms: 150,
                 stretch: f32::NAN,
-                turn: 0.0
+                turn: 0.0,
+                spring: 0.0,
             }
             .is_valid()
         );
@@ -149,7 +260,8 @@ mod tests {
             !Drag {
                 follow_ms: 150,
                 stretch: -1.0,
-                turn: 0.0
+                turn: 0.0,
+                spring: 0.0,
             }
             .is_valid()
         );

@@ -4,24 +4,38 @@
 
 use std::collections::HashMap;
 
-use fluxtuber_format::manifest::follow;
+use fluxtuber_format::manifest::{Swing, swing};
 
 use super::Arrange;
 use crate::avatar_pose::{self, Placed};
 
-/// A trailing part this close to where it belongs, in canvas pixels, is put there (as in the
-/// overlay), so the preview can slow its clock again.
+/// A trailing part this close to where it belongs, in canvas pixels, and slower than
+/// [`SETTLED_SPEED`], in pixels a millisecond, is put there (as in the overlay), so the preview
+/// can slow its clock again.
 const SETTLED_PX: f32 = 0.2;
+const SETTLED_SPEED: f32 = 0.002;
 
 /// Where a trailing part is drawn in the live preview.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Trail {
-    /// Where it is, with the avatar's jump and shake, in canvas pixels.
-    at: (f32, f32),
+    /// Where it is, with the avatar's jump and shake, in canvas pixels, and how fast it moves.
+    now: Swing,
     /// The preview's clock when it was last moved.
     ms: u32,
     /// How far it is from where it belongs: `at` minus where the preview puts it.
     pub(super) lag: (f32, f32),
+}
+
+/// A part resting where it belongs.
+fn settled(at: (f32, f32), ms: u32) -> Trail {
+    Trail {
+        now: Swing {
+            at,
+            speed: (0.0, 0.0),
+        },
+        ms,
+        lag: (0.0, 0.0),
+    }
 }
 
 impl Arrange {
@@ -49,27 +63,20 @@ impl Arrange {
             let trail = match self.trails.get(&part.id) {
                 Some(old) => {
                     let dt = self.clock_ms.saturating_sub(old.ms) as f32;
-                    let at = follow(old.at, target, dt, drag.follow_ms);
-                    let lag = (at.0 - target.0, at.1 - target.1);
-                    if lag.0.abs() + lag.1.abs() < SETTLED_PX {
-                        Trail {
-                            at: target,
-                            ms: self.clock_ms,
-                            lag: (0.0, 0.0),
-                        }
+                    let now = swing(old.now, target, dt, &drag);
+                    let lag = (now.at.0 - target.0, now.at.1 - target.1);
+                    let speed = now.speed.0.abs() + now.speed.1.abs();
+                    if lag.0.abs() + lag.1.abs() < SETTLED_PX && speed < SETTLED_SPEED {
+                        settled(target, self.clock_ms)
                     } else {
                         Trail {
-                            at,
+                            now,
                             ms: self.clock_ms,
                             lag,
                         }
                     }
                 }
-                None => Trail {
-                    at: target,
-                    ms: self.clock_ms,
-                    lag: (0.0, 0.0),
-                },
+                None => settled(target, self.clock_ms),
             };
             next.insert(part.id.clone(), trail);
         }

@@ -2,16 +2,20 @@
 //! (`motionDelayTime` seconds, or `motionDelay` frames in older saves) and with a soft follow
 //! (`motionDrag`, the share of each frame's step it holds back). FluxTuber moves every layer
 //! with the whole avatar, so such a layer becomes a part that trails behind (`drag`): it
-//! catches up over the delay plus the soft follow. Copying the other layer's own turning and
-//! size is not carried over, and that is still reported.
+//! catches up over the delay plus the soft follow, and swings like a spring when the layer has
+//! one (`motionSpring`, 0 to just under 1). Copying the other layer's own turning and size is
+//! not carried over, and that is still reported.
 
-use fluxtuber_format::manifest::{DRAG_MS, Drag};
+use fluxtuber_format::manifest::{DRAG_MS, Drag, MAX_DRAG_SPRING};
 use roxmltree::Node;
 
 use super::number;
 
 /// Frames a second RahiTuber counts `motionDelay` and `motionDrag` in.
 const FPS: f64 = 60.0;
+
+/// How fast a layer with only a spring catches up, in milliseconds.
+const SPRING_ONLY_MS: u32 = 150;
 
 /// Whether the layer follows another layer's motion at all.
 pub(super) fn linked(layer: Node) -> bool {
@@ -33,7 +37,12 @@ pub(super) fn of(layer: Node) -> Option<Drag> {
     let held = number(layer, "motionDrag", 0.0).clamp(0.0, 0.999);
     // Holding back `held` of every step closes `1 - held` of the gap a frame.
     let soft_ms = crate::drag::of(1.0 / (1.0 - held), 0.0, 0.0, 1.0).map_or(0, |d| d.follow_ms);
-    let follow_ms = (delay_s * 1000.0).round() as u32 + soft_ms;
+    let spring = number(layer, "motionSpring", 0.0).clamp(0.0, f64::from(MAX_DRAG_SPRING)) as f32;
+    let mut follow_ms = (delay_s * 1000.0).round() as u32 + soft_ms;
+    if spring > 0.0 {
+        // A spring with no delay or soft follow of its own still needs a pace to swing at.
+        follow_ms = follow_ms.max(SPRING_ONLY_MS);
+    }
     if follow_ms < *DRAG_MS.start() {
         return None;
     }
@@ -41,6 +50,7 @@ pub(super) fn of(layer: Node) -> Option<Drag> {
         follow_ms: follow_ms.min(*DRAG_MS.end()),
         stretch: 0.0,
         turn: 0.0,
+        spring,
     })
 }
 
@@ -66,6 +76,21 @@ mod tests {
         assert_eq!(soft.map(|d| d.follow_ms), Some(158));
         let both = drag(r#"<layer motionParent="abc" motionDelayTime="0.1" motionDrag="0.9"/>"#);
         assert_eq!(both.map(|d| d.follow_ms), Some(258));
+    }
+
+    #[test]
+    fn a_spring_comes_along() {
+        let springy = drag(r#"<layer motionParent="abc" motionSpring="0.5"/>"#).expect("trails");
+        assert_eq!((springy.follow_ms, springy.spring), (SPRING_ONLY_MS, 0.5));
+        let both =
+            drag(r#"<layer motionParent="abc" motionDelayTime="0.3" motionSpring="0.999"/>"#)
+                .expect("trails");
+        assert_eq!((both.follow_ms, both.spring), (300, MAX_DRAG_SPRING));
+        assert_eq!(
+            drag(r#"<layer motionSpring="0.5"/>"#),
+            None,
+            "no link, no trail"
+        );
     }
 
     #[test]

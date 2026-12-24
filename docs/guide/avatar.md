@@ -140,7 +140,7 @@ keep their names: a state that only puts on hidden layers (glasses, a hat) becom
 other an expression. Sprite sheets from all three programs (several frames of one part drawn
 side by side in one picture) play in OBS at their own speed; the window shows their first frame,
 and "Live preview" plays them. Parts that drag or stretch behind in PNGTuber Plus or Remix,
-and RahiTuber layers that follow another layer late, trail behind in FluxTuber too.
+and RahiTuber layers that follow another layer late or on a spring, trail behind in FluxTuber too.
 
 ## 5. Place the parts with the mouse
 
@@ -170,7 +170,8 @@ files" card, press "Place the parts" next to the avatar.
    "Replace picture…": FluxTuber cut its empty edges when it was added.
    "Trails behind, like hair or a tail" makes the part catch up a moment later when the avatar
    jumps or shakes, or when a part it hangs from sways; set how quickly it catches up and how
-   much it stretches and turns while it is behind. It shows in OBS and in "Live preview".
+   much it stretches and turns while it is behind. "Springs" makes it swing past where it
+   belongs and back, like a ponytail or a spring antenna. It shows in OBS and in "Live preview".
    "Shows only on the part it hangs from" is a clipping mask, as in a drawing program: a
    pattern on a shirt or a blush on a cheek is cut to the parent's picture. OBS cuts it; the
    window shows it whole. Clipping layers in a PSD come in that way, hanging from the layer

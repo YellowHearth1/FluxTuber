@@ -214,6 +214,38 @@ fn a_trailing_part_falls_behind_the_jump_in_the_live_preview_and_catches_up() {
 }
 
 #[test]
+fn a_springy_part_swings_past_in_the_live_preview_and_settles() {
+    let mut a = opened();
+    a.chosen = Some("body".into());
+    edit(&mut a, ArrangeMsg::Trail(true));
+    edit(&mut a, ArrangeMsg::TrailSpring(2.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    let drag = a.chosen_part().expect("body").drag.expect("trails");
+    assert_eq!(drag.spring, fluxtuber_format::manifest::MAX_DRAG_SPRING);
+    edit(&mut a, ArrangeMsg::TrailSpring(0.7));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    a.preview = true;
+    // The jump lifts the avatar; a springy body goes past it (above, a negative lag) at times.
+    let mut above = 0.0_f32;
+    for ms in (0..=1_000).step_by(20) {
+        a.clock_ms = ms;
+        a.follow_trails();
+        above = above.min(a.trails["body"].lag.1);
+    }
+    assert!(above < -1.0, "it should swing past: {above}");
+    for ms in (1_020..=5_900).step_by(20) {
+        a.clock_ms = ms;
+        a.follow_trails();
+    }
+    // A springy part takes longer to come to rest; by the end of the quiet it is nearly there.
+    let lag = a.trails["body"].lag;
+    assert!(
+        lag.0.abs() + lag.1.abs() < 0.5,
+        "nearly at rest in the quiet: {lag:?}"
+    );
+}
+
+#[test]
 fn clipping_to_the_parent_is_one_undoable_step() {
     let mut a = opened();
     if let Some(mouth) = a.parts.iter_mut().find(|p| p.id == "mouth") {

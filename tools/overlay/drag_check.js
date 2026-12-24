@@ -43,4 +43,25 @@ near(ftMotion.turnAt(turning, [10, 30]), 12, "turns with the lag");
 near(ftMotion.turnAt(turning, [0, -20]), -6, "the other way");
 near(ftMotion.turnAt(turning, [0, 1000]), 90, "the turn's limit");
 near(ftMotion.turnAt(drag, [0, 40]), 0, "no turn asked");
+// The same as `a_swing_looks_the_same_at_any_frame_rate` and `a_springy_part_swings_past_and_settles`.
+const springy = { follow_ms: 150, spring: 0.6 };
+const swung = ftMotion.swing([0, 0], [0, 0], [100, -40], 160, springy);
+near(swung.at[0], 100.4726, "spring x after 160 ms");
+near(swung.at[1], -40.1891, "spring y after 160 ms");
+assert.ok(Math.abs(swung.speed[0] - 0.5672) < 0.001, `spring speed: ${swung.speed}`);
+const plain = ftMotion.swing([0, 0], [0, 0], [100, 0], 150, { follow_ms: 150 });
+near(plain.at[0], ftMotion.follow([0, 0], [100, 0], 150, 150)[0], "no spring is a plain follow");
+// A springy part swings past where it belongs, comes back and settles, so the frames stop.
+const swingTrails = new Map();
+const tail = { id: "tail", drag: { follow_ms: 150, spring: 0.7 } };
+ftMotion.trail(swingTrails, tail, 0, 0, 0);
+let past = 0;
+let settled = null;
+for (let t = 16; t <= 4000; t += 16) {
+  const l = ftMotion.trail(swingTrails, tail, 0, -40, t);
+  past = Math.min(past, l[1]);
+  if (settled === null && l[0] === 0 && l[1] === 0) settled = t;
+}
+assert.ok(past < -5, `it should swing past the jump: ${past}`);
+assert.ok(settled !== null && settled < 4000, `it should settle: ${settled}`);
 console.log("overlay drag: all checks passed");

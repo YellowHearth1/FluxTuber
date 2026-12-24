@@ -4,8 +4,8 @@
 use fluxtuber_format::builder;
 use fluxtuber_format::manifest::Drag;
 use fluxtuber_format::manifest::{
-    BREATH_MS, DRAG_MS, MAX_BREATHE, MAX_DRAG_STRETCH, MAX_DRAG_TURN, MAX_SPIN, MAX_SQUASH,
-    MAX_SQUISH, RAINBOW_MS,
+    BREATH_MS, DRAG_MS, MAX_BREATHE, MAX_DRAG_SPRING, MAX_DRAG_STRETCH, MAX_DRAG_TURN, MAX_SPIN,
+    MAX_SQUASH, MAX_SQUISH, RAINBOW_MS,
 };
 use fluxtuber_format::{Bounce, Breathe, Spin};
 
@@ -154,6 +154,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 follow_ms: 150,
                 stretch: 0.0,
                 turn: 0.0,
+                spring: 0.0,
             });
         }),
         ArrangeMsg::TrailFollow(seconds) => a.slide(|p| {
@@ -165,6 +166,11 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         ArrangeMsg::TrailStretch(stretch) => a.slide(|p| {
             if let Some(d) = p.drag.as_mut() {
                 d.stretch = stretch.clamp(0.0, MAX_DRAG_STRETCH);
+            }
+        }),
+        ArrangeMsg::TrailSpring(spring) => a.slide(|p| {
+            if let Some(d) = p.drag.as_mut() {
+                d.spring = spring.clamp(0.0, MAX_DRAG_SPRING);
             }
         }),
         ArrangeMsg::TrailTurn(deg) => a.slide(|p| {

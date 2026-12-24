@@ -75,6 +75,8 @@ pub enum ArrangeMsg {
     TrailFollow(f32),
     TrailStretch(f32),
     TrailTurn(f32),
+    /// How springy a trailing part is (0 to `MAX_DRAG_SPRING`).
+    TrailSpring(f32),
     /// Whether the chosen part hops when speech starts.
     Hop(bool),
     /// Whether the chosen part shows only where its parent's picture is.

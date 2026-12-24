@@ -41,6 +41,7 @@ pub(crate) fn of(drag: f64, stretch_amount: f64, turn: f64, efficiency: f64) -> 
         follow_ms: follow_ms as u32,
         stretch: ((stretch * 1000.0).round() / 1000.0) as f32,
         turn: ((turn * 100.0).round() / 100.0) as f32,
+        spring: 0.0,
     })
 }
 

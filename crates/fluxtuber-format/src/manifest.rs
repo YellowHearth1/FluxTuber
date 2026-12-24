@@ -18,8 +18,8 @@ mod rainbow;
 mod rig_check;
 mod sheet;
 pub use drag::{
-    DRAG_MS, Drag, MAX_DRAG_STRETCH, MAX_DRAG_STRETCH_SHARE, MAX_DRAG_TURN, MAX_DRAG_TURN_DEG,
-    follow,
+    DRAG_MS, Drag, MAX_DRAG_SPRING, MAX_DRAG_STRETCH, MAX_DRAG_STRETCH_SHARE, MAX_DRAG_TURN,
+    MAX_DRAG_TURN_DEG, SPRING_STEP_MS, Swing, follow, swing,
 };
 pub use effects::{Blink, Bounce, BounceKind, Effects, MAX_SQUISH, Scream};
 pub use rainbow::{RAINBOW_MS, rainbow_at};
