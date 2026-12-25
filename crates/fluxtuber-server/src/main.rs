@@ -136,8 +136,11 @@ async fn serve(args: Args) -> Result<(), String> {
         room: fluxtuber_server::room::RoomStore::open(&data_dir)
             .map_err(|e| format!("cannot read the room: {e}"))?,
         public: fluxtuber_server::public::Public::new(args.public_listen, args.trusted_proxy),
+        local_mic: fluxtuber_server::local_mic::LocalMic::open(&data_dir)
+            .map_err(|e| format!("cannot read the microphone settings: {e}"))?,
     });
     fluxtuber_server::redeems::start(&state);
+    fluxtuber_server::local_mic::apply(&state);
     state.fluxer.start();
     fluxtuber_server::presence::start(&state);
     if let Some(public) = args.public_listen {

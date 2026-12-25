@@ -9,7 +9,7 @@ pkgdesc='Self-hosted PNGTuber suite with Fluxer voice chat integration'
 arch=('x86_64' 'aarch64')
 url='https://github.com/YellowHearth1/fluxtuber'
 license=('Apache-2.0')
-makedepends=('cargo')
+makedepends=('cargo' 'alsa-lib')
 # !lto: makepkg's LTO flags reach the C part of aws-lc (TLS) and are not needed for a server.
 options=('!lto' '!debug')
 
@@ -36,7 +36,7 @@ check() {
 
 package_fluxtuber() {
   pkgdesc='Self-hosted PNGTuber suite with Fluxer voice chat integration (server and overlay)'
-  depends=('gcc-libs' 'glibc' 'ca-certificates')
+  depends=('gcc-libs' 'glibc' 'ca-certificates' 'alsa-lib')
   local root
   root="$(_root)"
   install -Dm755 "$srcdir/target/release/fluxtuber" "$pkgdir/usr/bin/fluxtuber"

@@ -45,7 +45,8 @@ fn hint(item: Item) -> String {
 
 fn page_for(item: Item) -> Option<Page> {
     match item {
-        Item::Server | Item::Mic => None,
+        Item::Server => None,
+        Item::Mic => Some(Page::Mic),
         Item::Roster => Some(Page::Avatars),
         Item::Token | Item::Follow | Item::InVoice => Some(Page::Voice),
         Item::Door | Item::SignIn | Item::Invite => Some(Page::Room),
@@ -94,11 +95,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
         if simple && !done {
             content = content.push(widgets::muted(hint(item), c));
         }
-        let go = match (item, page_for(item)) {
-            (Item::Mic, _) => Some(Message::OpenUrl(format!("{}/mic", app.client.base()))),
-            (_, Some(page)) => Some(Message::Go(page)),
-            _ => None,
-        };
+        let go = page_for(item).map(Message::Go);
         if go.is_some() {
             content = content.push(if Some(item) == next {
                 widgets::primary(t!("start-do"), go, c)

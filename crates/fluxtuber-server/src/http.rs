@@ -49,6 +49,8 @@ pub struct AppState {
     pub room: crate::room::RoomStore,
     /// The public door's sign-ins under way and its rate limits.
     pub public: crate::public::Public,
+    /// The streamer's microphone inside the program.
+    pub local_mic: crate::local_mic::LocalMic,
 }
 
 /// Builds every route.
@@ -92,6 +94,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::autostart_http::routes())
         .merge(crate::fluxer_http::routes())
         .merge(crate::room_http::routes())
+        .merge(crate::local_mic_http::routes())
         .layer(DefaultBodyLimit::max(
             fluxtuber_format::archive::MAX_ARCHIVE_BYTES,
         ))

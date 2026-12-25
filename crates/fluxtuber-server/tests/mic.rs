@@ -28,6 +28,7 @@ async fn start_with_state(dir: &std::path::Path) -> (String, Arc<AppState>) {
         autostart: Err(Unavailable::Container),
         room: fluxtuber_server::room::RoomStore::open(dir).expect("room"),
         public: Default::default(),
+        local_mic: Default::default(),
     });
     fluxtuber_server::redeems::start(&state);
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -177,4 +178,35 @@ async fn the_person_chooses_which_source_their_avatar_follows() {
     assert_eq!(r.status(), 204);
     assert!(heard(true).await);
     assert_eq!(choose("loud").await.expect("put").status(), 422);
+}
+
+#[tokio::test]
+async fn the_program_microphone_checks_its_settings() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (host, _state) = start_with_state(dir.path()).await;
+    let http = reqwest::Client::new();
+    let put = |body: Value| {
+        http.put(format!("http://{host}/api/local-mic"))
+            .json(&body)
+            .send()
+    };
+    let r = put(json!({ "enabled": false, "threshold": 2.0 }))
+        .await
+        .expect("put");
+    assert!(r.status().is_client_error(), "threshold beyond 1");
+    let r = put(json!({ "enabled": true })).await.expect("put");
+    assert!(r.status().is_client_error(), "nobody to speak for");
+    let r = put(json!({ "enabled": false, "person": "bad id" }))
+        .await
+        .expect("put");
+    assert_eq!(r.status(), 400);
+    let r = put(json!({ "enabled": false, "person": "42", "threshold": 0.5, "hold_ms": 400 }))
+        .await
+        .expect("put");
+    assert_eq!(r.status(), 200);
+    let view: Value = r.json().await.expect("json");
+    assert_eq!(view["settings"]["person"], "42");
+    assert_eq!(view["settings"]["threshold"], 0.5);
+    assert_eq!(view["status"]["listening"], false);
+    assert_eq!(view["available"], cfg!(feature = "local-mic"));
 }

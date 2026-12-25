@@ -11,6 +11,7 @@ mod fx_editor;
 mod guide;
 mod import_report;
 mod links;
+mod local_mic;
 mod options;
 mod picture;
 mod points;
@@ -53,6 +54,7 @@ pub use effects::EffectsMsg;
 pub use fluxer::FluxerMsg;
 pub use fx_editor::{FxEditor, FxMsg, fields as fx_fields, is_text_field as fx_is_text};
 pub use links::LinksMsg;
+pub use local_mic::LocalMicMsg;
 pub use options::Options;
 pub use picture::Picture;
 pub use points::{Points, PointsMsg, Spot};
@@ -111,6 +113,7 @@ pub struct App {
     pub(crate) fluxer: fluxer::Form,
     pub(crate) roster: roster::Form,
     pub(crate) room: room::Form,
+    pub(crate) local_mic: local_mic::Form,
     pub(crate) rules: rules::Form,
     pub(crate) links: links::Form,
     pub(crate) effects: effects::Form,
@@ -162,6 +165,8 @@ pub enum Message {
     Roster(RosterMsg),
     /// The room for friends.
     Room(RoomMsg),
+    /// The microphone inside the program.
+    LocalMic(LocalMicMsg),
     /// Settings page.
     Settings(SettingsMsg),
     /// Reward rules.
@@ -238,6 +243,7 @@ impl App {
             fluxer: fluxer::Form::default(),
             roster: roster::Form::default(),
             room: room::Form::default(),
+            local_mic: local_mic::Form::default(),
             rules: rules::Form::default(),
             links: links::Form::default(),
             effects: effects::Form::default(),
@@ -363,6 +369,7 @@ impl App {
             Message::Fluxer(m) => self.update_fluxer(m),
             Message::Roster(m) => self.update_roster(m),
             Message::Room(m) => self.update_room(m),
+            Message::LocalMic(m) => self.update_local_mic(m),
             Message::Settings(m) => self.update_settings(m),
             Message::Rules(m) => self.update_rules(m),
             Message::Effects(m) => self.update_effects(m),
@@ -543,6 +550,13 @@ impl App {
                 self.client.events_url(),
                 server_events,
             ));
+            // The loudness bar on the «Мікрофон» page moves about seven times a second.
+            if self.page == Page::Mic {
+                subs.push(
+                    iced::time::every(Duration::from_millis(150))
+                        .map(|_: Instant| Message::LocalMic(LocalMicMsg::Tick)),
+                );
+            }
             // The Rewards page also shows recent rewards, which arrive without an event when
             // nothing plays, so it is read again while it is open.
             if matches!(

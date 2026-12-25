@@ -12,6 +12,12 @@ authors.workspace = true
 name = "fluxtuber"
 path = "src/main.rs"
 
+[features]
+default = ["local-mic"]
+# The streamer's microphone inside the program. On Linux it needs ALSA's library (alsa-lib) to
+# build and run; the container image is built without it, as a container has no microphone.
+local-mic = ["dep:cpal"]
+
 [dependencies]
 fluxtuber-format = { path = "../fluxtuber-format" }
 fluxtuber-import = { path = "../fluxtuber-import" }
@@ -27,6 +33,7 @@ thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+cpal = { workspace = true, optional = true }
 
 [dev-dependencies]
 fluxtuber-redeems = { path = "../fluxtuber-redeems" }

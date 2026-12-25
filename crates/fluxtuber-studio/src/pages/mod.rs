@@ -14,6 +14,7 @@ mod effects;
 mod fx_editor;
 mod links;
 mod looks;
+mod mic;
 mod obs;
 mod points;
 mod reward_log;
@@ -44,6 +45,8 @@ pub enum Page {
     Start,
     /// Fluxer bot and voice.
     Voice,
+    /// The microphone, in the program or in the browser.
+    Mic,
     /// The OBS link.
     Obs,
     /// People and their avatars.
@@ -62,9 +65,10 @@ pub enum Page {
 
 impl Page {
     /// Menu order: the order a beginner sets things up.
-    pub const MENU: [Page; 9] = [
+    pub const MENU: [Page; 10] = [
         Page::Start,
         Page::Voice,
+        Page::Mic,
         Page::Obs,
         Page::Avatars,
         Page::Room,
@@ -79,6 +83,7 @@ impl Page {
         Some(match name.to_ascii_lowercase().as_str() {
             "start" => Page::Start,
             "voice" | "fluxer" => Page::Voice,
+            "mic" => Page::Mic,
             "obs" => Page::Obs,
             "avatars" => Page::Avatars,
             "room" => Page::Room,
@@ -96,6 +101,7 @@ pub fn menu_label(page: Page) -> String {
     match page {
         Page::Start => t!("page-start"),
         Page::Voice => t!("page-voice"),
+        Page::Mic => t!("page-mic"),
         Page::Obs => t!("page-obs"),
         Page::Avatars => t!("page-avatars"),
         Page::Room => t!("page-room"),
@@ -152,6 +158,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
         _ => match app.page {
             Page::Start => start::view(app),
             Page::Voice => voice::view(app),
+            Page::Mic => mic::view(app),
             Page::Obs => obs::view(app),
             Page::Avatars => avatars::view(app),
             Page::Room => room::view(app),

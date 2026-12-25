@@ -20,7 +20,10 @@ FluxTuber includes or links the third-party code listed below. Each keeps its ow
 
 Rust dependencies are listed in `Cargo.lock`. All are under permissive licences (MIT,
 Apache-2.0, ISC, BSD, Zlib, Unicode-3.0, BSL-1.0, Unlicense, CC0, MIT-0 or
-CDLA-Permissive-2.0, mostly as a choice), checked with `cargo deny check licenses` on 2026-12-19.
+CDLA-Permissive-2.0, mostly as a choice), checked with `cargo deny check licenses` on 2026-12-19. The microphone inside the program
+added **cpal** (Apache-2.0), **alsa** (Apache-2.0 or MIT), **alsa-sys** (MIT) and
+**dasp_sample** (MIT or Apache-2.0) on 2026-12-25, checked by hand; the server links ALSA's
+own library (alsa-lib, LGPL-2.1) from the system.
 FluxTuber has no binary releases yet; a release that ships binaries will carry the full licence
 text of every Rust dependency it links.
 **aws-lc-rs** carries ISC, Apache-2.0, MIT and BSD-3-Clause notices, and the trusted

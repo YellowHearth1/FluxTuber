@@ -9,7 +9,8 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates crates
 # The settings window's patched renderer: Cargo reads every [patch] path, even for the server.
 COPY third_party third_party
-RUN cargo build --release --locked -p fluxtuber-server
+# A container has no microphone, so the server is built without it (and needs no ALSA).
+RUN cargo build --release --locked -p fluxtuber-server --no-default-features
 
 FROM docker.io/library/debian:trixie-slim
 RUN useradd --system --uid 10001 --home-dir /data --shell /usr/sbin/nologin fluxtuber \

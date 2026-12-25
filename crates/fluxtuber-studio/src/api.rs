@@ -268,6 +268,8 @@ pub struct Snapshot {
     pub speaking: Vec<String>,
     /// The room for friends; empty on a server that has none.
     pub room: RoomView,
+    /// The microphone inside the program; empty on an older server.
+    pub local_mic: LocalMicView,
 }
 
 /// Talks to one server. Cheap to clone.
@@ -434,13 +436,14 @@ impl Client {
     /// Reads everything the window shows.
     pub async fn snapshot(self) -> Result<Snapshot, ApiError> {
         let version = self.health().await?;
-        let (state, avatars, fluxer, rewards, autostart, room) = futures_util::join!(
+        let (state, avatars, fluxer, rewards, autostart, room, local_mic) = futures_util::join!(
             self.get::<StateReply>("/api/state"),
             self.get::<Vec<Avatar>>("/api/avatars"),
             self.get::<Fluxer>("/api/fluxer"),
             self.get::<Rewards>("/api/redeems"),
             self.get::<Autostart>("/api/autostart"),
             self.room(),
+            self.clone().local_mic(),
         );
         let state = state?;
         Ok(Snapshot {
@@ -454,6 +457,7 @@ impl Client {
             rewards: rewards?,
             autostart: autostart.unwrap_or_default(),
             room: room.unwrap_or_default(),
+            local_mic: local_mic.unwrap_or_default(),
         })
     }
 
@@ -541,11 +545,13 @@ impl Client {
 mod avatars;
 mod backup;
 mod effects;
+mod local_mic;
 mod moods;
 mod rewards;
 mod room;
 
 pub use effects::{CostumeChoice, EffectSummary, Force};
+pub use local_mic::{LocalMicSettings, LocalMicView};
 pub use moods::{CommandNames, Look, Mood, ToggleLook, commands as mood_commands};
 pub use rewards::{Platform, RewardLog, RewardOutcome, Rewards};
 pub use room::{Guest, InviteChoice, InviteView, PersonAction, Review, RoomSettings, RoomView};

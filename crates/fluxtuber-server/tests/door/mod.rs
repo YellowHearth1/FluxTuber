@@ -116,6 +116,7 @@ pub async fn start(dir: &std::path::Path, api: &str) -> (String, String, Arc<App
         autostart: Err(Unavailable::Container),
         room: fluxtuber_server::room::RoomStore::open(dir).expect("room"),
         public,
+        local_mic: Default::default(),
     });
     let inside = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let inside_addr = inside.local_addr().expect("addr");

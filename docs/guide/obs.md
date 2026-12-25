@@ -59,6 +59,20 @@ for vowels shows the one for the vowel you say. Under "Vowels", press each vowel
 about a second: the page then knows your own voice and hears you far better. "Forget my vowels"
 goes back to the usual measures. A high voice in particular needs this, or "oo" and "o" mix up.
 
+## Without Fluxer and without a browser: the microphone in the program
+
+FluxTuber can listen to the microphone by itself, and then no browser is needed. On the
+"Microphone" page of the FluxTuber window choose yourself in "Whom the microphone speaks for",
+your microphone in "Which microphone", and tick "Listen to the microphone". The sliders are the
+same as on the browser page, and the bar shows the loudness. The program listens while it runs,
+after a restart too. The sound goes nowhere; only the loudness counts. Hotkeys and push-to-talk
+from the person's card work with it too.
+
+On Linux the program listens through ALSA. With PipeWire you need the `pipewire-alsa` package,
+with PulseAudio `pulseaudio-alsa`, or the list shows few microphones. This microphone does not
+hear vowels yet: mouths for "a", "ee", "oo", "e" and "o" need the browser page. In a container
+(Docker, Podman) there is no microphone in the program.
+
 ## Extra settings in the link
 
 Add settings to the end of the link, each after an `&`. If the link has no `?` yet, put the first

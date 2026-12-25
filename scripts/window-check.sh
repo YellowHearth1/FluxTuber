@@ -75,9 +75,9 @@ check() {
     fi
 }
 
-# Menu items of the wide layout, from the top: Start, Voice, OBS, Avatars, Rewards, Effects, Guide,
-# Settings.
-menu_y="68 107 147 186 226 265 305 344"
+# Menu items of the wide layout, from the top: Start, Voice, Microphone, OBS, Avatars, Room,
+# Rewards, Effects, Guide, Settings.
+menu_y="68 107 147 186 226 265 305 344 384 423"
 menu() { echo "$menu_y" | cut -d' ' -f"$1"; }
 
 run() { # run THEME
@@ -94,7 +94,7 @@ run() { # run THEME
     done
     check "$1-menu-hover"
     page=1
-    for name in start voice obs avatars rewards effects guide settings; do
+    for name in start voice mic obs avatars room rewards effects guide settings; do
         xdotool mousemove 100 "$(menu "$page")" click 1
         check "$1-$name"
         xdotool mousemove 600 400 click 5 click 5 click 5 click 5 click 5
@@ -107,7 +107,7 @@ run() { # run THEME
     done
     # Rewards: open a new rule, then Escape must close it and leave the page as it was.
     xdotool windowfocus --sync "$wid"
-    xdotool mousemove 100 "$(menu 5)" click 1 mousemove 314 314
+    xdotool mousemove 100 "$(menu 7)" click 1 mousemove 314 314
     sleep "$pause"
     import -window "$wid" "$out/$1-rule-before.png"
     xdotool click 1
@@ -125,7 +125,7 @@ run() { # run THEME
         failed=$((failed + 1))
     fi
     # Avatars: open the avatar editor, scroll it, then Escape must close the empty editor.
-    xdotool mousemove 100 "$(menu 4)" click 1 mousemove 371 629
+    xdotool mousemove 100 "$(menu 5)" click 1 mousemove 371 629
     sleep "$pause"
     import -window "$wid" "$out/$1-editor-before.png"
     xdotool click 1
@@ -145,7 +145,7 @@ run() { # run THEME
         failed=$((failed + 1))
     fi
     # Effects: open "Новий ефект", go to the picture step, then Escape must close the wizard.
-    xdotool mousemove 100 "$(menu 6)" click 1 mousemove 600 600
+    xdotool mousemove 100 "$(menu 8)" click 1 mousemove 600 600
     sleep "$pause"
     import -window "$wid" "$out/$1-wizard-before.png"
     xdotool mousemove 300 130 click 1
