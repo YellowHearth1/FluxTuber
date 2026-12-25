@@ -11,6 +11,8 @@ use fluxtuber_redeems::EffectId;
 use crate::moods::{Mood, Moods};
 use crate::presence::Presence;
 
+mod voice;
+
 use serde::{Deserialize, Serialize};
 use tokio::sync::broadcast;
 
@@ -159,6 +161,9 @@ pub struct Hub {
     /// Guests of the room whose own microphone is connected, with how many of their devices
     /// are: they count as in voice.
     guests_on: Mutex<BTreeMap<String, usize>>,
+    /// People whose own microphone speaks for them now (the microphone page or a guest's),
+    /// with how many: while it does, what Fluxer voice says about them is not used.
+    own_mics: Mutex<BTreeMap<String, usize>>,
 }
 
 impl Default for Hub {
@@ -183,6 +188,7 @@ impl Hub {
             mic_pages: std::sync::atomic::AtomicUsize::new(0),
             mic_muted: Mutex::new(BTreeSet::new()),
             guests_on: Mutex::new(BTreeMap::new()),
+            own_mics: Mutex::new(BTreeMap::new()),
         }
     }
 
@@ -247,80 +253,6 @@ impl Hub {
         let _ = self.sender.send(Event::Level {
             fluxer_user_id: fluxer_user_id.to_owned(),
             level: f32::from(step) / LEVEL_STEPS,
-        });
-    }
-
-    /// Records who is in voice and tells the overlays when that changed.
-    pub fn set_presence(&self, presence: Presence) {
-        {
-            let mut current = self.presence.lock().unwrap_or_else(|p| p.into_inner());
-            if *current == presence {
-                return;
-            }
-            *current = presence;
-        }
-        let _ = self.sender.send(Event::Presence(self.presence()));
-    }
-
-    /// Who is in voice now, with people whose microphone page is switched off counted as muted.
-    pub fn presence(&self) -> Presence {
-        let mut presence = self
-            .presence
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .clone();
-        let off = self.mic_muted.lock().unwrap_or_else(|p| p.into_inner());
-        presence.muted.extend(off.iter().cloned());
-        let guests = self.guests_on.lock().unwrap_or_else(|p| p.into_inner());
-        presence.in_voice.extend(guests.keys().cloned());
-        presence
-    }
-
-    /// A guest's microphone connected (`true`) or went away; they count as in voice while one
-    /// of their devices is connected.
-    pub fn set_guest_connected(&self, fluxer_user_id: &str, on: bool) {
-        let changed = {
-            let mut guests = self.guests_on.lock().unwrap_or_else(|p| p.into_inner());
-            let count = guests.entry(fluxer_user_id.to_owned()).or_insert(0);
-            let before = *count > 0;
-            if on {
-                *count += 1;
-            } else {
-                *count = count.saturating_sub(1);
-            }
-            let after = *count > 0;
-            if !after {
-                guests.remove(fluxer_user_id);
-            }
-            before != after
-        };
-        if changed {
-            let _ = self.sender.send(Event::Presence(self.presence()));
-        }
-    }
-
-    /// Records that someone's microphone page is switched off (`true`) or on again, and tells
-    /// the overlays when that changed.
-    pub fn set_mic_muted(&self, fluxer_user_id: &str, muted: bool) {
-        let changed = {
-            let mut off = self.mic_muted.lock().unwrap_or_else(|p| p.into_inner());
-            if muted {
-                off.insert(fluxer_user_id.to_owned())
-            } else {
-                off.remove(fluxer_user_id)
-            }
-        };
-        if changed {
-            let _ = self.sender.send(Event::Presence(self.presence()));
-        }
-    }
-
-    /// Passes a hold-to-talk or microphone switch to the microphone pages.
-    pub fn mic_control(&self, fluxer_user_id: &str, hold: Option<bool>, mute: Option<Switch>) {
-        let _ = self.sender.send(Event::MicControl {
-            fluxer_user_id: fluxer_user_id.to_owned(),
-            hold,
-            mute,
         });
     }
 
@@ -406,20 +338,6 @@ impl Hub {
             .clone()
     }
 
-    /// A microphone page connected (`true`) or went away.
-    pub fn mic_page(&self, open: bool) {
-        if open {
-            self.mic_pages.fetch_add(1, Ordering::Relaxed);
-        } else {
-            self.mic_pages.fetch_sub(1, Ordering::Relaxed);
-        }
-    }
-
-    /// How many microphone pages are connected now.
-    pub fn mic_pages(&self) -> usize {
-        self.mic_pages.load(Ordering::Relaxed)
-    }
-
     /// Whether this person speaks right now.
     pub fn is_speaking(&self, fluxer_user_id: &str) -> bool {
         let set = self.speaking.lock().unwrap_or_else(|p| p.into_inner());
@@ -440,6 +358,21 @@ impl Hub {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn an_own_microphone_counts_while_any_of_its_pages_is_open() {
+        let hub = Hub::new();
+        assert!(!hub.has_own_mic("42"));
+        hub.own_mic("42", true);
+        hub.own_mic("42", true);
+        hub.own_mic("42", false);
+        assert!(hub.has_own_mic("42"), "one page is still open");
+        hub.own_mic("42", false);
+        assert!(!hub.has_own_mic("42"));
+        hub.own_mic("42", false);
+        assert!(!hub.has_own_mic("42"), "never below none");
+    }
+
     use super::*;
 
     #[test]

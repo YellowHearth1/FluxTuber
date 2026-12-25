@@ -471,7 +471,9 @@ Where it stands (2026-12-25): E1 is in, except QR codes (they need a new depende
 `--access` modes, which the room's own choices replace for now (invites that let people in by
 themselves, avatars with or without the host's check). E2's browser microphone is in, with a
 threshold slider instead of the calibration step, and without shared test vectors or latency
-measurements. E3 waits for the microphone inside the program (`cpal`), E4 for `ed25519-dalek`;
+measurements. Of §3, the «Автоматично» rule is in (an own microphone, the microphone page or a
+guest's, wins over Fluxer voice while it is connected) and Fluxer mute wins; the per-person
+choice and the delay are not. E3 waits for the microphone inside the program (`cpal`), E4 for `ed25519-dalek`;
 both are new dependencies for the maintainer to say yes to.
 
 Each stage: requirement rows, RESEARCH facts (§1 here), Ukrainian + English texts, guide pages

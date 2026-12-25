@@ -107,6 +107,7 @@ async fn listen(mut socket: WebSocket, state: &AppState, person: &str, id: &str)
         return;
     }
     state.hub.set_guest_connected(id, true);
+    state.hub.own_mic(id, true);
     let mut talking = false;
     let mut second = Instant::now();
     let mut in_second = 0_u32;
@@ -185,6 +186,7 @@ async fn listen(mut socket: WebSocket, state: &AppState, person: &str, id: &str)
     state.hub.set_level(id, 0.0);
     state.hub.set_mic_muted(id, false);
     state.hub.set_guest_connected(id, false);
+    state.hub.own_mic(id, false);
 }
 
 #[cfg(test)]

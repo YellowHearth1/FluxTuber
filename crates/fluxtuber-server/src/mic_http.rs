@@ -186,7 +186,9 @@ async fn hear(socket: &mut WebSocket, state: &AppState) {
         if !valid_fluxer_id(&id) || (!people.contains(&id) && people.len() >= MAX_PEOPLE) {
             continue;
         }
-        people.insert(id.clone());
+        if people.insert(id.clone()) {
+            state.hub.own_mic(&id, true);
+        }
         state.hub.set_mic_muted(&id, muted);
         let speaking = speaking && !muted;
         let was_speaking = state.hub.is_speaking(&id);
@@ -202,6 +204,7 @@ async fn hear(socket: &mut WebSocket, state: &AppState) {
         }
     }
     for id in people {
+        state.hub.own_mic(&id, false);
         state.hub.set_speaking(&id, false);
         state.hub.set_level(&id, 0.0);
         state.hub.set_mic_muted(&id, false);

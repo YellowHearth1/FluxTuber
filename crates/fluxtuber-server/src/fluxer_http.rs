@@ -175,7 +175,9 @@ async fn listen(mut socket: WebSocket, state: Arc<AppState>) {
     let mut speaking: BTreeSet<String> = BTreeSet::new();
     holding(&mut socket, &state, &mut speaking).await;
     for id in speaking {
-        state.hub.set_speaking(&id, false);
+        if !state.hub.has_own_mic(&id) {
+            state.hub.set_speaking(&id, false);
+        }
     }
     fluxer.release_lease(me);
 }
@@ -216,6 +218,10 @@ async fn holding(socket: &mut WebSocket, state: &AppState, speaking: &mut BTreeS
                     Ok(FromOverlay::Speaking { fluxer_user_id, speaking: now }) => {
                         let is_bot = state.fluxer.bot_user_id().as_deref() == Some(fluxer_user_id.as_str());
                         if !valid_fluxer_id(&fluxer_user_id) || is_bot {
+                            continue;
+                        }
+                        // Their own microphone, while connected, says better when they talk.
+                        if state.hub.has_own_mic(&fluxer_user_id) {
                             continue;
                         }
                         if now {
