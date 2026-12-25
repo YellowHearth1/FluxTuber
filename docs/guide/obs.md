@@ -69,9 +69,10 @@ after a restart too. The sound goes nowhere; only the loudness counts. Hotkeys a
 from the person's card work with it too.
 
 On Linux the program listens through ALSA. With PipeWire you need the `pipewire-alsa` package,
-with PulseAudio `pulseaudio-alsa`, or the list shows few microphones. This microphone does not
-hear vowels yet: mouths for "a", "ee", "oo", "e" and "o" need the browser page. In a container
-(Docker, Podman) there is no microphone in the program.
+with PulseAudio `pulseaudio-alsa`, or the list shows few microphones. This microphone hears
+vowels too, the same way as the browser page, with the usual measures: it can not store your own
+vowels yet, so a high voice is heard better on the browser page. In a container (Docker,
+Podman) there is no microphone in the program.
 
 ## Extra settings in the link
 

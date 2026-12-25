@@ -1,12 +1,15 @@
 //! Listening to a microphone with `cpal` (ALSA on Linux). The stream lives on a thread of its
 //! own, because a `cpal` stream may not move between threads; the audio callback only sums
-//! squares and sends one loudness value every [`WINDOW_MS`] milliseconds.
+//! squares and sends one loudness value, with the window's first channel for the vowel ear,
+//! every [`WINDOW_MS`] milliseconds.
 
 use std::sync::mpsc as std_mpsc;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, Sample as _, SampleFormat, SizedSample};
 use tokio::sync::mpsc;
+
+use super::Window;
 
 /// How much sound one loudness value covers.
 const WINDOW_MS: u32 = 20;
@@ -42,9 +45,12 @@ pub struct Listening {
     _stop: std_mpsc::Sender<()>,
 }
 
-/// Opens a microphone (`None`: the system's default) and sends the root mean square of every
-/// [`WINDOW_MS`] milliseconds of sound. Returns the device's name, or why it could not open.
-pub fn start(device: Option<&str>, out: mpsc::Sender<f32>) -> Result<(Listening, String), String> {
+/// Opens a microphone (`None`: the system's default) and sends every [`WINDOW_MS`]
+/// milliseconds of sound. Returns the device's name, or why it could not open.
+pub fn start(
+    device: Option<&str>,
+    out: mpsc::Sender<Window>,
+) -> Result<(Listening, String), String> {
     let (stop, stopped) = std_mpsc::channel::<()>();
     let (ready, opened) = std_mpsc::channel::<Result<String, String>>();
     let wanted = device.map(str::to_owned);
@@ -68,7 +74,7 @@ pub fn start(device: Option<&str>, out: mpsc::Sender<f32>) -> Result<(Listening,
     Ok((Listening { _stop: stop }, name))
 }
 
-fn open(device: Option<&str>, out: mpsc::Sender<f32>) -> Result<(cpal::Stream, String), String> {
+fn open(device: Option<&str>, out: mpsc::Sender<Window>) -> Result<(cpal::Stream, String), String> {
     let host = cpal::default_host();
     let device = match device {
         Some(id) => {
@@ -109,7 +115,7 @@ fn build<T>(
     device: &cpal::Device,
     config: cpal::StreamConfig,
     window: usize,
-    out: mpsc::Sender<f32>,
+    out: mpsc::Sender<Window>,
 ) -> Result<cpal::Stream, cpal::Error>
 where
     T: SizedSample,
@@ -117,16 +123,28 @@ where
 {
     let mut sum = 0.0_f64;
     let mut count = 0_usize;
+    let channels = usize::from(config.channels.max(1));
+    let rate = config.sample_rate;
+    let mut mono = Vec::with_capacity(window / channels + 1);
     device.build_input_stream(
         config,
         move |data: &[T], _: &cpal::InputCallbackInfo| {
             for &s in data {
-                let v = f64::from(f32::from_sample(s));
-                sum += v * v;
+                let v = f32::from_sample(s);
+                if count.is_multiple_of(channels) {
+                    mono.push(v);
+                }
+                sum += f64::from(v) * f64::from(v);
                 count += 1;
                 if count >= window {
-                    // A full queue means the server is behind; this value is dropped.
-                    let _ = out.try_send((sum / count as f64).sqrt() as f32);
+                    let full =
+                        std::mem::replace(&mut mono, Vec::with_capacity(window / channels + 1));
+                    // A full queue means the server is behind; this window is dropped.
+                    let _ = out.try_send(Window {
+                        rms: (sum / count as f64).sqrt() as f32,
+                        mono: full,
+                        rate,
+                    });
                     sum = 0.0;
                     count = 0;
                 }

@@ -21,6 +21,7 @@ pub mod gate;
 
 #[cfg(feature = "local-mic")]
 mod capture;
+pub mod vowel;
 
 #[cfg(not(feature = "local-mic"))]
 mod capture {
@@ -36,13 +37,24 @@ mod capture {
     }
     pub fn start(
         _: Option<&str>,
-        _: tokio::sync::mpsc::Sender<f32>,
+        _: tokio::sync::mpsc::Sender<super::Window>,
     ) -> Result<(Listening, String), String> {
         Err("this FluxTuber was built without the microphone".into())
     }
 }
 
 pub use capture::Device;
+
+/// About 20 ms of sound from the microphone.
+#[derive(Debug, Clone)]
+pub struct Window {
+    /// Loudness over all channels, as the root mean square.
+    pub rms: f32,
+    /// The first channel's samples, for the vowel ear.
+    pub mono: Vec<f32>,
+    /// Samples a second.
+    pub rate: u32,
+}
 
 /// Whether this build can listen to a microphone at all.
 pub const AVAILABLE: bool = cfg!(feature = "local-mic");
@@ -297,7 +309,7 @@ async fn listen(
     state: Arc<AppState>,
     settings: Settings,
     person: String,
-    mut levels: mpsc::Receiver<f32>,
+    mut levels: mpsc::Receiver<Window>,
     listening: capture::Listening,
 ) {
     let _listening = listening;
@@ -312,11 +324,12 @@ async fn listen(
     );
     let started = Instant::now();
     let mut last_level: Option<Instant> = None;
+    let mut ear = vowel::Ear::default();
     loop {
         tokio::select! {
-            rms = levels.recv() => {
-                let Some(rms) = rms else { break };
-                let value = gate::level(rms);
+            window = levels.recv() => {
+                let Some(window) = window else { break };
+                let value = gate::level(window.rms);
                 state.local_mic.level.store(value.to_bits(), Ordering::Relaxed);
                 let now_ms = started.elapsed().as_millis() as u64;
                 if let Some(on) = gate.feed(value, now_ms) {
@@ -332,6 +345,17 @@ async fn listen(
                     on: gate.talking(),
                     lv: gate::step(gate::above(value, threshold)),
                 });
+                if gate.talking() {
+                    let heard = (window.rms >= vowel::VOICE_RMS)
+                        .then(|| vowel::formants(&window.mono, f64::from(window.rate)))
+                        .flatten()
+                        .and_then(vowel::nearest);
+                    if let Some(change) = ear.hear(heard) {
+                        hub.own_vowel(&person, change);
+                    }
+                } else if ear.quiet() {
+                    hub.own_vowel(&person, None);
+                }
             }
             event = events.recv() => match event {
                 Ok(Event::MicControl { fluxer_user_id, hold, mute }) if fluxer_user_id == person => {
