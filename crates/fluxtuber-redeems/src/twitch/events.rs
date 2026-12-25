@@ -95,6 +95,7 @@ fn kinds_of(trigger: Trigger) -> &'static [Kind] {
         Trigger::Gift { .. } => &[GIFT],
         Trigger::Cheer { .. } => &[CHEER],
         Trigger::Raid { .. } => &[RAID],
+        Trigger::Timer { .. } => &[],
     }
 }
 

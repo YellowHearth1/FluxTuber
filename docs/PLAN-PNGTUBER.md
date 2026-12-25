@@ -222,7 +222,9 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
 - Format: `expressions`, `toggles` (§3.3); FORMAT.md, Python encoder, fixtures together.
 - Overlay: switch expression with optional cross-fade; toggles with toggle / held / cycle.
 - Triggers: studio buttons, local API, global keys via portal (where the compositor has it; else MIDI or
-  API), schedule ("every 30 ± 10 s"), "only while talking / silent".
+  API), schedule ("every 30 ± 10 s"), "only while talking / silent". Schedule done
+  2026-12-25: rule trigger `timer` (`every_seconds` 10 to 86400, `spread_seconds`), through the
+  same dispatcher; "only while talking" is the `speaking` target, "only while silent" is not in.
 - **Local API**: `POST /api/people/{id}/expression`, `/toggle`; a ready URL per
   expression for Stream Deck; a small WebSocket command set: `expression`, `toggle`, `list`, `shake/bounce/move` (part actions land in Stage D).
 - Redeem actions `Expression` / `Toggle` with seconds (§3.5 step 1).

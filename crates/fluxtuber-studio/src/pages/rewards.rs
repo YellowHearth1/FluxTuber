@@ -29,6 +29,9 @@ pub fn person_label(id: &str, people: &[Participant]) -> String {
 /// The rule's title in the list: the reward's name, or the trigger with its number.
 fn rule_title(rule: &Rule) -> String {
     let kind = crate::app::TriggerKind::of(rule.trigger);
+    if let Some((every, _)) = rule.trigger.timer() {
+        return t!("trigger-title-timer", seconds = every);
+    }
     match rule.trigger.at_least() {
         _ if rule.trigger.is_reward() => rule.reward.trim().to_owned(),
         0 => super::rule_trigger::trigger_name(kind),
@@ -64,6 +67,10 @@ fn summary(rule: &Rule, people: &[Participant], effects: &[EffectSummary]) -> St
         Some(m) if rule.effect.is_none() => m,
         Some(m) => format!("{} + {m}", effect_name(&rule.effect, effects)),
     };
+    if rule.trigger.timer().is_some() {
+        // A timer comes from no platform.
+        return format!("{what} · {who}");
+    }
     format!("{} · {} · {}", what, source_name(rule.source), who)
 }
 

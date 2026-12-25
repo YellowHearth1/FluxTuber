@@ -39,6 +39,7 @@ fn platform(source: Source) -> &'static str {
     match source {
         Source::Twitch => "Twitch",
         Source::Syrnykcast => "SyrnykCast",
+        Source::Timer => "FluxTuber",
     }
 }
 
@@ -75,14 +76,21 @@ pub fn line(
     effects: &[EffectSummary],
     now_ms: i64,
 ) -> String {
-    format!(
-        "{} · {} · {} · {}: {}",
+    let head = format!(
+        "{} · {} · {}",
         ago(entry.at, now_ms),
         platform(entry.source),
         widgets::short(&what(entry), widgets::NAME_CHARS),
-        widgets::short(entry.viewer.trim(), widgets::NAME_CHARS),
-        outcome(entry, people, effects)
-    )
+    );
+    let outcome = outcome(entry, people, effects);
+    // A timer has no viewer.
+    match entry.viewer.trim() {
+        "" => format!("{head}: {outcome}"),
+        viewer => format!(
+            "{head} · {}: {outcome}",
+            widgets::short(viewer, widgets::NAME_CHARS)
+        ),
+    }
 }
 
 /// The reward's name, or the follow, subscription, gift, cheer or raid with its number.
@@ -94,6 +102,7 @@ fn what(entry: &RewardLog) -> String {
         Some("gift") => TriggerKind::Gift,
         Some("cheer") => TriggerKind::Cheer,
         Some("raid") => TriggerKind::Raid,
+        Some("timer") => TriggerKind::Timer,
         _ => return entry.reward.trim().to_owned(),
     };
     let name = super::rule_trigger::trigger_name(kind);

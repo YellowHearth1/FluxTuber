@@ -86,6 +86,8 @@ pub enum Source {
     Twitch,
     /// SyrnykCast points (<https://github.com/YellowHearth1/syrnykcast>).
     Syrnykcast,
+    /// A rule's own timer (`Trigger::Timer`), not a platform.
+    Timer,
 }
 
 /// Which redemptions a rule listens to.
@@ -105,14 +107,15 @@ impl SourceFilter {
     /// Whether a redemption from `source` passes.
     pub fn allows(self, source: Source) -> bool {
         match self {
-            SourceFilter::Any => true,
+            SourceFilter::Any => source != Source::Timer,
             SourceFilter::Twitch => source == Source::Twitch,
             SourceFilter::Syrnykcast => source == Source::Syrnykcast,
         }
     }
 }
 
-/// What sets a rule off. Everything but a reward comes from Twitch only.
+/// What sets a rule off. A reward comes from Twitch or SyrnykCast, a timer from FluxTuber
+/// itself, everything else from Twitch only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Trigger {
@@ -141,6 +144,31 @@ pub enum Trigger {
         #[serde(default = "one")]
         at_least: u32,
     },
+    /// Every so many seconds, give or take `spread_seconds`, while the program runs: a
+    /// sparkle every half minute, or an ear that twitches now and then.
+    Timer {
+        /// Seconds between two plays on average.
+        #[serde(default = "minute")]
+        every_seconds: u32,
+        /// Up to this many seconds earlier or later each time, so it does not tick like a
+        /// clock; 0 (not written) plays on the dot.
+        #[serde(default, skip_serializing_if = "is_zero_u32")]
+        spread_seconds: u32,
+    },
+}
+
+/// The shortest gap a timer rule may have.
+pub const MIN_TIMER_SECONDS: u32 = 10;
+
+/// The longest gap a timer rule may have: a day.
+pub const MAX_TIMER_SECONDS: u32 = 86_400;
+
+fn minute() -> u32 {
+    60
+}
+
+fn is_zero_u32(n: &u32) -> bool {
+    *n == 0
 }
 
 /// The most a trigger's "at least" may be: far beyond any real cheer, gift or raid.
@@ -162,7 +190,19 @@ impl Trigger {
         }
     }
 
-    /// Whether this trigger answers what happened.
+    /// The timer's gap and spread, for timer rules.
+    pub fn timer(self) -> Option<(u32, u32)> {
+        match self {
+            Self::Timer {
+                every_seconds,
+                spread_seconds,
+            } => Some((every_seconds, spread_seconds)),
+            _ => None,
+        }
+    }
+
+    /// Whether this trigger answers what happened. Timers answer only their own rule, which
+    /// [`crate::dispatch::find_rule`] picks by id.
     pub fn matches(self, happened: Happened) -> bool {
         match (self, happened) {
             (Self::Follow, Happened::Follow) | (Self::Subscribe, Happened::Subscribe) => true,
@@ -199,6 +239,8 @@ pub enum Happened {
         /// Viewers.
         viewers: u32,
     },
+    /// A timer rule's time came; the redemption's `reward_id` is the rule's id.
+    Timer,
 }
 
 fn one() -> u32 {
@@ -297,6 +339,19 @@ impl Rule {
                 if !(1..=MAX_AT_LEAST).contains(&at_least) =>
             {
                 return Err(format!("\"at least\" is 1 to {MAX_AT_LEAST}"));
+            }
+            Trigger::Timer {
+                every_seconds,
+                spread_seconds,
+            } => {
+                if !(MIN_TIMER_SECONDS..=MAX_TIMER_SECONDS).contains(&every_seconds) {
+                    return Err(format!(
+                        "a timer plays every {MIN_TIMER_SECONDS} to {MAX_TIMER_SECONDS} seconds"
+                    ));
+                }
+                if spread_seconds >= every_seconds {
+                    return Err("a timer's spread is less than its gap".into());
+                }
             }
             _ => {}
         }

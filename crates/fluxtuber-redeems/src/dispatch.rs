@@ -222,6 +222,11 @@ fn skipped(reason: Skipped) -> Outcome {
 /// gift, cheer or raid. Of gifts, cheers and raids that several rules answer, the rule with the
 /// biggest "at least" wins, so 500 bits can play a bigger effect than 1 bit.
 pub fn find_rule<'a>(rules: &'a [Rule], redemption: &Redemption) -> Option<&'a Rule> {
+    if redemption.happened == Happened::Timer {
+        return rules
+            .iter()
+            .find(|r| r.enabled && r.trigger.timer().is_some() && r.id == redemption.reward_id);
+    }
     let mut fitting = rules.iter().filter(|r| {
         r.enabled
             && r.source.allows(redemption.source)

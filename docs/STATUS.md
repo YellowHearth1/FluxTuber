@@ -95,7 +95,8 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   mute with M, works behind another tab). One inside the program itself needs a new dependency.
 - **Expressions:** expressions, toggles, rewards that switch them, Remix states, PNGTuber Plus
   costumes and control by HTTP from hotkeys or a Stream Deck ([guide](guide/control.md)) are
-  in, and RahiTuber states come along as toggles and expressions. Still missing: global hotkeys.
+  in, and RahiTuber states come along as toggles and expressions. A rule can also play by itself
+  on a timer, every so many seconds give or take a few. Still missing: global hotkeys.
 - **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
   tinted or go round the rainbow, and sprite sheets play (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).
@@ -113,7 +114,9 @@ on the «Кімната» page. Guests send their own avatars from their page, a
 picture before it shows (or lets them show at once). Guides cover a home port, a VPS with WireGuard or an SSH tunnel,
 and Cloudflare Tunnel ([other ways](guide/room-ways.md)). Guests can also talk through their
 own microphone on their page: it measures loudness on their device and sends only talking and
-a loudness step. Still missing: joining from the guest's own FluxTuber app instead of the
+a loudness step. Each person on the list can say whether their avatar follows their own
+microphone, Fluxer voice, either one, or (by default) their own microphone while it is
+connected. The start page has steps for streaming with friends in the room. Still missing: joining from the guest's own FluxTuber app instead of the
 browser, and linking two FluxTubers (stages E3 and E4).
 
 ## Still missing for shared overlays

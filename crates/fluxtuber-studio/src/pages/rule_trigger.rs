@@ -23,6 +23,7 @@ pub fn trigger_name(kind: TriggerKind) -> String {
         TriggerKind::Gift => t!("trigger-gift"),
         TriggerKind::Cheer => t!("trigger-cheer"),
         TriggerKind::Raid => t!("trigger-raid"),
+        TriggerKind::Timer => t!("trigger-timer"),
     }
 }
 
@@ -62,9 +63,27 @@ pub fn view<'a>(open: &Open, c: Colors) -> Element<'a, Message> {
             ))
             .push(widgets::muted(t!("trigger-at-least-hint"), c))
         }
+        TriggerKind::Timer => {
+            let (every, spread) = rule.trigger.timer().unwrap_or_default();
+            part.push(widgets::field(
+                t!("trigger-timer-every"),
+                &every.to_string(),
+                |s| msg(RulesMsg::TimerEvery(s)),
+                None,
+                false,
+            ))
+            .push(widgets::field(
+                t!("trigger-timer-spread"),
+                &spread.to_string(),
+                |s| msg(RulesMsg::TimerSpread(s)),
+                None,
+                false,
+            ))
+            .push(widgets::muted(t!("trigger-timer-hint"), c))
+        }
         TriggerKind::Follow | TriggerKind::Subscribe => part,
     };
-    if kind != TriggerKind::Reward {
+    if !matches!(kind, TriggerKind::Reward | TriggerKind::Timer) {
         part = part.push(widgets::muted(t!("trigger-twitch-hint"), c));
     }
     part.into()

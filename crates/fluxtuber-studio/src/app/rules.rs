@@ -173,6 +173,10 @@ pub enum RulesMsg {
     /// Fields of the open rule.
     Trigger(TriggerKind),
     AtLeast(String),
+    /// A timer's gap in seconds, as typed.
+    TimerEvery(String),
+    /// How much earlier or later a timer may play, as typed.
+    TimerSpread(String),
     Reward(String),
     Source(SourceFilter),
     Effect(EffectId),
@@ -232,6 +236,8 @@ pub enum Problem {
     LongReward,
     /// The pause is not a number of seconds, or too long.
     Cooldown,
+    /// A timer plays too often, or its spread is as wide as its gap.
+    Timer,
     /// "One person" with nobody picked.
     NoPerson,
     /// No effect and no expression or toggle: the rule would do nothing.
@@ -256,6 +262,11 @@ pub fn problem(open: &Open) -> Option<Problem> {
             _ if typed.trim().is_empty() => {}
             _ => return Some(Problem::Cooldown),
         }
+    }
+    if let Some((every, spread)) = open.rule.trigger.timer()
+        && (every < fluxtuber_redeems::rules::MIN_TIMER_SECONDS || spread >= every)
+    {
+        return Some(Problem::Timer);
     }
     if let Target::Person { fluxer_user_id } = &open.rule.target
         && fluxer_user_id.is_empty()
@@ -494,6 +505,8 @@ impl App {
         match message {
             RulesMsg::Trigger(kind) => trigger::retrigger(rule, *kind),
             RulesMsg::AtLeast(typed) => trigger::set_at_least(rule, typed),
+            RulesMsg::TimerEvery(typed) => trigger::set_timer(rule, typed, false),
+            RulesMsg::TimerSpread(typed) => trigger::set_timer(rule, typed, true),
             RulesMsg::Reward(v) => rule.reward = v.chars().take(MAX_REWARD_LEN).collect(),
             RulesMsg::Source(v) => rule.source = *v,
             RulesMsg::Effect(v) => {

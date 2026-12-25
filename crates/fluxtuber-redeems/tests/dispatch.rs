@@ -528,3 +528,55 @@ fn follows_cheers_and_raids_find_their_rules() {
         "older files stay as they were"
     );
 }
+
+#[test]
+fn a_timer_plays_only_its_own_rule() {
+    use fluxtuber_redeems::{Happened, Trigger};
+    let timer = |id: &str, every: u32, spread: u32| Rule {
+        trigger: Trigger::Timer {
+            every_seconds: every,
+            spread_seconds: spread,
+        },
+        ..rule(id, "", "sparkle", Target::Speaking)
+    };
+    let rules = [
+        rule("pet", "Pet", "pet", Target::Everyone),
+        timer("a", 30, 10),
+        timer("b", 60, 0),
+    ];
+    let tick = |rule_id: &str| Redemption {
+        happened: Happened::Timer,
+        reward_id: rule_id.into(),
+        ..redemption("t", Source::Timer, "", "")
+    };
+    assert_eq!(
+        find_rule(&rules, &tick("b")).map(|r| r.id.as_str()),
+        Some("b")
+    );
+    assert_eq!(
+        find_rule(&rules, &tick("pet")),
+        None,
+        "a reward is no timer"
+    );
+    assert_eq!(
+        find_rule(&rules, &redemption("r", Source::Timer, "Pet", "")),
+        None,
+        "a timer never plays a reward"
+    );
+    let mut d = Dispatcher::new();
+    assert_eq!(
+        targets(&d.handle(&rules, &tick("a"), &people(), Instant::now())),
+        ["202", "404"],
+        "on whoever talks"
+    );
+    assert!(timer("t", 30, 10).validate(|_| true).is_ok());
+    assert!(timer("t", 5, 0).validate(|_| true).is_err(), "too often");
+    assert!(
+        timer("t", 30, 30).validate(|_| true).is_err(),
+        "spread too wide"
+    );
+    assert_eq!(
+        serde_json::to_value(timer("t", 45, 0)).expect("json")["trigger"],
+        serde_json::json!({ "kind": "timer", "every_seconds": 45 })
+    );
+}

@@ -29,6 +29,7 @@ use crate::store::{read_json, write_json};
 
 mod costumes;
 mod moods;
+mod timers;
 
 /// Redemptions waiting for the dispatcher. Effects are quick to decide, so a small queue is
 /// plenty; when it is full the platform client simply waits.
@@ -71,7 +72,7 @@ pub struct LogEntry {
     pub source: Source,
     /// Reward title.
     pub reward: String,
-    /// For anything but a reward: `follow`, `subscribe`, `gift`, `cheer` or `raid`, with
+    /// For anything but a reward: `follow`, `subscribe`, `gift`, `cheer`, `raid` or `timer`, with
     /// how many subscriptions, bits or viewers.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub trigger: Option<&'static str>,
@@ -299,8 +300,22 @@ impl Redeems {
             Happened::Gift { count } => (Some("gift"), Some(count)),
             Happened::Cheer { bits } => (Some("cheer"), Some(bits)),
             Happened::Raid { viewers } => (Some("raid"), Some(viewers)),
+            Happened::Timer => (Some("timer"), None),
         };
+        // A timer that found nobody to play on would fill the log every few seconds.
+        if redemption.happened == Happened::Timer && matches!(outcome, Outcome::Skipped { .. }) {
+            return;
+        }
         let mut inner = self.lock();
+        // A timer keeps one line, its latest, so it does not push the viewers' rewards out.
+        if let Outcome::Fired(fired) = outcome
+            && redemption.happened == Happened::Timer
+        {
+            inner.log.retain(|e| {
+                e.trigger != Some("timer")
+                    || !matches!(&e.outcome, Outcome::Fired(f) if f.rule_id == fired.rule_id)
+            });
+        }
         inner.log.push_front(LogEntry {
             at: unix_ms(),
             source: redemption.source,
@@ -324,6 +339,7 @@ pub fn start(state: &Arc<AppState>) {
         .take();
     if let Some(receiver) = receiver {
         tokio::spawn(dispatch(state.clone(), receiver));
+        tokio::spawn(timers::run(state.clone()));
     }
     let (sc_url, sc_token, tw_id, tw_tokens) = {
         let inner = state.redeems.lock();

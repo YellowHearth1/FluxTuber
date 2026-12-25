@@ -66,21 +66,38 @@ const ftRedeems = (() => {
     const reward = el("input", { type: "text", value: rule.reward, maxLength: 100, placeholder: t("rdReward") });
     reward.setAttribute("aria-label", t("rdReward"));
     reward.addEventListener("input", () => { rule.reward = reward.value; changed(); });
-    // What sets the rule off: a reward, or a follow, subscription, gift, cheer or raid on Twitch.
+    // What sets the rule off: a reward, a follow, subscription, gift, cheer or raid on Twitch,
+    // or a timer.
     const kindNow = (rule.trigger && rule.trigger.kind) || "reward";
     const trigger = el("select", { ariaLabel: t("rdTrigger") });
-    for (const k of ["reward", "follow", "subscribe", "gift", "cheer", "raid"]) trigger.append(option(k, t("tr_" + k), kindNow === k));
+    for (const k of ["reward", "follow", "subscribe", "gift", "cheer", "raid", "timer"]) trigger.append(option(k, t("tr_" + k), kindNow === k));
     trigger.addEventListener("change", () => {
       const k = trigger.value;
       if (k === "reward") delete rule.trigger;
+      else if (k === "timer") rule.trigger = { kind: k, every_seconds: 60 };
       else rule.trigger = ["gift", "cheer", "raid"].includes(k) ? { kind: k, at_least: 1 } : { kind: k };
-      if (k !== "reward") rule.source = "twitch";
+      if (k === "timer") rule.source = "any";
+      else if (k !== "reward") rule.source = "twitch";
       changed();
       render();
     });
     const atLeast = el("input", { type: "number", min: 1, max: 1000000, step: 1, value: (rule.trigger && rule.trigger.at_least) || 1, className: "short" });
     atLeast.addEventListener("input", () => { rule.trigger.at_least = Math.max(1, Math.min(1000000, Math.round(Number(atLeast.value) || 1))); changed(); });
+    const seconds = (field, min, fallback) => {
+      const box = el("input", { type: "number", min, max: 86400, step: 1, value: (rule.trigger && rule.trigger[field]) || fallback, className: "short" });
+      box.addEventListener("input", () => {
+        const n = Math.max(0, Math.min(86400, Math.round(Number(box.value) || 0)));
+        if (n) rule.trigger[field] = n; else delete rule.trigger[field];
+        changed();
+      });
+      return box;
+    };
+    const timerExtra = () => el("span", {}, [
+      el("label", { className: "muted" }, [t("rdEvery") + " ", seconds("every_seconds", 10, 60)]), " ",
+      el("label", { className: "muted" }, [t("rdSpread") + " ", seconds("spread_seconds", 0, 0)]),
+    ]);
     const triggerExtra = kindNow === "reward" ? reward
+      : kindNow === "timer" ? timerExtra()
       : rule.trigger && rule.trigger.at_least !== undefined ? el("label", { className: "muted" }, [t("rdAtLeast") + " ", atLeast]) : el("span");
 
     const source = el("select", { ariaLabel: t("rdSource") });
@@ -217,7 +234,7 @@ const ftRedeems = (() => {
         ? `${effectNameById(entry.outcome.effect)} → ${entry.outcome.targets.map(nameOf).join(", ")}`
         : t("skip_" + entry.outcome.reason);
       const what = entry.trigger ? `${t("tr_" + entry.trigger)}${entry.amount ? ` (${entry.amount})` : ""}` : entry.reward;
-      list.append(el("li", { textContent: `${time} · ${t("src_" + entry.source)} · ${what} · ${entry.viewer}: ${outcome}` }));
+      list.append(el("li", { textContent: `${time} · ${t("src_" + entry.source)} · ${what} · ${entry.viewer ? `${entry.viewer}: ` : ""}${outcome}` }));
     }
   }
 

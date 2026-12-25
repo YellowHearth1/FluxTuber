@@ -50,6 +50,11 @@ A rule says which reward, which effect and on whom.
    rule for follows, subscriptions or bits, the page asks you to sign in to Twitch once more.
    For a reward, "Reward name": exactly as on Twitch or in SyrnykCast. Upper and lower case do
    not matter.
+   "A timer, by itself" plays without viewers while FluxTuber runs: "Every how many seconds"
+   (10 or more) and "Up to how many seconds earlier or later" at random, so it does not tick like
+   a clock. A sparkle every 30 ± 10 seconds, or an ear that twitches now and then. With "whoever
+   is speaking" in "On whom", the timer plays only while someone talks. In "Recent rewards" a timer takes one
+   line, with the last time it played.
 3. "From": Twitch, SyrnykCast or both.
 4. "Effect": one of the eight built-in ones ("Shake", "Tomato", "Bonk" and so on) or your own.
    The [effects guide](effects.md) shows how to make your own. "no effect" suits a rule that
