@@ -99,6 +99,35 @@ pub struct ObsOptions {
     /// How animated pictures play (`gif=restart|once`).
     #[serde(default)]
     pub gif: Gif,
+    /// Whose people the scene shows when the room is linked with others (`room=…`).
+    #[serde(default)]
+    pub room: RoomShown,
+}
+
+/// Whose people an OBS scene shows when the room is linked with other rooms.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RoomShown {
+    /// This room's and the linked rooms'.
+    #[default]
+    All,
+    /// Only this room's own.
+    Local,
+    /// Only people from linked rooms.
+    Linked,
+}
+
+impl RoomShown {
+    pub const ALL: [RoomShown; 3] = [RoomShown::All, RoomShown::Local, RoomShown::Linked];
+
+    /// The value in the overlay link; `None` for the overlay's own default.
+    pub fn query(self) -> Option<&'static str> {
+        match self {
+            RoomShown::All => None,
+            RoomShown::Local => Some("local"),
+            RoomShown::Linked => Some("linked"),
+        }
+    }
 }
 
 /// How animated GIF, WebP and APNG pictures play in the overlay.

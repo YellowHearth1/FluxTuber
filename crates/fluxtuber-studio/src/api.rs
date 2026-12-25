@@ -391,6 +391,9 @@ impl Client {
         if let Some(align) = options.align.query() {
             query.push(format!("align={align}"));
         }
+        if let Some(room) = options.room.query() {
+            query.push(format!("room={room}"));
+        }
         if query.is_empty() {
             format!("{}/overlay", self.base)
         } else {

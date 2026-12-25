@@ -440,6 +440,8 @@ async function reloadRoster() {
   known = new Set(state.participants.map((p) => p.fluxer_user_id));
   for (const p of state.participants) {
     if (!p.visible || (ONLY && !ONLY.has(p.fluxer_user_id)) || HIDE.has(p.fluxer_user_id)) continue;
+    // People from a linked room carry the room's name in `via`.
+    if ((ROOM === "local" && p.via !== undefined) || (ROOM === "linked" && p.via === undefined)) continue;
     try {
       next.set(p.fluxer_user_id, buildView(p, await manifestFor(p.avatar)));
     } catch (e) {

@@ -29,6 +29,8 @@ const PING: Duration = Duration::from_secs(20);
 const IDLE: Duration = Duration::from_secs(60);
 /// Most talk frames taken in a second; more are dropped.
 const SP_PER_SECOND: u32 = 200;
+/// Most avatar bytes one link may leave here in a session.
+const CACHE_BYTES: usize = 200 * 1024 * 1024;
 /// How long changes to the stream list wait before the roster goes out again.
 const SETTLE: Duration = Duration::from_secs(1);
 
@@ -58,6 +60,8 @@ struct Session<'a> {
     theirs: Vec<Remote>,
     wanted: HashSet<String>,
     sp_second: (u64, u32),
+    /// Avatar bytes this link left here.
+    cached: usize,
 }
 
 impl Session<'_> {
@@ -120,6 +124,11 @@ impl Session<'_> {
         if !self.wanted.remove(&sha) || sha256(file) != *head {
             return;
         }
+        if self.cached + file.len() > CACHE_BYTES {
+            tracing::warn!("a linked room sent more avatars than are kept; the rest wait");
+            return;
+        }
+        self.cached += file.len();
         let Ok((checked, _)) = crate::guest_avatars::check(file.to_vec()).await else {
             tracing::warn!("a linked room sent an avatar that is not one");
             return;
@@ -213,6 +222,7 @@ pub async fn run(state: &Arc<AppState>, key: &str, mut pipe: Pipe) -> Ended {
         theirs: Vec::new(),
         wanted: HashSet::new(),
         sp_second: (0, 0),
+        cached: 0,
     };
     let ended = 'session: {
         if !send(

@@ -94,6 +94,7 @@ one after a `?`, for example `/overlay?size=360`.
 | `&fade=150` | pictures cross-fade over this many milliseconds (0 to 1000) when someone talks, blinks or changes expression |
 | `&gif=restart` | animated GIF, WebP and APNG pictures start from their first frame each time they appear |
 | `&gif=once` | the same, but they play once and stay on their last frame |
+| `&room=local` | when your room is linked with another for a collab: only your own people (`linked` for only theirs) |
 | `&align=left` | the row of avatars at the left (`right` at the right; the middle by default) |
 
 ## When FluxTuber runs on another computer

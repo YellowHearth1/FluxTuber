@@ -495,8 +495,9 @@ link, with the studio's «Колаб з іншою кімнатою» card. §7.
 checked by the hostile-input reader and kept as `linked-<hash>` until the next start). A side
 shares its own people the host ticked and members who did not untick «показувати мене» on their
 page; people from links are never passed on. Remote people are not kept in the stream list:
-`/api/state` adds them with `via`, read-only. Not yet: the per-link avatar cache cap, the
-overlay's `?room=` choice, a local variant of a person known through a link.
+`/api/state` adds them with `via`, read-only. A link leaves at most 200 MiB of avatars per
+session; the overlay's `?room=local|linked` picks whose people a scene shows. Not yet: a local
+variant of a person known through a link.
 
 Each stage: requirement rows, RESEARCH facts (§1 here), Ukrainian + English texts, guide pages
 («Як запросити друга», «Як з'єднатися з іншою кімнатою», «Тунель для початківців»), `check.sh`,

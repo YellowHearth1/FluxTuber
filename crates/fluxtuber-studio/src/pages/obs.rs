@@ -5,7 +5,7 @@ use iced::widget::{checkbox, column, slider, text_input};
 
 use crate::app::{App, Message};
 use crate::i18n::t;
-use crate::prefs::{Align, Fade, Gif, Mode, ObsOptions};
+use crate::prefs::{Align, Fade, Gif, Mode, ObsOptions, RoomShown};
 use crate::theme::size;
 use crate::widgets::{self, Tone};
 
@@ -38,6 +38,14 @@ fn gif_name(gif: Gif) -> String {
         Gif::Loop => t!("obs-gif-loop"),
         Gif::Restart => t!("obs-gif-restart"),
         Gif::Once => t!("obs-gif-once"),
+    }
+}
+
+fn room_name(room: RoomShown) -> String {
+    match room {
+        RoomShown::All => t!("obs-room-all"),
+        RoomShown::Local => t!("obs-room-local"),
+        RoomShown::Linked => t!("obs-room-linked"),
     }
 }
 
@@ -92,6 +100,14 @@ pub fn view(app: &App) -> Element<'_, Message> {
         options.align,
         move |align| Message::ObsOptions(ObsOptions { align, ..options }),
     ))
+    .push((!data.collab.links.is_empty()).then(|| {
+        widgets::choose(
+            t!("obs-room"),
+            widgets::picks(&RoomShown::ALL, room_name),
+            options.room,
+            move |room| Message::ObsOptions(ObsOptions { room, ..options }),
+        )
+    }))
     .push(widgets::choose(
         t!("obs-fade"),
         widgets::picks(&Fade::ALL, fade_name),
