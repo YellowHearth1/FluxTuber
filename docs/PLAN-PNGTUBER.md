@@ -250,7 +250,9 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   move with the cut; mirrored and swapped parts are left), checked on screen by
   `tools/browser/trim_check.js`. Pictures are served with `no-cache` and an ETag, so a
   replaced avatar file shows at once. The arrange editor warns about pictures over 2048 px on a side (2026-12-22).
-- Checks: overlay CPU per feature in headless Chromium (like the 2026-12-17 measurements).
+- Checks: overlay CPU per feature in headless Chromium (like the 2026-12-17 measurements). Done
+  2026-12-25: `tools/browser/overlay_cost.js`, numbers in docs/STATUS.md; a bending part now
+  draws at about 30 frames a second, which halved its cost.
 
 ### Stage D — Viewers on everyone's avatar (M)
 

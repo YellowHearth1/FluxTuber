@@ -37,7 +37,14 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   microphone hotkeys and push-to-talk. The same day `guest_check.js` (the guest page of the
   public door, from signing in through a stand-in Fluxer to a sent avatar the host shows) and
   `guest_mic_check.js` (the guest's microphone with a made-up voice, every frame the page
-  sends) were added and passed.
+  sends) were added and passed. `sheet_check.js` now also checks a mouth sheet that starts over.
+- What each kind of movement costs the overlay (`tools/browser/overlay_cost.js`, 2026-12-25):
+  three people with a 512 × 512 avatar, each with one moving part, in headless Chromium 124 in a
+  container with 4 cores and no GPU, at 1920 × 1080. Share of the page's main thread: still or
+  clipped 0.02 %, talking with a jump 2.0 %, a sprite sheet at 8 frames a second 1.9 %,
+  swaying, spinning, breathing or a rainbow 3.5 to 4.0 %, a part that trails behind while
+  talking 5.9 %, a wagging tail that bends 11 % (17 % before it was drawn at 30 frames a
+  second like the sways). A browser with a GPU, as in OBS, should need less; not measured.
 - The room for friends: invites, sign-in with Fluxer (PKCE, one-time state, a refused bot, the
   token revoked) and the host's buttons are tested against a stand-in Fluxer API
   (`crates/fluxtuber-server/tests/room.rs`), and the «Кімната» page was clicked through on X11.

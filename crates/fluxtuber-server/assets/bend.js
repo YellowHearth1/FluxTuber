@@ -18,6 +18,8 @@ const ftBend = (() => {
   const STILL_PUSH = 0.01;
   // Largest canvas side, in device pixels.
   const MAX_SIDE = 4096;
+  // The gap between frames a swinging part asks for, as overlay.js's SWAY_FRAME_MS.
+  const FRAME_MS = 33;
 
   const settings = (bend) => ({ ...DEFAULTS, ...(bend || {}) });
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -215,7 +217,9 @@ const ftBend = (() => {
     draw(img, bent, zoom * (scale || 1));
     put(canvas, "transformOrigin", `${shape.pivotX - shape.box.x}px ${shape.pivotY - shape.box.y}px`);
     put(canvas, "transform", `translate(${shape.box.x}px, ${shape.box.y}px) ${transform}`);
-    return bent.chain.still ? Infinity : now;
+    // A swinging tail looks as smooth at about 30 frames a second and costs half as much, like a
+    // sway; while the avatar itself jumps or shakes, the overlay draws every frame anyway.
+    return bent.chain.still ? Infinity : now + FRAME_MS;
   }
 
   function draw(img, bent, zoom) {
