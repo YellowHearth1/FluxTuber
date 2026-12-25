@@ -120,3 +120,61 @@ async fn hotkeys_reach_the_open_microphone_page() {
     }
     assert!(!state.hub.is_speaking("42"), "quiet once the page closed");
 }
+
+#[tokio::test]
+async fn the_person_chooses_which_source_their_avatar_follows() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (host, state) = start_with_state(dir.path()).await;
+    let http = reqwest::Client::new();
+    let choose = |voice: &'static str| {
+        http.put(format!("http://{host}/api/participants/42"))
+            .json(&json!({ "display_name": "Ліна", "avatar": "example-rig", "voice": voice }))
+            .send()
+    };
+    assert_eq!(choose("fluxer").await.expect("put").status(), 204);
+    let (mut page, _) = tokio_tungstenite::connect_async(format!("ws://{host}/api/mic"))
+        .await
+        .expect("socket");
+    page.send(Message::Text(
+        json!({ "t": "mic", "fluxer_user_id": "42", "speaking": true, "level": 0.5 })
+            .to_string()
+            .into(),
+    ))
+    .await
+    .expect("send");
+    let heard = |want: bool| {
+        let state = state.clone();
+        async move {
+            for _ in 0..50 {
+                if state.hub.is_speaking("42") == want {
+                    return true;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+            false
+        }
+    };
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(heard(false).await, "only Fluxer voice counts");
+    assert_eq!(choose("mic").await.expect("put").status(), 204);
+    assert!(heard(true).await, "now the microphone page counts");
+    let roster: Value = http
+        .get(format!("http://{host}/api/state"))
+        .send()
+        .await
+        .expect("state")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(roster["participants"][0]["voice"], "mic");
+    // Left out, the choice stays as it was.
+    let r = http
+        .put(format!("http://{host}/api/participants/42"))
+        .json(&json!({ "display_name": "Ліна", "avatar": "example-rig" }))
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(r.status(), 204);
+    assert!(heard(true).await);
+    assert_eq!(choose("loud").await.expect("put").status(), 422);
+}

@@ -122,8 +122,12 @@ async fn serve(args: Args) -> Result<(), String> {
     let fluxer = fluxtuber_server::fluxer::Fluxer::open(&data_dir)
         .map_err(|e| format!("cannot read Fluxer settings: {e}"))?;
     let state = Arc::new(AppState {
+        hub: {
+            let hub = Hub::new();
+            hub.set_voice_rules(library.voice_rules());
+            hub
+        },
         library: RwLock::new(library),
-        hub: Hub::new(),
         access: args.access,
         public_host: args.public_host.clone(),
         redeems,

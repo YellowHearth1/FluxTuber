@@ -100,6 +100,11 @@ talk and a loudness from 0 to 15; the sound goes nowhere. A friend can listen fr
 at once. On a phone the microphone usually stops when the tab goes to the background, so a
 computer works better.
 
+If your friend is also in the Fluxer voice channel, the avatar follows their browser microphone
+while it is connected. When they mute themselves in Fluxer, the avatar stays quiet. To choose
+otherwise, open their card on the Avatars page in "Manual": "Where the voice comes from", only
+their own microphone, only Fluxer, or either.
+
 ## If something goes wrong
 
 - **"Keep out"** keeps a person out whatever invite they bring. "Let try again" lets them come

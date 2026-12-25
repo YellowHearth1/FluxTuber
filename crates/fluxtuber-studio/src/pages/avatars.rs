@@ -7,7 +7,7 @@ use fluxtuber_format::builder::CANVAS_PRESETS;
 use iced::widget::{checkbox, column, pick_list, row};
 use iced::{Element, Length};
 
-use crate::api::{Avatar, Participant};
+use crate::api::{Avatar, Participant, VoiceFrom};
 use crate::app::{
     App, ArrangeMsg, ChromaMsg, CostumesMsg, EditorMsg, Message, PointsMsg, RosterMsg,
 };
@@ -77,6 +77,7 @@ fn person<'a>(p: &'a Participant, options: &[Choice], app: &'a App) -> Element<'
                 .as_ref()
                 .and_then(|d| wardrobe::view(p, &d.avatars, c)),
         )
+        .push(voice_from(p, app))
         .push(moods_of(p, app))
         .push(costumes(p, app))
         .push(hotkeys(p, app))
@@ -89,6 +90,26 @@ fn person<'a>(p: &'a Participant, options: &[Choice], app: &'a App) -> Element<'
         .spacing(size::S),
         c,
     )
+}
+
+/// Where the person's talking comes from: shown with every setting, or when it is not the
+/// usual choice.
+fn voice_from<'a>(p: &Participant, app: &App) -> Option<Element<'a, Message>> {
+    if app.prefs.mode != Mode::Manual && p.voice == VoiceFrom::Auto {
+        return None;
+    }
+    let id = p.fluxer_user_id.clone();
+    Some(widgets::choose(
+        t!("voice-from"),
+        widgets::picks(&VoiceFrom::ALL, |v| match v {
+            VoiceFrom::Auto => t!("voice-from-auto"),
+            VoiceFrom::Mic => t!("voice-from-mic"),
+            VoiceFrom::Fluxer => t!("voice-from-fluxer"),
+            VoiceFrom::Any => t!("voice-from-any"),
+        }),
+        p.voice,
+        move |v| msg(RosterMsg::Voice(id.clone(), v)),
+    ))
 }
 
 /// Ready commands for a hotkey program or a Stream Deck: the avatar's expressions and toggles,

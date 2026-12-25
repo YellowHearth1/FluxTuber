@@ -33,6 +33,8 @@ pub enum RosterMsg {
     NextAvatar(String),
     /// Show or hide a person on stream.
     ToggleVisible(String),
+    /// Choose where a person's talking comes from.
+    Voice(String, crate::api::VoiceFrom),
     /// Take a person off the roster.
     Remove(String),
     /// Path field changed.
@@ -88,6 +90,10 @@ impl App {
                     visible: !p.visible,
                     ..p
                 })),
+                None => Task::none(),
+            },
+            RosterMsg::Voice(id, voice) => match find(self, &id) {
+                Some(p) => self.act(client.put_participant(Participant { voice, ..p })),
                 None => Task::none(),
             },
             RosterMsg::Remove(id) => {
@@ -149,6 +155,7 @@ impl App {
                     avatar: super::fluxer::first_avatar(self),
                     visible: true,
                     wardrobe: Vec::new(),
+                    voice: Default::default(),
                 };
                 self.act(client.put_participant(person))
             }
@@ -222,6 +229,7 @@ mod tests {
             avatar: avatar.into(),
             visible: true,
             wardrobe: wardrobe.iter().map(|s| (*s).to_owned()).collect(),
+            voice: Default::default(),
         }
     }
 

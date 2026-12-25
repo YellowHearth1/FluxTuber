@@ -192,21 +192,20 @@ async fn hear(socket: &mut WebSocket, state: &AppState) {
         state.hub.set_mic_muted(&id, muted);
         let speaking = speaking && !muted;
         let was_speaking = state.hub.is_speaking(&id);
-        state.hub.set_speaking(&id, speaking);
-        state.hub.set_vowel(&id, vowel);
+        state.hub.own_says(&id, speaking);
+        state.hub.own_vowel(&id, vowel);
         let now = Instant::now();
         let due = last_level.is_none_or(|t| now.duration_since(t) >= LEVEL_GAP);
         if due || was_speaking != speaking {
             last_level = Some(now);
             state
                 .hub
-                .set_level(&id, if level.is_finite() { level } else { 0.0 });
+                .own_level(&id, if level.is_finite() { level } else { 0.0 });
         }
     }
     for id in people {
+        state.hub.own_says(&id, false);
         state.hub.own_mic(&id, false);
-        state.hub.set_speaking(&id, false);
-        state.hub.set_level(&id, 0.0);
         state.hub.set_mic_muted(&id, false);
     }
 }

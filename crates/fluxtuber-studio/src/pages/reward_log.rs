@@ -138,6 +138,7 @@ mod tests {
             avatar: "a".into(),
             visible: true,
             wardrobe: Vec::new(),
+            voice: Default::default(),
         }];
         let fired = RewardLog {
             at: 0,

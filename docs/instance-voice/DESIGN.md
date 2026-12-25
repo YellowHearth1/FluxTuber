@@ -472,8 +472,9 @@ Where it stands (2026-12-25): E1 is in, except QR codes (they need a new depende
 themselves, avatars with or without the host's check). E2's browser microphone is in, with a
 threshold slider instead of the calibration step, and without shared test vectors or latency
 measurements. Of §3, the «Автоматично» rule is in (an own microphone, the microphone page or a
-guest's, wins over Fluxer voice while it is connected) and Fluxer mute wins; the per-person
-choice and the delay are not. E3 waits for the microphone inside the program (`cpal`), E4 for `ed25519-dalek`;
+guest's, wins over Fluxer voice while it is connected), Fluxer mute wins, and the per-person
+choice is the roster's `voice` (`auto`, `mic`, `fluxer`, `any`); the delay and the 2 s stale guard
+are not. E3 waits for the microphone inside the program (`cpal`), E4 for `ed25519-dalek`;
 both are new dependencies for the maintainer to say yes to.
 
 Each stage: requirement rows, RESEARCH facts (§1 here), Ukrainian + English texts, guide pages

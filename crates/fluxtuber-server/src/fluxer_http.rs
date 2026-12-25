@@ -79,7 +79,11 @@ async fn set_address(
 /// Keeps every stored ID pointing at the same person after the home instance moved.
 async fn rehome(state: &AppState, moved: &crate::fluxer::HomeMoved) -> Result<(), LibraryError> {
     tracing::info!(from = %moved.from, to = %moved.to, "home instance moved; rewriting IDs");
-    state.library.write().await.rehome(&moved.from, &moved.to)?;
+    {
+        let mut library = state.library.write().await;
+        library.rehome(&moved.from, &moved.to)?;
+        state.hub.set_voice_rules(library.voice_rules());
+    }
     state.redeems.rehome(&moved.from, &moved.to)?;
     state.hub.roster_changed();
     Ok(())
@@ -175,9 +179,7 @@ async fn listen(mut socket: WebSocket, state: Arc<AppState>) {
     let mut speaking: BTreeSet<String> = BTreeSet::new();
     holding(&mut socket, &state, &mut speaking).await;
     for id in speaking {
-        if !state.hub.has_own_mic(&id) {
-            state.hub.set_speaking(&id, false);
-        }
+        state.hub.fluxer_says(&id, false);
     }
     fluxer.release_lease(me);
 }
@@ -220,16 +222,12 @@ async fn holding(socket: &mut WebSocket, state: &AppState, speaking: &mut BTreeS
                         if !valid_fluxer_id(&fluxer_user_id) || is_bot {
                             continue;
                         }
-                        // Their own microphone, while connected, says better when they talk.
-                        if state.hub.has_own_mic(&fluxer_user_id) {
-                            continue;
-                        }
                         if now {
                             speaking.insert(fluxer_user_id.clone());
                         } else {
                             speaking.remove(&fluxer_user_id);
                         }
-                        state.hub.set_speaking(&fluxer_user_id, now);
+                        state.hub.fluxer_says(&fluxer_user_id, now);
                     }
                     Ok(FromOverlay::Regrant) => state.fluxer.regrant(),
                     Err(_) => {}

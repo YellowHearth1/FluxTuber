@@ -151,8 +151,7 @@ async fn listen(mut socket: WebSocket, state: &AppState, person: &str, id: &str)
                 state.hub.set_mic_muted(id, on);
                 if on {
                     talking = false;
-                    state.hub.set_speaking(id, false);
-                    state.hub.set_level(id, 0.0);
+                    state.hub.own_says(id, false);
                 }
             }
             FromGuest::Sp { on, lv } => {
@@ -174,16 +173,15 @@ async fn listen(mut socket: WebSocket, state: &AppState, person: &str, id: &str)
                     continue;
                 }
                 talking = on;
-                state.hub.set_speaking(id, on);
+                state.hub.own_says(id, on);
                 let lv = if on { lv.min(LEVEL_STEPS) } else { 0 };
                 state
                     .hub
-                    .set_level(id, f32::from(lv) / f32::from(LEVEL_STEPS));
+                    .own_level(id, f32::from(lv) / f32::from(LEVEL_STEPS));
             }
         }
     }
-    state.hub.set_speaking(id, false);
-    state.hub.set_level(id, 0.0);
+    state.hub.own_says(id, false);
     state.hub.set_mic_muted(id, false);
     state.hub.set_guest_connected(id, false);
     state.hub.own_mic(id, false);

@@ -45,6 +45,8 @@ impl Hub {
         if *count == 0 {
             mics.remove(fluxer_user_id);
         }
+        drop(mics);
+        self.decide(fluxer_user_id);
     }
 
     /// Whether someone's own microphone speaks for them now (DESIGN.md §3: it wins over

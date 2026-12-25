@@ -342,6 +342,9 @@ struct ParticipantBody {
     /// Avatars to switch between; left out, the list stays as it is.
     #[serde(default)]
     wardrobe: Option<Vec<String>>,
+    /// Where their talking comes from; left out, it stays as it is.
+    #[serde(default)]
+    voice: Option<crate::hub::VoiceFrom>,
 }
 
 fn default_true() -> bool {
@@ -370,22 +373,30 @@ async fn put_participant(
         return bad_fluxer_id();
     }
     let mut library = state.library.write().await;
+    let before = library
+        .roster()
+        .iter()
+        .find(|p| p.fluxer_user_id == id)
+        .cloned();
     let wardrobe = body.wardrobe.unwrap_or_else(|| {
-        library
-            .roster()
-            .iter()
-            .find(|p| p.fluxer_user_id == id)
+        before
+            .as_ref()
             .map(|p| p.wardrobe.clone())
             .unwrap_or_default()
     });
+    let voice = body
+        .voice
+        .unwrap_or_else(|| before.as_ref().map(|p| p.voice).unwrap_or_default());
     let p = Participant {
         fluxer_user_id: id,
         display_name: body.display_name,
         avatar: body.avatar,
         visible: body.visible,
         wardrobe,
+        voice,
     };
     let result = library.upsert_participant(p);
+    state.hub.set_voice_rules(library.voice_rules());
     drop(library);
     match result {
         Ok(()) => {
@@ -401,7 +412,12 @@ async fn delete_participant(
     Path(id): Path<String>,
 ) -> Response {
     let id = stored_id(&state, id);
-    let result = state.library.write().await.remove_participant(&id);
+    let result = {
+        let mut library = state.library.write().await;
+        let result = library.remove_participant(&id);
+        state.hub.set_voice_rules(library.voice_rules());
+        result
+    };
     match result {
         Ok(true) => {
             state.hub.set_speaking(&id, false);

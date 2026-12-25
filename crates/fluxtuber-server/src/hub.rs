@@ -11,7 +11,10 @@ use fluxtuber_redeems::EffectId;
 use crate::moods::{Mood, Moods};
 use crate::presence::Presence;
 
+mod sources;
 mod voice;
+
+pub use sources::VoiceFrom;
 
 use serde::{Deserialize, Serialize};
 use tokio::sync::broadcast;
@@ -164,6 +167,10 @@ pub struct Hub {
     /// People whose own microphone speaks for them now (the microphone page or a guest's),
     /// with how many: while it does, what Fluxer voice says about them is not used.
     own_mics: Mutex<BTreeMap<String, usize>>,
+    /// Each person's choice of source, where it is not [`VoiceFrom::Auto`].
+    voice_rules: Mutex<BTreeMap<String, VoiceFrom>>,
+    /// What each source says about the people some source calls talking.
+    heard: Mutex<BTreeMap<String, sources::Heard>>,
 }
 
 impl Default for Hub {
@@ -189,6 +196,8 @@ impl Hub {
             mic_muted: Mutex::new(BTreeSet::new()),
             guests_on: Mutex::new(BTreeMap::new()),
             own_mics: Mutex::new(BTreeMap::new()),
+            voice_rules: Mutex::new(BTreeMap::new()),
+            heard: Mutex::new(BTreeMap::new()),
         }
     }
 

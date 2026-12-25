@@ -10,6 +10,7 @@
 //! Two example avatars are built into the program so a beginner sees something working before
 //! drawing anything.
 
+use crate::hub::VoiceFrom;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -84,6 +85,9 @@ pub struct Participant {
     /// The person's own avatars to switch between, in turn (see [`next_avatar`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub wardrobe: Vec<String>,
+    /// Where their talking comes from (DESIGN.md §3); left out for the usual choice.
+    #[serde(default, skip_serializing_if = "VoiceFrom::is_auto")]
+    pub voice: VoiceFrom,
 }
 
 fn yes() -> bool {
@@ -418,6 +422,14 @@ impl Library {
         Ok(id)
     }
 
+    /// Each person's choice of where their talking comes from, for [`crate::hub::Hub::set_voice_rules`].
+    pub fn voice_rules(&self) -> Vec<(String, VoiceFrom)> {
+        self.roster
+            .iter()
+            .map(|p| (p.fluxer_user_id.clone(), p.voice))
+            .collect()
+    }
+
     /// Everyone on the roster.
     pub fn roster(&self) -> &[Participant] {
         &self.roster
@@ -550,6 +562,7 @@ mod tests {
             avatar: id.clone(),
             visible: true,
             wardrobe: Vec::new(),
+            voice: VoiceFrom::Auto,
         })
         .expect("add");
         let again = Library::open(dir.path()).expect("reopen");
@@ -591,6 +604,7 @@ mod tests {
             avatar: EXAMPLE_RIG_ID.into(),
             visible: true,
             wardrobe: Vec::new(),
+            voice: VoiceFrom::Auto,
         };
         assert!(lib.upsert_participant(p.clone()).is_err());
         let p = Participant {

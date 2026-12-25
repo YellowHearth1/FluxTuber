@@ -42,6 +42,7 @@ impl Library {
                 .map_or_else(|| name.clone(), |p| p.display_name.clone()),
             avatar: avatar.to_owned(),
             visible: existing.as_ref().is_none_or(|p| p.visible),
+            voice: existing.as_ref().map(|p| p.voice).unwrap_or_default(),
             wardrobe: existing.map(|p| p.wardrobe).unwrap_or_default(),
         })
     }

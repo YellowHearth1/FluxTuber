@@ -76,6 +76,29 @@ pub struct Participant {
     /// Avatars to switch between in turn, with the one worn among them; empty for none.
     #[serde(default)]
     pub wardrobe: Vec<String>,
+    /// Where their talking comes from.
+    #[serde(default)]
+    pub voice: VoiceFrom,
+}
+
+/// Which source a person's avatar follows (docs/instance-voice/DESIGN.md §3).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VoiceFrom {
+    /// Their own microphone while it is connected, otherwise Fluxer voice.
+    #[default]
+    Auto,
+    /// Only their own microphone.
+    Mic,
+    /// Only Fluxer voice.
+    Fluxer,
+    /// Either one.
+    Any,
+}
+
+impl VoiceFrom {
+    /// Every choice, in the order the list shows them.
+    pub const ALL: [VoiceFrom; 4] = [Self::Auto, Self::Mic, Self::Fluxer, Self::Any];
 }
 
 /// An avatar in the library.
@@ -470,6 +493,7 @@ impl Client {
             "avatar": person.avatar,
             "visible": person.visible,
             "wardrobe": person.wardrobe,
+            "voice": person.voice,
         });
         let url = format!("{}/api/participants/{}", self.base, person.fluxer_user_id);
         Self::no_content(self.http.put(url).json(&body).send().await).await
