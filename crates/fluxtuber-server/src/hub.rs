@@ -11,7 +11,7 @@ use fluxtuber_redeems::EffectId;
 use crate::moods::{Mood, Moods};
 use crate::presence::Presence;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tokio::sync::broadcast;
 
 /// Events kept for a slow overlay before it has to start over from a snapshot. A busy voice
@@ -23,6 +23,15 @@ const EVENT_BUFFER: usize = 256;
 pub const LEVEL_STEPS: f32 = 50.0;
 
 /// One change pushed to every overlay.
+/// Switching something off, on or the other way round.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Switch {
+    On,
+    Off,
+    Flip,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "t", rename_all = "snake_case")]
 pub enum Event {
@@ -51,6 +60,18 @@ pub enum Event {
     },
     /// Participants or avatars changed; the overlay should fetch the state again.
     Roster,
+    /// For the microphone page that speaks for this person, from a hotkey or a Stream Deck:
+    /// hold to talk (`hold`), or switch its microphone off, on or over (`mute`).
+    MicControl {
+        /// Fluxer user ID.
+        fluxer_user_id: String,
+        /// `true` while the talk key is held, for push-to-talk.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        hold: Option<bool>,
+        /// Microphone off, on, or the other way round.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        mute: Option<Switch>,
+    },
     /// Play an effect on one avatar. Effects on the same avatar wait for each other.
     Effect {
         /// Number of this effect, unique while the server runs.
@@ -260,6 +281,15 @@ impl Hub {
         if changed {
             let _ = self.sender.send(Event::Presence(self.presence()));
         }
+    }
+
+    /// Passes a hold-to-talk or microphone switch to the microphone pages.
+    pub fn mic_control(&self, fluxer_user_id: &str, hold: Option<bool>, mute: Option<Switch>) {
+        let _ = self.sender.send(Event::MicControl {
+            fluxer_user_id: fluxer_user_id.to_owned(),
+            hold,
+            mute,
+        });
     }
 
     /// Tells the overlays to reload participants and avatars.

@@ -11,6 +11,11 @@
 //! When the socket closes, for example because the tab was closed or the browser froze it,
 //! everyone it spoke for falls silent, so a lost page never leaves an avatar talking.
 //!
+//! The server sends the page `{"t": "mic_control", "fluxer_user_id": "42", "hold": true}` or
+//! `"mute": "flip"` (or `"on"`, `"off"`) when a hotkey or a Stream Deck asks for it with
+//! `POST /api/people/{id}/mic` and the same fields: hold to talk while push-to-talk is on, or
+//! switch the page's microphone off and on.
+//!
 //! WebSockets are not limited to the page's own site, so a browser socket must come from a page
 //! on this same server: a page on another website can not make an avatar talk.
 
@@ -18,15 +23,17 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use axum::Json;
 use axum::Router;
-use axum::extract::State;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode, header};
-use axum::response::Response;
-use axum::routing::get;
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
 use serde::Deserialize;
 
-use crate::http::{AppState, api_error, stored_id};
+use crate::http::{AppState, api_error, bad_fluxer_id, stored_id};
+use crate::hub::{Event, Switch};
 use crate::library::valid_fluxer_id;
 
 /// The shortest gap between two loudness updates from one page. Faster ones are dropped; a
@@ -37,7 +44,46 @@ const LEVEL_GAP: Duration = Duration::from_millis(40);
 const MAX_PEOPLE: usize = 16;
 
 pub fn routes() -> Router<Arc<AppState>> {
-    Router::new().route("/api/mic", get(mic_socket))
+    Router::new()
+        .route("/api/mic", get(mic_socket))
+        .route("/api/people/{id}/mic", post(control))
+}
+
+#[derive(Deserialize)]
+struct Control {
+    #[serde(default)]
+    hold: Option<bool>,
+    #[serde(default)]
+    mute: Option<Switch>,
+}
+
+/// Passes a hold-to-talk or a microphone switch to the open microphone pages. Answers 404 when
+/// no microphone page is open, so a hotkey that does nothing says why.
+async fn control(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+    Json(body): Json<Control>,
+) -> Response {
+    let id = stored_id(&state, id);
+    if !valid_fluxer_id(&id) {
+        return bad_fluxer_id();
+    }
+    if body.hold.is_none() && body.mute.is_none() {
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "nothing_to_do",
+            "send hold or mute",
+        );
+    }
+    if state.hub.mic_pages() == 0 {
+        return api_error(
+            StatusCode::NOT_FOUND,
+            "no_mic_page",
+            "no microphone page is open",
+        );
+    }
+    state.hub.mic_control(&id, body.hold, body.mute);
+    StatusCode::NO_CONTENT.into_response()
 }
 
 /// What the microphone page sends.
@@ -98,7 +144,28 @@ async fn listen(mut socket: WebSocket, state: Arc<AppState>) {
 async fn hear(socket: &mut WebSocket, state: &AppState) {
     let mut people: BTreeSet<String> = BTreeSet::new();
     let mut last_level: Option<Instant> = None;
-    while let Some(Ok(message)) = socket.recv().await {
+    let mut events = state.hub.subscribe();
+    loop {
+        let message = tokio::select! {
+            event = events.recv() => {
+                match event {
+                    // Hotkeys for the person this page speaks for go to the page.
+                    Ok(event @ Event::MicControl { .. }) => {
+                        let Ok(text) = serde_json::to_string(&event) else { continue };
+                        if socket.send(Message::Text(text.into())).await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                    _ => {}
+                }
+                continue;
+            }
+            message = socket.recv() => message,
+        };
+        let Some(Ok(message)) = message else {
+            break;
+        };
         let Message::Text(text) = message else {
             if matches!(message, Message::Close(_)) {
                 break;

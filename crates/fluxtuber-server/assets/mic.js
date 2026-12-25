@@ -15,6 +15,9 @@ let socket = null;
 let talking = false;
 // Switched off by the streamer: the person shows as muted and does not talk.
 let muted = false;
+// Push-to-talk: the talk key is held, on this page or by a hotkey through the server.
+let held = false;
+const pushToTalk = () => $("mic-ptt").checked;
 let lastLoud = 0;
 let lastSent = 0;
 // The person the last message spoke for, so a change of person can make the old one quiet.
@@ -41,6 +44,13 @@ function openSocket() {
       $("mic-status").textContent = t("errNetwork");
       setTimeout(() => { if (context && !socket) openSocket(); }, 2000);
     }
+  };
+  socket.onmessage = (e) => {
+    let msg;
+    try { msg = JSON.parse(e.data); } catch { return; }
+    if (msg.t !== "mic_control" || msg.fluxer_user_id !== $("mic-who").value) return;
+    if (typeof msg.hold === "boolean") setHeld(msg.hold);
+    if (msg.mute) setMuted(msg.mute === "flip" ? !muted : msg.mute === "on");
   };
   socket.onopen = () => {
     if (!context) return;
@@ -78,10 +88,11 @@ function onLevel({ rms, formants }) {
   $("mic-bar").style.width = `${Math.round(value * 100)}%`;
   if (muted) return;
   const now = performance.now();
-  if (value * 100 >= Number($("mic-threshold").value)) {
+  const allowed = !pushToTalk() || held;
+  if (allowed && value * 100 >= Number($("mic-threshold").value)) {
     lastLoud = now;
     setTalking(true, value);
-  } else if (talking && now - lastLoud > Number($("mic-hold").value)) {
+  } else if (talking && (!allowed || now - lastLoud > Number($("mic-hold").value))) {
     setTalking(false);
   }
   const before = ftMicVowels.now();
@@ -109,6 +120,13 @@ function setMuted(on) {
   if (on) talking = false;
   $("mic-talking").textContent = t("micQuiet");
   send($("mic-who").value, false, 0);
+}
+
+// The talk key went down or up. Letting go stops the talking at once, without the hold time.
+function setHeld(on) {
+  held = on;
+  $("mic-hold-button").setAttribute("aria-pressed", String(on));
+  if (!on && talking) setTalking(false);
 }
 
 async function start() {
@@ -186,6 +204,14 @@ async function init() {
   $("mic-start").addEventListener("click", start);
   $("mic-stop").addEventListener("click", stop);
   $("mic-mute").addEventListener("click", () => setMuted(!muted));
+  const ptt = $("mic-ptt");
+  ptt.checked = stored("ptt") === "1";
+  const showPtt = () => { $("mic-hold-button").hidden = !ptt.checked; };
+  showPtt();
+  ptt.addEventListener("change", () => { store("ptt", ptt.checked ? "1" : "0"); showPtt(); setHeld(false); });
+  const holdButton = $("mic-hold-button");
+  holdButton.addEventListener("pointerdown", () => setHeld(true));
+  for (const ev of ["pointerup", "pointerleave", "pointercancel"]) holdButton.addEventListener(ev, () => { if (held) setHeld(false); });
   // M (the key, whatever the keyboard layout) switches the microphone while this page has the
   // keyboard, but not while typing or choosing in a list.
   document.addEventListener("keydown", (e) => {

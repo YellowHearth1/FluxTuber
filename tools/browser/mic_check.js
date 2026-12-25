@@ -94,6 +94,28 @@ async function main() {
     await page.click("#mic-mute");
     await page.waitForTimeout(200);
     assert.ok(!(await mutedNow()), "the button switches it on again");
+    // A hotkey through the server switches it too.
+    await api("POST", `/api/people/${PERSON}/mic`, { mute: "flip" });
+    await page.waitForTimeout(200);
+    assert.ok(await mutedNow(), "a hotkey switches the microphone off");
+    await api("POST", `/api/people/${PERSON}/mic`, { mute: "off" });
+    await page.waitForTimeout(200);
+    assert.ok(!(await mutedNow()), "and on again");
+    // Push-to-talk: nothing while the key is up, talking while a hotkey holds it, quiet at once
+    // when it is let go.
+    await page.check("#mic-ptt");
+    const watch = async (ms) => {
+      let talked = false;
+      for (let t = 0; t < ms; t += 100) { talked ||= await talkingNow(); await page.waitForTimeout(100); }
+      return talked;
+    };
+    assert.ok(!(await watch(1500)), "push-to-talk keeps quiet while the key is up");
+    await api("POST", `/api/people/${PERSON}/mic`, { hold: true });
+    assert.ok(await watch(2000), "held, the beeps make the person talk");
+    await api("POST", `/api/people/${PERSON}/mic`, { hold: false });
+    await page.waitForTimeout(150);
+    assert.ok(!(await watch(1500)), "let go, the person is quiet at once");
+    await page.uncheck("#mic-ptt");
     await page.click("#mic-stop");
     await page.waitForTimeout(300);
     assert.strictEqual(await talkingNow(), false, "stopping leaves the person quiet");

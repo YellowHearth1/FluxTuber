@@ -28,7 +28,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Feature | FluxTuber |
 |---|---|
 | Own microphone for one's own avatar | ◐ (the browser page `/mic`; none inside the program yet) |
-| Push-to-talk, close delay, noise gate | ◐ (threshold and hold time on `/mic`, mute with M; no push-to-talk) |
+| Push-to-talk, close delay, noise gate | ✔ (threshold and hold time on `/mic`, mute with M; push-to-talk with a button on the page or a hotkey through `POST /api/people/{id}/mic`) |
 | 2–4 frame avatars | ✔ |
 | Layered rigs: parent tree, pivot, z, wobble, blink, mouth | ✔ |
 | Several **expressions / states** with hotkeys | ◐ (studio buttons, rewards, local API; no global keys yet) |

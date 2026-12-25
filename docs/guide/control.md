@@ -134,6 +134,20 @@ A tool that hears which vowel is spoken can add `"vowel":"a"` (or `i`, `u`, `e`,
 `speaking` is `true`; an avatar with a mouth drawn for that vowel shows it. The vowel goes away
 when the person goes quiet.
 
+## Push-to-talk and the microphone page
+
+With the microphone page open and "Talk only while a button is held" ticked there, the avatar
+talks only while you hold a key. Have your hotkey program send this when the key goes down:
+
+```sh
+curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{"hold":true}' http://127.0.0.1:7878/api/people/42/mic
+```
+
+and the same with `{"hold":false}` when it comes up. With `{"mute":"flip"}` one key switches
+the page's microphone off and on again, like M on the page; `"on"` and `"off"` set it. The
+answer `no_mic_page` means the microphone page is not open.
+
 ## When it does not work
 
 - `415` means the command lacks `-H 'Content-Type: application/json'` or `-d`. FluxTuber takes

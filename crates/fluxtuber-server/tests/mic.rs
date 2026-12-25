@@ -1,0 +1,120 @@
+//! The microphone page's socket and its hotkeys: hold to talk and switching the microphone
+//! reach an open page, and nothing is sent when no page is open.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use fluxtuber_redeems::twitch::Endpoints;
+use fluxtuber_server::autostart::Unavailable;
+use fluxtuber_server::config::AccessMode;
+use fluxtuber_server::http::{AppState, router};
+use fluxtuber_server::hub::Hub;
+use fluxtuber_server::library::Library;
+use fluxtuber_server::redeems::Redeems;
+use futures_util::{SinkExt, StreamExt};
+use serde_json::{Value, json};
+use tokio::net::TcpListener;
+use tokio::sync::RwLock;
+use tokio_tungstenite::tungstenite::Message;
+
+async fn start_with_state(dir: &std::path::Path) -> (String, Arc<AppState>) {
+    let state = Arc::new(AppState {
+        library: RwLock::new(Library::open(dir).expect("library")),
+        hub: Hub::new(),
+        access: AccessMode::Private,
+        public_host: None,
+        redeems: Redeems::open(dir, Endpoints::default()).expect("redeems"),
+        fluxer: fluxtuber_server::fluxer::Fluxer::open(dir).expect("fluxer"),
+        autostart: Err(Unavailable::Container),
+    });
+    fluxtuber_server::redeems::start(&state);
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let serving = state.clone();
+    tokio::spawn(async move { axum::serve(listener, router(serving)).await.expect("serve") });
+    (format!("127.0.0.1:{}", addr.port()), state)
+}
+
+async fn next_json<S>(ws: &mut S) -> Value
+where
+    S: futures_util::Stream<Item = Result<Message, tokio_tungstenite::tungstenite::Error>> + Unpin,
+{
+    loop {
+        let msg = tokio::time::timeout(Duration::from_secs(5), ws.next())
+            .await
+            .expect("message in time")
+            .expect("stream open")
+            .expect("valid frame");
+        if let Message::Text(text) = msg {
+            return serde_json::from_str(&text).expect("json");
+        }
+    }
+}
+
+#[tokio::test]
+async fn hotkeys_reach_the_open_microphone_page() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (host, state) = start_with_state(dir.path()).await;
+    let http = reqwest::Client::new();
+    let control = |body: Value| {
+        http.post(format!("http://{host}/api/people/42/mic"))
+            .json(&body)
+            .send()
+    };
+    let r = control(json!({ "hold": true })).await.expect("no page");
+    assert_eq!(r.status(), 404);
+    assert_eq!(
+        r.json::<Value>().await.expect("json")["error"],
+        "no_mic_page"
+    );
+
+    let (mut page, _) = tokio_tungstenite::connect_async(format!("ws://{host}/api/mic"))
+        .await
+        .expect("socket");
+    // The page speaks for 42 first, so the server knows the page is there.
+    page.send(Message::Text(
+        json!({ "t": "mic", "fluxer_user_id": "42", "speaking": true, "level": 0.5 })
+            .to_string()
+            .into(),
+    ))
+    .await
+    .expect("send");
+    for _ in 0..50 {
+        if state.hub.is_speaking("42") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(state.hub.is_speaking("42"), "the page made 42 talk");
+
+    let r = control(json!({ "hold": true })).await.expect("hold");
+    assert_eq!(r.status(), 204);
+    assert_eq!(
+        next_json(&mut page).await,
+        json!({ "t": "mic_control", "fluxer_user_id": "42", "hold": true })
+    );
+    let r = control(json!({ "mute": "flip" })).await.expect("flip");
+    assert_eq!(r.status(), 204);
+    assert_eq!(
+        next_json(&mut page).await,
+        json!({ "t": "mic_control", "fluxer_user_id": "42", "mute": "flip" })
+    );
+    assert_eq!(control(json!({})).await.expect("empty").status(), 400);
+    assert!(
+        control(json!({ "mute": "sideways" }))
+            .await
+            .expect("bad")
+            .status()
+            .is_client_error()
+    );
+
+    // Closing the page makes the person quiet.
+    page.close(None).await.expect("close");
+    for _ in 0..50 {
+        if !state.hub.is_speaking("42") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(!state.hub.is_speaking("42"), "quiet once the page closed");
+}
