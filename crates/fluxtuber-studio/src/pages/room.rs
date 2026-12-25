@@ -80,15 +80,18 @@ fn avatar_buttons<'a>(app: &App, guest: &Guest, c: Colors) -> Vec<Element<'a, Me
 
 fn guest_row<'a>(
     guest: &Guest,
+    mics: usize,
     buttons: Vec<Element<'a, Message>>,
     c: Colors,
 ) -> Element<'a, Message> {
+    let mic = (mics > 0).then(|| widgets::status(t!("room-mic-on", n = mics), Tone::Good, c));
     row![
         column![
             widgets::body(widgets::short(guest.name(), widgets::NAME_CHARS)),
             widgets::muted(format!("@{}", guest.username), c),
         ]
         .push(avatar_line(guest).map(|line| widgets::muted(line, c)))
+        .push(mic)
         .width(Length::Fill),
         widgets::actions(buttons),
     ]
@@ -236,6 +239,7 @@ fn people<'a>(app: &App, room: &'a RoomView, c: Colors) -> Vec<Element<'a, Messa
         for g in &room.requests {
             list = list.push(guest_row(
                 g,
+                0,
                 vec![
                     person_button(t!("room-approve"), &g.person, PersonAction::Approve, c),
                     person_button(t!("room-deny"), &g.person, PersonAction::Deny, c),
@@ -268,7 +272,8 @@ fn people<'a>(app: &App, room: &'a RoomView, c: Colors) -> Vec<Element<'a, Messa
             PersonAction::Ban,
             c,
         ));
-        list = list.push(guest_row(g, buttons, c));
+        let mics = room.mics.get(&g.person).copied().unwrap_or(0);
+        list = list.push(guest_row(g, mics, buttons, c));
     }
     cards.push(widgets::card(list, c));
     if !room.bans.is_empty() {

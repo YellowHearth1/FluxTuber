@@ -1014,6 +1014,7 @@ room-unban = Пустити знову
 room-settings = Правила кімнати
 room-review-avatars = Нові аватари гостей чекають на мою перевірку
 room-guest-mics = Гості можуть говорити через свій мікрофон у браузері
+room-mic-on = Говорить через свій мікрофон (пристроїв: { $n })
 room-max-members = Найбільше людей у кімнаті
 room-max-members-n = { $n }
 room-copy = Скопіювати

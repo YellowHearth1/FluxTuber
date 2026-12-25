@@ -86,6 +86,16 @@ fn room_view(state: &AppState, room: &Room) -> Value {
         "requests": room.requests,
         "members": room.members,
         "bans": room.bans,
+        // How many devices of each member talk through their own microphone now.
+        "mics": room
+            .members
+            .iter()
+            .filter_map(|m| {
+                let id = state.fluxer.stored_id(&m.profile.person)?;
+                let n = state.hub.guest_devices(&id);
+                (n > 0).then(|| (m.profile.person.clone(), n))
+            })
+            .collect::<std::collections::BTreeMap<_, _>>(),
     })
 }
 

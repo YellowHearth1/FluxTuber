@@ -128,6 +128,9 @@ pub struct RoomView {
     pub members: Vec<Guest>,
     #[serde(default)]
     pub bans: Vec<BanView>,
+    /// How many devices of each member talk through their own microphone now, by `id@host`.
+    #[serde(default)]
+    pub mics: std::collections::BTreeMap<String, usize>,
 }
 
 impl RoomView {

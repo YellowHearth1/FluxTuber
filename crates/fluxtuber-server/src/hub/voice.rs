@@ -58,8 +58,18 @@ impl Hub {
             .contains_key(fluxer_user_id)
     }
 
+    /// How many of a guest's devices have their microphone connected now.
+    pub fn guest_devices(&self, fluxer_user_id: &str) -> usize {
+        self.guests_on
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(fluxer_user_id)
+            .copied()
+            .unwrap_or(0)
+    }
+
     /// A guest's microphone connected (`true`) or went away; they count as in voice while one
-    /// of their devices is connected.
+    /// of their devices is connected. The host's window hears of every device that comes or goes.
     pub fn set_guest_connected(&self, fluxer_user_id: &str, on: bool) {
         let changed = {
             let mut guests = self.guests_on.lock().unwrap_or_else(|p| p.into_inner());
@@ -79,6 +89,7 @@ impl Hub {
         if changed {
             let _ = self.sender.send(Event::Presence(self.presence()));
         }
+        self.room_changed();
     }
 
     /// Records that someone's microphone page is switched off (`true`) or on again, and tells

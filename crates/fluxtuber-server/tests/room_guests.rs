@@ -256,6 +256,19 @@ async fn a_guest_talks_with_their_own_microphone() {
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     }
     assert!(talking, "the guest talks on stream");
+    let room: Value = http
+        .get(format!("{inside}/api/room"))
+        .send()
+        .await
+        .expect("room")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(
+        room["mics"],
+        json!({"777@fluxer.app": 1}),
+        "the host sees the guest's microphone"
+    );
 
     // Three devices at most.
     let second = mic(&door, &session, "https://tuber.example")
