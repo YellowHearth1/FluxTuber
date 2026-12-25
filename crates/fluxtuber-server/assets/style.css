@@ -69,6 +69,7 @@ fieldset.choice { border: 1px solid var(--border); border-radius: 8px; padding: 
 label.row { flex-wrap: nowrap; align-items: flex-start; }
 
 /* Microphone page: the loudness bar with the threshold mark. */
+.pair-code { font: 600 2rem/1.2 ui-monospace, monospace; letter-spacing: 0.15em; }
 .mic-meter { position: relative; height: 14px; border-radius: 7px; background: var(--border); overflow: hidden; }
 #mic-bar, #guest-mic-bar { height: 100%; width: 0; background: var(--accent); transition: width 60ms linear; }
 #mic-mark, #guest-mic-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: currentColor; }

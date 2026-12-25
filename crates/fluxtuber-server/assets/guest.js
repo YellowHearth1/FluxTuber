@@ -59,6 +59,7 @@
     $("guest-mic-off").hidden = me.standing !== "member" || me.mics !== false;
     showAvatar(me.avatar);
     $("guest-in").hidden = false;
+    document.dispatchEvent(new CustomEvent("ft-standing", { detail: me }));
     if (me.standing === "waiting") setTimeout(standing, 10000);
   }
 

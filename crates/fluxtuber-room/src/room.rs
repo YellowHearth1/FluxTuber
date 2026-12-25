@@ -173,6 +173,9 @@ pub struct Room {
     pub bans: Vec<Ban>,
     #[serde(default)]
     pub sessions: Vec<Session>,
+    /// Guests' own FluxTuber programs that talk for them (`devices.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub devices: Vec<crate::devices::Device>,
 }
 
 /// Why an invite does not let anyone in.
@@ -204,7 +207,7 @@ pub enum Standing {
 }
 
 /// Constant-time comparison of two hashes.
-fn same(a: &str, b: &str) -> bool {
+pub(crate) fn same(a: &str, b: &str) -> bool {
     a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |d, (x, y)| d | (x ^ y)) == 0
 }
 
@@ -487,6 +490,7 @@ impl Room {
 
     fn end_sessions_of(&mut self, person: &str) {
         self.sessions.retain(|s| s.person != person);
+        self.devices.retain(|d| d.person != person);
     }
 
     /// Drops what has run out: old requests and sessions, and invites that can no longer be

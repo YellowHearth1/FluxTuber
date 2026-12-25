@@ -36,6 +36,7 @@ pub fn routes() -> Router<Arc<AppState>> {
         )
         .route("/api/room/invites", post(add_invite))
         .route("/api/room/invites/{id}", delete(revoke_invite))
+        .route("/api/room/devices/{id}", delete(revoke_device))
         .route("/api/room/people/{person}/approve", post(approve))
         .route("/api/room/people/{person}/deny", post(deny))
         .route("/api/room/people/{person}/kick", post(kick))
@@ -86,6 +87,13 @@ fn room_view(state: &AppState, room: &Room) -> Value {
         "requests": room.requests,
         "members": room.members,
         "bans": room.bans,
+        // Guests' paired programs, without their token hashes.
+        "devices": room.devices.iter().map(|d| json!({
+            "id": d.id,
+            "person": d.person,
+            "name": d.name,
+            "created_at": d.created_at,
+        })).collect::<Vec<_>>(),
         // How many devices of each member talk through their own microphone now.
         "mics": room
             .members
@@ -219,6 +227,15 @@ async fn revoke_invite(State(state): State<Arc<AppState>>, Path(id): Path<String
     match state.room.change(|room| room.revoke_invite(&id)) {
         Ok(true) => view(State(state)).await,
         Ok(false) => api_error(StatusCode::NOT_FOUND, "no_such_invite", id),
+        Err(e) => crate::http::library_error(e),
+    }
+}
+
+/// The host takes back a guest's paired program; it can not talk any more.
+async fn revoke_device(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    match state.room.change(|room| room.revoke_device(&id)) {
+        Ok(true) => view(State(state)).await,
+        Ok(false) => api_error(StatusCode::NOT_FOUND, "no_such_device", id),
         Err(e) => crate::http::library_error(e),
     }
 }

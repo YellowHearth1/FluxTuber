@@ -49,12 +49,18 @@ pub const ROUTES: &[&str] = &[
     "/guest/leave",
     "/guest/avatar",
     "/guest/ws",
+    "/guest/pair",
+    "/guest/pair/collect",
+    "/guest/api/pair/{id}",
+    "/guest/pair/{id}/approve",
+    "/guest/pair/{id}/deny",
     "/auth/fluxer/start",
     "/auth/fluxer/callback",
     "/assets/style.css",
     "/assets/i18n.js",
     "/assets/guest.js",
     "/assets/guest-mic.js",
+    "/assets/guest-pair.js",
     "/assets/mic-worklet.js",
 ];
 
@@ -94,9 +100,14 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(|| crate::assets::asset_named("guest-mic.js")),
         )
         .route(
+            "/assets/guest-pair.js",
+            get(|| crate::assets::asset_named("guest-pair.js")),
+        )
+        .route(
             "/assets/mic-worklet.js",
             get(|| crate::assets::asset_named("mic-worklet.js")),
         )
+        .merge(crate::pairing::routes())
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .with_state(state)
 }
@@ -190,7 +201,7 @@ async fn page() -> Response {
 }
 
 /// The address that connected; `0.0.0.0` when the server was started without addresses (tests).
-struct Peer(SocketAddr);
+pub(crate) struct Peer(pub(crate) SocketAddr);
 
 impl<S: Send + Sync> axum::extract::FromRequestParts<S> for Peer {
     type Rejection = std::convert::Infallible;

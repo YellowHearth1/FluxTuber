@@ -47,6 +47,8 @@ pub struct Public {
     /// The instance whose API could not be found, and when: it is not asked again for a while,
     /// so strangers opening pages can not make FluxTuber knock on the instance over and over.
     api_failed: Mutex<Option<(String, u64)>>,
+    /// Guests' programs being paired (`pairing.rs`).
+    pub(crate) pairs: crate::pairing::Pairs,
 }
 
 /// How long a failed look for the Fluxer API is remembered, in seconds.

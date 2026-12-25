@@ -37,6 +37,17 @@
         </label>
         <button id="guest-avatar-send" class="primary" data-t="guestAvatarSend" disabled></button>
       </div>
+      <div id="guest-pair" hidden>
+        <h2 data-t="guestPairTitle"></h2>
+        <p id="guest-pair-ask"></p>
+        <p class="pair-code" id="guest-pair-code"></p>
+        <p class="muted" data-t="guestPairHint"></p>
+        <div class="row">
+          <button id="guest-pair-yes" class="primary" data-t="guestPairYes"></button>
+          <button id="guest-pair-no" data-t="guestPairNo"></button>
+        </div>
+      </div>
+      <p id="guest-pair-done" role="status" hidden></p>
       <p id="guest-mic-off" class="muted" data-t="guestMicOff" hidden></p>
       <div id="guest-mic" hidden>
         <h2 data-t="guestMicTitle"></h2>
@@ -70,5 +81,6 @@
 <script src="/assets/i18n.js"></script>
 <script src="/assets/guest.js"></script>
 <script src="/assets/guest-mic.js"></script>
+<script src="/assets/guest-pair.js"></script>
 </body>
 </html>

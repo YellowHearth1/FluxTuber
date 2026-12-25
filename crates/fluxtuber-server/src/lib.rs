@@ -25,6 +25,7 @@ pub mod local_mic_http;
 pub mod mic_http;
 pub mod moods;
 pub mod moods_http;
+pub mod pairing;
 pub mod presence;
 pub mod public;
 pub mod public_http;

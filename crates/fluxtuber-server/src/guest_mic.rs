@@ -1,5 +1,6 @@
 //! A guest's own microphone, through the public door (docs/instance-voice/DESIGN.md §6.1,
-//! §6.2): `GET /guest/ws` from the guest page. The page measures loudness on the guest's own
+//! §6.2): `GET /guest/ws` from the guest page, or from the guest's own FluxTuber program with
+//! `Authorization: Bearer <device token>` (pairing.rs). The page measures loudness on the guest's own
 //! device and sends only whether they talk and how loud, in 16 steps; no sound ever leaves
 //! their device.
 //!
@@ -63,16 +64,24 @@ pub async fn socket(
     headers: HeaderMap,
     ws: WebSocketUpgrade,
 ) -> Response {
-    let public = state.public_host.as_deref().unwrap_or_default();
-    let origin = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok());
-    if origin != Some(&format!("https://{public}")) {
-        return api_error(
-            StatusCode::FORBIDDEN,
-            "other_site",
-            "only the guest page may talk",
-        );
-    }
-    let Some(person) = crate::public_http::guest(&state, &headers) else {
+    let device = bearer(&headers);
+    let person = match &device {
+        // A paired program: no browser, so no cookie and no page origin to check.
+        Some(token) => state.room.read(|room| room.device_person(token)),
+        None => {
+            let public = state.public_host.as_deref().unwrap_or_default();
+            let origin = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok());
+            if origin != Some(&format!("https://{public}")) {
+                return api_error(
+                    StatusCode::FORBIDDEN,
+                    "other_site",
+                    "only the guest page may talk",
+                );
+            }
+            crate::public_http::guest(&state, &headers)
+        }
+    };
+    let Some(person) = person else {
         return api_error(StatusCode::UNAUTHORIZED, "signed_out", "not signed in");
     };
     if state.room.read(|room| room.standing(&person)) != Standing::Member {
@@ -97,7 +106,7 @@ pub async fn socket(
     }
     ws.max_message_size(MAX_FRAME)
         .on_upgrade(move |socket| async move {
-            listen(socket, &state, &person, &id).await;
+            listen(socket, &state, &person, &id, device.as_deref()).await;
             state.public.close_device(&person);
         })
 }
@@ -109,7 +118,20 @@ async fn send(socket: &mut WebSocket, value: serde_json::Value) -> bool {
         .is_ok()
 }
 
-async fn listen(mut socket: WebSocket, state: &AppState, person: &str, id: &str) {
+/// The device token of a paired program, from `Authorization: Bearer`.
+fn bearer(headers: &HeaderMap) -> Option<String> {
+    let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    let token = value.strip_prefix("Bearer ")?.trim();
+    (!token.is_empty() && token.len() <= 200).then(|| token.to_owned())
+}
+
+async fn listen(
+    mut socket: WebSocket,
+    state: &AppState,
+    person: &str,
+    id: &str,
+    device: Option<&str>,
+) {
     if !send(&mut socket, json!({"t": "status", "standing": "member"})).await {
         return;
     }
@@ -124,7 +146,14 @@ async fn listen(mut socket: WebSocket, state: &AppState, person: &str, id: &str)
     loop {
         let message = tokio::select! {
             _ = recheck.tick() => {
-                let standing = state.room.read(|room| room.standing(person));
+                let (standing, revoked) = state.room.read(|room| {
+                    let revoked = device.is_some_and(|t| room.device_person(t).is_none());
+                    (room.standing(person), revoked)
+                });
+                if revoked {
+                    let _ = send(&mut socket, json!({"t": "status", "standing": "revoked"})).await;
+                    break;
+                }
                 if standing != Standing::Member {
                     let _ = send(&mut socket, json!({"t": "status", "standing": standing})).await;
                     break;

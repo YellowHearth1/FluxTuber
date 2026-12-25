@@ -225,13 +225,22 @@ host:  state matches cookie and is unused → POST /v1/oauth2/token (client_id, 
 
 The app cannot hold a client secret, so it borrows the browser sign-in:
 
-1. App: `POST /guest/pair {invite_token, device_name}` → `{pair_id, pair_secret, code: "K7M-4QX",
-   sign_in_url, expires_in: 600}`.
+1. App: `POST /guest/pair {invite, device_name}` (the invite only when the guest is not in the
+   room yet) → `{pair_id, pair_secret, code: "K7M-4QX", sign_in_url, expires_in: 600}`.
 2. App opens the system browser at `sign_in_url` (the join page with `?pair=<pair_id>`) and shows
    the code. The guest signs in with Fluxer (§5.2); the page then asks «Чи бачиш у програмі код
    K7M-4QX?» and the guest confirms. Matching codes stop a pairing link someone else started.
 3. App polls `POST /guest/pair/collect {pair_id, pair_secret}` (every 2 s, 60 per minute cap):
-   `waiting` → `approved {device_token, member}` | `denied` | `gone`.
+   `waiting` → `approved {device_token, person}` | `denied` | `gone`. The token is handed out
+   once; a wrong secret reads as `gone`.
+
+Built (`src/pairing.rs`, room `devices.rs`): pairings live in memory for 10 minutes, at most 100;
+the page keeps the pairing id in the tab's session storage while the guest signs in and asks
+through `GET /guest/api/pair/{id}` and `POST /guest/pair/{id}/approve|deny`. A member has at most
+5 programs (the oldest goes); the host sees them in `/api/room` `devices` (no token or hash) and
+takes one back with `DELETE /api/room/devices/{id}`; leaving, a kick or a ban ends them all. The
+program talks on `/guest/ws` with `Authorization: Bearer <device token>`; a token taken back
+closes its socket with `{"t":"status","standing":"revoked"}`.
 
 This is the SyrnykCast app-pairing shape FluxTuber already speaks as a client
 (`fluxtuber-redeems`), so it is known. The device token is 256 bits, stored hashed,
