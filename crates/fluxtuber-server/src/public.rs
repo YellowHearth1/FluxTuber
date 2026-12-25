@@ -42,6 +42,8 @@ pub struct Public {
     pending: Mutex<HashMap<String, Pending>>,
     knocks: Mutex<Knocks>,
     api: Mutex<Option<(String, String)>>,
+    /// Open microphone sockets per guest.
+    devices: Mutex<HashMap<String, usize>>,
 }
 
 impl Public {
@@ -90,6 +92,28 @@ impl Public {
         }
         entry.1 += 1;
         entry.1 <= per_minute
+    }
+
+    /// Counts a guest's new microphone socket; false when they already have `max` open.
+    pub fn open_device(&self, person: &str, max: usize) -> bool {
+        let mut devices = self.devices.lock().unwrap_or_else(|p| p.into_inner());
+        let open = devices.entry(person.to_owned()).or_insert(0);
+        if *open >= max {
+            return false;
+        }
+        *open += 1;
+        true
+    }
+
+    /// A guest's microphone socket closed.
+    pub fn close_device(&self, person: &str) {
+        let mut devices = self.devices.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(open) = devices.get_mut(person) {
+            *open = open.saturating_sub(1);
+            if *open == 0 {
+                devices.remove(person);
+            }
+        }
     }
 
     /// The Fluxer API address of `instance`, from the cache.

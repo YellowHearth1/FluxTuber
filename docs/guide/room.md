@@ -85,6 +85,21 @@ For friends' avatars to show without a check, untick "New guest avatars wait for
 "Room rules". When a friend leaves the room or you send them out, their avatar goes from the
 stream and from the library.
 
+## 7. Your friend's microphone
+
+If there is no Fluxer bot, or your friend is not in the voice channel, your friend can talk
+through their own microphone in the browser:
+
+1. On their page in the room, they press "Listen to the microphone" and let the browser use it.
+2. The "Loudness that counts as talking" slider sets from which loudness the avatar talks. The
+   bar shows how loud it is now.
+3. While the page is open, they are on stream, and their avatar talks with them.
+
+Their browser measures the loudness, on their own device. All that reaches you is whether they
+talk and a loudness from 0 to 15; the sound goes nowhere. A friend can listen from three devices
+at once. On a phone the microphone usually stops when the tab goes to the background, so a
+computer works better.
+
 ## If something goes wrong
 
 - **"Keep out"** keeps a person out whatever invite they bring. "Let try again" lets them come

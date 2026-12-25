@@ -48,11 +48,14 @@ pub const ROUTES: &[&str] = &[
     "/guest/sign-out",
     "/guest/leave",
     "/guest/avatar",
+    "/guest/ws",
     "/auth/fluxer/start",
     "/auth/fluxer/callback",
     "/assets/style.css",
     "/assets/i18n.js",
     "/assets/guest.js",
+    "/assets/guest-mic.js",
+    "/assets/mic-worklet.js",
 ];
 
 /// The public door's router.
@@ -71,6 +74,7 @@ pub fn router(state: Arc<AppState>) -> Router {
                 crate::guest_avatars::MAX_GUEST_AVATAR_BYTES,
             )),
         )
+        .route("/guest/ws", get(crate::guest_mic::socket))
         .route("/auth/fluxer/start", post(start))
         .route("/auth/fluxer/callback", get(callback))
         .route(
@@ -84,6 +88,14 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route(
             "/assets/guest.js",
             get(|| crate::assets::asset_named("guest.js")),
+        )
+        .route(
+            "/assets/guest-mic.js",
+            get(|| crate::assets::asset_named("guest-mic.js")),
+        )
+        .route(
+            "/assets/mic-worklet.js",
+            get(|| crate::assets::asset_named("mic-worklet.js")),
         )
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .with_state(state)
@@ -232,7 +244,7 @@ async fn invite(
 }
 
 /// The signed-in guest, from the session cookie.
-fn guest(state: &AppState, headers: &HeaderMap) -> Option<String> {
+pub(crate) fn guest(state: &AppState, headers: &HeaderMap) -> Option<String> {
     let token = cookie(headers, SESSION_COOKIE)?;
     state
         .room

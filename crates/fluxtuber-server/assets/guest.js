@@ -54,6 +54,7 @@
     $("guest-leave").textContent = me.standing === "waiting" ? t("guestCancel") : t("guestLeave");
     $("guest-leave").hidden = me.standing !== "member" && me.standing !== "waiting";
     $("guest-avatar").hidden = me.standing !== "member";
+    $("guest-mic").hidden = me.standing !== "member";
     showAvatar(me.avatar);
     $("guest-in").hidden = false;
     if (me.standing === "waiting") setTimeout(standing, 10000);

@@ -37,6 +37,22 @@
         </label>
         <button id="guest-avatar-send" class="primary" data-t="guestAvatarSend" disabled></button>
       </div>
+      <div id="guest-mic" hidden>
+        <h2 data-t="guestMicTitle"></h2>
+        <p class="muted" data-t="guestMicHint"></p>
+        <div class="mic-meter" aria-hidden="true"><div id="guest-mic-bar"></div><div id="guest-mic-mark"></div></div>
+        <p id="guest-mic-talking" role="status"></p>
+        <label class="field">
+          <span id="guest-mic-threshold-label"></span>
+          <input id="guest-mic-threshold" type="range" min="0" max="100" step="1" value="35">
+        </label>
+        <div class="row">
+          <button id="guest-mic-start" class="primary" data-t="guestMicStart"></button>
+          <button id="guest-mic-stop" data-t="micStop" hidden></button>
+          <button id="guest-mic-mute" data-t="micMute" aria-pressed="false" hidden></button>
+        </div>
+        <p id="guest-mic-status" role="status"></p>
+      </div>
       <div class="row">
         <form method="post" action="/guest/leave">
           <button id="guest-leave"></button>
@@ -52,5 +68,6 @@
 </main>
 <script src="/assets/i18n.js"></script>
 <script src="/assets/guest.js"></script>
+<script src="/assets/guest-mic.js"></script>
 </body>
 </html>

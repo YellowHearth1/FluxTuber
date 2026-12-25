@@ -14,6 +14,7 @@ pub mod effects_lib;
 pub mod fluxer;
 pub mod fluxer_http;
 pub mod guest_avatars;
+pub mod guest_mic;
 pub mod health;
 pub mod http;
 pub mod hub;

@@ -153,6 +153,9 @@ pub struct Hub {
     mic_pages: std::sync::atomic::AtomicUsize,
     /// People whose microphone page is switched off, shown as muted like a muted Fluxer user.
     mic_muted: Mutex<BTreeSet<String>>,
+    /// Guests of the room whose own microphone is connected, with how many of their devices
+    /// are: they count as in voice.
+    guests_on: Mutex<BTreeMap<String, usize>>,
 }
 
 impl Default for Hub {
@@ -176,6 +179,7 @@ impl Hub {
             moods: Mutex::new(Moods::default()),
             mic_pages: std::sync::atomic::AtomicUsize::new(0),
             mic_muted: Mutex::new(BTreeSet::new()),
+            guests_on: Mutex::new(BTreeMap::new()),
         }
     }
 
@@ -264,7 +268,32 @@ impl Hub {
             .clone();
         let off = self.mic_muted.lock().unwrap_or_else(|p| p.into_inner());
         presence.muted.extend(off.iter().cloned());
+        let guests = self.guests_on.lock().unwrap_or_else(|p| p.into_inner());
+        presence.in_voice.extend(guests.keys().cloned());
         presence
+    }
+
+    /// A guest's microphone connected (`true`) or went away; they count as in voice while one
+    /// of their devices is connected.
+    pub fn set_guest_connected(&self, fluxer_user_id: &str, on: bool) {
+        let changed = {
+            let mut guests = self.guests_on.lock().unwrap_or_else(|p| p.into_inner());
+            let count = guests.entry(fluxer_user_id.to_owned()).or_insert(0);
+            let before = *count > 0;
+            if on {
+                *count += 1;
+            } else {
+                *count = count.saturating_sub(1);
+            }
+            let after = *count > 0;
+            if !after {
+                guests.remove(fluxer_user_id);
+            }
+            before != after
+        };
+        if changed {
+            let _ = self.sender.send(Event::Presence(self.presence()));
+        }
     }
 
     /// Records that someone's microphone page is switched off (`true`) or on again, and tells

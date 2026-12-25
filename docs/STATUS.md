@@ -35,8 +35,9 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   2026-12-25 `hit_check.js` (parts knocked back by a thrown effect) and `bend_check.js` (a tail
   at rest and wagging) were added and passed, and `mic_check.js` now also checks the
   microphone hotkeys and push-to-talk. The same day `guest_check.js` (the guest page of the
-  public door, from signing in through a stand-in Fluxer to a sent avatar the host shows) was
-  added and passed.
+  public door, from signing in through a stand-in Fluxer to a sent avatar the host shows) and
+  `guest_mic_check.js` (the guest's microphone with a made-up voice, every frame the page
+  sends) were added and passed.
 - The room for friends: invites, sign-in with Fluxer (PKCE, one-time state, a refused bot, the
   token revoked) and the host's buttons are tested against a stand-in Fluxer API
   (`crates/fluxtuber-server/tests/room.rs`), and the «Кімната» page was clicked through on X11.
@@ -110,8 +111,10 @@ Friends can come in by an invite link and sign in with Fluxer, through a public 
 host's Caddy ([guide](guide/room.md)); the host lets them in, sends them out or keeps them out
 on the «Кімната» page. Guests send their own avatars from their page, and the host looks at every
 picture before it shows (or lets them show at once). Guides cover a home port, a VPS with WireGuard or an SSH tunnel,
-and Cloudflare Tunnel ([other ways](guide/room-ways.md)). Still missing: guests' own microphones
-(stage E2).
+and Cloudflare Tunnel ([other ways](guide/room-ways.md)). Guests can also talk through their
+own microphone on their page: it measures loudness on their device and sends only talking and
+a loudness step. Still missing: joining from the guest's own FluxTuber app instead of the
+browser, and linking two FluxTubers (stages E3 and E4).
 
 ## Still missing for shared overlays
 
