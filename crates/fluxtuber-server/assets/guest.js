@@ -53,8 +53,49 @@
     $("guest-standing").textContent = say.replace("{name}", name);
     $("guest-leave").textContent = me.standing === "waiting" ? t("guestCancel") : t("guestLeave");
     $("guest-leave").hidden = me.standing !== "member" && me.standing !== "waiting";
+    $("guest-avatar").hidden = me.standing !== "member";
+    showAvatar(me.avatar);
     $("guest-in").hidden = false;
+    if (me.standing === "waiting") setTimeout(standing, 10000);
   }
+
+  function showAvatar(avatar) {
+    const line = $("guest-avatar-state");
+    if (!avatar) {
+      line.textContent = t("guestAvatarNone");
+      return;
+    }
+    const say = { pending: "guestAvatarPending", shown: "guestAvatarShown", refused: "guestAvatarRefused" };
+    line.textContent = t(say[avatar.review] || "guestAvatarNone").replace("{name}", avatar.name || "");
+  }
+
+  async function sendAvatar() {
+    const file = $("guest-avatar-file").files[0];
+    if (!file) return;
+    $("guest-avatar-send").disabled = true;
+    $("guest-problem").hidden = true;
+    try {
+      const reply = await fetch("/guest/avatar", {
+        method: "PUT",
+        headers: { "Content-Type": "application/x-fluxtuber" },
+        body: file,
+      });
+      if (!reply.ok) {
+        const why = reply.status === 413 ? "too_big" : reply.status === 429 ? "slow_down"
+          : reply.status === 422 ? "bad_avatar" : "server";
+        problem(why);
+        return;
+      }
+      await standing();
+    } finally {
+      $("guest-avatar-send").disabled = false;
+    }
+  }
+
+  $("guest-avatar-file").addEventListener("change", () => {
+    $("guest-avatar-send").disabled = !$("guest-avatar-file").files.length;
+  });
+  $("guest-avatar-send").addEventListener("click", sendAvatar);
 
   ftTranslatePage();
   const error = new URLSearchParams(location.search).get("e");

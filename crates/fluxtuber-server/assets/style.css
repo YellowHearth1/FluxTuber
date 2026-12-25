@@ -72,3 +72,26 @@ label.row { flex-wrap: nowrap; align-items: flex-start; }
 .mic-meter { position: relative; height: 14px; border-radius: 7px; background: var(--border); overflow: hidden; }
 #mic-bar { height: 100%; width: 0; background: var(--accent); transition: width 60ms linear; }
 #mic-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: currentColor; }
+
+/* The host's look at a guest's avatar: every picture on a checkerboard, so see-through parts
+   show as see-through. */
+.review-pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.review-pictures figure {
+  margin: 0;
+  max-width: 220px;
+}
+.review-pictures img {
+  display: block;
+  max-width: 220px;
+  max-height: 220px;
+  background: repeating-conic-gradient(#c8c8c8 0 25%, #ffffff 0 50%) 0 0 / 16px 16px;
+}
+.review-pictures figcaption {
+  font-size: 0.8em;
+  overflow-wrap: anywhere;
+}

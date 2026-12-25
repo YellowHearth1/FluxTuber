@@ -72,6 +72,19 @@ stream. It stays on your computer only.
 
 With "Let people in without asking me", a friend with that link comes in at once.
 
+## 6. Your friend's avatar
+
+1. Your friend puts an avatar together in FluxTuber ([guide](avatar.md)) and saves it as a
+   `.fluxtuber` file.
+2. On their page in the room, they choose that file and press "Send the avatar".
+3. "Look at it" appears next to them on the "Room" page. It shows every picture in the avatar.
+4. Press "Show the avatar", and your friend shows up on stream with it whenever they are in the
+   voice channel. "Do not take it" turns it down, and they can send another one.
+
+For friends' avatars to show without a check, untick "New guest avatars wait for my check" under
+"Room rules". When a friend leaves the room or you send them out, their avatar goes from the
+stream and from the library.
+
 ## If something goes wrong
 
 - **"Keep out"** keeps a person out whatever invite they bring. "Let try again" lets them come

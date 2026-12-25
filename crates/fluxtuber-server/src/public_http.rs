@@ -12,7 +12,7 @@ use axum::extract::{ConnectInfo, Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Redirect, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::{Form, Json};
 use fluxtuber_fluxer::oauth::{Client, UserInfo};
 use fluxtuber_room::{Profile, Refused, Standing, b64, sha256};
@@ -47,6 +47,7 @@ pub const ROUTES: &[&str] = &[
     "/guest/api/me",
     "/guest/sign-out",
     "/guest/leave",
+    "/guest/avatar",
     "/auth/fluxer/start",
     "/auth/fluxer/callback",
     "/assets/style.css",
@@ -64,6 +65,12 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/guest/api/me", get(me))
         .route("/guest/sign-out", post(sign_out))
         .route("/guest/leave", post(leave))
+        .route(
+            "/guest/avatar",
+            put(upload).layer(axum::extract::DefaultBodyLimit::max(
+                crate::guest_avatars::MAX_GUEST_AVATAR_BYTES,
+            )),
+        )
         .route("/auth/fluxer/start", post(start))
         .route("/auth/fluxer/callback", get(callback))
         .route(
@@ -104,21 +111,66 @@ async fn guard(State(state): State<Arc<AppState>>, req: Request, next: Next) -> 
     {
         return (StatusCode::FORBIDDEN, "cross-site form").into_response();
     }
+    let page = req.uri().path().starts_with("/join/") || req.uri().path() == "/guest";
     let mut response = next.run(req).await;
+    // A form may lead only here and to the Fluxer instance the sign-in goes to. The page with
+    // the form must name it, so a page asks the instance where its API is, once.
+    let fluxer = match state.fluxer.oauth() {
+        Some((instance, _, _)) if page => fluxer_api(&state, &instance).await,
+        Some((instance, _, _)) => state.public.cached_api(&instance),
+        None => None,
+    }
+    .and_then(|api| origin_of(&api));
+    let policy = format!(
+        "default-src 'self'; img-src 'self' https:; frame-ancestors 'none'; form-action 'self'{}",
+        fluxer.map(|o| format!(" {o}")).unwrap_or_default()
+    );
     let h = response.headers_mut();
     for (name, value) in [
         ("referrer-policy", "no-referrer"),
         ("x-frame-options", "DENY"),
         ("x-content-type-options", "nosniff"),
         ("cache-control", "no-store"),
-        (
-            "content-security-policy",
-            "default-src 'self'; img-src 'self' https:; frame-ancestors 'none'; form-action 'self' https:",
-        ),
     ] {
         h.insert(name, HeaderValue::from_static(value));
     }
+    if let Ok(policy) = HeaderValue::from_str(&policy) {
+        h.insert("content-security-policy", policy);
+    }
     response
+}
+
+/// `https://api.example:8443` from an address with a path, for a content security policy.
+/// `None` for anything that is not a plain http(s) address.
+fn origin_of(url: &str) -> Option<String> {
+    let (scheme, rest) = url.split_once("://")?;
+    if scheme != "https" && scheme != "http" {
+        return None;
+    }
+    let host = rest.split(['/', '?', '#']).next()?;
+    let safe = !host.is_empty()
+        && host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b':' | b'[' | b']'));
+    safe.then(|| format!("{scheme}://{host}"))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn an_origin_is_the_scheme_and_host() {
+        assert_eq!(
+            super::origin_of("https://api.fluxer.app/v1").as_deref(),
+            Some("https://api.fluxer.app")
+        );
+        assert_eq!(
+            super::origin_of("http://127.0.0.1:8080").as_deref(),
+            Some("http://127.0.0.1:8080")
+        );
+        assert_eq!(super::origin_of("javascript:alert(1)"), None);
+        assert_eq!(super::origin_of("https://a b/"), None);
+        assert_eq!(super::origin_of("https://x;script-src *"), None);
+    }
 }
 
 async fn page() -> Response {
@@ -196,7 +248,11 @@ async fn me(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response 
     };
     state.room.read(|room| {
         let name = room.profile(&person).map(|p| p.name().to_owned());
-        Json(json!({"standing": room.standing(&person), "name": name})).into_response()
+        let avatar = room
+            .avatar(&person)
+            .map(|a| json!({"review": a.review, "name": a.name}));
+        Json(json!({"standing": room.standing(&person), "name": name, "avatar": avatar}))
+            .into_response()
     })
 }
 
@@ -226,12 +282,71 @@ async fn leave(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Respon
             .read(|room| room.profile(&person).map(|p| p.name().to_owned()))
             .unwrap_or_default();
         let _ = state.room.change(|room| room.leave(&person));
+        crate::guest_avatars::forget(&state, &person).await;
         state.room.log("left", &person, &name);
     }
     let mut r = Redirect::to("/guest").into_response();
     r.headers_mut()
         .insert(header::SET_COOKIE, clear(SESSION_COOKIE));
     r
+}
+
+/// Sends a member's avatar file, at most a few a minute.
+const AVATARS_PER_MINUTE: u32 = 6;
+
+/// `PUT /guest/avatar` with a `.fluxtuber` file: the member's own avatar.
+async fn upload(
+    State(state): State<Arc<AppState>>,
+    Peer(peer): Peer,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    if !state.public.allow(
+        "avatar",
+        state.public.visitor(peer, &headers),
+        AVATARS_PER_MINUTE,
+        now(),
+    ) {
+        return too_many();
+    }
+    let Some(person) = guest(&state, &headers) else {
+        return api_error(StatusCode::UNAUTHORIZED, "signed_out", "not signed in");
+    };
+    if state.room.read(|room| room.standing(&person)) != Standing::Member {
+        return api_error(StatusCode::FORBIDDEN, "not_a_member", "not in the room yet");
+    }
+    let content_type = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default();
+    if content_type != crate::http::UPLOAD_CONTENT_TYPE {
+        return api_error(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "wrong_content_type",
+            crate::http::UPLOAD_CONTENT_TYPE,
+        );
+    }
+    let (bytes, name) = match crate::guest_avatars::check(body.to_vec()).await {
+        Ok(checked) => checked,
+        Err(_) => {
+            return api_error(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "bad_avatar_file",
+                "not a FluxTuber avatar",
+            );
+        }
+    };
+    match crate::guest_avatars::receive(&state, &person, bytes, &name).await {
+        Ok(review) => Json(json!({"review": review})).into_response(),
+        Err(e) => {
+            warn!("could not keep a guest's avatar: {e}");
+            api_error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "server",
+                "could not keep it",
+            )
+        }
+    }
 }
 
 #[derive(Deserialize)]

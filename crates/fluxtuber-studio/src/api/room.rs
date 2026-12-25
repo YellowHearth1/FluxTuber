@@ -69,6 +69,26 @@ pub struct Guest {
     pub username: String,
     #[serde(default)]
     pub global_name: Option<String>,
+    /// The avatar they sent, members only.
+    #[serde(default)]
+    pub avatar: Option<GuestAvatar>,
+}
+
+/// Where a guest's avatar stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Review {
+    Pending,
+    Shown,
+    Refused,
+}
+
+/// The avatar a guest sent.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct GuestAvatar {
+    #[serde(default)]
+    pub name: String,
+    pub review: Review,
 }
 
 impl Guest {
@@ -111,6 +131,10 @@ pub enum PersonAction {
     Kick,
     Ban,
     Unban,
+    /// Show the avatar the guest sent.
+    ShowAvatar,
+    /// Do not take the avatar the guest sent.
+    RefuseAvatar,
 }
 
 impl PersonAction {
@@ -121,6 +145,8 @@ impl PersonAction {
             Self::Kick => "kick",
             Self::Ban => "ban",
             Self::Unban => "unban",
+            Self::ShowAvatar => "avatar/show",
+            Self::RefuseAvatar => "avatar/refuse",
         }
     }
 }
@@ -147,6 +173,11 @@ fn segment(person: &str) -> String {
 }
 
 impl Client {
+    /// The page where the host looks at the avatar a guest sent.
+    pub fn review_url(&self, person: &str) -> String {
+        format!("{}/room-review?person={}", self.base, segment(person))
+    }
+
     /// Reads the room.
     pub async fn room(&self) -> Result<RoomView, ApiError> {
         self.get("/api/room").await

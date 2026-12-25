@@ -4,7 +4,7 @@
 use iced::widget::{Column, checkbox, column, row, text_input};
 use iced::{Alignment, Element, Length};
 
-use crate::api::{Guest, InviteView, PersonAction, RoomView};
+use crate::api::{Guest, InviteView, PersonAction, Review, RoomView};
 use crate::app::{App, Lasts, Message, RoomMsg};
 use crate::i18n::t;
 use crate::theme::{Colors, size};
@@ -35,12 +35,49 @@ fn person_button<'a>(
     let message = Some(Message::Room(RoomMsg::Person(person.to_owned(), action)));
     match action {
         PersonAction::Ban => widgets::danger(label, message, c),
-        PersonAction::Approve => widgets::primary(label, message, c),
+        PersonAction::Approve | PersonAction::ShowAvatar => widgets::primary(label, message, c),
         _ => widgets::secondary(label, message, c),
     }
 }
 
 /// One person with their buttons.
+/// What the guest's avatar is doing, in a line.
+fn avatar_line(guest: &Guest) -> Option<String> {
+    let a = guest.avatar.as_ref()?;
+    let name = widgets::short(&a.name, widgets::NAME_CHARS);
+    Some(match a.review {
+        Review::Pending => t!("room-avatar-pending", name = name),
+        Review::Shown => t!("room-avatar-shown", name = name),
+        Review::Refused => t!("room-avatar-refused", name = name),
+    })
+}
+
+/// The look and the two decisions for an avatar that waits.
+fn avatar_buttons<'a>(app: &App, guest: &Guest, c: Colors) -> Vec<Element<'a, Message>> {
+    if guest.avatar.as_ref().map(|a| a.review) != Some(Review::Pending) {
+        return Vec::new();
+    }
+    vec![
+        widgets::secondary(
+            t!("room-avatar-look"),
+            Some(Message::OpenUrl(app.client.review_url(&guest.person))),
+            c,
+        ),
+        person_button(
+            t!("room-avatar-show"),
+            &guest.person,
+            PersonAction::ShowAvatar,
+            c,
+        ),
+        person_button(
+            t!("room-avatar-refuse"),
+            &guest.person,
+            PersonAction::RefuseAvatar,
+            c,
+        ),
+    ]
+}
+
 fn guest_row<'a>(
     guest: &Guest,
     buttons: Vec<Element<'a, Message>>,
@@ -51,6 +88,7 @@ fn guest_row<'a>(
             widgets::body(widgets::short(guest.name(), widgets::NAME_CHARS)),
             widgets::muted(format!("@{}", guest.username), c),
         ]
+        .push(avatar_line(guest).map(|line| widgets::muted(line, c)))
         .width(Length::Fill),
         widgets::actions(buttons),
     ]
@@ -189,7 +227,7 @@ fn invites<'a>(room: &'a RoomView, c: Colors) -> Option<Element<'a, Message>> {
     Some(widgets::card(list, c))
 }
 
-fn people<'a>(room: &'a RoomView, c: Colors) -> Vec<Element<'a, Message>> {
+fn people<'a>(app: &App, room: &'a RoomView, c: Colors) -> Vec<Element<'a, Message>> {
     let mut cards = Vec::new();
     if !room.requests.is_empty() {
         let mut list = Column::new()
@@ -217,14 +255,20 @@ fn people<'a>(room: &'a RoomView, c: Colors) -> Vec<Element<'a, Message>> {
         list = list.push(widgets::muted(t!("room-members-none"), c));
     }
     for g in &room.members {
-        list = list.push(guest_row(
-            g,
-            vec![
-                person_button(t!("room-kick"), &g.person, PersonAction::Kick, c),
-                person_button(t!("room-ban"), &g.person, PersonAction::Ban, c),
-            ],
+        let mut buttons = avatar_buttons(app, g, c);
+        buttons.push(person_button(
+            t!("room-kick"),
+            &g.person,
+            PersonAction::Kick,
             c,
         ));
+        buttons.push(person_button(
+            t!("room-ban"),
+            &g.person,
+            PersonAction::Ban,
+            c,
+        ));
+        list = list.push(guest_row(g, buttons, c));
     }
     cards.push(widgets::card(list, c));
     if !room.bans.is_empty() {
@@ -304,7 +348,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
             .into();
     }
     page = page.push(sign_in(app, room, c)).push(new_invite(app, c));
-    page = page.extend(people(room, c));
+    page = page.extend(people(app, room, c));
     page = page.push(invites(room, c));
     page.push(settings(room, c)).into()
 }

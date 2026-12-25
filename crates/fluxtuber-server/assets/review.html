@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FluxTuber</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1 data-t="reviewTitle"></h1>
+  </header>
+  <section>
+    <p id="review-about"></p>
+    <p class="muted" data-t="reviewHint"></p>
+    <p id="review-status" role="status"></p>
+    <div class="row">
+      <button id="review-show" class="primary" data-t="reviewShow" disabled></button>
+      <button id="review-refuse" data-t="reviewRefuse" disabled></button>
+    </div>
+    <div id="review-pictures" class="review-pictures"></div>
+  </section>
+</main>
+<script src="/assets/i18n.js"></script>
+<script src="/assets/review.js"></script>
+</body>
+</html>

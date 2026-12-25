@@ -35,7 +35,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   2026-12-25 `hit_check.js` (parts knocked back by a thrown effect) and `bend_check.js` (a tail
   at rest and wagging) were added and passed, and `mic_check.js` now also checks the
   microphone hotkeys and push-to-talk. The same day `guest_check.js` (the guest page of the
-  public door) was added and passed.
+  public door, from signing in through a stand-in Fluxer to a sent avatar the host shows) was
+  added and passed.
 - The room for friends: invites, sign-in with Fluxer (PKCE, one-time state, a refused bot, the
   token revoked) and the host's buttons are tested against a stand-in Fluxer API
   (`crates/fluxtuber-server/tests/room.rs`), and the «Кімната» page was clicked through on X11.
@@ -104,8 +105,9 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
 
 Friends can come in by an invite link and sign in with Fluxer, through a public door behind the
 host's Caddy ([guide](guide/room.md)); the host lets them in, sends them out or keeps them out
-on the «Кімната» page. Still missing: guests uploading their own avatars for the host to check,
-and the other ways in from CONNECTIVITY.md (a VPS with WireGuard, an SSH tunnel, Cloudflare
+on the «Кімната» page. Guests send their own avatars from their page, and the host looks at every
+picture before it shows (or lets them show at once). Still missing: guests' own microphones
+(stage E2), and the other ways in from CONNECTIVITY.md (a VPS with WireGuard, an SSH tunnel, Cloudflare
 Tunnel).
 
 ## Still missing for shared overlays

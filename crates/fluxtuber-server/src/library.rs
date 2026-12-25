@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tracing::warn;
 
+mod guests;
 mod wardrobe;
 pub use wardrobe::{MAX_WARDROBE, next_avatar};
 
@@ -504,7 +505,7 @@ impl Library {
 
 /// Writes to a temporary file next to the target and renames it, so a crash never leaves a
 /// half-written roster or avatar behind.
-fn write_atomically(path: &Path, bytes: &[u8]) -> Result<(), LibraryError> {
+pub(crate) fn write_atomically(path: &Path, bytes: &[u8]) -> Result<(), LibraryError> {
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, bytes).map_err(io_err(&tmp))?;
     std::fs::rename(&tmp, path).map_err(io_err(path))

@@ -27,6 +27,16 @@
 
     <div id="guest-in" hidden>
       <p id="guest-standing"></p>
+      <div id="guest-avatar" hidden>
+        <h2 data-t="guestAvatarTitle"></h2>
+        <p class="muted" data-t="guestAvatarHint"></p>
+        <p id="guest-avatar-state" role="status"></p>
+        <label class="field">
+          <span data-t="guestAvatarFile"></span>
+          <input type="file" id="guest-avatar-file" accept=".fluxtuber">
+        </label>
+        <button id="guest-avatar-send" class="primary" data-t="guestAvatarSend" disabled></button>
+      </div>
       <div class="row">
         <form method="post" action="/guest/leave">
           <button id="guest-leave"></button>

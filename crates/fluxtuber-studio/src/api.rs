@@ -524,7 +524,7 @@ mod room;
 pub use effects::{CostumeChoice, EffectSummary, Force};
 pub use moods::{CommandNames, Look, Mood, ToggleLook, commands as mood_commands};
 pub use rewards::{Platform, RewardLog, RewardOutcome, Rewards};
-pub use room::{Guest, InviteChoice, InviteView, PersonAction, RoomSettings, RoomView};
+pub use room::{Guest, InviteChoice, InviteView, PersonAction, Review, RoomSettings, RoomView};
 
 #[cfg(test)]
 mod tests;

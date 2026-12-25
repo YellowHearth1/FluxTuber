@@ -64,6 +64,10 @@ pub fn router(state: Arc<AppState>) -> Router {
             "/editor",
             get(|| asset(EDITOR_HTML, "text/html; charset=utf-8")),
         )
+        .route(
+            "/room-review",
+            get(|| asset(REVIEW_HTML, "text/html; charset=utf-8")),
+        )
         .merge(crate::assets::routes())
         .route("/api/health", get(health))
         .route("/api/state", get(get_state))
@@ -99,6 +103,7 @@ const CONTROL_HTML: &str = include_str!("../assets/control.html");
 const OVERLAY_HTML: &str = include_str!("../assets/overlay.html");
 const MIC_HTML: &str = include_str!("../assets/mic.html");
 const EDITOR_HTML: &str = include_str!("../assets/editor.html");
+const REVIEW_HTML: &str = include_str!("../assets/review.html");
 
 /// Refuses requests whose `Host` header is a domain name we were not told about.
 ///

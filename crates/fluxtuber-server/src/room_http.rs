@@ -41,6 +41,19 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/api/room/people/{person}/kick", post(kick))
         .route("/api/room/people/{person}/ban", post(ban))
         .route("/api/room/people/{person}/unban", post(unban))
+        .route("/api/room/people/{person}/avatar/show", post(show_avatar))
+        .route(
+            "/api/room/people/{person}/avatar/refuse",
+            post(refuse_avatar),
+        )
+        .route(
+            "/api/room/people/{person}/avatar/pending",
+            get(pending_avatar),
+        )
+        .route(
+            "/api/room/people/{person}/avatar/pending/image",
+            get(pending_image),
+        )
 }
 
 fn invite_view(i: &Invite, at: u64) -> Value {
@@ -249,7 +262,75 @@ async fn deny(State(state): State<Arc<AppState>>, Path(person): Path<String>) ->
 
 async fn kick(State(state): State<Arc<AppState>>, Path(person): Path<String>) -> Response {
     let p = person.clone();
+    crate::guest_avatars::forget(&state, &person).await;
     on_person(state, &person, "kicked", move |room| room.kick(&p)).await
+}
+
+async fn decide(state: Arc<AppState>, person: String, shown: bool) -> Response {
+    match crate::guest_avatars::decide(&state, &person, shown).await {
+        Ok(true) => {
+            let what = if shown {
+                "avatar_shown"
+            } else {
+                "avatar_refused"
+            };
+            let name = name_of(&state, &person);
+            state.room.log(what, &person, &name);
+            view(State(state)).await
+        }
+        Ok(false) => api_error(StatusCode::NOT_FOUND, "nothing_waits", person),
+        Err(e) => crate::http::library_error(e),
+    }
+}
+
+async fn show_avatar(State(state): State<Arc<AppState>>, Path(person): Path<String>) -> Response {
+    decide(state, person, true).await
+}
+
+async fn refuse_avatar(State(state): State<Arc<AppState>>, Path(person): Path<String>) -> Response {
+    decide(state, person, false).await
+}
+
+/// `GET /api/room/people/{person}/avatar/pending`: the waiting avatar's name, size and
+/// pictures, for the host's check.
+async fn pending_avatar(
+    State(state): State<Arc<AppState>>,
+    Path(person): Path<String>,
+) -> Response {
+    let Some(avatar) = crate::guest_avatars::pending(&state, &person).await else {
+        return api_error(StatusCode::NOT_FOUND, "nothing_waits", person);
+    };
+    let m = &avatar.manifest;
+    Json(json!({
+        "name": m.name,
+        "width": m.canvas.width,
+        "height": m.canvas.height,
+        "images": avatar.images.keys().collect::<Vec<_>>(),
+    }))
+    .into_response()
+}
+
+#[derive(Deserialize)]
+struct ImageQuery {
+    path: String,
+}
+
+async fn pending_image(
+    State(state): State<Arc<AppState>>,
+    Path(person): Path<String>,
+    axum::extract::Query(q): axum::extract::Query<ImageQuery>,
+    headers: axum::http::HeaderMap,
+) -> Response {
+    let Some(avatar) = crate::guest_avatars::pending(&state, &person).await else {
+        return api_error(StatusCode::NOT_FOUND, "nothing_waits", person);
+    };
+    let Some(bytes) = avatar.images.get(&q.path) else {
+        return api_error(StatusCode::NOT_FOUND, "no_such_image", q.path);
+    };
+    let Some(kind) = fluxtuber_format::ImageKind::sniff(bytes) else {
+        return api_error(StatusCode::NOT_FOUND, "no_such_image", q.path);
+    };
+    crate::http::picture(&headers, kind.mime(), bytes.clone())
 }
 
 async fn ban(State(state): State<Arc<AppState>>, Path(person): Path<String>) -> Response {
@@ -258,6 +339,7 @@ async fn ban(State(state): State<Arc<AppState>>, Path(person): Path<String>) -> 
     };
     let name = name_of(&state, &person);
     let p = person.clone();
+    crate::guest_avatars::forget(&state, &person).await;
     on_person(state, &person, "banned", move |room| {
         room.ban(&p, &name, now());
         true

@@ -77,6 +77,7 @@ const FILES: &[(&str, &str, &str)] = &[
         JS,
     ),
     ("guest.js", include_str!("../assets/guest.js"), JS),
+    ("review.js", include_str!("../assets/review.js"), JS),
     ("style.css", include_str!("../assets/style.css"), CSS),
 ];
 

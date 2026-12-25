@@ -100,6 +100,9 @@ pub struct Member {
     pub invite: Option<String>,
     /// When they came in.
     pub joined_at: u64,
+    /// The avatar they sent, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar: Option<crate::avatar::GuestAvatar>,
 }
 
 /// Someone the host keeps out, whatever invite they bring.
@@ -339,6 +342,7 @@ impl Room {
                 profile,
                 invite: Some(invite),
                 joined_at: now,
+                avatar: None,
             });
             Ok(Standing::Member)
         } else {
@@ -366,6 +370,7 @@ impl Room {
             profile: request.profile,
             invite: Some(request.invite),
             joined_at: now,
+            avatar: None,
         });
         Ok(())
     }

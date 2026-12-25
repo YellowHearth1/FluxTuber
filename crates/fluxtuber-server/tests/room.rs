@@ -285,7 +285,10 @@ async fn a_friend_signs_in_with_fluxer_through_an_invite() {
         .json()
         .await
         .expect("json");
-    assert_eq!(me, json!({"standing": "waiting", "name": "Петро"}));
+    assert_eq!(
+        me,
+        json!({"standing": "waiting", "name": "Петро", "avatar": null})
+    );
     let person = state
         .room
         .read(|room| room.requests[0].profile.person.clone());
@@ -420,7 +423,7 @@ async fn the_public_door_serves_only_its_own_routes() {
     assert_eq!(other.status(), StatusCode::MISDIRECTED_REQUEST);
     assert_eq!(
         fluxtuber_server::public_http::ROUTES.len(),
-        12,
+        13,
         "a new public route is a decision: add it here on purpose"
     );
 }
@@ -564,4 +567,150 @@ async fn room_person(http: &reqwest::Client, inside: &str) -> String {
         .as_str()
         .expect("person")
         .replace('@', "%40")
+}
+
+const RIG: &[u8] = include_bytes!("../assets/rig.fluxtuber");
+
+#[tokio::test]
+async fn a_guest_sends_an_avatar_and_the_host_checks_it() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (api, fake) = fake_fluxer().await;
+    let (inside, door, state) = start(dir.path(), &api).await;
+    let http = client();
+    state
+        .room
+        .change(|room| {
+            room.add_invite(
+                "invite-token-3",
+                NewInvite {
+                    id: "i3".into(),
+                    auto_approve: true,
+                    ..Default::default()
+                },
+                now(),
+            )
+            .map(|_| ())
+        })
+        .expect("saved")
+        .expect("invite");
+    let sign_in = begin(&http, &door, &fake, "invite-token-3").await;
+    let back = come_back(&http, &door, &sign_in, &sign_in, "good").await;
+    let session = set_cookie(&back, "__Host-ft_session").expect("session");
+    let send = |body: Vec<u8>| {
+        via_caddy(http.put(format!("{door}/guest/avatar")))
+            .header("cookie", format!("__Host-ft_session={session}"))
+            .header("content-type", "application/x-fluxtuber")
+            .body(body)
+    };
+    let broken = send(b"PK not an avatar".to_vec())
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(broken.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    let sent: Value = send(RIG.to_vec())
+        .send()
+        .await
+        .expect("put")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(sent, json!({"review": "pending"}));
+    let roster = |http: reqwest::Client, inside: String| async move {
+        http.get(format!("{inside}/api/state"))
+            .send()
+            .await
+            .expect("state")
+            .json::<Value>()
+            .await
+            .expect("json")["participants"]
+            .clone()
+    };
+    assert_eq!(
+        roster(http.clone(), inside.clone()).await,
+        json!([]),
+        "nothing shows before the check"
+    );
+
+    let person = "777%40fluxer.app";
+    let pending: Value = http
+        .get(format!("{inside}/api/room/people/{person}/avatar/pending"))
+        .send()
+        .await
+        .expect("get")
+        .json()
+        .await
+        .expect("json");
+    let first = pending["images"][0].as_str().expect("an image").to_owned();
+    let picture = http
+        .get(format!(
+            "{inside}/api/room/people/{person}/avatar/pending/image"
+        ))
+        .query(&[("path", first.as_str())])
+        .send()
+        .await
+        .expect("get");
+    assert_eq!(picture.status(), StatusCode::OK);
+    let review_page = http
+        .get(format!("{inside}/room-review"))
+        .send()
+        .await
+        .expect("page");
+    assert_eq!(review_page.status(), StatusCode::OK);
+
+    let shown = http
+        .post(format!("{inside}/api/room/people/{person}/avatar/show"))
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(shown.status(), StatusCode::OK);
+    let list = roster(http.clone(), inside.clone()).await;
+    assert_eq!(
+        list[0]["fluxer_user_id"], "777",
+        "the home instance's short form"
+    );
+    assert_eq!(list[0]["display_name"], "Петро");
+    let avatar = list[0]["avatar"].as_str().expect("avatar").to_owned();
+    assert!(avatar.starts_with("guest-"), "{avatar}");
+    let me: Value = via_caddy(http.get(format!("{door}/guest/api/me")))
+        .header("cookie", format!("__Host-ft_session={session}"))
+        .send()
+        .await
+        .expect("me")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(me["avatar"]["review"], "shown");
+    let again = http
+        .post(format!("{inside}/api/room/people/{person}/avatar/show"))
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(again.status(), StatusCode::NOT_FOUND, "nothing waits now");
+
+    // Sending a member out takes them and their avatar off the list.
+    let kicked = http
+        .post(format!("{inside}/api/room/people/{person}/kick"))
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(kicked.status(), StatusCode::OK);
+    assert_eq!(roster(http.clone(), inside.clone()).await, json!([]));
+    let avatars: Value = http
+        .get(format!("{inside}/api/avatars"))
+        .send()
+        .await
+        .expect("get")
+        .json()
+        .await
+        .expect("json");
+    assert!(
+        !avatars.to_string().contains(&avatar),
+        "the guest's avatar is gone"
+    );
+    let late = send(RIG.to_vec()).send().await.expect("put");
+    assert_eq!(
+        late.status(),
+        StatusCode::UNAUTHORIZED,
+        "the sign-in ended with the kick"
+    );
 }
