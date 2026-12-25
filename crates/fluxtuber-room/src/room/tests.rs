@@ -178,3 +178,22 @@ fn an_old_room_file_reads_with_defaults() {
     );
     assert_eq!(room.settings.max_members, 25);
 }
+
+#[test]
+fn a_session_moves_its_end_at_most_once_an_hour() {
+    let mut room = room_with("t", None, true);
+    room.sign_in("t", petro(), 0).expect("in");
+    room.add_session("s1", "2@fluxer.app", 0);
+    assert_eq!(
+        room.use_session("s1", 10),
+        (Some("2@fluxer.app".into()), false)
+    );
+    assert_eq!(
+        room.use_session("s1", TOUCH_SECS),
+        (Some("2@fluxer.app".into()), true)
+    );
+    assert_eq!(
+        room.use_session("s1", TOUCH_SECS + 5),
+        (Some("2@fluxer.app".into()), false)
+    );
+}

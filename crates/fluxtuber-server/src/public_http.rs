@@ -248,7 +248,7 @@ pub(crate) fn guest(state: &AppState, headers: &HeaderMap) -> Option<String> {
     let token = cookie(headers, SESSION_COOKIE)?;
     state
         .room
-        .change(|room| room.session(&token, now()))
+        .change_if(|room| room.use_session(&token, now()))
         .ok()
         .flatten()
 }
@@ -372,12 +372,18 @@ async fn fluxer_api(state: &AppState, instance: &str) -> Option<String> {
     if let Some(api) = state.public.cached_api(instance) {
         return Some(api);
     }
-    let found = fluxtuber_fluxer::discovery::find_gateway(instance)
+    if state.public.api_failed_lately(instance, now()) {
+        return None;
+    }
+    let api = fluxtuber_fluxer::discovery::find_gateway(instance)
         .await
-        .ok()?;
-    let api = found.api?;
-    state.public.keep_api(instance, &api);
-    Some(api)
+        .ok()
+        .and_then(|found| found.api);
+    match &api {
+        Some(api) => state.public.keep_api(instance, api),
+        None => state.public.api_failed(instance, now()),
+    }
+    api
 }
 
 /// Where the guest goes when something went wrong: the guest page says why.

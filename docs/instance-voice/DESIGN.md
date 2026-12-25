@@ -467,6 +467,13 @@ and is a prerequisite only for E3. E1 can start right after the editors item.
 | **E4 Collabs** | L | instance keys and `/.well-known/fluxtuber`, collab invites, mutual approval, signed handshake, roster + avatar sync by hash, speaking relay, break link, overlay `?room=` | two FluxTubers (yours and a friend's) show each other's people on both streams | E2, `ed25519-dalek` (ask) |
 | **E5 Collab extras** | M | viewer effects forwarded with consent (PLAN §3.5.4), per-person delay tuning screen, «show only who is connected», remote admin pairing for VPS hosts | effects from one stream play on the other with permission | E4, PLAN Stage D |
 
+Where it stands (2026-12-25): E1 is in, except QR codes (they need a new dependency) and the
+`--access` modes, which the room's own choices replace for now (invites that let people in by
+themselves, avatars with or without the host's check). E2's browser microphone is in, with a
+threshold slider instead of the calibration step, and without shared test vectors or latency
+measurements. E3 waits for the microphone inside the program (`cpal`), E4 for `ed25519-dalek`;
+both are new dependencies for the maintainer to say yes to.
+
 Each stage: requirement rows, RESEARCH facts (§1 here), Ukrainian + English texts, guide pages
 («Як запросити друга», «Як з'єднатися з іншою кімнатою», «Тунель для початківців»), `check.sh`,
 window check, docs/STATUS.md, and a security pass before anything is reachable from the internet.

@@ -14,6 +14,8 @@ pub const MAX_WAITING: usize = 20;
 pub const WAIT_SECS: u64 = 24 * 3600;
 /// How long a sign-in lasts without being used, in seconds; each use starts it again.
 pub const SESSION_SECS: u64 = 30 * 24 * 3600;
+/// A session's end moves at most this often, in seconds.
+pub const TOUCH_SECS: u64 = 3600;
 /// Most sessions one person keeps (browsers and phones); the oldest goes first.
 pub const MAX_SESSIONS: usize = 5;
 /// Most invites kept, used up and expired ones included until they are cleaned away.
@@ -445,6 +447,13 @@ impl Room {
     /// The person a session token belongs to, if it is still good; using it makes it last
     /// another [`SESSION_SECS`]. A banned person's sessions never count.
     pub fn session(&mut self, token: &str, now: u64) -> Option<PersonId> {
+        self.use_session(token, now).0
+    }
+
+    /// Like [`Room::session`], and says whether the session's end moved, which happens at most
+    /// once every [`TOUCH_SECS`], so that a page asking often does not rewrite the room file
+    /// each time.
+    pub fn use_session(&mut self, token: &str, now: u64) -> (Option<PersonId>, bool) {
         let hash = token_hash(token);
         let mut found = None;
         for (i, s) in self.sessions.iter().enumerate() {
@@ -452,10 +461,18 @@ impl Room {
                 found = Some(i);
             }
         }
-        let session = &mut self.sessions[found?];
-        session.expires_at = now.saturating_add(SESSION_SECS);
+        let Some(at) = found else {
+            return (None, false);
+        };
+        let session = &mut self.sessions[at];
+        let end = now.saturating_add(SESSION_SECS);
+        let touched = end.saturating_sub(session.expires_at) >= TOUCH_SECS;
+        if touched {
+            session.expires_at = end;
+        }
         let person = session.person.clone();
-        (self.standing(&person) != Standing::Banned).then_some(person)
+        let person = (self.standing(&person) != Standing::Banned).then_some(person);
+        (person, touched)
     }
 
     /// Ends one session, for signing out.

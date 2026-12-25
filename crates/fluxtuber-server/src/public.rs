@@ -44,7 +44,13 @@ pub struct Public {
     api: Mutex<Option<(String, String)>>,
     /// Open microphone sockets per guest.
     devices: Mutex<HashMap<String, usize>>,
+    /// The instance whose API could not be found, and when: it is not asked again for a while,
+    /// so strangers opening pages can not make FluxTuber knock on the instance over and over.
+    api_failed: Mutex<Option<(String, u64)>>,
 }
+
+/// How long a failed look for the Fluxer API is remembered, in seconds.
+pub const API_RETRY_SECS: u64 = 60;
 
 impl Public {
     /// A public door on `listening`, behind the proxy at `trusted_proxy`.
@@ -126,6 +132,20 @@ impl Public {
             .as_ref()
             .filter(|(i, _)| i == instance)
             .map(|(_, a)| a.clone())
+    }
+
+    /// Whether looking for `instance`'s API failed less than [`API_RETRY_SECS`] ago.
+    pub fn api_failed_lately(&self, instance: &str, now: u64) -> bool {
+        let failed = self.api_failed.lock().unwrap_or_else(|p| p.into_inner());
+        failed
+            .as_ref()
+            .is_some_and(|(i, at)| i == instance && now < at + API_RETRY_SECS)
+    }
+
+    /// Remembers that looking for `instance`'s API failed.
+    pub fn api_failed(&self, instance: &str, now: u64) {
+        *self.api_failed.lock().unwrap_or_else(|p| p.into_inner()) =
+            Some((instance.to_owned(), now));
     }
 
     /// Keeps the Fluxer API address of `instance`.
@@ -244,6 +264,22 @@ mod tests {
         assert!(!p.allow("join", ip, 2, 2));
         assert!(p.allow("start", ip, 2, 2), "another door counts on its own");
         assert!(p.allow("join", ip, 2, 61), "a new minute");
+    }
+
+    #[test]
+    fn a_failed_look_for_the_api_waits_a_minute() {
+        let p = Public::default();
+        assert!(!p.api_failed_lately("https://a", 100));
+        p.api_failed("https://a", 100);
+        assert!(p.api_failed_lately("https://a", 159));
+        assert!(
+            !p.api_failed_lately("https://b", 120),
+            "another instance is asked"
+        );
+        assert!(
+            !p.api_failed_lately("https://a", 160),
+            "asked again after a minute"
+        );
     }
 
     #[test]

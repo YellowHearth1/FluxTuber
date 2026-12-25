@@ -73,6 +73,19 @@ impl RoomStore {
         Ok(out)
     }
 
+    /// Changes the room, and saves it only when the change says it changed something.
+    pub fn change_if<T>(
+        &self,
+        change: impl FnOnce(&mut Room) -> (T, bool),
+    ) -> Result<T, LibraryError> {
+        let mut room = self.lock();
+        let (out, changed) = change(&mut room);
+        if changed {
+            write_json(&self.path, &*room, true)?;
+        }
+        Ok(out)
+    }
+
     /// Adds a line to the join log. A log that can not be written is not worth failing for.
     pub fn log(&self, what: &str, person: &str, name: &str) {
         let line = LogLine {

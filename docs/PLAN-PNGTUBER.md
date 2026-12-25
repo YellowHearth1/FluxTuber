@@ -46,7 +46,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Face tracking (OpenSeeFace) | ✘ |
 | Normal-map light, meshes | ✘ |
 | Thrown objects hitting the avatar with physics | ◐ (tomato, bonk as drawn effects; parts marked `hit` are knocked back, also from Remix `can_be_hit`; no real physics) |
-| Move/scale/shake one **part** from outside | ◐ (an effect can move or fade one part) |
+| Move/scale/shake one **part** from outside | ✔ (an effect can move, turn, scale, shake or fade one part, and plays from a reward or the local API) |
 | Local API for Stream Deck / bots | ◐ (speaking, expression, toggles, effects; [guide](guide/control.md)) |
 | MIDI / gamepad triggers | ✘ |
 | PSD import, auto-crop, file manager | ◐ (Krita, OpenRaster and PSD import; empty edges cut on the way in; avatars can be deleted with undo; no file manager for pictures) |

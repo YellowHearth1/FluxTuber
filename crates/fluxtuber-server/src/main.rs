@@ -174,6 +174,12 @@ async fn start_public_door(
                 .into(),
         );
     }
+    if public.ip().is_unspecified() {
+        warn!(
+            "the public door listens on every address ({public}); only the proxy should reach it, \
+             so give it the address the proxy uses, such as 127.0.0.1:7879"
+        );
+    }
     let listener = tokio::net::TcpListener::bind(public)
         .await
         .map_err(|e| format!("cannot listen on {public}: {e}"))?;
