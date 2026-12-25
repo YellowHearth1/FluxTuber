@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>FluxTuber</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1 data-t="guestTitle"></h1>
+  </header>
+  <section aria-live="polite">
+    <p id="guest-problem" class="error" role="alert" hidden></p>
+
+    <div id="guest-join" hidden>
+      <p data-t="guestInvited"></p>
+      <p id="guest-label" class="muted"></p>
+      <form method="post" action="/auth/fluxer/start">
+        <input type="hidden" name="invite" id="guest-invite">
+        <button class="primary" data-t="guestSignIn"></button>
+      </form>
+      <p class="muted" data-t="guestSignInHint"></p>
+    </div>
+
+    <div id="guest-in" hidden>
+      <p id="guest-standing"></p>
+      <div class="row">
+        <form method="post" action="/guest/leave">
+          <button id="guest-leave"></button>
+        </form>
+        <form method="post" action="/guest/sign-out">
+          <button data-t="guestSignOut"></button>
+        </form>
+      </div>
+    </div>
+
+    <p id="guest-nothing" class="muted" data-t="guestNothing" hidden></p>
+  </section>
+</main>
+<script src="/assets/i18n.js"></script>
+<script src="/assets/guest.js"></script>
+</body>
+</html>

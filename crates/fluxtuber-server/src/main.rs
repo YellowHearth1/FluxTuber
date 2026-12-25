@@ -129,10 +129,16 @@ async fn serve(args: Args) -> Result<(), String> {
         redeems,
         fluxer,
         autostart: Autostart::for_this_program(&args),
+        room: fluxtuber_server::room::RoomStore::open(&data_dir)
+            .map_err(|e| format!("cannot read the room: {e}"))?,
+        public: fluxtuber_server::public::Public::new(args.public_listen, args.trusted_proxy),
     });
     fluxtuber_server::redeems::start(&state);
     state.fluxer.start();
     fluxtuber_server::presence::start(&state);
+    if let Some(public) = args.public_listen {
+        start_public_door(&state, public, &args).await?;
+    }
     let listener = tokio::net::TcpListener::bind(args.listen)
         .await
         .map_err(|e| format!("cannot listen on {}: {e}", args.listen))?;
@@ -148,4 +154,39 @@ async fn serve(args: Args) -> Result<(), String> {
         })
         .await
         .map_err(|e| format!("server stopped: {e}"))
+}
+
+/// Opens the public door on its own address, after checking that it can be used safely.
+async fn start_public_door(
+    state: &Arc<AppState>,
+    public: std::net::SocketAddr,
+    args: &Args,
+) -> Result<(), String> {
+    if public == args.listen {
+        return Err("--public-listen must be another address than --listen".into());
+    }
+    if args.public_host.is_none() {
+        return Err("--public-listen needs --public-host, the name friends open".into());
+    }
+    if args.trusted_proxy.is_none() {
+        return Err(
+            "--public-listen needs --trusted-proxy: FluxTuber speaks no HTTPS itself, a Caddy in front of it does"
+                .into(),
+        );
+    }
+    let listener = tokio::net::TcpListener::bind(public)
+        .await
+        .map_err(|e| format!("cannot listen on {public}: {e}"))?;
+    let router = fluxtuber_server::public_http::router(state.clone());
+    info!("the public door is open on {public}");
+    tokio::spawn(async move {
+        let serve = axum::serve(
+            listener,
+            router.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        );
+        if let Err(e) = serve.await {
+            warn!("the public door stopped: {e}");
+        }
+    });
+    Ok(())
 }

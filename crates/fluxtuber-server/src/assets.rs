@@ -76,6 +76,7 @@ const FILES: &[(&str, &str, &str)] = &[
         include_str!("../assets/chroma-panel.js"),
         JS,
     ),
+    ("guest.js", include_str!("../assets/guest.js"), JS),
     ("style.css", include_str!("../assets/style.css"), CSS),
 ];
 
@@ -88,6 +89,26 @@ pub fn routes() -> Router<Arc<AppState>> {
                 get(move || asset(body, content_type)),
             )
         })
+}
+
+/// One built-in file by its path under `/assets/`, for routers that serve only a few.
+pub(crate) async fn asset_named(path: &str) -> Response {
+    match FILES.iter().find(|(p, _, _)| *p == path) {
+        Some(&(_, body, content_type)) => asset(body, content_type).await,
+        None => axum::http::StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+/// A built-in page.
+pub(crate) fn html(body: &'static str) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+            (header::CACHE_CONTROL, "no-cache"),
+        ],
+        body,
+    )
+        .into_response()
 }
 
 /// A built-in file. `no-cache` makes the browser ask again each time, so a new version of the

@@ -92,6 +92,9 @@ pub struct HomeMoved {
 struct Secrets {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     token: Option<String>,
+    /// The client secret of the bot's application, for guests signing in with Fluxer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    oauth_secret: Option<String>,
     #[serde(default)]
     voice_key: String,
 }
@@ -197,6 +200,41 @@ impl Fluxer {
         Ok(())
     }
 
+    /// Keeps the application's client secret for sign-in with Fluxer, or forgets it.
+    pub fn set_oauth_secret(&self, secret: Option<&str>) -> Result<(), LibraryError> {
+        let secret = match secret.map(str::trim) {
+            Some(s) if (8..=200).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_graphic()) => {
+                Some(s.to_owned())
+            }
+            Some(_) => return Err(LibraryError::Invalid("bad_secret".into())),
+            None => None,
+        };
+        let mut inner = self.lock();
+        inner.secrets.oauth_secret = secret;
+        self.save_secrets(&inner)
+    }
+
+    /// What sign-in with Fluxer needs: the home instance, the application id (from the bot
+    /// token) and the client secret. `None` until both are set.
+    pub fn oauth(&self) -> Option<(String, String, String)> {
+        let inner = self.lock();
+        let app_id = inner
+            .secrets
+            .token
+            .as_deref()?
+            .split_once('.')?
+            .0
+            .to_owned();
+        let secret = inner.secrets.oauth_secret.clone()?;
+        let instance = inner
+            .settings
+            .instance
+            .clone()
+            .unwrap_or_else(|| fluxtuber_fluxer::discovery::DEFAULT_INSTANCE.to_owned());
+        (!app_id.is_empty() && app_id.bytes().all(|b| b.is_ascii_digit()))
+            .then_some((instance, app_id, secret))
+    }
+
     /// Host of the home instance; see [`Settings::home_host`].
     pub fn home_host(&self) -> String {
         self.lock().settings.home_host()
@@ -272,6 +310,7 @@ impl Fluxer {
         let view = self.view.borrow();
         serde_json::json!({
             "has_token": inner.secrets.token.is_some(),
+            "has_oauth_secret": inner.secrets.oauth_secret.is_some(),
             "instance": inner.settings.instance,
             "home_host": inner.settings.home_host(),
             "gateway_url": inner.settings.gateway_url,

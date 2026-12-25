@@ -17,6 +17,7 @@ fluxtuber-format = { path = "../fluxtuber-format" }
 fluxtuber-import = { path = "../fluxtuber-import" }
 fluxtuber-redeems = { path = "../fluxtuber-redeems" }
 fluxtuber-fluxer = { path = "../fluxtuber-fluxer" }
+fluxtuber-room = { path = "../fluxtuber-room" }
 axum.workspace = true
 clap.workspace = true
 futures-util.workspace = true

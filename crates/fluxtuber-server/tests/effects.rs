@@ -31,6 +31,8 @@ async fn start_in(dir: &std::path::Path) -> String {
         redeems: Redeems::open(dir, Endpoints::default()).expect("redeems"),
         fluxer: fluxtuber_server::fluxer::Fluxer::open(dir).expect("fluxer"),
         autostart: Err(Unavailable::Container),
+        room: fluxtuber_server::room::RoomStore::open(dir).expect("room"),
+        public: Default::default(),
     });
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = listener.local_addr().expect("addr");

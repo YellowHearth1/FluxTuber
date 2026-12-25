@@ -6,6 +6,7 @@ members = [
     "crates/fluxtuber-import",
     "crates/fluxtuber-link",
     "crates/fluxtuber-redeems",
+    "crates/fluxtuber-room",
     "crates/fluxtuber-server",
     "crates/fluxtuber-studio",
 ]

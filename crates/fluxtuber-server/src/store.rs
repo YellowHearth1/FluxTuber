@@ -51,6 +51,14 @@ pub(crate) fn write_json(
 
 /// A random key of `bytes` bytes as lowercase hex, from the system's random source.
 pub(crate) fn random_hex(bytes: usize) -> Result<String, LibraryError> {
+    Ok(random_bytes(bytes)?
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect())
+}
+
+/// `bytes` random bytes from the system's random source.
+pub(crate) fn random_bytes(bytes: usize) -> Result<Vec<u8>, LibraryError> {
     use std::io::Read as _;
     let path = Path::new("/dev/urandom");
     let mut buf = vec![0u8; bytes];
@@ -60,7 +68,12 @@ pub(crate) fn random_hex(bytes: usize) -> Result<String, LibraryError> {
             path: path.to_owned(),
             source,
         })?;
-    Ok(buf.iter().map(|b| format!("{b:02x}")).collect())
+    Ok(buf)
+}
+
+/// A random token of `bytes` bytes as base64url, for links and cookies.
+pub(crate) fn random_token(bytes: usize) -> Result<String, LibraryError> {
+    Ok(fluxtuber_room::b64::url(&random_bytes(bytes)?))
 }
 
 /// Compares two secrets without leaking how much of them matched through timing.

@@ -1041,6 +1041,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fluxtuber-room"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "fluxtuber-server"
 version = "0.0.1"
 dependencies = [
@@ -1050,6 +1058,7 @@ dependencies = [
  "fluxtuber-format",
  "fluxtuber-import",
  "fluxtuber-redeems",
+ "fluxtuber-room",
  "futures-util",
  "reqwest",
  "serde",

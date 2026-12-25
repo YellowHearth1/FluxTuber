@@ -30,6 +30,10 @@ struct Endpoints {
     webapp: Option<String>,
     #[serde(default)]
     media: Option<String>,
+    #[serde(default)]
+    api: Option<String>,
+    #[serde(default)]
+    api_public: Option<String>,
 }
 
 /// What the instance said about itself.
@@ -41,6 +45,9 @@ pub struct Found {
     pub webapp: Option<String>,
     /// Where profile pictures are served (Fluxer's `endpoints.media`), when usable.
     pub media: Option<String>,
+    /// The HTTP API for bots and other programs (`endpoints.api_public`, else `endpoints.api`),
+    /// where sign-in with Fluxer starts and finishes.
+    pub api: Option<String>,
 }
 
 /// A web address from discovery, or `None` when it is not a plain http(s) base address.
@@ -116,6 +123,13 @@ pub async fn find_gateway(instance: &str) -> Result<Found, LinkError> {
                         gateway: check_gateway_url(&found.endpoints.gateway)?,
                         webapp: web_address(found.endpoints.webapp.as_deref()),
                         media: web_address(found.endpoints.media.as_deref()),
+                        api: web_address(
+                            found
+                                .endpoints
+                                .api_public
+                                .as_deref()
+                                .or(found.endpoints.api.as_deref()),
+                        ),
                     });
                 }
                 Err(e) => last = LinkError::Protocol(format!("{url}: {e}")),

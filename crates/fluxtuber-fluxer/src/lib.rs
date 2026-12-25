@@ -11,6 +11,7 @@
 pub mod discovery;
 pub mod gateway;
 pub mod identity;
+pub mod oauth;
 pub mod protocol;
 pub mod tracker;
 

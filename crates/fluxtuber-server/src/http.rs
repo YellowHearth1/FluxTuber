@@ -45,6 +45,10 @@ pub struct AppState {
     pub fluxer: crate::fluxer::Fluxer,
     /// The "start at login" file, or why there is none.
     pub autostart: Result<crate::autostart::Autostart, crate::autostart::Unavailable>,
+    /// Who may come in through the public door.
+    pub room: crate::room::RoomStore,
+    /// The public door's sign-ins under way and its rate limits.
+    pub public: crate::public::Public,
 }
 
 /// Builds every route.
@@ -106,7 +110,13 @@ async fn host_guard(State(state): State<Arc<AppState>>, req: Request, next: Next
         .get(header::HOST)
         .and_then(|h| h.to_str().ok())
         .unwrap_or_default();
-    if host_allowed(host, state.public_host.as_deref()) {
+    // With a public door, the public name belongs to it alone: the control page answers only
+    // to this computer's names and addresses.
+    let public = state
+        .public_host
+        .as_deref()
+        .filter(|_| state.public.listening.is_none());
+    if host_allowed(host, public) {
         next.run(req).await
     } else {
         debug!("refused request for host {host:?}");

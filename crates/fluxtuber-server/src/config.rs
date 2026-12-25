@@ -47,6 +47,17 @@ pub struct Args {
     #[arg(long)]
     pub public_host: Option<String>,
 
+    /// Address and port of the public door: the join page and sign-in with Fluxer for friends,
+    /// and nothing else. Off unless given. Put a Caddy with HTTPS in front of it, for example
+    /// 127.0.0.1:7879, and give --public-host and --trusted-proxy too.
+    #[arg(long)]
+    pub public_listen: Option<SocketAddr>,
+
+    /// Address of the reverse proxy in front of the public door, usually 127.0.0.1. Only its
+    /// X-Forwarded-For and X-Forwarded-Proto headers are believed.
+    #[arg(long)]
+    pub trusted_proxy: Option<std::net::IpAddr>,
+
     /// What to do. Without a command the server starts.
     #[command(subcommand)]
     pub command: Option<Command>,
