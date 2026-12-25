@@ -79,7 +79,7 @@ async fn a_friend_signs_in_with_fluxer_through_an_invite() {
         .expect("json");
     assert_eq!(
         me,
-        json!({"standing": "waiting", "name": "Петро", "avatar": null})
+        json!({"standing": "waiting", "name": "Петро", "avatar": null, "mics": true})
     );
     let person = state
         .room
