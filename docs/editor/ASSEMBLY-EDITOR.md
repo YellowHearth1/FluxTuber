@@ -81,7 +81,8 @@ what is drawn), checked on a file saved by Krita 5.2. The import report lists th
 Status: the guide now follows the layered path (draw in Krita, save, open the file) and offers
 an empty `.ora` template with one named layer per part (`GET /api/drawing-template`, made by
 `fluxtuber-import/src/ora/template.rs`); Krita opens it with the names kept. The checks in plain
-words are in the editor (A1). Still to do: per-part hints by role.
+words are in the editor (A1), and so are hints for each role: what it does and which movements
+suit it.
 
 - A first-time path in «Просто»: «Намалюй у Krita так: одне полотно, кожна частина на своєму
   шарі, назви шарів такі…», with a picture and a ready Krita template file.

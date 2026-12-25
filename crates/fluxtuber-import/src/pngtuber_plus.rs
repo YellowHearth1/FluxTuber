@@ -438,6 +438,7 @@ fn sheet(sprite: &Sprite<'_>) -> Option<Sheet> {
         rows: 1,
         fps,
         once: false,
+        restart: false,
         frame: 0,
     })
 }

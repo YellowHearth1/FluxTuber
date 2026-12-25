@@ -47,6 +47,7 @@ pub(super) fn of(layer: Node, element: &str) -> (Option<Sheet>, bool) {
         rows,
         fps: if still { 0.0 } else { fps },
         once: !still && !flag(anim, "loop", true),
+        restart: false,
         frame: 0,
     };
     (Some(sheet), still)

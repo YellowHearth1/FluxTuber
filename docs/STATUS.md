@@ -99,7 +99,7 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   on a timer, every so many seconds give or take a few. Still missing: global hotkeys.
 - **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
-  tinted or go round the rainbow, and sprite sheets play (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).
+  tinted or go round the rainbow, and sprite sheets play, from the start each time a part appears if wanted (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).
   Parts trail behind, stretch, turn and spring, and mouths can be drawn for the vowels a, i, u,
   e, o, which the microphone page hears. Parts can be knocked back when a thrown effect hits, and tails, hair and
   ropes bend, sag and wag in OBS.

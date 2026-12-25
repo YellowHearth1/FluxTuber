@@ -339,7 +339,6 @@ function animate(view, id, now) {
   const vowel = ftMouths.pick(view, talking, vowels.get(id));
   for (const { part, img, chain, appliedUrl } of view.parts) {
     if (!img) continue;
-    if (img.ftSheet && !(worn && worn.has(img))) next = Math.min(next, ftSheets.play(img, appliedUrl, now));
     let visible = true;
     let x = 0, y = 0, angle = 0, scale = 1;
     // A part that ignores the jump (and everything hanging from it) is moved back down by it.
@@ -370,6 +369,10 @@ function animate(view, id, now) {
         angle += ftMotion.turnAt(p.drag, lag);
         if (lag[0] !== 0 || lag[1] !== 0) next = Math.min(next, now);
       }
+    }
+    if (img.ftSheet && !(worn && worn.has(img))) {
+      if (visible && img.ftShown !== true) ftSheets.restart(img, now);
+      next = Math.min(next, ftSheets.play(img, appliedUrl, now));
     }
     showImg(img, visible);
     if (img.ftBend) ftBend.mirror(img, put);

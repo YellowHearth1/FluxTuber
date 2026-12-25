@@ -288,6 +288,7 @@ mod tests {
             rows: 1,
             fps,
             once: false,
+            restart: false,
             frame,
         };
         let playing = decode_frame(&sheet_png, Some(sheet(8.0, 2))).expect("decodes");

@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use fluxtuber_format::manifest::{MAX_SHEET_FPS, MAX_SHEET_SIDE};
-use fluxtuber_format::{Part, Sheet};
+use fluxtuber_format::{Part, Sheet, Visibility};
 
 use super::Arrange;
 use crate::app::picture::{decode_frame, decode_frames};
@@ -126,7 +126,12 @@ impl Arrange {
                 continue;
             };
             if let Some(sheet) = plays(part.sheet) {
-                let key = frame_key(&p.image, sheet, index(sheet, ms));
+                // A talking mouth that starts again counts from when the speech began.
+                let since = match crate::arrange::talk_started(ms) {
+                    Some(start) if sheet.restart && part.mouth == Visibility::Open => ms - start,
+                    _ => ms,
+                };
+                let key = frame_key(&p.image, sheet, index(sheet, since));
                 if self.pictures.contains_key(&key) {
                     p.image = key;
                 }
@@ -146,6 +151,7 @@ mod tests {
             rows: 2,
             fps: 4.0,
             once: false,
+            restart: false,
             frame: 1,
         };
         let at = |s: Sheet, ms: u32| index(s, ms);
@@ -168,6 +174,7 @@ mod tests {
             rows: 1,
             fps: 99.0,
             once: false,
+            restart: false,
             frame: 7,
         };
         let fixed = playable(one);
@@ -189,6 +196,7 @@ mod tests {
             rows,
             fps: 8.0,
             once: false,
+            restart: false,
             frame: 0,
         };
         set(&mut part, Some(sheet(4, 1)));

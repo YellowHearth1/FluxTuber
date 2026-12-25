@@ -21,6 +21,7 @@ fn a_sprite_sheet_shows_one_frame_and_undo_brings_the_whole_picture_back() {
             rows: 2,
             fps: 8.0,
             once: false,
+            restart: false,
             frame: 0,
         })),
     );
@@ -102,6 +103,7 @@ fn the_live_preview_plays_a_sprite_sheet() {
         rows: 1,
         fps: 2.0,
         once: false,
+        restart: false,
         frame: 0,
     };
     edit(&mut a, ArrangeMsg::Sheet(Some(sheet)));

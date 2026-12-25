@@ -26,6 +26,7 @@ pub(super) fn of(st: &Variant) -> (Option<Sheet>, bool) {
         rows,
         fps: 0.0,
         once: false,
+        restart: false,
         frame: frame.clamp(0, i64::from(frames) - 1) as u32,
     };
     if flag("advanced_lipsync") || flag("animate_to_mouse") {
@@ -44,6 +45,7 @@ pub(super) fn of(st: &Variant) -> (Option<Sheet>, bool) {
         rows,
         fps,
         once: flag("one_shot"),
+        restart: false,
         frame: 0,
     };
     (Some(sheet), false)

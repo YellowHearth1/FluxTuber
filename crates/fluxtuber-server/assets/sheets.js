@@ -90,6 +90,14 @@ const ftSheets = (() => {
     return now + nextChange(s.sheet, ms);
   }
 
+  // Starts a `restart` sheet from its first frame again, for a part that appears.
+  function restart(img, now) {
+    const s = img.ftSheet;
+    if (!s || !s.sheet.restart) return;
+    s.start = now;
+    s.shown = -1;
+  }
+
   // Puts the frame shown last back, for a part that shows its own picture again after an
   // expression or a costume; false when the picture is not this part's sheet.
   function restore(img, url) {
@@ -99,7 +107,7 @@ const ftSheets = (() => {
     return true;
   }
 
-  return { valid, count, index, nextChange, frames, attach, play, restore };
+  return { valid, count, index, nextChange, frames, attach, play, restart, restore };
 })();
 
 if (typeof module !== "undefined") module.exports = ftSheets;

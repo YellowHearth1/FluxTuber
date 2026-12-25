@@ -926,6 +926,7 @@ arrange-sheet-columns = Frames in a row: { $n }
 arrange-sheet-rows = Rows: { $n }
 arrange-sheet-fps = Frames a second: { $n } (0 stands on one frame)
 arrange-sheet-once = Play once and stop on the last frame
+arrange-sheet-restart = Play from the first frame each time the part appears (a mouth that opens, say)
 arrange-sheet-frame = Show frame no. { $n }
 arrange-sheet-uneven = The { $width }×{ $height } picture does not split into equal frames. If the frames look shifted, choose the same file with "Replace picture…": FluxTuber cuts empty edges off a picture when it is added, but not off a picture marked as a sprite sheet.
 arrange-blend-normal = normal

@@ -234,7 +234,8 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
 ### Stage C — Animation for simple and medium models (M)
 
 - Picture play modes (loop / sync with mouth / restart on show / once and hold), sprite sheets
-  with frozen frame, pixel-art rendering switch. Pixel art done 2026-12-22: `effects.pixel_art`
+  with frozen frame, pixel-art rendering switch. Restart on show done 2026-12-25 as sheet
+  `restart`; sync with the mouth is a sheet on a mouth part with `restart`. Pixel art done 2026-12-22: `effects.pixel_art`
   (overlay, «Розставити частини» with its preview, the web editor; `tools/browser/pixel_check.js`).
 - Bounce kinds (start, loudness, rhythm, once, on expression change; all done: "once" is
   `start`, RahiTuber's `bounceType` 3 imports as it, and the jump on a mood change is

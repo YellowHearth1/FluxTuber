@@ -26,6 +26,10 @@ pub struct Sheet {
     /// Plays once and stays on the last frame instead of starting again.
     #[serde(default, skip_serializing_if = "is_false")]
     pub once: bool,
+    /// Plays from the first frame again each time the part appears, like a mouth that opens
+    /// when speech starts; otherwise the sheet keeps its own time while hidden.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub restart: bool,
     /// The frame shown when `fps` is `0`, counted from `0`.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub frame: u32,
@@ -75,6 +79,7 @@ mod tests {
             rows,
             fps,
             once: false,
+            restart: false,
             frame,
         }
     }

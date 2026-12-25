@@ -20,6 +20,7 @@ const NEW: Sheet = Sheet {
     rows: 1,
     fps: 8.0,
     once: false,
+    restart: false,
     frame: 0,
 };
 
@@ -79,11 +80,17 @@ pub(super) fn sheet<'a>(part: &Part, whole: Option<(u32, u32)>, c: Colors) -> El
         out = out.push(widgets::status(text, Tone::Wait, c));
     }
     if s.fps > 0.0 {
-        out = out.push(
-            checkbox(s.once)
-                .label(t!("arrange-sheet-once"))
-                .on_toggle(move |once| msg(ArrangeMsg::Sheet(Some(Sheet { once, ..s })))),
-        );
+        out = out
+            .push(
+                checkbox(s.once)
+                    .label(t!("arrange-sheet-once"))
+                    .on_toggle(move |once| msg(ArrangeMsg::Sheet(Some(Sheet { once, ..s })))),
+            )
+            .push(
+                checkbox(s.restart)
+                    .label(t!("arrange-sheet-restart"))
+                    .on_toggle(move |restart| msg(ArrangeMsg::Sheet(Some(Sheet { restart, ..s })))),
+            );
     } else {
         let last = (s.frames().max(2) - 1) as f32;
         out = out
