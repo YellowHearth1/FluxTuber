@@ -66,7 +66,8 @@ stream. It stays on your computer only.
 1. On the "Room" page, write who the invite is for: only you see this.
 2. Choose how long it works and whether it is for one person only.
 3. Press "Make and copy the link" and send the link to your friend. FluxTuber shows the link only
-   once.
+   once. Under it there is also a QR code: a friend sitting with you can point a phone camera
+   at it.
 4. Your friend opens the link and presses "Sign in with Fluxer".
 5. You see them under "Waiting for you" and press "Let in".
 

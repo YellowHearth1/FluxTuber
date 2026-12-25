@@ -1012,6 +1012,7 @@ room-settings = Room rules
 room-review-avatars = New guest avatars wait for my check
 room-device = FluxTuber program on «{ $name }»
 room-device-revoke = Disconnect
+room-invite-qr = Or your friend can point a phone camera at this code:
 room-guest-mics = Guests can talk through their own microphone, in the browser or in their own FluxTuber program
 room-mic-on = Talking through their own microphone ({ $n } devices)
 room-max-members = Most people in the room

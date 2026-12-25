@@ -314,6 +314,7 @@ impl App {
                 self.notice = None;
                 self.undo = None;
                 self.room.link = None;
+                self.room.qr = None;
                 Task::batch([self.refresh(), to_top()])
             }
             Message::SetMode(mode) => {

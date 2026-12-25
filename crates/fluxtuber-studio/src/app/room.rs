@@ -44,6 +44,8 @@ pub struct Form {
     pub auto_approve: bool,
     /// The last invite made, shown until another page opens: its link is not shown again.
     pub link: Option<String>,
+    /// The same link as a QR code, for a friend's phone.
+    pub qr: Option<iced::widget::image::Handle>,
 }
 
 impl Default for Form {
@@ -55,6 +57,7 @@ impl Default for Form {
             lasts: Lasts::default(),
             auto_approve: false,
             link: None,
+            qr: None,
         }
     }
 }
@@ -127,6 +130,7 @@ impl App {
             RoomMsg::InviteMade(Ok(link)) => {
                 self.room.label.clear();
                 self.notice = Some(t!("notice-copied"));
+                self.room.qr = crate::qr::picture(&link);
                 self.room.link = Some(link.clone());
                 Task::batch([iced::clipboard::write(link), self.refresh()])
             }

@@ -14,6 +14,7 @@ mod look_edit;
 mod pages;
 mod picker;
 mod prefs;
+mod qr;
 mod server;
 mod shot;
 mod theme;

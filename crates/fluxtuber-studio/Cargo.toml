@@ -16,6 +16,7 @@ path = "src/main.rs"
 [dependencies]
 # CPU drawing only (tiny-skia): the window never competes with the game or OBS for the GPU.
 iced = { version = "=0.14.0", default-features = false, features = ["tiny-skia", "x11", "wayland", "tokio", "image-without-codecs", "canvas"] }
+qrcode.workspace = true
 # Decodes the editor's pictures once and shrinks them for showing.
 # Only the three kinds an avatar may hold; no JPEG, AVIF or the rest.
 image = { version = "=0.25.10", default-features = false, features = ["png", "gif", "webp"] }

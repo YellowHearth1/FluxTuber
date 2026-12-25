@@ -1015,6 +1015,7 @@ room-settings = Правила кімнати
 room-review-avatars = Нові аватари гостей чекають на мою перевірку
 room-device = Програма FluxTuber на «{ $name }»
 room-device-revoke = Відключити
+room-invite-qr = Або друг може навести камеру телефону на цей код:
 room-guest-mics = Гості можуть говорити через свій мікрофон: у браузері або у своїй програмі FluxTuber
 room-mic-on = Говорить через свій мікрофон (пристроїв: { $n })
 room-max-members = Найбільше людей у кімнаті

@@ -206,6 +206,11 @@ fn new_invite<'a>(app: &'a App, c: Colors) -> Element<'a, Message> {
                 .spacing(size::S)
                 .align_y(Alignment::Center),
             );
+        if let Some(qr) = &form.qr {
+            body = body
+                .push(widgets::muted(t!("room-invite-qr"), c))
+                .push(iced::widget::image(qr.clone()).width(Length::Fixed(220.0)));
+        }
     }
     widgets::step(
         2,
