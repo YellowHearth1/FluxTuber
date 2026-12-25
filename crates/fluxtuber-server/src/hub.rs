@@ -60,6 +60,9 @@ pub enum Event {
     },
     /// Participants or avatars changed; the overlay should fetch the state again.
     Roster,
+    /// Someone signed in to the room, left it or sent an avatar: for the host's window, which
+    /// reads the room again. Overlays leave it alone.
+    Room,
     /// For the microphone page that speaks for this person, from a hotkey or a Stream Deck:
     /// hold to talk (`hold`), or switch its microphone off, on or over (`mute`).
     MicControl {
@@ -319,6 +322,11 @@ impl Hub {
             hold,
             mute,
         });
+    }
+
+    /// Tells the host's window that the room changed.
+    pub fn room_changed(&self) {
+        let _ = self.sender.send(Event::Room);
     }
 
     /// Tells the overlays to reload participants and avatars.

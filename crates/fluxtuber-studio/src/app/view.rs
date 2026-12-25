@@ -48,9 +48,16 @@ impl App {
 
     fn menu(&self, narrow: bool) -> Element<'_, Message> {
         let c = self.colors();
-        let items = Page::MENU.iter().map(|&page| {
+        // People and avatars waiting for the host show on the room's menu entry.
+        let waiting = self.data.as_ref().map_or(0, |d| d.room.waiting());
+        let items = Page::MENU.iter().map(move |&page| {
+            let label = if page == Page::Room && waiting > 0 {
+                t!("page-room-waiting", n = waiting)
+            } else {
+                pages::menu_label(page)
+            };
             widgets::button_with(
-                pages::menu_label(page),
+                label,
                 Some(Message::Go(page)),
                 Kind::Menu {
                     selected: page == self.page,

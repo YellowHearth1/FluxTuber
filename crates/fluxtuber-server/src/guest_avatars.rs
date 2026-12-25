@@ -83,6 +83,7 @@ pub async fn receive(
         .read(|room| room.profile(person).map(|p| p.name().to_owned()))
         .unwrap_or_default();
     state.room.log("avatar", person, &shown);
+    state.hub.room_changed();
     Ok(review)
 }
 

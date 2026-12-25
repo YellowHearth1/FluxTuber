@@ -951,6 +951,7 @@ shrink-working = Зменшую аватар…
 
 ## Room for friends
 page-room = Кімната
+page-room-waiting = Кімната ({ $n } чекає)
 room-title = Кімната для друзів
 room-intro = Друзі заходять за посиланням-запрошенням і входять через Fluxer. Ви вирішуєте, кого впустити, а кого ні.
 room-closed = Публічні двері зачинені.

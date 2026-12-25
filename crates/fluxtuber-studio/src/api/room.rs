@@ -123,6 +123,22 @@ pub struct RoomView {
     pub bans: Vec<BanView>,
 }
 
+impl RoomView {
+    /// People waiting to come in and avatars waiting for a look.
+    pub fn waiting(&self) -> usize {
+        let avatars = self
+            .members
+            .iter()
+            .filter(|m| {
+                m.avatar
+                    .as_ref()
+                    .is_some_and(|a| a.review == Review::Pending)
+            })
+            .count();
+        self.requests.len() + avatars
+    }
+}
+
 /// What the host does to one person.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PersonAction {

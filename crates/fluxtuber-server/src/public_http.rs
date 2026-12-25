@@ -296,6 +296,7 @@ async fn leave(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Respon
         let _ = state.room.change(|room| room.leave(&person));
         crate::guest_avatars::forget(&state, &person).await;
         state.room.log("left", &person, &name);
+        state.hub.room_changed();
     }
     let mut r = Redirect::to("/guest").into_response();
     r.headers_mut()
@@ -558,6 +559,7 @@ fn enter(state: &AppState, user: UserInfo, invite: &str) -> Response {
         _ => "waiting",
     };
     state.room.log(what, &person, &name);
+    state.hub.room_changed();
     info!("{name} signed in to the room ({what})");
     let mut r = Redirect::to("/guest").into_response();
     let session = format!(

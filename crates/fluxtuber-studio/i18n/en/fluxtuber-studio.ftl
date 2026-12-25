@@ -948,6 +948,7 @@ shrink-working = Shrinking the avatar…
 
 ## Room for friends
 page-room = Room
+page-room-waiting = Room ({ $n } waiting)
 room-title = Room for friends
 room-intro = Friends come in by an invite link and sign in with Fluxer. You decide who comes in and who does not.
 room-closed = The public door is closed.
