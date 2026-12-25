@@ -97,8 +97,9 @@ down; the canvas draws mirrored copies of its pixels, since it cannot mirror whi
 A part can also hop when speech starts, squashing a little at the top (`hop` in the avatar
 file; the overlay and the live preview draw it alike). It can also keep turning (`spin`, like
 a fan or a halo) or breathe (`breathe`, growing and shrinking a little), with its children
-following. Still to do: follow (a part trailing its
-parent), which needs a small physics step in the overlay.
+following. Later added: trailing behind with stretch, turn and spring (`drag`), knocked back
+by hits (`hit`), and bending along its length like a tail (`bend`; the window draws it
+straight, OBS bends it).
 
 - Movements as a list per part: sway, bounce on talk, squish, follow, with sliders and a live
   preview; physics and appendages (PLAN-PNGTUBER Stage F) in the same panel under «Додатково».

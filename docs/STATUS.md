@@ -31,7 +31,10 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   2026-12-24 `drag_check.js` gained a springy part, `vowel_check.js` checks mouths drawn for
   vowels, and `vowel_mic_check.js` plays a made-up voice as Chromium's microphone and checks that
   the microphone page hears "a", "i" and "o" in turn (Chromium started with a fake microphone
-  playing a WAV file the check writes); `mic_check.js` passed with that microphone too.
+  playing a WAV file the check writes); `mic_check.js` passed with that microphone too. On
+  2026-12-25 `hit_check.js` (parts knocked back by a thrown effect) and `bend_check.js` (a tail
+  at rest and wagging) were added and passed, and `mic_check.js` now also checks the
+  microphone hotkeys and push-to-talk.
 
 ## Not checked yet
 
