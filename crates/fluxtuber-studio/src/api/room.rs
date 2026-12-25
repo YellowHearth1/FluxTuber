@@ -31,6 +31,12 @@ pub struct Door {
 pub struct RoomSettings {
     pub review_avatars: bool,
     pub max_members: usize,
+    #[serde(default = "yes")]
+    pub guest_mics: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Default for RoomSettings {
@@ -38,6 +44,7 @@ impl Default for RoomSettings {
         Self {
             review_avatars: true,
             max_members: 25,
+            guest_mics: true,
         }
     }
 }
@@ -242,6 +249,7 @@ impl Client {
         let body = json!({
             "review_avatars": settings.review_avatars,
             "max_members": settings.max_members,
+            "guest_mics": settings.guest_mics,
         });
         self.put::<Value>("/api/room/settings", body)
             .await

@@ -263,8 +263,13 @@ async fn me(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response 
         let avatar = room
             .avatar(&person)
             .map(|a| json!({"review": a.review, "name": a.name}));
-        Json(json!({"standing": room.standing(&person), "name": name, "avatar": avatar}))
-            .into_response()
+        Json(json!({
+            "standing": room.standing(&person),
+            "name": name,
+            "avatar": avatar,
+            "mics": room.settings.guest_mics,
+        }))
+        .into_response()
     })
 }
 

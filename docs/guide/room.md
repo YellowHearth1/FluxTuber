@@ -95,6 +95,10 @@ through their own microphone in the browser:
    bar shows how loud it is now.
 3. While the page is open, they are on stream, and their avatar talks with them.
 
+If guests' voices should come from Fluxer only, untick "Guests can talk through their own
+microphone in the browser" on the Room page: open microphones are switched off, and the guest
+page says why.
+
 Their browser measures the loudness, on their own device. All that reaches you is whether they
 talk and a loudness from 0 to 15; the sound goes nowhere. A friend can listen from three devices
 at once. On a phone the microphone usually stops when the tab goes to the background, so a

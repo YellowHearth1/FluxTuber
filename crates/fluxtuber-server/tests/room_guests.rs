@@ -291,3 +291,44 @@ async fn a_guest_talks_with_their_own_microphone() {
     }
     assert!(quiet, "nobody talks after the guest went");
 }
+
+#[tokio::test]
+async fn the_host_can_take_no_guest_microphones() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (api, fake) = fake_fluxer().await;
+    let (inside, door, state) = start(dir.path(), &api).await;
+    let http = client();
+    let session = member(&http, &door, &fake, &state, "invite-token-mics-off").await;
+    let mut socket = mic(&door, &session, "https://tuber.example")
+        .await
+        .expect("socket");
+    assert_eq!(
+        next_text(&mut socket).await,
+        json!({"t": "status", "standing": "member"})
+    );
+    let off = http
+        .put(format!("{inside}/api/room/settings"))
+        .json(&json!({"review_avatars": true, "max_members": 25, "guest_mics": false}))
+        .send()
+        .await
+        .expect("settings");
+    assert_eq!(off.status(), StatusCode::OK);
+    assert_eq!(
+        next_text(&mut socket).await,
+        json!({"t": "status", "standing": "member", "mics": false}),
+        "an open microphone is told and closed"
+    );
+    assert!(
+        mic(&door, &session, "https://tuber.example").await.is_err(),
+        "and no new one opens"
+    );
+    // Settings sent without the switch keep it as it is.
+    let keep = http
+        .put(format!("{inside}/api/room/settings"))
+        .json(&json!({"review_avatars": false, "max_members": 25}))
+        .send()
+        .await
+        .expect("settings");
+    let view: Value = keep.json().await.expect("json");
+    assert_eq!(view["settings"]["guest_mics"], false);
+}

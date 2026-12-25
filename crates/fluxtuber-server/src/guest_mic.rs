@@ -78,6 +78,13 @@ pub async fn socket(
     if state.room.read(|room| room.standing(&person)) != Standing::Member {
         return api_error(StatusCode::FORBIDDEN, "not_a_member", "not in the room yet");
     }
+    if !state.room.read(|room| room.settings.guest_mics) {
+        return api_error(
+            StatusCode::FORBIDDEN,
+            "mics_off",
+            "the host takes no guest microphones",
+        );
+    }
     let Some(id) = state.fluxer.stored_id(&person) else {
         return api_error(StatusCode::FORBIDDEN, "not_a_member", "not in the room yet");
     };
@@ -120,6 +127,11 @@ async fn listen(mut socket: WebSocket, state: &AppState, person: &str, id: &str)
                 let standing = state.room.read(|room| room.standing(person));
                 if standing != Standing::Member {
                     let _ = send(&mut socket, json!({"t": "status", "standing": standing})).await;
+                    break;
+                }
+                if !state.room.read(|room| room.settings.guest_mics) {
+                    let status = json!({"t": "status", "standing": standing, "mics": false});
+                    let _ = send(&mut socket, status).await;
                     break;
                 }
                 if last_frame.elapsed() > IDLE {

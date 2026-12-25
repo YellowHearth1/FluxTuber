@@ -135,6 +135,9 @@ pub struct Settings {
     /// Most members at once.
     #[serde(default = "max_members")]
     pub max_members: usize,
+    /// Members may talk through their own microphone on the guest page.
+    #[serde(default = "yes")]
+    pub guest_mics: bool,
 }
 
 fn yes() -> bool {
@@ -150,6 +153,7 @@ impl Default for Settings {
         Self {
             review_avatars: true,
             max_members: max_members(),
+            guest_mics: true,
         }
     }
 }

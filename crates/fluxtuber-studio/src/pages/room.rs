@@ -307,6 +307,9 @@ fn settings<'a>(room: &'a RoomView, c: Colors) -> Element<'a, Message> {
             checkbox(s.review_avatars)
                 .label(t!("room-review-avatars"))
                 .on_toggle(|on| Message::Room(RoomMsg::ReviewAvatars(on))),
+            checkbox(s.guest_mics)
+                .label(t!("room-guest-mics"))
+                .on_toggle(|on| Message::Room(RoomMsg::GuestMics(on))),
             widgets::choose(
                 t!("room-max-members"),
                 widgets::picks(&MAX_MEMBERS, members_name),

@@ -54,7 +54,9 @@
     $("guest-leave").textContent = me.standing === "waiting" ? t("guestCancel") : t("guestLeave");
     $("guest-leave").hidden = me.standing !== "member" && me.standing !== "waiting";
     $("guest-avatar").hidden = me.standing !== "member";
-    $("guest-mic").hidden = me.standing !== "member";
+    // The host may take no guest microphones; then the page says so instead.
+    $("guest-mic").hidden = me.standing !== "member" || me.mics === false;
+    $("guest-mic-off").hidden = me.standing !== "member" || me.mics !== false;
     showAvatar(me.avatar);
     $("guest-in").hidden = false;
     if (me.standing === "waiting") setTimeout(standing, 10000);

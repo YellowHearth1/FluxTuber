@@ -77,6 +77,7 @@ pub enum RoomMsg {
     Person(String, PersonAction),
     ReviewAvatars(bool),
     MaxMembers(usize),
+    GuestMics(bool),
 }
 
 impl App {
@@ -142,6 +143,7 @@ impl App {
             RoomMsg::Person(person, action) => self.act(client.room_person(person, action)),
             RoomMsg::ReviewAvatars(on) => self.set_room(|s| s.review_avatars = on),
             RoomMsg::MaxMembers(n) => self.set_room(|s| s.max_members = n),
+            RoomMsg::GuestMics(on) => self.set_room(|s| s.guest_mics = on),
         }
     }
 

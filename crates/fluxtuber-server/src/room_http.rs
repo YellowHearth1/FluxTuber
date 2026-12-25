@@ -109,6 +109,9 @@ fn answer(result: Result<Value, crate::library::LibraryError>) -> Response {
 struct SettingsBody {
     review_avatars: bool,
     max_members: usize,
+    /// Left out, it stays as it is.
+    #[serde(default)]
+    guest_mics: Option<bool>,
 }
 
 async fn settings(State(state): State<Arc<AppState>>, Json(body): Json<SettingsBody>) -> Response {
@@ -118,6 +121,9 @@ async fn settings(State(state): State<Arc<AppState>>, Json(body): Json<SettingsB
     answer(state.room.change(|room| {
         room.settings.review_avatars = body.review_avatars;
         room.settings.max_members = body.max_members;
+        if let Some(on) = body.guest_mics {
+            room.settings.guest_mics = on;
+        }
         room_view(&state, room)
     }))
 }

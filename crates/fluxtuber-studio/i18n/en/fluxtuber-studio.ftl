@@ -1010,6 +1010,7 @@ room-bans = Kept out
 room-unban = Let try again
 room-settings = Room rules
 room-review-avatars = New guest avatars wait for my check
+room-guest-mics = Guests can talk through their own microphone in the browser
 room-max-members = Most people in the room
 room-max-members-n = { $n }
 room-copy = Copy

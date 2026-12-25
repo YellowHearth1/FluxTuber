@@ -67,6 +67,9 @@
       if (msg.t === "status" && msg.standing !== "member") {
         stop();
         say("guestMicOut");
+      } else if (msg.t === "status" && msg.mics === false) {
+        stop();
+        say("guestMicOff");
       }
     };
     socket.onclose = () => {
