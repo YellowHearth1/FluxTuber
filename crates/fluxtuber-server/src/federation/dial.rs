@@ -142,7 +142,13 @@ async fn once(state: &Arc<AppState>, key: &str) -> Ended {
     }
     let collab = &state.collab;
     let url = Link::socket_at(&link.address, "/fed/ws");
-    let Ok((mut socket, _)) = tokio_tungstenite::connect_async(url.as_str()).await else {
+    let connected = tokio_tungstenite::connect_async_with_config(
+        url.as_str(),
+        Some(super::wire::client_config()),
+        false,
+    )
+    .await;
+    let Ok((mut socket, _)) = connected else {
         return Ended::Lost;
     };
     let Ok(nonce) = crate::store::random_token(16) else {

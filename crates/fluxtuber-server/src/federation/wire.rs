@@ -5,8 +5,36 @@ use futures_util::{SinkExt as _, StreamExt as _};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
-/// Largest picture message: an avatar file and its 32-byte hash in front.
-pub const MAX_BINARY: usize = crate::guest_avatars::MAX_GUEST_AVATAR_BYTES + 32;
+/// Bytes of an avatar file in one binary message; files go in pieces, so no message is large and
+/// a stranger can not make the server hold much before the handshake is checked.
+pub const CHUNK: usize = 60 * 1024;
+/// In front of each piece: the file's SHA-256, its whole length and where the piece starts, both
+/// as 4 bytes, big end first.
+pub const HEAD: usize = 32 + 4 + 4;
+/// Largest message of the collab socket, text or binary.
+pub const MAX_BINARY: usize = HEAD + CHUNK;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_goes_in_pieces_and_comes_back_whole() {
+        let file: Vec<u8> = (0..150_000u32).map(|i| (i % 251) as u8).collect();
+        let parts = pieces(&file);
+        assert_eq!(parts.len(), 3);
+        assert!(parts.iter().all(|p| p.len() <= MAX_BINARY));
+        let mut back = Vec::new();
+        for p in &parts {
+            let (sha, total, at, bytes) = piece(p).expect("piece");
+            assert_eq!(sha, fluxtuber_room::sha256::sha256_hex(&file));
+            assert_eq!((total, at), (file.len(), back.len()));
+            back.extend_from_slice(bytes);
+        }
+        assert_eq!(back, file);
+        assert!(piece(&[0; 10]).is_none());
+    }
+}
 
 #[derive(Debug)]
 pub enum Wire {
@@ -88,6 +116,43 @@ pub fn from_axum(socket: axum::extract::ws::WebSocket) -> Pipe {
             _ => Some(None),
         },
     )
+}
+
+/// How large messages the dialling side takes.
+pub fn client_config() -> tokio_tungstenite::tungstenite::protocol::WebSocketConfig {
+    tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default()
+        .max_message_size(Some(MAX_BINARY))
+        .max_frame_size(Some(MAX_BINARY))
+}
+
+/// The pieces of `file`, each with its head, to send one after another.
+pub fn pieces(file: &[u8]) -> Vec<Vec<u8>> {
+    let sha = fluxtuber_room::sha256::sha256(file);
+    let total = u32::try_from(file.len()).unwrap_or(u32::MAX).to_be_bytes();
+    let mut out = Vec::new();
+    let mut at = 0;
+    while at < file.len() || out.is_empty() {
+        let end = (at + CHUNK).min(file.len());
+        let mut message = Vec::with_capacity(HEAD + end - at);
+        message.extend_from_slice(&sha);
+        message.extend_from_slice(&total);
+        message.extend_from_slice(&u32::try_from(at).unwrap_or(u32::MAX).to_be_bytes());
+        message.extend_from_slice(&file[at..end]);
+        out.push(message);
+        at = end;
+    }
+    out
+}
+
+/// One piece read back: the hash as hex, the whole length, where it starts and its bytes.
+pub fn piece(message: &[u8]) -> Option<(String, usize, usize, &[u8])> {
+    if message.len() < HEAD {
+        return None;
+    }
+    let (head, bytes) = message.split_at(HEAD);
+    let sha = head[..32].iter().map(|b| format!("{b:02x}")).collect();
+    let number = |b: &[u8]| usize::try_from(u32::from_be_bytes(b.try_into().ok()?)).ok();
+    Some((sha, number(&head[32..36])?, number(&head[36..40])?, bytes))
 }
 
 /// The dialling side's socket.

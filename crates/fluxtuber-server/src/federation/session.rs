@@ -8,17 +8,24 @@
 //! | `{"t":"roster","people":[{"person","name","avatar"}]}` | this side's shared people; on connect and on change |
 //! | `{"t":"sp","person","on","lv"}` | one shared person talks or stops; `lv` 0 to 15 |
 //! | `{"t":"want","avatar":"<sha256>"}` | send that avatar file |
-//! | binary: 32 bytes of SHA-256, then the file | an avatar asked for |
+//! | binary: SHA-256 (32 bytes), whole length and start (4 bytes each), up to 60 KiB of the file | a piece of an avatar asked for |
 
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
 
-use fluxtuber_room::sha256::{sha256, sha256_hex};
+use fluxtuber_room::sha256::sha256_hex;
 use tokio::sync::broadcast;
 
 use super::people::{self, Ours, Remote, cached_id};
 use super::wire::{MAX_BINARY, Pipe, Wire};
+
+/// An avatar file arriving in pieces.
+struct Arriving {
+    sha: String,
+    total: usize,
+    bytes: Vec<u8>,
+}
 use super::{Frame, MAX_FRAME, lock};
 use crate::http::AppState;
 use crate::hub::Event;
@@ -62,6 +69,8 @@ struct Session<'a> {
     sp_second: (u64, u32),
     /// Avatar bytes this link left here.
     cached: usize,
+    /// The avatar file arriving now, one at a time.
+    arriving: Option<Arriving>,
 }
 
 impl Session<'_> {
@@ -115,21 +124,52 @@ impl Session<'_> {
         true
     }
 
-    async fn avatar_in(&mut self, bytes: Vec<u8>) {
-        if bytes.len() < 32 {
+    /// One piece of an avatar file; the file is taken once its last piece came.
+    async fn piece_in(&mut self, message: &[u8]) {
+        let Some((sha, total, at, bytes)) = super::wire::piece(message) else {
+            return;
+        };
+        if !self.wanted.contains(&sha) || total > crate::guest_avatars::MAX_GUEST_AVATAR_BYTES {
             return;
         }
-        let (head, file) = bytes.split_at(32);
-        let sha: String = head.iter().map(|b| format!("{b:02x}")).collect();
-        if !self.wanted.remove(&sha) || sha256(file) != *head {
+        if at == 0 {
+            self.arriving = Some(Arriving {
+                sha: sha.clone(),
+                total,
+                bytes: Vec::with_capacity(total),
+            });
+        }
+        let Some(a) = self
+            .arriving
+            .as_mut()
+            .filter(|a| a.sha == sha && a.total == total && a.bytes.len() == at)
+        else {
+            self.arriving = None;
+            return;
+        };
+        if at + bytes.len() > total {
+            self.arriving = None;
             return;
         }
+        a.bytes.extend_from_slice(bytes);
+        if a.bytes.len() == total
+            && let Some(done) = self.arriving.take()
+        {
+            self.avatar_in(&done.sha, done.bytes).await;
+        }
+    }
+
+    async fn avatar_in(&mut self, sha: &str, file: Vec<u8>) {
+        if !self.wanted.remove(sha) || sha256_hex(&file) != sha {
+            return;
+        }
+        let sha = sha.to_owned();
         if self.cached + file.len() > CACHE_BYTES {
             tracing::warn!("a linked room sent more avatars than are kept; the rest wait");
             return;
         }
         self.cached += file.len();
-        let Ok((checked, _)) = crate::guest_avatars::check(file.to_vec()).await else {
+        let Ok((checked, _)) = crate::guest_avatars::check(file).await else {
             tracing::warn!("a linked room sent an avatar that is not one");
             return;
         };
@@ -171,12 +211,15 @@ impl Session<'_> {
         let Some(file) = people::avatar_bytes(self.state, id).await else {
             return true;
         };
-        if sha256_hex(&file) != sha || file.len() + 32 > MAX_BINARY {
+        if sha256_hex(&file) != sha || file.len() > crate::guest_avatars::MAX_GUEST_AVATAR_BYTES {
             return true;
         }
-        let mut message = sha256(&file).to_vec();
-        message.extend_from_slice(&file);
-        pipe.tx.send(Wire::Binary(message)).await.is_ok()
+        for message in super::wire::pieces(&file) {
+            if pipe.tx.send(Wire::Binary(message)).await.is_err() {
+                return false;
+            }
+        }
+        true
     }
 
     /// One text frame from the other side; `Some` when the session ends with it.
@@ -223,6 +266,7 @@ pub async fn run(state: &Arc<AppState>, key: &str, mut pipe: Pipe) -> Ended {
         wanted: HashSet::new(),
         sp_second: (0, 0),
         cached: 0,
+        arriving: None,
     };
     let ended = 'session: {
         if !send(
@@ -288,7 +332,7 @@ pub async fn run(state: &Arc<AppState>, key: &str, mut pipe: Pipe) -> Ended {
                             }
                         }
                         Some(Wire::Binary(bytes)) if bytes.len() <= MAX_BINARY => {
-                            s.avatar_in(bytes).await;
+                            s.piece_in(&bytes).await;
                         }
                         Some(_) => {}
                         None => break 'session Ended::Lost,

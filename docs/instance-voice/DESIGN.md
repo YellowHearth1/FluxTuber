@@ -491,8 +491,10 @@ only on this computer for trying things out. E4 has begun: instance keys
 (`/fed/invite/<token>`, a day), the signed hello and welcome of §7.2 with nonces and a 5 minute
 clock window (`fluxtuber-room` `fed.rs`), approval on both sides, pinned keys and breaking the
 link, with the studio's «Колаб з іншою кімнатою» card. §7.3 is in too, over the one socket:
-`roster`, `sp`, `want` and avatars as binary messages (32 bytes of SHA-256, then the file,
-checked by the hostile-input reader and kept as `linked-<hash>` until the next start). A side
+`roster`, `sp`, `want` and avatars as binary messages in pieces of up to 60 KiB (SHA-256 of
+the file, its length and the piece's start, then the bytes), so no message of the socket is
+over about 60 KiB, also before the handshake is checked. A file is checked by the hostile-input
+reader and kept as `linked-<hash>` until the next start. A side
 shares its own people the host ticked and members who did not untick «показувати мене» on their
 page; people from links are never passed on. Remote people are not kept in the stream list:
 `/api/state` adds them with `via`, read-only. A link leaves at most 200 MiB of avatars per

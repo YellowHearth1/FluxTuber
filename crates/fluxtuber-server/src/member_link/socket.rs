@@ -59,17 +59,22 @@ async fn connect(state: &Arc<AppState>, saved: &Saved) -> Ended {
         return Ended::Refused("revoked");
     };
     request.headers_mut().insert("authorization", auth);
-    let mut socket = match tokio_tungstenite::connect_async(request).await {
-        Ok((socket, _)) => socket,
-        Err(tokio_tungstenite::tungstenite::Error::Http(reply)) => {
-            return match reply.status().as_u16() {
-                401 => Ended::Refused("revoked"),
-                403 => Ended::Refused("mics_off"),
-                _ => Ended::Lost,
-            };
-        }
-        Err(_) => return Ended::Lost,
-    };
+    // The room sends only short status frames.
+    let config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default()
+        .max_message_size(Some(64 * 1024))
+        .max_frame_size(Some(64 * 1024));
+    let mut socket =
+        match tokio_tungstenite::connect_async_with_config(request, Some(config), false).await {
+            Ok((socket, _)) => socket,
+            Err(tokio_tungstenite::tungstenite::Error::Http(reply)) => {
+                return match reply.status().as_u16() {
+                    401 => Ended::Refused("revoked"),
+                    403 => Ended::Refused("mics_off"),
+                    _ => Ended::Lost,
+                };
+            }
+            Err(_) => return Ended::Lost,
+        };
     let mut talk = state.local_mic.talk();
     let mut sent = Talk::default();
     let mut last_level = tokio::time::Instant::now();
