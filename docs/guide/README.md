@@ -12,6 +12,7 @@ say so where it matters.
 5. [Effects: built-in ones, your own, costumes and sharing](effects.md)
 6. [Control from other programs: hotkeys, Stream Deck, scripts](control.md)
 7. [Room for friends: letting friends in from the internet](room.md)
+8. [Other ways to open the room's door: a VPS, an SSH tunnel, Cloudflare](room-ways.md)
 
 Installing the program itself: [install guide](../INSTALL.md).
 

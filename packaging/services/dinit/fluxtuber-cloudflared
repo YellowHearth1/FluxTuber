@@ -1,0 +1,14 @@
+# Cloudflare Tunnel for FluxTuber's public door (docs/guide/room-ways.md, way 3). The tunnel's
+# token goes in /etc/fluxtuber/cloudflared-token, readable only by its owner; never paste it
+# into a chat or into FluxTuber. Needs cloudflared 2025.4.0 or newer. Then:
+# dinitctl enable fluxtuber-cloudflared
+type = process
+command = /usr/bin/cloudflared tunnel --no-autoupdate run --token-file /etc/fluxtuber/cloudflared-token
+run-as = fluxtuber
+restart = true
+restart-delay = 10
+smooth-recovery = true
+depends-on = fluxtuber
+logfile = /var/log/fluxtuber-cloudflared.log
+logfile-uid = fluxtuber
+logfile-permissions = 640

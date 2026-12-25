@@ -46,8 +46,10 @@ fi
 "$work/pkg/usr/bin/fluxtuber" --version
 echo "PKGBUILD: files as expected"
 
-sh -n packaging/services/openrc/fluxtuber
-echo "OpenRC service: syntax ok"
+for service in packaging/services/openrc/*; do
+  sh -n "$service"
+done
+echo "OpenRC services: syntax ok"
 
 if command -v systemd-analyze >/dev/null && id fluxtuber >/dev/null 2>&1; then
   unit="$work/fluxtuber.service"

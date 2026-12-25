@@ -1,0 +1,14 @@
+# The SSH tunnel to your VPS for FluxTuber's public door (docs/guide/room-ways.md, way 2): the
+# VPS's 127.0.0.1:7879 leads to this computer's 127.0.0.1:7879, where the door listens. Put
+# your VPS address in place of tunnel@vps.example.org and the key made for the tunnel in place
+# of the key path, then: dinitctl enable fluxtuber-tunnel
+type = process
+command = /usr/bin/ssh -N -i /var/lib/fluxtuber/tunnel_key -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -R 127.0.0.1:7879:127.0.0.1:7879 tunnel@vps.example.org
+run-as = fluxtuber
+restart = true
+restart-delay = 10
+smooth-recovery = true
+depends-on = fluxtuber
+logfile = /var/log/fluxtuber-tunnel.log
+logfile-uid = fluxtuber
+logfile-permissions = 640

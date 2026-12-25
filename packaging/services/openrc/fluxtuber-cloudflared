@@ -1,0 +1,23 @@
+#!/sbin/openrc-run
+# Cloudflare Tunnel for FluxTuber's public door (docs/guide/room-ways.md, way 3). The tunnel's
+# token goes in /etc/fluxtuber/cloudflared-token, readable only by its owner; never paste it
+# into a chat or into FluxTuber. Needs cloudflared 2025.4.0 or newer. Then:
+# rc-update add fluxtuber-cloudflared default
+description="Cloudflare Tunnel for FluxTuber's public door"
+supervisor=supervise-daemon
+command="/usr/bin/cloudflared"
+command_args="tunnel --no-autoupdate run --token-file /etc/fluxtuber/cloudflared-token"
+command_user="fluxtuber:fluxtuber"
+respawn_delay=10
+respawn_max=0
+output_log="/var/log/fluxtuber-cloudflared.log"
+error_log="/var/log/fluxtuber-cloudflared.log"
+
+depend() {
+	need net
+	use fluxtuber
+}
+
+start_pre() {
+	checkpath --file --mode 0640 --owner fluxtuber:fluxtuber /var/log/fluxtuber-cloudflared.log
+}

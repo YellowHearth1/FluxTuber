@@ -1,0 +1,23 @@
+#!/sbin/openrc-run
+# The SSH tunnel to your VPS for FluxTuber's public door (docs/guide/room-ways.md, way 2): the
+# VPS's 127.0.0.1:7879 leads to this computer's 127.0.0.1:7879, where the door listens. Put
+# your VPS address in place of tunnel@vps.example.org and the key made for the tunnel in place
+# of the key path, then: rc-update add fluxtuber-tunnel default
+description="SSH tunnel for FluxTuber's public door"
+supervisor=supervise-daemon
+command="/usr/bin/ssh"
+command_args="-N -i /var/lib/fluxtuber/tunnel_key -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -R 127.0.0.1:7879:127.0.0.1:7879 tunnel@vps.example.org"
+command_user="fluxtuber:fluxtuber"
+respawn_delay=10
+respawn_max=0
+output_log="/var/log/fluxtuber-tunnel.log"
+error_log="/var/log/fluxtuber-tunnel.log"
+
+depend() {
+	need net
+	use fluxtuber
+}
+
+start_pre() {
+	checkpath --file --mode 0640 --owner fluxtuber:fluxtuber /var/log/fluxtuber-tunnel.log
+}

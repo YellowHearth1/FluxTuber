@@ -21,7 +21,7 @@ This way is for a home with a public IP address.
 1. Take a domain name, or a free name from a DDNS service, and point it at your IP address.
 2. On your router, forward TCP ports 80 and 443 to the computer FluxTuber runs on.
 
-If your provider gives you no public address, other guides will cover the other ways: your own
+If your provider gives you no public address, there are [other ways](room-ways.md): your own
 VPS with WireGuard, an SSH tunnel or Cloudflare Tunnel.
 
 ## 2. Caddy

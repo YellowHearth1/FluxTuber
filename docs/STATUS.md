@@ -50,6 +50,9 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   documentation, and the public door never behind a real Caddy. Fluxer voice was tested only against a pretend instance; a real LiveKit room was never
   joined.
 - **Real OBS** and Firefox.
+- **The ways in for friends.** The Caddy, WireGuard, SSH tunnel and Cloudflare Tunnel setups in
+  the guides follow the tools' own documentation but were never run on a real VPS or domain;
+  the new tunnel services were checked for syntax only.
 - **RahiTuber import** on a real RahiTuber save (only own test files so far). PNGTuber Plus
   import was run on real saves, which had no nested sprites; nested ones only on own test files.
 - **Packages.** The PKGBUILD was never built with `makepkg`, and its package names were not
@@ -106,9 +109,9 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
 Friends can come in by an invite link and sign in with Fluxer, through a public door behind the
 host's Caddy ([guide](guide/room.md)); the host lets them in, sends them out or keeps them out
 on the «Кімната» page. Guests send their own avatars from their page, and the host looks at every
-picture before it shows (or lets them show at once). Still missing: guests' own microphones
-(stage E2), and the other ways in from CONNECTIVITY.md (a VPS with WireGuard, an SSH tunnel, Cloudflare
-Tunnel).
+picture before it shows (or lets them show at once). Guides cover a home port, a VPS with WireGuard or an SSH tunnel,
+and Cloudflare Tunnel ([other ways](guide/room-ways.md)). Still missing: guests' own microphones
+(stage E2).
 
 ## Still missing for shared overlays
 
