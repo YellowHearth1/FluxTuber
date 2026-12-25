@@ -95,17 +95,26 @@ pub struct CommandNames<'a> {
     pub next_expression: &'a str,
     /// Steps round a group of toggles with one button; the group's name follows it.
     pub next_in_group: &'a str,
+    /// Puts on the person's next avatar to switch to.
+    pub next_avatar: &'a str,
+    /// Switches the microphone page's microphone off and on.
+    pub mic_flip: &'a str,
+    /// Push-to-talk: the key goes down, and comes up.
+    pub mic_hold: &'a str,
+    pub mic_release: &'a str,
 }
 
 /// Ready `curl` commands that switch one person's expressions and toggles, for hotkeys or a
 /// Stream Deck (docs/guide/control.md); every command has a `#` line with what it does above
 /// it. With two expressions or more, and for every group of toggles, a command that steps
-/// round them suits a single button.
+/// round them suits a single button; with avatars to switch between (`wardrobe`), one puts on
+/// the next. The microphone page's switch and push-to-talk come last.
 pub fn commands(
     base: &str,
     person: &str,
     expressions: &[Look],
     toggles: &[ToggleLook],
+    wardrobe: bool,
     names: &CommandNames<'_>,
 ) -> String {
     const JSON: &str = "-H 'Content-Type: application/json'";
@@ -142,6 +151,15 @@ pub fn commands(
             &format!("groups/{g}/next"),
         );
     }
+    if wardrobe {
+        out += &step(names.next_avatar, "avatar/next");
+    }
+    let mic = |what: &str, body: &str| {
+        format!("# {what}\ncurl -s -X POST {JSON} -d '{body}' {base}/api/people/{person}/mic\n")
+    };
+    out += &mic(names.mic_flip, r#"{"mute":"flip"}"#);
+    out += &mic(names.mic_hold, r#"{"hold":true}"#);
+    out += &mic(names.mic_release, r#"{"hold":false}"#);
     out
 }
 
@@ -177,9 +195,16 @@ mod tests {
             on: false,
             group: None,
         }];
-        let text = commands("http://127.0.0.1:7878", "42", &looks, &toggles, &NAMES);
+        let text = commands(
+            "http://127.0.0.1:7878",
+            "42",
+            &looks,
+            &toggles,
+            false,
+            &NAMES,
+        );
         let lines: Vec<&str> = text.lines().collect();
-        assert_eq!(lines.len(), 6, "{text}");
+        assert_eq!(lines.len(), 12, "{text}");
         assert_eq!(lines[0], "# як намальовано");
         assert!(lines[1].ends_with(
             r#"-d '{"expression":null}' http://127.0.0.1:7878/api/people/42/expression"#
@@ -191,13 +216,24 @@ mod tests {
             lines[5].starts_with("curl -s -X POST -H 'Content-Type: application/json' -d '{}'")
         );
         assert!(lines[5].ends_with("/api/people/42/toggles/cap"));
-        assert!(commands("http://x", "1", &[], &[], &NAMES).is_empty());
+        assert!(
+            lines[7].ends_with(r#"-d '{"mute":"flip"}' http://127.0.0.1:7878/api/people/42/mic"#)
+        );
+        assert!(
+            lines[9].contains(r#"'{"hold":true}'"#) && lines[11].contains(r#"'{"hold":false}'"#)
+        );
+        let bare = commands("http://x", "1", &[], &[], false, &NAMES);
+        assert_eq!(bare.lines().count(), 6, "only the microphone's: {bare}");
     }
 
     const NAMES: CommandNames<'static> = CommandNames {
         as_drawn: "як намальовано",
         next_expression: "наступний вираз",
         next_in_group: "наступний у групі",
+        next_avatar: "наступний аватар",
+        mic_flip: "мікрофон",
+        mic_hold: "говорити",
+        mic_release: "мовчати",
     };
 
     #[test]
@@ -217,9 +253,18 @@ mod tests {
             hat("glasses", None),
             hat("crown", Some("hats")),
         ];
-        let text = commands("http://h", "42", &[look("a"), look("b")], &toggles, &NAMES);
+        let text = commands(
+            "http://h",
+            "42",
+            &[look("a"), look("b")],
+            &toggles,
+            true,
+            &NAMES,
+        );
         let lines: Vec<&str> = text.lines().collect();
-        let n = lines.len();
+        let n = lines.len() - 8;
+        assert_eq!(lines[n], "# наступний аватар");
+        assert!(lines[n + 1].ends_with(" http://h/api/people/42/avatar/next"));
         assert_eq!(lines[n - 4], "# наступний вираз");
         assert!(lines[n - 3].ends_with(" http://h/api/people/42/expression/next"));
         assert_eq!(
@@ -228,7 +273,7 @@ mod tests {
             "one line per group"
         );
         assert!(lines[n - 1].ends_with(" http://h/api/people/42/groups/hats/next"));
-        let one = commands("http://h", "42", &[look("a")], &[], &NAMES);
+        let one = commands("http://h", "42", &[look("a")], &[], false, &NAMES);
         assert!(!one.contains("/next"), "one expression needs no round");
     }
 }

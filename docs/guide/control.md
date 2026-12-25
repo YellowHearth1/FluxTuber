@@ -10,9 +10,9 @@ If FluxTuber runs with another `--listen`, use your address.
 
 ## What to know first
 
-The easiest start is the "Copy commands for hotkeys" button on the "Avatars" page, under a
-person's expression and toggles. It copies ready commands for every expression and toggle, each
-with its label above it. The rest of this section explains what the commands are made of.
+The easiest start is the "Copy commands for hotkeys" button on the "Avatars" page, on each
+person's card. It copies ready commands for every expression and toggle, the next avatar, and
+the microphone page's switch and push-to-talk, each with its label above it. The rest of this section explains what the commands are made of.
 
 **The person's Fluxer ID.** It is the number on the card on the "Avatars" page (the "Fluxer ID"
 line). The examples use `42`.

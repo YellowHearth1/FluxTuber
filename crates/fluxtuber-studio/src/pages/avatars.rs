@@ -79,6 +79,7 @@ fn person<'a>(p: &'a Participant, options: &[Choice], app: &'a App) -> Element<'
         )
         .push(moods_of(p, app))
         .push(costumes(p, app))
+        .push(hotkeys(p, app))
         // On its own line, so it never gets squeezed next to a long name.
         .push(widgets::danger(
             t!("remove"),
@@ -87,6 +88,36 @@ fn person<'a>(p: &'a Participant, options: &[Choice], app: &'a App) -> Element<'
         ))
         .spacing(size::S),
         c,
+    )
+}
+
+/// Ready commands for a hotkey program or a Stream Deck: the avatar's expressions and toggles,
+/// the next avatar, and the microphone page's switch and push-to-talk.
+fn hotkeys<'a>(p: &Participant, app: &'a App) -> Element<'a, Message> {
+    let avatar = app
+        .data
+        .as_ref()
+        .and_then(|d| d.avatars.iter().find(|a| a.id == p.avatar));
+    let commands = crate::api::mood_commands(
+        app.client.base(),
+        &p.fluxer_user_id,
+        avatar.map_or(&[][..], |a| a.expressions.as_slice()),
+        avatar.map_or(&[][..], |a| a.toggles.as_slice()),
+        !p.wardrobe.is_empty(),
+        &crate::api::CommandNames {
+            as_drawn: &t!("moods-as-drawn"),
+            next_expression: &t!("moods-next-expression"),
+            next_in_group: &t!("moods-next-in-group"),
+            next_avatar: &t!("wardrobe-next"),
+            mic_flip: &t!("hotkeys-mic-flip"),
+            mic_hold: &t!("hotkeys-mic-hold"),
+            mic_release: &t!("hotkeys-mic-release"),
+        },
+    );
+    widgets::secondary(
+        t!("moods-copy-commands"),
+        Some(Message::CopyText(commands)),
+        app.colors(),
     )
 }
 
@@ -99,7 +130,7 @@ fn moods_of<'a>(p: &Participant, app: &'a App) -> Option<Element<'a, Message>> {
         .get(&p.fluxer_user_id)
         .cloned()
         .unwrap_or_default();
-    moods::view(p, avatar, &mood, app.client.base(), app.colors())
+    moods::view(p, avatar, &mood, app.colors())
 }
 
 /// What the person wears for costume effects: shown in «Вручну», or once a choice is made.
