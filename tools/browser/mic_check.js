@@ -66,6 +66,8 @@ async function main() {
     await page.waitForSelector("#mic-stop:not([hidden])");
     for (let i = 0; i < 20 && (await micPages()) !== 1; i++) await page.waitForTimeout(50);
     assert.strictEqual(await micPages(), 1, "the program sees the microphone page, so its start step ticks");
+    const details = await page.textContent("#mic-details");
+    assert.match(details, / Hz/, "the page says what the browser opened");
     // Read the server every 100 ms for four seconds: the beeps turn talking on and off.
     const seen = [];
     let widest = 0;

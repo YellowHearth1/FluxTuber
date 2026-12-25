@@ -146,6 +146,7 @@ async function start() {
     const node = new AudioWorkletNode(context, "ft-level");
     node.port.onmessage = (e) => onLevel(e.data);
     context.createMediaStreamSource(stream).connect(node);
+    showDetails();
     openSocket();
     $("mic-start").hidden = true;
     $("mic-stop").hidden = false;
@@ -157,6 +158,20 @@ async function start() {
   }
 }
 
+// What the browser opened, for when the level looks wrong: the device, how often it measures
+// and whether it cleans up the sound.
+function showDetails() {
+  const track = stream.getAudioTracks()[0];
+  const set = track && track.getSettings ? track.getSettings() : {};
+  const parts = [
+    track && track.label ? track.label : t("micDefault"),
+    `${context.sampleRate} Hz`,
+    set.channelCount ? t("micChannels").replace("{n}", set.channelCount) : "",
+    t(set.noiseSuppression ? "micNoiseOn" : "micNoiseOff"),
+  ];
+  $("mic-details").textContent = parts.filter(Boolean).join(" · ");
+}
+
 async function stop() {
   if (stream) for (const track of stream.getTracks()) track.stop();
   if (context) await context.close();
@@ -166,6 +181,7 @@ async function stop() {
   if (socket) socket.close();
   socket = null;
   $("mic-bar").style.width = "0";
+  $("mic-details").textContent = "";
   $("mic-start").hidden = false;
   $("mic-stop").hidden = true;
   $("mic-mute").hidden = true;
