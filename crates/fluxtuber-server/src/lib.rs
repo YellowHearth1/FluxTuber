@@ -22,6 +22,8 @@ pub mod import_http;
 pub mod library;
 pub mod local_mic;
 pub mod local_mic_http;
+pub mod member_link;
+pub mod member_link_http;
 pub mod mic_http;
 pub mod moods;
 pub mod moods_http;

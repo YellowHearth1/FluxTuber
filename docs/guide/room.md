@@ -96,7 +96,7 @@ through their own microphone in the browser:
 3. While the page is open, they are on stream, and their avatar talks with them.
 
 If guests' voices should come from Fluxer only, untick "Guests can talk through their own
-microphone in the browser" on the Room page: open microphones are switched off, and the guest
+microphone, in the browser or in their own FluxTuber program" on the Room page: open microphones are switched off, and the guest
 page says why.
 
 Their browser measures the loudness, on their own device. All that reaches you is whether they
@@ -108,6 +108,24 @@ If your friend is also in the Fluxer voice channel, the avatar follows their bro
 while it is connected. When they mute themselves in Fluxer, the avatar stays quiet. To choose
 otherwise, open their card on the Avatars page in "Manual": "Where the voice comes from", only
 their own microphone, only Fluxer, or either.
+
+## 8. A friend who has FluxTuber too
+
+A friend with FluxTuber on their computer can talk with the microphone in their program, with
+no browser page open:
+
+1. In their FluxTuber, on the Room page, under "A friend's room", they paste your invite link
+   and press "Join".
+2. Their browser opens your room's page. They sign in with Fluxer, and the page shows a short
+   code and the name of their computer. They press "Yes, same code" only if their program shows
+   the same code.
+3. Their program now says "You are in the room". It sends you whether they talk and how loud,
+   from the microphone they set up on its Microphone page. It connects again by itself after a
+   restart.
+
+On your Room page, under your friend, you see "FluxTuber program on «…»". "Disconnect" takes
+that program back; sending your friend out or blocking them does the same. A friend can have up
+to five programs connected; their own "Leave your friend's room" ends it on their side.
 
 ## If something goes wrong
 

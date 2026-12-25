@@ -24,9 +24,13 @@ fluxtuber-import = { path = "../fluxtuber-import" }
 fluxtuber-redeems = { path = "../fluxtuber-redeems" }
 fluxtuber-fluxer = { path = "../fluxtuber-fluxer" }
 fluxtuber-room = { path = "../fluxtuber-room" }
+fluxtuber-link = { path = "../fluxtuber-link" }
 axum.workspace = true
 clap.workspace = true
 futures-util.workspace = true
+# A guest in a friend's room (member_link.rs) pairs over HTTPS and talks over a WebSocket.
+reqwest.workspace = true
+tokio-tungstenite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -37,9 +41,7 @@ cpal = { workspace = true, optional = true }
 
 [dev-dependencies]
 fluxtuber-redeems = { path = "../fluxtuber-redeems" }
-reqwest.workspace = true
 tempfile.workspace = true
-tokio-tungstenite.workspace = true
 
 [lints]
 workspace = true

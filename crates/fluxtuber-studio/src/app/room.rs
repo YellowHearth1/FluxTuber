@@ -74,6 +74,8 @@ pub enum RoomMsg {
     InviteMade(Result<String, crate::api::ApiError>),
     CopyLink,
     Revoke(String),
+    /// Take a member's FluxTuber program back.
+    RevokeDevice(String),
     Person(String, PersonAction),
     ReviewAvatars(bool),
     MaxMembers(usize),
@@ -140,6 +142,7 @@ impl App {
                 None => Task::none(),
             },
             RoomMsg::Revoke(id) => self.act(client.revoke_invite(id)),
+            RoomMsg::RevokeDevice(id) => self.act(client.revoke_device(id)),
             RoomMsg::Person(person, action) => self.act(client.room_person(person, action)),
             RoomMsg::ReviewAvatars(on) => self.set_room(|s| s.review_avatars = on),
             RoomMsg::MaxMembers(n) => self.set_room(|s| s.max_members = n),

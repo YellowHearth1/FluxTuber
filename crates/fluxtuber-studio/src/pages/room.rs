@@ -4,7 +4,7 @@
 use iced::widget::{Column, checkbox, column, row, text_input};
 use iced::{Alignment, Element, Length};
 
-use crate::api::{Guest, InviteView, PersonAction, Review, RoomView};
+use crate::api::{DeviceView, Guest, InviteView, PersonAction, Review, RoomView};
 use crate::app::{App, Lasts, Message, RoomMsg};
 use crate::i18n::t;
 use crate::theme::{Colors, size};
@@ -96,6 +96,29 @@ fn guest_row<'a>(
         widgets::actions(buttons),
     ]
     .spacing(size::M)
+    .align_y(Alignment::Center)
+    .into()
+}
+
+/// A member's own FluxTuber program, under the member.
+fn device_row<'a>(device: &DeviceView, c: Colors) -> Element<'a, Message> {
+    row![
+        iced::widget::container(widgets::muted(
+            t!(
+                "room-device",
+                name = widgets::short(&device.name, widgets::NAME_CHARS)
+            ),
+            c
+        ))
+        .width(Length::Fill),
+        widgets::secondary(
+            t!("room-device-revoke"),
+            Some(Message::Room(RoomMsg::RevokeDevice(device.id.clone()))),
+            c
+        ),
+    ]
+    .spacing(size::M)
+    .padding([0.0, size::L])
     .align_y(Alignment::Center)
     .into()
 }
@@ -274,6 +297,9 @@ fn people<'a>(app: &App, room: &'a RoomView, c: Colors) -> Vec<Element<'a, Messa
         ));
         let mics = room.mics.get(&g.person).copied().unwrap_or(0);
         list = list.push(guest_row(g, mics, buttons, c));
+        for d in room.devices.iter().filter(|d| d.person == g.person) {
+            list = list.push(device_row(d, c));
+        }
     }
     cards.push(widgets::card(list, c));
     if !room.bans.is_empty() {
@@ -340,6 +366,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
     .spacing(size::M);
     if !room.door.open {
         return page
+            .push(super::join::card(app, c))
             .push(widgets::card(
                 column![
                     widgets::status(t!("room-closed"), Tone::Quiet, c),
@@ -358,5 +385,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
     page = page.push(sign_in(app, room, c)).push(new_invite(app, c));
     page = page.extend(people(app, room, c));
     page = page.push(invites(room, c));
-    page.push(settings(room, c)).into()
+    page.push(settings(room, c))
+        .push(super::join::card(app, c))
+        .into()
 }

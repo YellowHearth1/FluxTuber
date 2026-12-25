@@ -1139,6 +1139,7 @@ dependencies = [
  "fluxtuber-fluxer",
  "fluxtuber-format",
  "fluxtuber-import",
+ "fluxtuber-link",
  "fluxtuber-redeems",
  "fluxtuber-room",
  "futures-util",

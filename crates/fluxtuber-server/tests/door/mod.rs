@@ -98,6 +98,15 @@ pub async fn fake_fluxer() -> (String, Shared) {
 
 /// The private address and the public door, with the bot token and client secret set.
 pub async fn start(dir: &std::path::Path, api: &str) -> (String, String, Arc<AppState>) {
+    start_named(dir, api, HOST).await
+}
+
+/// [`start`] with the door answering to `host` instead of [`HOST`].
+pub async fn start_named(
+    dir: &std::path::Path,
+    api: &str,
+    host: &str,
+) -> (String, String, Arc<AppState>) {
     std::fs::write(
         dir.join("fluxer-secrets.json"),
         r#"{"token":"123456.bot-secret","oauth_secret":"client-secret-1","voice_key":"k"}"#,
@@ -110,13 +119,14 @@ pub async fn start(dir: &std::path::Path, api: &str) -> (String, String, Arc<App
         library: RwLock::new(Library::open(dir).expect("library")),
         hub: Hub::new(),
         access: AccessMode::Private,
-        public_host: Some(HOST.into()),
+        public_host: Some(host.into()),
         redeems: Redeems::open(dir, Endpoints::default()).expect("redeems"),
         fluxer: fluxtuber_server::fluxer::Fluxer::open(dir).expect("fluxer"),
         autostart: Err(Unavailable::Container),
         room: fluxtuber_server::room::RoomStore::open(dir).expect("room"),
         public,
         local_mic: Default::default(),
+        member_link: fluxtuber_server::member_link::MemberLink::open(dir).expect("link"),
     });
     let inside = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let inside_addr = inside.local_addr().expect("addr");

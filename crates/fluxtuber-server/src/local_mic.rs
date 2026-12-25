@@ -130,6 +130,14 @@ pub struct Status {
     pub error: Option<String>,
 }
 
+/// Whether the streamer talks into the microphone in the program, and the loudness step
+/// above the threshold, 0 to 15; what a friend's room is sent (member_link.rs).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Talk {
+    pub on: bool,
+    pub lv: u8,
+}
+
 struct Running {
     task: AbortHandle,
 }
@@ -143,6 +151,7 @@ pub struct LocalMic {
     running: Mutex<Option<Running>>,
     /// The latest loudness, 0 to 1, as `f32` bits.
     level: Arc<AtomicU32>,
+    talk: tokio::sync::watch::Sender<Talk>,
 }
 
 impl LocalMic {
@@ -155,6 +164,19 @@ impl LocalMic {
             settings: Mutex::new(settings),
             ..Self::default()
         })
+    }
+
+    /// Follows the streamer's talking.
+    pub fn talk(&self) -> tokio::sync::watch::Receiver<Talk> {
+        self.talk.subscribe()
+    }
+
+    fn set_talk(&self, talk: Talk) {
+        self.talk.send_if_modified(|now| {
+            let changed = *now != talk;
+            *now = talk;
+            changed
+        });
     }
 
     /// The streamer's choices.
@@ -267,6 +289,7 @@ impl Drop for Speaking {
         hub.own_mic(&self.person, false);
         hub.mic_page(false);
         self.state.local_mic.level.store(0, Ordering::Relaxed);
+        self.state.local_mic.set_talk(Talk::default());
     }
 }
 
@@ -305,6 +328,10 @@ async fn listen(
                     hub.own_level(&person, gate::above(value, threshold));
                     last_level = Some(Instant::now());
                 }
+                state.local_mic.set_talk(Talk {
+                    on: gate.talking(),
+                    lv: gate::step(gate::above(value, threshold)),
+                });
             }
             event = events.recv() => match event {
                 Ok(Event::MicControl { fluxer_user_id, hold, mute }) if fluxer_user_id == person => {
@@ -323,6 +350,7 @@ async fn listen(
                     let now_ms = started.elapsed().as_millis() as u64;
                     if let Some(on) = gate.feed(state.local_mic.level(), now_ms) {
                         hub.own_says(&person, on);
+                        state.local_mic.set_talk(Talk { on, lv: 0 });
                     }
                 }
                 Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}

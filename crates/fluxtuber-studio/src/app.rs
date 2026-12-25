@@ -10,6 +10,7 @@ mod fluxer;
 mod fx_editor;
 mod guide;
 mod import_report;
+mod join;
 mod links;
 mod local_mic;
 mod options;
@@ -53,6 +54,7 @@ pub use editor::{
 pub use effects::EffectsMsg;
 pub use fluxer::FluxerMsg;
 pub use fx_editor::{FxEditor, FxMsg, fields as fx_fields, is_text_field as fx_is_text};
+pub use join::JoinMsg;
 pub use links::LinksMsg;
 pub use local_mic::LocalMicMsg;
 pub use options::Options;
@@ -114,6 +116,7 @@ pub struct App {
     pub(crate) roster: roster::Form,
     pub(crate) room: room::Form,
     pub(crate) local_mic: local_mic::Form,
+    pub(crate) join: join::Form,
     pub(crate) rules: rules::Form,
     pub(crate) links: links::Form,
     pub(crate) effects: effects::Form,
@@ -167,6 +170,8 @@ pub enum Message {
     Room(RoomMsg),
     /// The microphone inside the program.
     LocalMic(LocalMicMsg),
+    /// Joining a friend's room from the program.
+    Join(JoinMsg),
     /// Settings page.
     Settings(SettingsMsg),
     /// Reward rules.
@@ -244,6 +249,7 @@ impl App {
             roster: roster::Form::default(),
             room: room::Form::default(),
             local_mic: local_mic::Form::default(),
+            join: join::Form::default(),
             rules: rules::Form::default(),
             links: links::Form::default(),
             effects: effects::Form::default(),
@@ -370,6 +376,7 @@ impl App {
             Message::Roster(m) => self.update_roster(m),
             Message::Room(m) => self.update_room(m),
             Message::LocalMic(m) => self.update_local_mic(m),
+            Message::Join(m) => self.update_join(m),
             Message::Settings(m) => self.update_settings(m),
             Message::Rules(m) => self.update_rules(m),
             Message::Effects(m) => self.update_effects(m),
@@ -555,6 +562,13 @@ impl App {
                 subs.push(
                     iced::time::every(Duration::from_millis(150))
                         .map(|_: Instant| Message::LocalMic(LocalMicMsg::Tick)),
+                );
+            }
+            // While this program is in a friend's room, the Room page looks every 2 seconds.
+            if self.page == Page::Room && self.join_live() {
+                subs.push(
+                    iced::time::every(Duration::from_secs(2))
+                        .map(|_: Instant| Message::Join(JoinMsg::Tick)),
                 );
             }
             // The Rewards page also shows recent rewards, which arrive without an event when

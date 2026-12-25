@@ -270,6 +270,8 @@ pub struct Snapshot {
     pub room: RoomView,
     /// The microphone inside the program; empty on an older server.
     pub local_mic: LocalMicView,
+    /// This FluxTuber as a guest in a friend's room; off on an older server.
+    pub member_link: JoinView,
 }
 
 /// Talks to one server. Cheap to clone.
@@ -436,7 +438,7 @@ impl Client {
     /// Reads everything the window shows.
     pub async fn snapshot(self) -> Result<Snapshot, ApiError> {
         let version = self.health().await?;
-        let (state, avatars, fluxer, rewards, autostart, room, local_mic) = futures_util::join!(
+        let (state, avatars, fluxer, rewards, autostart, room, local_mic, member_link) = futures_util::join!(
             self.get::<StateReply>("/api/state"),
             self.get::<Vec<Avatar>>("/api/avatars"),
             self.get::<Fluxer>("/api/fluxer"),
@@ -444,6 +446,7 @@ impl Client {
             self.get::<Autostart>("/api/autostart"),
             self.room(),
             self.clone().local_mic(),
+            self.clone().member_link(),
         );
         let state = state?;
         Ok(Snapshot {
@@ -458,6 +461,7 @@ impl Client {
             autostart: autostart.unwrap_or_default(),
             room: room.unwrap_or_default(),
             local_mic: local_mic.unwrap_or_default(),
+            member_link: member_link.unwrap_or_default(),
         })
     }
 
@@ -546,15 +550,19 @@ mod avatars;
 mod backup;
 mod effects;
 mod local_mic;
+mod member_link;
 mod moods;
 mod rewards;
 mod room;
 
 pub use effects::{CostumeChoice, EffectSummary, Force};
 pub use local_mic::{LocalMicSettings, LocalMicView};
+pub use member_link::{JoinState, JoinView};
 pub use moods::{CommandNames, Look, Mood, ToggleLook, commands as mood_commands};
 pub use rewards::{Platform, RewardLog, RewardOutcome, Rewards};
-pub use room::{Guest, InviteChoice, InviteView, PersonAction, Review, RoomSettings, RoomView};
+pub use room::{
+    DeviceView, Guest, InviteChoice, InviteView, PersonAction, Review, RoomSettings, RoomView,
+};
 
 #[cfg(test)]
 mod tests;

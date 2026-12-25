@@ -12,6 +12,7 @@ mod effect_weight;
 mod effect_wizard;
 mod effects;
 mod fx_editor;
+mod join;
 mod links;
 mod looks;
 mod mic;

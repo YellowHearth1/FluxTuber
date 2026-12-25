@@ -9,6 +9,11 @@ pub fn level(rms: f32) -> f32 {
 
 /// How far above the threshold a level is, from 0 at the threshold to 1 at full loudness: the
 /// loudness the overlay is sent while talking.
+/// A loudness above the threshold as one of the 16 steps a friend's room takes.
+pub fn step(above: f32) -> u8 {
+    (above.clamp(0.0, 1.0) * 15.0).round() as u8
+}
+
 pub fn above(level: f32, threshold: f32) -> f32 {
     if threshold >= 1.0 {
         return 0.0;

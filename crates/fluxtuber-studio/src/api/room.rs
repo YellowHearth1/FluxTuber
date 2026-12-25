@@ -131,6 +131,17 @@ pub struct RoomView {
     /// How many devices of each member talk through their own microphone now, by `id@host`.
     #[serde(default)]
     pub mics: std::collections::BTreeMap<String, usize>,
+    /// Members' own FluxTuber programs that talk for them.
+    #[serde(default)]
+    pub devices: Vec<DeviceView>,
+}
+
+/// A member's paired FluxTuber program.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct DeviceView {
+    pub id: String,
+    pub person: String,
+    pub name: String,
 }
 
 impl RoomView {
@@ -236,6 +247,12 @@ impl Client {
     }
 
     /// Takes an invite back.
+    /// Takes a member's program back; it can not talk any more.
+    pub async fn revoke_device(self, id: String) -> Result<(), ApiError> {
+        let url = format!("{}/api/room/devices/{id}", self.base);
+        Self::no_content(self.http.delete(url).send().await).await
+    }
+
     pub async fn revoke_invite(self, id: String) -> Result<(), ApiError> {
         let url = format!("{}/api/room/invites/{id}", self.base);
         Self::no_content(self.http.delete(url).send().await).await

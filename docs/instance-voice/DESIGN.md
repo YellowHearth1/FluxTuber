@@ -483,8 +483,10 @@ threshold slider instead of the calibration step, and without shared test vector
 measurements. Of §3, the «Автоматично» rule is in (an own microphone, the microphone page or a
 guest's, wins over Fluxer voice while it is connected), Fluxer mute wins, and the per-person
 choice is the roster's `voice` (`auto`, `mic`, `fluxer`, `any`); the delay and the 2 s stale guard
-are not. E3 waits for the microphone inside the program (`cpal`), E4 for `ed25519-dalek`;
-both are new dependencies for the maintainer to say yes to.
+are not. E3 is in: pairing (§5.3), the member-link client in the server (`member_link.rs`,
+fed by the microphone inside the program), the studio's «Кімната друга» card on the Room page,
+and the host's device list with «Відключити». The client takes only HTTPS addresses, plain HTTP
+only on this computer for trying things out. E4 needs `ed25519-dalek`.
 
 Each stage: requirement rows, RESEARCH facts (§1 here), Ukrainian + English texts, guide pages
 («Як запросити друга», «Як з'єднатися з іншою кімнатою», «Тунель для початківців»), `check.sh`,
