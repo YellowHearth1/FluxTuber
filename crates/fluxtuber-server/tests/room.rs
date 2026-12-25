@@ -424,3 +424,144 @@ async fn the_public_door_serves_only_its_own_routes() {
         "a new public route is a decision: add it here on purpose"
     );
 }
+
+#[tokio::test]
+async fn the_host_makes_invites_and_lets_people_in() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (api, fake) = fake_fluxer().await;
+    let (inside, door, _state) = start(dir.path(), &api).await;
+    let http = client();
+    let bad = http
+        .put(format!("{inside}/api/room/oauth-secret"))
+        .json(&json!({"secret": "short"}))
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(bad.status(), StatusCode::BAD_REQUEST);
+    let made: Value = http
+        .post(format!("{inside}/api/room/invites"))
+        .json(&json!({"label": "Для Петра", "uses": 1, "hours": 48}))
+        .send()
+        .await
+        .expect("post")
+        .json()
+        .await
+        .expect("json");
+    let link = made["link"].as_str().expect("link");
+    let token = link
+        .strip_prefix("https://tuber.example/join/")
+        .expect("public link");
+    assert!(token.len() >= 32, "{token}");
+    let room: Value = http
+        .get(format!("{inside}/api/room"))
+        .send()
+        .await
+        .expect("get")
+        .json()
+        .await
+        .expect("json");
+    let text = room.to_string();
+    assert!(!text.contains(token) && !text.contains("token_hash") && !text.contains("sessions"));
+    assert_eq!(room["invites"][0]["label"], "Для Петра");
+    assert_eq!(room["invites"][0]["open"], true);
+    assert_eq!(room["door"]["ready"], true);
+    assert_eq!(
+        room["door"]["redirect_uri"],
+        "https://tuber.example/auth/fluxer/callback"
+    );
+
+    let sign_in = begin(&http, &door, &fake, token).await;
+    let back = come_back(&http, &door, &sign_in, &sign_in, "good").await;
+    let session = set_cookie(&back, "__Host-ft_session").expect("session");
+    let me = |session: String| {
+        let http = http.clone();
+        let door = door.clone();
+        async move {
+            via_caddy(http.get(format!("{door}/guest/api/me")))
+                .header("cookie", format!("__Host-ft_session={session}"))
+                .send()
+                .await
+                .expect("me")
+        }
+    };
+    let person = "777%40tuber.example";
+    let wrong = http
+        .post(format!("{inside}/api/room/people/{person}/approve"))
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(
+        wrong.status(),
+        StatusCode::NOT_FOUND,
+        "the person is on the home instance"
+    );
+    let home = room_person(&http, &inside).await;
+    let approved = http
+        .post(format!("{inside}/api/room/people/{home}/approve"))
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(approved.status(), StatusCode::OK);
+    let standing: Value = me(session.clone()).await.json().await.expect("json");
+    assert_eq!(standing["standing"], "member");
+
+    let banned = http
+        .post(format!("{inside}/api/room/people/{home}/ban"))
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(banned.status(), StatusCode::OK);
+    assert_eq!(
+        me(session.clone()).await.status(),
+        StatusCode::UNAUTHORIZED,
+        "a ban ends the sign-in"
+    );
+    let room: Value = http
+        .get(format!("{inside}/api/room"))
+        .send()
+        .await
+        .expect("get")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(room["bans"][0]["name"], "Петро");
+    assert_eq!(room["members"], json!([]));
+    let unbanned = http
+        .post(format!("{inside}/api/room/people/{home}/unban"))
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(unbanned.status(), StatusCode::OK);
+
+    let id = room["invites"][0]["id"].as_str().expect("id");
+    let gone = http
+        .delete(format!("{inside}/api/room/invites/{id}"))
+        .send()
+        .await
+        .expect("delete");
+    assert_eq!(gone.status(), StatusCode::OK);
+    let log = std::fs::read_to_string(dir.path().join("room-log.jsonl")).expect("log");
+    for what in ["invite", "waiting", "approved", "banned", "unbanned"] {
+        assert!(
+            log.contains(&format!("\"what\":\"{what}\"")),
+            "{what}: {log}"
+        );
+    }
+    assert!(!log.contains(token));
+}
+
+/// The person who asked, as the host's page names them, made safe for a path.
+async fn room_person(http: &reqwest::Client, inside: &str) -> String {
+    let room: Value = http
+        .get(format!("{inside}/api/room"))
+        .send()
+        .await
+        .expect("get")
+        .json()
+        .await
+        .expect("json");
+    room["requests"][0]["person"]
+        .as_str()
+        .expect("person")
+        .replace('@', "%40")
+}

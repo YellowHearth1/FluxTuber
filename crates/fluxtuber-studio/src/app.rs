@@ -15,6 +15,7 @@ mod options;
 mod picture;
 mod points;
 mod preview;
+mod room;
 mod roster;
 mod rules;
 mod settings;
@@ -56,6 +57,7 @@ pub use options::Options;
 pub use picture::Picture;
 pub use points::{Points, PointsMsg, Spot};
 pub use preview::{Look, Voice, frame as preview_frame, layers as preview_layers};
+pub use room::{Lasts, RoomMsg};
 pub use roster::RosterMsg;
 pub use rules::{
     MoodKind, Note, Open, Problem, RulesMsg, TargetKind, TriggerKind, mood_name, problem,
@@ -108,6 +110,7 @@ pub struct App {
     pub(crate) undo: Option<undo::Undo>,
     pub(crate) fluxer: fluxer::Form,
     pub(crate) roster: roster::Form,
+    pub(crate) room: room::Form,
     pub(crate) rules: rules::Form,
     pub(crate) links: links::Form,
     pub(crate) effects: effects::Form,
@@ -157,6 +160,8 @@ pub enum Message {
     Fluxer(FluxerMsg),
     /// Avatars and people.
     Roster(RosterMsg),
+    /// The room for friends.
+    Room(RoomMsg),
     /// Settings page.
     Settings(SettingsMsg),
     /// Reward rules.
@@ -232,6 +237,7 @@ impl App {
             undo: None,
             fluxer: fluxer::Form::default(),
             roster: roster::Form::default(),
+            room: room::Form::default(),
             rules: rules::Form::default(),
             links: links::Form::default(),
             effects: effects::Form::default(),
@@ -295,6 +301,7 @@ impl App {
                 self.error = None;
                 self.notice = None;
                 self.undo = None;
+                self.room.link = None;
                 Task::batch([self.refresh(), to_top()])
             }
             Message::SetMode(mode) => {
@@ -355,6 +362,7 @@ impl App {
             }
             Message::Fluxer(m) => self.update_fluxer(m),
             Message::Roster(m) => self.update_roster(m),
+            Message::Room(m) => self.update_room(m),
             Message::Settings(m) => self.update_settings(m),
             Message::Rules(m) => self.update_rules(m),
             Message::Effects(m) => self.update_effects(m),

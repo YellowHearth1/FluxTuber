@@ -104,6 +104,12 @@ impl Autostart {
         if let Some(host) = &args.public_host {
             command.extend(["--public-host".to_owned(), host.clone()]);
         }
+        if let Some(door) = args.public_listen {
+            command.extend(["--public-listen".to_owned(), door.to_string()]);
+        }
+        if let Some(proxy) = args.trusted_proxy {
+            command.extend(["--trusted-proxy".to_owned(), proxy.to_string()]);
+        }
         Self::new(folder.join(FILE_NAME), command)
     }
 

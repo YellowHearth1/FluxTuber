@@ -18,6 +18,7 @@ mod obs;
 mod points;
 mod reward_log;
 mod rewards;
+mod room;
 mod rule_editor;
 mod rule_mood;
 mod rule_trigger;
@@ -47,6 +48,8 @@ pub enum Page {
     Obs,
     /// People and their avatars.
     Avatars,
+    /// Friends who sign in with Fluxer.
+    Room,
     /// Viewer rewards.
     Rewards,
     /// What rewards can do.
@@ -59,11 +62,12 @@ pub enum Page {
 
 impl Page {
     /// Menu order: the order a beginner sets things up.
-    pub const MENU: [Page; 8] = [
+    pub const MENU: [Page; 9] = [
         Page::Start,
         Page::Voice,
         Page::Obs,
         Page::Avatars,
+        Page::Room,
         Page::Rewards,
         Page::Effects,
         Page::Guide,
@@ -77,6 +81,7 @@ impl Page {
             "voice" | "fluxer" => Page::Voice,
             "obs" => Page::Obs,
             "avatars" => Page::Avatars,
+            "room" => Page::Room,
             "rewards" => Page::Rewards,
             "effects" => Page::Effects,
             "guide" => Page::Guide,
@@ -93,6 +98,7 @@ pub fn menu_label(page: Page) -> String {
         Page::Voice => t!("page-voice"),
         Page::Obs => t!("page-obs"),
         Page::Avatars => t!("page-avatars"),
+        Page::Room => t!("page-room"),
         Page::Rewards => t!("page-rewards"),
         Page::Effects => t!("page-effects"),
         Page::Guide => t!("page-guide"),
@@ -148,6 +154,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
             Page::Voice => voice::view(app),
             Page::Obs => obs::view(app),
             Page::Avatars => avatars::view(app),
+            Page::Room => room::view(app),
             Page::Rewards => rewards::view(app),
             Page::Effects => effects::view(app),
             Page::Guide => guide::view(app),

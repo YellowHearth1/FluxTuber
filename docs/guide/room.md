@@ -1,0 +1,86 @@
+# Room for friends: letting friends in from the internet
+
+Friends can come into your FluxTuber room by themselves: they open an invite link, sign in with
+Fluxer, and you decide who comes in. FluxTuber sees only their Fluxer name and profile picture.
+It never sees their password or messages.
+
+You need three things:
+
+- an address on the internet that friends open, for example `tuber.example.org`;
+- [Caddy](https://caddyserver.com/): it gets the HTTPS certificate by itself and passes requests
+  to FluxTuber;
+- the Fluxer bot from [this guide](fluxer.md): signing in goes through that bot's application.
+
+The control page, the overlay and every setting stay on your computer only. The public door
+shows only the invite page and sign-in with Fluxer.
+
+## 1. The address and the port
+
+This way is for a home with a public IP address.
+
+1. Take a domain name, or a free name from a DDNS service, and point it at your IP address.
+2. On your router, forward TCP ports 80 and 443 to the computer FluxTuber runs on.
+
+If your provider gives you no public address, other guides will cover the other ways: your own
+VPS with WireGuard, an SSH tunnel or Cloudflare Tunnel.
+
+## 2. Caddy
+
+Install Caddy from your distribution's repository and add this block to your `Caddyfile`, with
+your own address:
+
+```caddyfile
+tuber.example.org {
+	reverse_proxy 127.0.0.1:7879
+}
+```
+
+Restart Caddy. It gets the certificate by itself and tells FluxTuber where each request came
+from.
+
+## 3. Start FluxTuber with the public door
+
+```sh
+fluxtuber --public-host tuber.example.org --public-listen 127.0.0.1:7879 --trusted-proxy 127.0.0.1
+```
+
+- `--public-listen` opens the public door only on the address Caddy sees.
+- `--trusted-proxy` says that only Caddy is believed. FluxTuber does not start without it.
+
+If FluxTuber starts by itself when you log in, switch "Start FluxTuber when I log in" off and on
+again on the "Settings" page afterwards, so autostart keeps the new options.
+
+## 4. Sign-in with Fluxer
+
+1. In the FluxTuber window, open the "Room" page. It shows the redirect address: press "Copy".
+2. On Fluxer, open "User settings", then "Applications & bots" and your bot's application.
+3. Under "Redirect URIs", press "Add redirect", paste the address and save.
+4. Copy the application's "Client secret", paste it on the "Room" page in FluxTuber and press
+   "Save the secret".
+
+**The client secret is the application's password.** Never send it to anyone or show it on
+stream. It stays on your computer only.
+
+## 5. Invite a friend
+
+1. On the "Room" page, write who the invite is for: only you see this.
+2. Choose how long it works and whether it is for one person only.
+3. Press "Make and copy the link" and send the link to your friend. FluxTuber shows the link only
+   once.
+4. Your friend opens the link and presses "Sign in with Fluxer".
+5. You see them under "Waiting for you" and press "Let in".
+
+With "Let people in without asking me", a friend with that link comes in at once.
+
+## If something goes wrong
+
+- **"Keep out"** keeps a person out whatever invite they bring. "Let try again" lets them come
+  in with a new invite.
+- **"Take back"** next to an invite switches the link off at once.
+- Who came in and when is written to `room-log.jsonl` in FluxTuber's data folder. It holds no
+  tokens.
+
+How it works inside is in [DESIGN.md](../instance-voice/DESIGN.md) and
+[CONNECTIVITY.md](../instance-voice/CONNECTIVITY.md).
+
+Українською: [кімната для друзів](room.uk.md).

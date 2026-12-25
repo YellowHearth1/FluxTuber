@@ -214,6 +214,11 @@ impl Fluxer {
         self.save_secrets(&inner)
     }
 
+    /// Whether the client secret for sign-in with Fluxer is kept.
+    pub fn has_oauth_secret(&self) -> bool {
+        self.lock().secrets.oauth_secret.is_some()
+    }
+
     /// What sign-in with Fluxer needs: the home instance, the application id (from the bot
     /// token) and the client secret. `None` until both are set.
     pub fn oauth(&self) -> Option<(String, String, String)> {

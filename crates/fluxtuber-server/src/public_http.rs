@@ -396,8 +396,13 @@ async fn finish(state: &AppState, answer: Callback, pre: Option<String>) -> Resp
 
 /// Lets the person in or puts them in the queue, and gives the browser a session.
 fn enter(state: &AppState, user: UserInfo, invite: &str) -> Response {
+    let Some(id) =
+        fluxtuber_fluxer::identity::PersonId::parse(&user.id).filter(|id| id.instance().is_none())
+    else {
+        return back("fluxer_refused");
+    };
     let profile = Profile {
-        person: format!("{}@{}", user.id, state.fluxer.home_host()),
+        person: format!("{}@{}", id.user(), state.fluxer.home_host()),
         username: user.username,
         global_name: user.global_name.filter(|n| !n.trim().is_empty()),
         avatar: user.avatar,

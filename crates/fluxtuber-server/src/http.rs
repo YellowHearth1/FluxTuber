@@ -87,6 +87,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::import_http::routes())
         .merge(crate::autostart_http::routes())
         .merge(crate::fluxer_http::routes())
+        .merge(crate::room_http::routes())
         .layer(DefaultBodyLimit::max(
             fluxtuber_format::archive::MAX_ARCHIVE_BYTES,
         ))
