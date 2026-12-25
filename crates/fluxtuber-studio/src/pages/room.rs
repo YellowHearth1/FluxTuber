@@ -372,6 +372,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
     if !room.door.open {
         return page
             .push(super::join::card(app, c))
+            .push(super::collab::card(app, c))
             .push(widgets::card(
                 column![
                     widgets::status(t!("room-closed"), Tone::Quiet, c),
@@ -391,6 +392,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
     page = page.extend(people(app, room, c));
     page = page.push(invites(room, c));
     page.push(settings(room, c))
+        .push(super::collab::card(app, c))
         .push(super::join::card(app, c))
         .into()
 }

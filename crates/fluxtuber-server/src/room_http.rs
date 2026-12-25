@@ -130,6 +130,9 @@ struct SettingsBody {
     /// Left out, it stays as it is.
     #[serde(default)]
     guest_mics: Option<bool>,
+    /// What other hosts see this room called in a collab; left out, it stays.
+    #[serde(default)]
+    name: Option<String>,
 }
 
 async fn settings(State(state): State<Arc<AppState>>, Json(body): Json<SettingsBody>) -> Response {
@@ -141,6 +144,9 @@ async fn settings(State(state): State<Arc<AppState>>, Json(body): Json<SettingsB
         room.settings.max_members = body.max_members;
         if let Some(on) = body.guest_mics {
             room.settings.guest_mics = on;
+        }
+        if let Some(name) = &body.name {
+            room.settings.name = fluxtuber_room::collab::clean_name(name);
         }
         room_view(&state, room)
     }))

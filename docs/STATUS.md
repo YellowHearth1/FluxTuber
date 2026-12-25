@@ -127,8 +127,10 @@ microphone, Fluxer voice, either one, or (by default) their own microphone while
 connected. The start page has steps for streaming with friends in the room. A friend who has FluxTuber
 too can join from the program instead of the browser: it pairs through the browser once (a
 code to compare), then sends their talking from the microphone in the program, and the host can
-disconnect it on its own. Still missing: linking two FluxTubers so each shows the other's
-people (stage E4), and the room over iroh without a domain (E3b).
+disconnect it on its own. Two FluxTubers can link for a collab: one host makes a collab link,
+the other pastes it and compares the room's fingerprint, both say yes, and either can break the
+link. Still missing: showing each other's people and their talking over that link, and the room
+over iroh without a domain (E3b).
 
 ## Still missing for shared overlays
 

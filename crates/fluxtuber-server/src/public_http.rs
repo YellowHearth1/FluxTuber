@@ -49,6 +49,8 @@ pub const ROUTES: &[&str] = &[
     "/guest/leave",
     "/guest/avatar",
     "/guest/ws",
+    "/.well-known/fluxtuber",
+    "/fed/ws",
     "/guest/pair",
     "/guest/pair/collect",
     "/guest/api/pair/{id}",
@@ -108,6 +110,11 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(|| crate::assets::asset_named("mic-worklet.js")),
         )
         .merge(crate::pairing::routes())
+        .route(
+            "/.well-known/fluxtuber",
+            get(crate::federation_http::well_known),
+        )
+        .route("/fed/ws", get(crate::federation::socket))
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .with_state(state)
 }

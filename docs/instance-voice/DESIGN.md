@@ -486,7 +486,12 @@ choice is the roster's `voice` (`auto`, `mic`, `fluxer`, `any`); the delay and t
 are not. E3 is in: pairing (§5.3), the member-link client in the server (`member_link.rs`,
 fed by the microphone inside the program), the studio's «Кімната друга» card on the Room page,
 and the host's device list with «Відключити». The client takes only HTTPS addresses, plain HTTP
-only on this computer for trying things out. E4 needs `ed25519-dalek`.
+only on this computer for trying things out. E4 has begun: instance keys
+(`instance-key.json`, mode 600), `/.well-known/fluxtuber`, single-use collab links
+(`/fed/invite/<token>`, a day), the signed hello and welcome of §7.2 with nonces and a 5 minute
+clock window (`fluxtuber-room` `fed.rs`), approval on both sides, pinned keys and breaking the
+link, with the studio's «Колаб з іншою кімнатою» card. People and speaking do not cross the link
+yet (§7.3 `roster` and `sp`), nor avatars by hash.
 
 Each stage: requirement rows, RESEARCH facts (§1 here), Ukrainian + English texts, guide pages
 («Як запросити друга», «Як з'єднатися з іншою кімнатою», «Тунель для початківців»), `check.sh`,

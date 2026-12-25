@@ -3,7 +3,9 @@
 
 pub mod avatar;
 pub mod b64;
+pub mod collab;
 pub mod devices;
+pub mod fed;
 pub mod room;
 pub mod sha256;
 

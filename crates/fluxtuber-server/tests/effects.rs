@@ -35,6 +35,7 @@ async fn start_in(dir: &std::path::Path) -> String {
         public: Default::default(),
         local_mic: Default::default(),
         member_link: Default::default(),
+        collab: Default::default(),
     });
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = listener.local_addr().expect("addr");

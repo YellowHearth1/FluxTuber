@@ -140,10 +140,13 @@ async fn serve(args: Args) -> Result<(), String> {
             .map_err(|e| format!("cannot read the microphone settings: {e}"))?,
         member_link: fluxtuber_server::member_link::MemberLink::open(&data_dir)
             .map_err(|e| format!("cannot read the link to a friend's room: {e}"))?,
+        collab: fluxtuber_server::federation::Collab::open(&data_dir)
+            .map_err(|e| format!("cannot read the instance key: {e}"))?,
     });
     fluxtuber_server::redeems::start(&state);
     fluxtuber_server::local_mic::apply(&state);
     fluxtuber_server::member_link::resume(&state);
+    fluxtuber_server::federation::start(&state);
     state.fluxer.start();
     fluxtuber_server::presence::start(&state);
     if let Some(public) = args.public_listen {

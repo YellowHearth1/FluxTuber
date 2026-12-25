@@ -1,0 +1,123 @@
+//! Collabs with other FluxTubers, as the server's `/api/collab` shows them.
+
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use super::{ApiError, Client, RoomSettings};
+
+/// A path segment for a room key, `ed25519:…`.
+fn segment(key: &str) -> String {
+    key.replace(':', "%3A")
+}
+
+/// A collab link this host made, while it works.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct CollabInviteView {
+    pub id: String,
+    pub expires_at: u64,
+}
+
+/// Another room linked with this one, or asking to be.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct LinkView {
+    pub key: String,
+    #[serde(default)]
+    pub fingerprint: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub address: String,
+    /// This host said yes.
+    #[serde(default)]
+    pub approved: bool,
+    #[serde(default)]
+    pub connected: bool,
+    /// `waiting`, `broken`, `unknown`, `unreachable`, …
+    #[serde(default)]
+    pub error: Option<String>,
+}
+
+/// This room's side of collabs.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct CollabView {
+    /// The name other hosts see.
+    #[serde(default)]
+    pub name: String,
+    /// The name the host wrote; empty for the address.
+    #[serde(default)]
+    pub chosen_name: String,
+    #[serde(default)]
+    pub fingerprint: String,
+    /// The public door is open, so collab links can be made here.
+    #[serde(default)]
+    pub door: bool,
+    #[serde(default)]
+    pub invites: Vec<CollabInviteView>,
+    #[serde(default)]
+    pub links: Vec<LinkView>,
+}
+
+/// What another room's door says about itself.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct RoomLook {
+    pub name: String,
+    pub key: String,
+    pub fingerprint: String,
+    pub address: String,
+}
+
+#[derive(Deserialize)]
+struct Made {
+    link: String,
+}
+
+impl Client {
+    pub async fn collab(self) -> Result<CollabView, ApiError> {
+        self.get::<CollabView>("/api/collab").await
+    }
+
+    /// A new collab link for another host; shown once.
+    pub async fn make_collab_link(self) -> Result<String, ApiError> {
+        self.post::<Made>("/api/collab/invites", json!({}))
+            .await
+            .map(|m| m.link)
+    }
+
+    pub async fn look_collab(self, link: String) -> Result<RoomLook, ApiError> {
+        self.post::<RoomLook>("/api/collab/look", json!({ "link": link }))
+            .await
+    }
+
+    /// Links with the room that was looked up, if its key is still `key`.
+    pub async fn join_collab(self, link: String, key: String) -> Result<(), ApiError> {
+        self.post::<Value>("/api/collab/join", json!({ "link": link, "key": key }))
+            .await
+            .map(|_| ())
+    }
+
+    pub async fn approve_collab(self, key: String) -> Result<(), ApiError> {
+        let path = format!("/api/collab/links/{}/approve", segment(&key));
+        self.post::<Value>(&path, json!({})).await.map(|_| ())
+    }
+
+    /// Breaks a link, or says no to one that asks.
+    pub async fn break_collab(self, key: String) -> Result<(), ApiError> {
+        let url = format!("{}/api/collab/links/{}", self.base, segment(&key));
+        Self::reply::<Value>(self.http.delete(url).send().await)
+            .await
+            .map(|_| ())
+    }
+
+    /// Saves the room's name for collabs with the rest of the host's choices.
+    pub async fn set_room_name(self, settings: RoomSettings, name: String) -> Result<(), ApiError> {
+        let body = json!({
+            "review_avatars": settings.review_avatars,
+            "max_members": settings.max_members,
+            "guest_mics": settings.guest_mics,
+            "name": name,
+        });
+        self.put::<Value>("/api/room/settings", body)
+            .await
+            .map(|_| ())
+    }
+}

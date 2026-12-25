@@ -272,6 +272,8 @@ pub struct Snapshot {
     pub local_mic: LocalMicView,
     /// This FluxTuber as a guest in a friend's room; off on an older server.
     pub member_link: JoinView,
+    /// Collabs with other FluxTubers; empty on an older server.
+    pub collab: CollabView,
 }
 
 /// Talks to one server. Cheap to clone.
@@ -438,7 +440,7 @@ impl Client {
     /// Reads everything the window shows.
     pub async fn snapshot(self) -> Result<Snapshot, ApiError> {
         let version = self.health().await?;
-        let (state, avatars, fluxer, rewards, autostart, room, local_mic, member_link) = futures_util::join!(
+        let (state, avatars, fluxer, rewards, autostart, room, local_mic, member_link, collab) = futures_util::join!(
             self.get::<StateReply>("/api/state"),
             self.get::<Vec<Avatar>>("/api/avatars"),
             self.get::<Fluxer>("/api/fluxer"),
@@ -447,6 +449,7 @@ impl Client {
             self.room(),
             self.clone().local_mic(),
             self.clone().member_link(),
+            self.clone().collab(),
         );
         let state = state?;
         Ok(Snapshot {
@@ -462,6 +465,7 @@ impl Client {
             room: room.unwrap_or_default(),
             local_mic: local_mic.unwrap_or_default(),
             member_link: member_link.unwrap_or_default(),
+            collab: collab.unwrap_or_default(),
         })
     }
 
@@ -548,6 +552,7 @@ impl Client {
 
 mod avatars;
 mod backup;
+mod collab;
 mod effects;
 mod local_mic;
 mod member_link;
@@ -555,6 +560,7 @@ mod moods;
 mod rewards;
 mod room;
 
+pub use collab::{CollabView, LinkView, RoomLook};
 pub use effects::{CostumeChoice, EffectSummary, Force};
 pub use local_mic::{LocalMicSettings, LocalMicView};
 pub use member_link::{JoinState, JoinView};

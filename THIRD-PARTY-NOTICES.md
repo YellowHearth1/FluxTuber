@@ -25,6 +25,9 @@ added **cpal** (Apache-2.0), **alsa** (Apache-2.0 or MIT), **alsa-sys** (MIT) an
 **dasp_sample** (MIT or Apache-2.0) on 2026-12-25, checked by hand; the server links ALSA's
 own library (alsa-lib, LGPL-2.1) from the system. QR codes of invite links in the studio added
 **qrcode** (MIT or Apache-2.0, no dependencies of its own) the same day, checked by hand.
+Collabs between two FluxTubers added **ed25519-dalek** and **curve25519-dalek** (BSD-3-Clause),
+**curve25519-dalek-derive**, **ed25519**, **signature** and a second **sha2** (MIT or
+Apache-2.0) the same day, also checked by hand.
 FluxTuber has no binary releases yet; a release that ships binaries will carry the full licence
 text of every Rust dependency it links.
 **aws-lc-rs** carries ISC, Apache-2.0, MIT and BSD-3-Clause notices, and the trusted

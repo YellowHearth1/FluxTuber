@@ -3,6 +3,7 @@
 
 mod arrange;
 mod chroma;
+mod collab;
 mod costumes;
 mod editor;
 mod effects;
@@ -46,6 +47,7 @@ pub use arrange::{
     MAX_SHEET_SIDE_HERE, Tool, ZOOM_STEP,
 };
 pub use chroma::{ChromaMsg, Draft as ChromaDraft, SWATCHES};
+pub use collab::CollabMsg;
 pub use costumes::{Chosen, Costumes, CostumesMsg, LookKind, LookRef, Target as CostumeTarget};
 pub use editor::{
     EditorMsg, Form as EditorForm, Note as EditorNote, Skipped, Slot,
@@ -117,6 +119,7 @@ pub struct App {
     pub(crate) room: room::Form,
     pub(crate) local_mic: local_mic::Form,
     pub(crate) join: join::Form,
+    pub(crate) collab: collab::Form,
     pub(crate) rules: rules::Form,
     pub(crate) links: links::Form,
     pub(crate) effects: effects::Form,
@@ -172,6 +175,8 @@ pub enum Message {
     LocalMic(LocalMicMsg),
     /// Joining a friend's room from the program.
     Join(JoinMsg),
+    /// Collabs with other FluxTubers.
+    Collab(CollabMsg),
     /// Settings page.
     Settings(SettingsMsg),
     /// Reward rules.
@@ -250,6 +255,7 @@ impl App {
             room: room::Form::default(),
             local_mic: local_mic::Form::default(),
             join: join::Form::default(),
+            collab: collab::Form::default(),
             rules: rules::Form::default(),
             links: links::Form::default(),
             effects: effects::Form::default(),
@@ -315,6 +321,8 @@ impl App {
                 self.undo = None;
                 self.room.link = None;
                 self.room.qr = None;
+                self.collab.made = None;
+                self.collab.look = None;
                 Task::batch([self.refresh(), to_top()])
             }
             Message::SetMode(mode) => {
@@ -378,6 +386,7 @@ impl App {
             Message::Room(m) => self.update_room(m),
             Message::LocalMic(m) => self.update_local_mic(m),
             Message::Join(m) => self.update_join(m),
+            Message::Collab(m) => self.update_collab(m),
             Message::Settings(m) => self.update_settings(m),
             Message::Rules(m) => self.update_rules(m),
             Message::Effects(m) => self.update_effects(m),
@@ -570,6 +579,12 @@ impl App {
                 subs.push(
                     iced::time::every(Duration::from_secs(2))
                         .map(|_: Instant| Message::Join(JoinMsg::Tick)),
+                );
+            }
+            if self.page == Page::Room && self.collab_live() {
+                subs.push(
+                    iced::time::every(Duration::from_secs(3))
+                        .map(|_: Instant| Message::Collab(CollabMsg::Tick)),
                 );
             }
             // The Rewards page also shows recent rewards, which arrive without an event when

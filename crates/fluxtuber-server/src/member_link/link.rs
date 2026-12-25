@@ -18,6 +18,11 @@ fn loopback(url: &Url) -> bool {
 impl Link {
     /// Takes an invite link (`https://host/join/TOKEN`), the guest page or the bare address.
     pub fn parse(text: &str) -> Option<Self> {
+        Self::parse_at(text, "/join/")
+    }
+
+    /// Like [`Link::parse`], with the token after `prefix` in the path, like `/fed/invite/`.
+    pub fn parse_at(text: &str, prefix: &str) -> Option<Self> {
         let text = text.trim();
         let with_scheme = if text.contains("://") {
             text.to_owned()
@@ -29,7 +34,7 @@ impl Link {
         if !secure || url.host_str().is_none() || !url.username().is_empty() {
             return None;
         }
-        let invite = match url.path().strip_prefix("/join/") {
+        let invite = match url.path().strip_prefix(prefix) {
             Some(token) if valid_invite(token) => Some(token.to_owned()),
             Some(_) => return None,
             None => None,
@@ -40,11 +45,16 @@ impl Link {
 
     /// The door's microphone socket.
     pub fn socket(base: &str) -> String {
+        Self::socket_at(base, "/guest/ws")
+    }
+
+    /// The WebSocket address of `path` on the door at `base`.
+    pub fn socket_at(base: &str, path: &str) -> String {
         let rest = base
             .strip_prefix("https://")
             .map(|r| format!("wss://{r}"))
             .or_else(|| base.strip_prefix("http://").map(|r| format!("ws://{r}")));
-        format!("{}/guest/ws", rest.unwrap_or_default())
+        format!("{}{path}", rest.unwrap_or_default())
     }
 }
 

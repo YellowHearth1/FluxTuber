@@ -1,0 +1,139 @@
+//! «Колаб з іншою кімнатою» on the Room page: linking this FluxTuber with another host's.
+
+use iced::Task;
+
+use super::{App, Message};
+use crate::api::{ApiError, CollabView, RoomLook};
+use crate::i18n::t;
+
+/// What the card keeps between clicks.
+#[derive(Debug, Default)]
+pub struct Form {
+    /// The room name as it is being typed; `None` while it shows the saved one.
+    pub name: Option<String>,
+    /// The collab link just made, shown once.
+    pub made: Option<String>,
+    /// A link from another host, as typed.
+    pub link: String,
+    /// The room that link leads to, for the host to check before saying yes.
+    pub look: Option<(String, RoomLook)>,
+}
+
+#[derive(Debug, Clone)]
+pub enum CollabMsg {
+    Name(String),
+    SaveName,
+    MakeLink,
+    Made(Result<String, ApiError>),
+    CopyMade,
+    Link(String),
+    Look,
+    Looked(Result<RoomLook, ApiError>),
+    /// The host checked the other room and says yes.
+    Join,
+    CancelLook,
+    Approve(String),
+    Break(String),
+    Tick,
+    Read(Result<CollabView, ApiError>),
+    /// A change went through; read the card again.
+    Done(Result<(), ApiError>),
+}
+
+fn msg(m: CollabMsg) -> Message {
+    Message::Collab(m)
+}
+
+impl App {
+    pub(crate) fn collab_view(&self) -> CollabView {
+        self.data
+            .as_ref()
+            .map(|d| d.collab.clone())
+            .unwrap_or_default()
+    }
+
+    /// While any other room is linked or asking, the card is read again every few seconds.
+    pub(crate) fn collab_live(&self) -> bool {
+        !self.collab_view().links.is_empty()
+    }
+
+    fn reread_collab(&self) -> Task<Message> {
+        Task::perform(self.client.clone().collab(), |r| msg(CollabMsg::Read(r)))
+    }
+
+    pub(super) fn update_collab(&mut self, message: CollabMsg) -> Task<Message> {
+        let client = self.client.clone();
+        let done = |r| msg(CollabMsg::Done(r));
+        match message {
+            CollabMsg::Name(name) => {
+                self.collab.name = Some(name);
+                Task::none()
+            }
+            CollabMsg::SaveName => {
+                let Some(name) = self.collab.name.take() else {
+                    return Task::none();
+                };
+                let settings = self
+                    .data
+                    .as_ref()
+                    .map(|d| d.room.settings)
+                    .unwrap_or_default();
+                Task::perform(client.set_room_name(settings, name), done)
+            }
+            CollabMsg::MakeLink => {
+                Task::perform(client.make_collab_link(), |r| msg(CollabMsg::Made(r)))
+            }
+            CollabMsg::Made(Ok(link)) => {
+                self.notice = Some(t!("notice-copied"));
+                self.collab.made = Some(link.clone());
+                Task::batch([iced::clipboard::write(link), self.reread_collab()])
+            }
+            CollabMsg::CopyMade => match self.collab.made.clone() {
+                Some(link) => {
+                    self.notice = Some(t!("notice-copied"));
+                    iced::clipboard::write(link)
+                }
+                None => Task::none(),
+            },
+            CollabMsg::Link(link) => {
+                self.collab.link = link;
+                Task::none()
+            }
+            CollabMsg::Look => {
+                self.error = None;
+                let link = self.collab.link.trim().to_owned();
+                Task::perform(client.look_collab(link), |r| msg(CollabMsg::Looked(r)))
+            }
+            CollabMsg::Looked(Ok(look)) => {
+                self.collab.look = Some((self.collab.link.trim().to_owned(), look));
+                Task::none()
+            }
+            CollabMsg::Join => match self.collab.look.take() {
+                Some((link, look)) => {
+                    self.collab.link.clear();
+                    Task::perform(client.join_collab(link, look.key), done)
+                }
+                None => Task::none(),
+            },
+            CollabMsg::CancelLook => {
+                self.collab.look = None;
+                Task::none()
+            }
+            CollabMsg::Approve(key) => Task::perform(client.approve_collab(key), done),
+            CollabMsg::Break(key) => Task::perform(client.break_collab(key), done),
+            CollabMsg::Tick | CollabMsg::Done(Ok(())) => self.reread_collab(),
+            CollabMsg::Read(Ok(view)) => {
+                if let Some(data) = &mut self.data {
+                    data.collab = view;
+                }
+                Task::none()
+            }
+            // A missed reading shows the old state a moment longer.
+            CollabMsg::Read(Err(_)) => Task::none(),
+            CollabMsg::Made(Err(e)) | CollabMsg::Looked(Err(e)) | CollabMsg::Done(Err(e)) => {
+                self.error = Some(e);
+                Task::none()
+            }
+        }
+    }
+}

@@ -138,6 +138,9 @@ pub struct Settings {
     /// Members may talk through their own microphone on the guest page.
     #[serde(default = "yes")]
     pub guest_mics: bool,
+    /// What other hosts see this room called in a collab; the public address when empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
 }
 
 fn yes() -> bool {
@@ -154,6 +157,7 @@ impl Default for Settings {
             review_avatars: true,
             max_members: max_members(),
             guest_mics: true,
+            name: String::new(),
         }
     }
 }
@@ -176,6 +180,12 @@ pub struct Room {
     /// Guests' own FluxTuber programs that talk for them (`devices.rs`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub devices: Vec<crate::devices::Device>,
+    /// Collab invites this host made for other hosts (`collab.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub collab_invites: Vec<crate::collab::CollabInvite>,
+    /// Other FluxTubers linked with this one, or asking to be.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<crate::collab::Linked>,
 }
 
 /// Why an invite does not let anyone in.

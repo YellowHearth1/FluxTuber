@@ -53,6 +53,8 @@ pub struct AppState {
     pub local_mic: crate::local_mic::LocalMic,
     /// This FluxTuber as a guest in a friend's room.
     pub member_link: crate::member_link::MemberLink,
+    /// Collabs with other FluxTubers, and this one's instance key.
+    pub collab: crate::federation::Collab,
 }
 
 /// Builds every route.
@@ -98,6 +100,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::room_http::routes())
         .merge(crate::local_mic_http::routes())
         .merge(crate::member_link_http::routes())
+        .merge(crate::federation_http::routes())
         .layer(DefaultBodyLimit::max(
             fluxtuber_format::archive::MAX_ARCHIVE_BYTES,
         ))
