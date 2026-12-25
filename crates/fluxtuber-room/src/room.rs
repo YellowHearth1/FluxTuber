@@ -105,6 +105,10 @@ pub struct Member {
     /// The avatar they sent, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub avatar: Option<crate::avatar::GuestAvatar>,
+    /// They may be shown in rooms linked with this one (DESIGN.md §7.4); on unless they said
+    /// no on their page.
+    #[serde(default = "yes")]
+    pub share_linked: bool,
 }
 
 /// Someone the host keeps out, whatever invite they bring.
@@ -186,6 +190,10 @@ pub struct Room {
     /// Other FluxTubers linked with this one, or asking to be.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub links: Vec<crate::collab::Linked>,
+    /// The host's own people on the stream list shown in linked rooms, by Fluxer ID as the
+    /// list writes it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shared: Vec<String>,
 }
 
 /// Why an invite does not let anyone in.
@@ -362,6 +370,7 @@ impl Room {
                 invite: Some(invite),
                 joined_at: now,
                 avatar: None,
+                share_linked: true,
             });
             Ok(Standing::Member)
         } else {
@@ -390,6 +399,7 @@ impl Room {
             invite: Some(request.invite),
             joined_at: now,
             avatar: None,
+            share_linked: true,
         });
         Ok(())
     }

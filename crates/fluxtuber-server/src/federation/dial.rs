@@ -16,9 +16,6 @@ use crate::room::now;
 const ANSWER: Duration = Duration::from_secs(10);
 /// How often to ask again while the other host has not approved yet.
 const WAITING: Duration = Duration::from_secs(5);
-/// How often the link is looked at, to say bye soon after this host broke it.
-const RECHECK: Duration = Duration::from_secs(5);
-const PING: Duration = Duration::from_secs(20);
 
 /// What a room's door says about itself at `/.well-known/fluxtuber`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -188,40 +185,9 @@ async fn once(state: &Arc<AppState>, key: &str) -> Ended {
             error: None,
         },
     );
-    linked(state, key, &mut socket).await
-}
-
-/// The link is up: pings, and a bye when this host breaks it.
-async fn linked<S>(state: &AppState, key: &str, socket: &mut S) -> Ended
-where
-    S: futures_util::Stream<Item = Result<Message, tokio_tungstenite::tungstenite::Error>>
-        + futures_util::Sink<Message>
-        + Unpin,
-{
-    let mut recheck = tokio::time::interval(RECHECK);
-    let mut ping = tokio::time::interval(PING);
-    loop {
-        tokio::select! {
-            _ = recheck.tick() => {
-                if state.room.read(|r| r.linked(key).is_none_or(|l| !l.approved)) {
-                    let _ = socket.send(Message::Text(Frame::Bye.text().into())).await;
-                    return Ended::Gone;
-                }
-            }
-            _ = ping.tick() => {
-                if socket.send(Message::Text(Frame::Ping.text().into())).await.is_err() {
-                    return Ended::Lost;
-                }
-            }
-            message = socket.next() => match message {
-                Some(Ok(Message::Text(text))) => {
-                    if let Ok(Frame::Bye) = serde_json::from_str(&text) {
-                        return Ended::Refused("broken".into());
-                    }
-                }
-                Some(Ok(_)) => {}
-                Some(Err(_)) | None => return Ended::Lost,
-            },
-        }
+    match super::session::run(state, key, super::wire::from_tungstenite(socket)).await {
+        super::session::Ended::Gone => Ended::Gone,
+        super::session::Ended::Broken => Ended::Refused("broken".into()),
+        super::session::Ended::Lost => Ended::Lost,
     }
 }

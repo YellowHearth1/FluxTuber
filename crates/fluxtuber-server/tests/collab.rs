@@ -37,7 +37,7 @@ async fn two_rooms_link_with_both_hosts_saying_yes() {
     let a_dir = tempfile::tempdir().expect("tempdir");
     let (a, a_door, _a_state) = start_named(a_dir.path(), &api, "127.0.0.1").await;
     let b_dir = tempfile::tempdir().expect("tempdir");
-    let (b, _b_door, _b_state) = start(b_dir.path(), &api).await;
+    let (b, _b_door, b_state) = start(b_dir.path(), &api).await;
 
     let made: Value = http
         .post(format!("{a}/api/collab/invites"))
@@ -127,6 +127,100 @@ async fn two_rooms_link_with_both_hosts_saying_yes() {
     })
     .await;
 
+    // A's host shows their own avatar in linked rooms: B gets the person and the file.
+    let put = http
+        .put(format!("{a}/api/participants/100"))
+        .json(&json!({"display_name": "Хостка А", "avatar": "example-rig"}))
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(put.status(), 204);
+    let shared = http
+        .put(format!("{a}/api/collab/share"))
+        .json(&json!({"id": "100", "on": true}))
+        .send()
+        .await
+        .expect("share");
+    assert_eq!(shared.status(), StatusCode::OK);
+    until("B shows A's person", async || {
+        get(&http, format!("{b}/api/state")).await["participants"]
+            .as_array()
+            .is_some_and(|p| p.iter().any(|p| p["display_name"] == "Хостка А"))
+    })
+    .await;
+    let state = get(&http, format!("{b}/api/state")).await;
+    let remote = &state["participants"][0];
+    assert_eq!(
+        remote["via"], "127.0.0.1",
+        "named after the room it came from"
+    );
+    let avatar = remote["avatar"].as_str().expect("avatar").to_owned();
+    assert!(avatar.starts_with("linked-"), "{avatar}");
+    let id = remote["fluxer_user_id"].as_str().expect("id").to_owned();
+    let manifest = http
+        .get(format!("{b}/api/avatars/{avatar}/manifest"))
+        .send()
+        .await
+        .expect("manifest");
+    assert_eq!(
+        manifest.status(),
+        StatusCode::OK,
+        "the file arrived and was checked"
+    );
+    assert_eq!(
+        get(&http, format!("{b}/api/collab")).await["links"][0]["people"],
+        json!(["Хостка А"])
+    );
+
+    // A's person talks on A: B's stream shows it.
+    http.post(format!("{a}/api/speaking"))
+        .json(&json!({"fluxer_user_id": "100", "speaking": true}))
+        .send()
+        .await
+        .expect("speak");
+    until("B hears A's person talk", async || {
+        get(&http, format!("{b}/api/state")).await["speaking"]
+            .as_array()
+            .is_some_and(|s| s.contains(&json!(id)))
+    })
+    .await;
+    http.post(format!("{a}/api/speaking"))
+        .json(&json!({"fluxer_user_id": "100", "speaking": false}))
+        .send()
+        .await
+        .expect("quiet");
+    until("B hears A's person stop", async || {
+        get(&http, format!("{b}/api/state")).await["speaking"] == json!([])
+    })
+    .await;
+    // B's own list stays B's: nothing of A's went into it.
+    assert!(
+        b_state.library.read().await.roster().is_empty(),
+        "linked people are not kept in B's list"
+    );
+
+    // A's host stops sharing: the person leaves B's stream, the link stays.
+    http.put(format!("{a}/api/collab/share"))
+        .json(&json!({"id": "100", "on": false}))
+        .send()
+        .await
+        .expect("unshare");
+    until("A's person leaves B's stream", async || {
+        get(&http, format!("{b}/api/state")).await["participants"] == json!([])
+    })
+    .await;
+    http.put(format!("{a}/api/collab/share"))
+        .json(&json!({"id": "100", "on": true}))
+        .send()
+        .await
+        .expect("share again");
+    until("A's person is back, the avatar kept", async || {
+        get(&http, format!("{b}/api/state")).await["participants"]
+            .as_array()
+            .is_some_and(|p| p.len() == 1)
+    })
+    .await;
+
     // A's host breaks the link: B hears bye and stops.
     let gone = http
         .delete(format!("{a}/api/collab/links/{key_path}"))
@@ -142,4 +236,8 @@ async fn two_rooms_link_with_both_hosts_saying_yes() {
         get(&http, format!("{a}/api/collab")).await["links"],
         json!([])
     );
+    until("A's person leaves B's stream", async || {
+        get(&http, format!("{b}/api/state")).await["participants"] == json!([])
+    })
+    .await;
 }

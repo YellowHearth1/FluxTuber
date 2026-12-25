@@ -27,6 +27,7 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/api/collab/join", post(join))
         .route("/api/collab/links/{key}/approve", post(approve))
         .route("/api/collab/links/{key}", delete(break_link))
+        .route("/api/collab/share", axum::routing::put(share))
 }
 
 /// `GET /.well-known/fluxtuber` on the public door: this room's name and key.
@@ -57,6 +58,7 @@ fn summary(state: &AppState) -> Value {
                 "expires_at": i.expires_at,
             })).collect::<Vec<_>>(),
             "links": room.links.iter().map(|l| link_view(state, l)).collect::<Vec<_>>(),
+            "shared": room.shared,
         })
     })
 }
@@ -66,7 +68,15 @@ fn link_view(state: &AppState, l: &Linked) -> Value {
         .map(|k| fluxtuber_room::fed::fingerprint(&k))
         .unwrap_or_default();
     let live = state.collab.live(&l.key);
+    let people: Vec<String> = state
+        .collab
+        .remote_people()
+        .into_iter()
+        .filter(|(key, _)| *key == l.key)
+        .map(|(_, r)| r.name)
+        .collect();
     json!({
+        "people": people,
         "key": l.key,
         "fingerprint": fingerprint,
         "name": l.name,
@@ -180,6 +190,27 @@ async fn join(State(state): State<Arc<AppState>>, Json(body): Json<LinkBody>) ->
     }
 }
 
+#[derive(Deserialize)]
+struct ShareBody {
+    /// The person on the stream list.
+    id: String,
+    on: bool,
+}
+
+/// The host shows one of their own people in linked rooms, or stops.
+async fn share(State(state): State<Arc<AppState>>, Json(body): Json<ShareBody>) -> Response {
+    let Some(id) = state.fluxer.stored_id(&body.id) else {
+        return api_error(StatusCode::BAD_REQUEST, "bad_fluxer_id", body.id);
+    };
+    match state.room.change(|room| room.share(&id, body.on)) {
+        Ok(_) => {
+            state.hub.room_changed();
+            view(State(state)).await
+        }
+        Err(e) => library_error(e),
+    }
+}
+
 async fn approve(State(state): State<Arc<AppState>>, Path(key): Path<String>) -> Response {
     match state.room.change(|room| room.approve_link(&key)) {
         Ok(true) => {
@@ -200,6 +231,7 @@ async fn break_link(State(state): State<Arc<AppState>>, Path(key): Path<String>)
             tokio::spawn(async move {
                 tokio::time::sleep(std::time::Duration::from_secs(6)).await;
                 federation::forget(&state2, &key2);
+                federation::forget_avatars(&state2).await;
             });
             state.hub.room_changed();
             view(State(state)).await

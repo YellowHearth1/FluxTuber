@@ -58,6 +58,8 @@
     $("guest-mic").hidden = me.standing !== "member" || me.mics === false;
     $("guest-mic-off").hidden = me.standing !== "member" || me.mics !== false;
     showAvatar(me.avatar);
+    $("guest-share").hidden = me.standing !== "member";
+    $("guest-share-on").checked = me.share_linked !== false;
     $("guest-in").hidden = false;
     document.dispatchEvent(new CustomEvent("ft-standing", { detail: me }));
     if (me.standing === "waiting") setTimeout(standing, 10000);
@@ -100,6 +102,18 @@
     $("guest-avatar-send").disabled = !$("guest-avatar-file").files.length;
   });
   $("guest-avatar-send").addEventListener("click", sendAvatar);
+  $("guest-share-on").addEventListener("change", async () => {
+    const on = $("guest-share-on").checked;
+    const reply = await fetch("/guest/api/share", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ on }),
+    });
+    if (!reply.ok) {
+      $("guest-share-on").checked = !on;
+      problem(reply.status === 401 ? "signed_out" : "server");
+    }
+  });
 
   ftTranslatePage();
   const error = new URLSearchParams(location.search).get("e");

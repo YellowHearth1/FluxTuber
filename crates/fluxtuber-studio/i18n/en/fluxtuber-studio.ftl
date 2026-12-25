@@ -1094,3 +1094,7 @@ collab-connecting = Connecting…
 collab-unreachable = No connection, trying again
 collab-broken = The other streamer broke the link
 collab-refused = The other room does not take this link. Ask for a new one.
+collab-share = Show in linked rooms
+collab-linked-people = From linked rooms
+collab-linked-person = { $name } (through { $room })
+collab-shows = Shows here: { $names }

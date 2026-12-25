@@ -490,8 +490,13 @@ only on this computer for trying things out. E4 has begun: instance keys
 (`instance-key.json`, mode 600), `/.well-known/fluxtuber`, single-use collab links
 (`/fed/invite/<token>`, a day), the signed hello and welcome of §7.2 with nonces and a 5 minute
 clock window (`fluxtuber-room` `fed.rs`), approval on both sides, pinned keys and breaking the
-link, with the studio's «Колаб з іншою кімнатою» card. People and speaking do not cross the link
-yet (§7.3 `roster` and `sp`), nor avatars by hash.
+link, with the studio's «Колаб з іншою кімнатою» card. §7.3 is in too, over the one socket:
+`roster`, `sp`, `want` and avatars as binary messages (32 bytes of SHA-256, then the file,
+checked by the hostile-input reader and kept as `linked-<hash>` until the next start). A side
+shares its own people the host ticked and members who did not untick «показувати мене» on their
+page; people from links are never passed on. Remote people are not kept in the stream list:
+`/api/state` adds them with `via`, read-only. Not yet: the per-link avatar cache cap, the
+overlay's `?room=` choice, a local variant of a person known through a link.
 
 Each stage: requirement rows, RESEARCH facts (§1 here), Ukrainian + English texts, guide pages
 («Як запросити друга», «Як з'єднатися з іншою кімнатою», «Тунель для початківців»), `check.sh`,

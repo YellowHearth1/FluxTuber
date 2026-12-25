@@ -215,8 +215,8 @@ async fn the_public_door_serves_only_its_own_routes() {
     assert_eq!(other.status(), StatusCode::MISDIRECTED_REQUEST);
     assert_eq!(
         fluxtuber_server::public_http::ROUTES.len(),
-        24,
-        "a new public route is a decision: add it here on purpose (22: program pairing, 24: collabs)"
+        25,
+        "a new public route is a decision: add it here on purpose (22: program pairing, 25: collabs)"
     );
 }
 

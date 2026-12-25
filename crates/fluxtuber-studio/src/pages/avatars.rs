@@ -13,7 +13,7 @@ use crate::app::{
 };
 use crate::i18n::t;
 use crate::prefs::Mode;
-use crate::theme::size;
+use crate::theme::{Colors, size};
 use crate::widgets::{self, Tone};
 
 /// Avatars with a longer canvas side than this are offered a smaller size.
@@ -78,6 +78,7 @@ fn person<'a>(p: &'a Participant, options: &[Choice], app: &'a App) -> Element<'
                 .and_then(|d| wardrobe::view(p, &d.avatars, c)),
         )
         .push(voice_from(p, app))
+        .push(shared(p, app))
         .push(moods_of(p, app))
         .push(costumes(p, app))
         .push(hotkeys(p, app))
@@ -110,6 +111,39 @@ fn voice_from<'a>(p: &Participant, app: &App) -> Option<Element<'a, Message>> {
         p.voice,
         move |v| msg(RosterMsg::Voice(id.clone(), v)),
     ))
+}
+
+/// Whether linked rooms show this person: only while there is a collab to show them in.
+fn shared<'a>(p: &Participant, app: &App) -> Option<Element<'a, Message>> {
+    let collab = &app.data.as_ref()?.collab;
+    if collab.links.is_empty() {
+        return None;
+    }
+    let on = collab.shared.contains(&p.fluxer_user_id);
+    let id = p.fluxer_user_id.clone();
+    Some(
+        checkbox(on)
+            .label(t!("collab-share"))
+            .on_toggle(move |on| Message::Collab(crate::app::CollabMsg::Share(id.clone(), on)))
+            .into(),
+    )
+}
+
+/// Who linked rooms show on this stream now.
+fn linked<'a>(app: &App, c: Colors) -> Option<Element<'a, Message>> {
+    let people = &app.data.as_ref()?.linked_people;
+    if people.is_empty() {
+        return None;
+    }
+    let mut col = column![widgets::heading(t!("collab-linked-people"))].spacing(size::S);
+    for p in people {
+        col = col.push(widgets::body(t!(
+            "collab-linked-person",
+            name = widgets::short(&p.display_name, widgets::NAME_CHARS),
+            room = widgets::short(&p.via, widgets::NAME_CHARS)
+        )));
+    }
+    Some(widgets::card(col, c))
 }
 
 /// Ready commands for a hotkey program or a Stream Deck: the avatar's expressions and toggles,
@@ -375,6 +409,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
     for p in &data.participants {
         page = page.push(person(p, &options, app));
     }
+    page = page.push(linked(app, c));
     page.push(add_person(app))
         .push(library(&data.avatars, app))
         .into()

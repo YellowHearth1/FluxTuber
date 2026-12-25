@@ -33,6 +33,8 @@ pub enum CollabMsg {
     Join,
     CancelLook,
     Approve(String),
+    /// Show one of this host's people in linked rooms, or stop.
+    Share(String, bool),
     Break(String),
     Tick,
     Read(Result<CollabView, ApiError>),
@@ -120,6 +122,15 @@ impl App {
                 Task::none()
             }
             CollabMsg::Approve(key) => Task::perform(client.approve_collab(key), done),
+            CollabMsg::Share(id, on) => {
+                if let Some(data) = &mut self.data {
+                    data.collab.shared.retain(|s| *s != id);
+                    if on {
+                        data.collab.shared.push(id.clone());
+                    }
+                }
+                Task::perform(client.share_collab(id, on), done)
+            }
             CollabMsg::Break(key) => Task::perform(client.break_collab(key), done),
             CollabMsg::Tick | CollabMsg::Done(Ok(())) => self.reread_collab(),
             CollabMsg::Read(Ok(view)) => {

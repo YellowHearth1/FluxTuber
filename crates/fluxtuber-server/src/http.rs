@@ -12,7 +12,7 @@ use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use fluxtuber_format::{Anchors, AvatarArchive, ChromaKey, ImageKind};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 use tokio::sync::{RwLock, broadcast};
 use tracing::debug;
 
@@ -187,8 +187,30 @@ async fn health(State(state): State<Arc<AppState>>) -> Response {
 
 async fn get_state(State(state): State<Arc<AppState>>) -> Response {
     let lib = state.library.read().await;
+    let mut participants: Vec<Value> = lib
+        .roster()
+        .iter()
+        .filter_map(|p| serde_json::to_value(p).ok())
+        .collect();
+    // People from linked rooms, once their avatars are here: read-only, with where they came.
+    let names: std::collections::HashMap<String, String> = state.room.read(|r| {
+        r.links
+            .iter()
+            .map(|l| (l.key.clone(), l.name.clone()))
+            .collect()
+    });
+    for (key, r) in state.collab.remote_people() {
+        let Some(avatar) = r.avatar else { continue };
+        participants.push(json!({
+            "fluxer_user_id": r.id,
+            "display_name": r.name,
+            "avatar": avatar,
+            "visible": true,
+            "via": names.get(&key).cloned().unwrap_or_default(),
+        }));
+    }
     Json(json!({
-        "participants": lib.roster(),
+        "participants": participants,
         "speaking": state.hub.speaking_now(),
         "presence": state.hub.presence(),
         "moods": state.hub.moods_now(),

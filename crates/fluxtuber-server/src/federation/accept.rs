@@ -17,9 +17,6 @@ use crate::room::now;
 const HELLOS_PER_MINUTE: u32 = 10;
 /// How long the dialler has to say hello.
 const HELLO_WITHIN: Duration = Duration::from_secs(10);
-/// A linked socket that sends nothing for this long is closed; the dialler pings every 20 s.
-const IDLE: Duration = Duration::from_secs(60);
-const RECHECK: Duration = Duration::from_secs(5);
 
 pub(crate) async fn socket(
     State(state): State<Arc<AppState>>,
@@ -31,7 +28,7 @@ pub(crate) async fn socket(
     if !state.public.allow("collab", ip, HELLOS_PER_MINUTE, now()) {
         return axum::http::StatusCode::TOO_MANY_REQUESTS.into_response();
     }
-    ws.max_message_size(MAX_FRAME)
+    ws.max_message_size(super::wire::MAX_BINARY)
         .on_upgrade(move |socket| async move { serve(socket, &state).await })
 }
 
@@ -84,11 +81,14 @@ fn decide(state: &AppState, hello: &fluxtuber_room::fed::Hello, at: u64) -> Deci
     }
 }
 
-async fn serve(mut socket: WebSocket, state: &AppState) {
+async fn serve(mut socket: WebSocket, state: &Arc<AppState>) {
     let first = tokio::time::timeout(HELLO_WITHIN, socket.recv()).await;
     let Ok(Some(Ok(Message::Text(text)))) = first else {
         return;
     };
+    if text.len() > MAX_FRAME {
+        return;
+    }
     let Ok(Frame::Hello(signed)) = serde_json::from_str::<Frame>(&text) else {
         return;
     };
@@ -169,35 +169,13 @@ async fn serve(mut socket: WebSocket, state: &AppState) {
             error: None,
         },
     );
-    linked(&mut socket, state, &key).await;
-    collab.set_live(&key, Live::default());
-}
-
-async fn linked(socket: &mut WebSocket, state: &AppState, key: &str) {
-    let mut recheck = tokio::time::interval(RECHECK);
-    let mut last_heard = tokio::time::Instant::now();
-    loop {
-        tokio::select! {
-            _ = recheck.tick() => {
-                if state.room.read(|r| r.linked(key).is_none_or(|l| !l.approved)) {
-                    let _ = send(socket, &Frame::Bye).await;
-                    return;
-                }
-                if last_heard.elapsed() > IDLE {
-                    return;
-                }
-            }
-            message = socket.recv() => match message {
-                Some(Ok(Message::Text(text))) => {
-                    last_heard = tokio::time::Instant::now();
-                    if let Ok(Frame::Bye) = serde_json::from_str(&text) {
-                        state.collab.set_live(key, Live { connected: false, error: Some("broken".into()) });
-                        return;
-                    }
-                }
-                Some(Ok(_)) => last_heard = tokio::time::Instant::now(),
-                Some(Err(_)) | None => return,
-            },
-        }
-    }
+    let ended = super::session::run(state, &key, super::wire::from_axum(socket)).await;
+    let error = matches!(ended, super::session::Ended::Broken).then(|| "broken".to_owned());
+    collab.set_live(
+        &key,
+        Live {
+            connected: false,
+            error,
+        },
+    );
 }

@@ -345,3 +345,46 @@ async fn the_host_can_take_no_guest_microphones() {
     let view: Value = keep.json().await.expect("json");
     assert_eq!(view["settings"]["guest_mics"], false);
 }
+
+#[tokio::test]
+async fn a_guest_can_stay_out_of_linked_rooms() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (api, fake) = fake_fluxer().await;
+    let (_inside, door, state) = start(dir.path(), &api).await;
+    let http = client();
+    let session = member(&http, &door, &fake, &state, "invite-token-share").await;
+    let cookie = format!("__Host-ft_session={session}");
+    let me = |http: reqwest::Client, door: String, cookie: String| async move {
+        via_caddy(http.get(format!("{door}/guest/api/me")))
+            .header("cookie", cookie)
+            .send()
+            .await
+            .expect("me")
+            .json::<Value>()
+            .await
+            .expect("json")
+    };
+    assert_eq!(
+        me(http.clone(), door.clone(), cookie.clone()).await["share_linked"],
+        true,
+        "on unless they say no"
+    );
+    let stranger = via_caddy(http.post(format!("{door}/guest/api/share")))
+        .json(&json!({"on": false}))
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(stranger.status(), StatusCode::UNAUTHORIZED);
+    let no = via_caddy(http.post(format!("{door}/guest/api/share")))
+        .header("cookie", &cookie)
+        .header("origin", format!("https://{HOST}"))
+        .json(&json!({"on": false}))
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(no.status(), StatusCode::NO_CONTENT);
+    assert_eq!(
+        me(http.clone(), door.clone(), cookie.clone()).await["share_linked"],
+        false
+    );
+}

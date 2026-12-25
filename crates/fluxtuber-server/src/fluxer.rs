@@ -247,6 +247,15 @@ impl Fluxer {
 
     /// The stored form of a Fluxer ID typed or sent by anyone: short for the home instance,
     /// full for any other. `None` when it is not a Fluxer ID.
+    /// The full form `id@host` of a stored or typed Fluxer ID, the same on every instance.
+    pub fn full_id(&self, id: &str) -> Option<String> {
+        let person = PersonId::parse(id.trim())?;
+        Some(match person.instance() {
+            Some(_) => person.to_string(),
+            None => format!("{}@{}", person.user(), self.home_host()),
+        })
+    }
+
     pub fn stored_id(&self, id: &str) -> Option<String> {
         PersonId::parse(id.trim()).map(|p| p.stored(&self.home_host()))
     }

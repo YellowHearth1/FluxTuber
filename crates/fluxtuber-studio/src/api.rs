@@ -274,6 +274,8 @@ pub struct Snapshot {
     pub member_link: JoinView,
     /// Collabs with other FluxTubers; empty on an older server.
     pub collab: CollabView,
+    /// People linked rooms show on this stream now.
+    pub linked_people: Vec<LinkedPerson>,
 }
 
 /// Talks to one server. Cheap to clone.
@@ -290,13 +292,30 @@ struct Health {
 
 #[derive(Deserialize)]
 struct StateReply {
-    participants: Vec<Participant>,
+    participants: Vec<Listed>,
     #[serde(default)]
     moods: std::collections::BTreeMap<String, Mood>,
     #[serde(default)]
     mic_pages: usize,
     #[serde(default)]
     speaking: Vec<String>,
+}
+
+/// A person on `/api/state`: this server's own, or from a linked room when `via` names it.
+#[derive(Deserialize)]
+struct Listed {
+    #[serde(flatten)]
+    person: Participant,
+    #[serde(default)]
+    via: Option<String>,
+}
+
+/// Someone a linked room shows on this stream; not on this server's own list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkedPerson {
+    pub display_name: String,
+    /// The linked room's name.
+    pub via: String,
 }
 
 #[derive(Deserialize)]
@@ -452,9 +471,20 @@ impl Client {
             self.clone().collab(),
         );
         let state = state?;
+        let (linked, own): (Vec<Listed>, Vec<Listed>) = state
+            .participants
+            .into_iter()
+            .partition(|l| l.via.is_some());
         Ok(Snapshot {
             version,
-            participants: state.participants,
+            participants: own.into_iter().map(|l| l.person).collect(),
+            linked_people: linked
+                .into_iter()
+                .map(|l| LinkedPerson {
+                    display_name: l.person.display_name,
+                    via: l.via.unwrap_or_default(),
+                })
+                .collect(),
             moods: state.moods,
             mic_pages: state.mic_pages,
             speaking: state.speaking,

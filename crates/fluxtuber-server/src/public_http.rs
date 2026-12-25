@@ -45,6 +45,7 @@ pub const ROUTES: &[&str] = &[
     "/guest",
     "/guest/api/invite/{token}",
     "/guest/api/me",
+    "/guest/api/share",
     "/guest/sign-out",
     "/guest/leave",
     "/guest/avatar",
@@ -74,6 +75,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/guest", get(page))
         .route("/guest/api/invite/{token}", get(invite))
         .route("/guest/api/me", get(me))
+        .route("/guest/api/share", post(share))
         .route("/guest/sign-out", post(sign_out))
         .route("/guest/leave", post(leave))
         .route(
@@ -281,14 +283,46 @@ async fn me(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response 
         let avatar = room
             .avatar(&person)
             .map(|a| json!({"review": a.review, "name": a.name}));
-        Json(json!({
+        let mut me = json!({
             "standing": room.standing(&person),
             "name": name,
             "avatar": avatar,
             "mics": room.settings.guest_mics,
-        }))
-        .into_response()
+        });
+        // Only a member has a say about linked rooms.
+        if let Some(m) = room.members.iter().find(|m| m.profile.person == person) {
+            me["share_linked"] = json!(m.share_linked);
+        }
+        Json(me).into_response()
     })
+}
+
+#[derive(Deserialize)]
+struct ShareBody {
+    on: bool,
+}
+
+/// `POST /guest/api/share {"on": …}`: whether the member may be shown in rooms linked with
+/// this one.
+async fn share(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Json(body): Json<ShareBody>,
+) -> Response {
+    let Some(person) = guest(&state, &headers) else {
+        return api_error(StatusCode::UNAUTHORIZED, "signed_out", "not signed in");
+    };
+    match state
+        .room
+        .change(|room| room.share_member(&person, body.on))
+    {
+        Ok(true) => {
+            state.hub.room_changed();
+            StatusCode::NO_CONTENT.into_response()
+        }
+        Ok(false) => api_error(StatusCode::FORBIDDEN, "not_a_member", "not in the room yet"),
+        Err(e) => crate::http::library_error(e),
+    }
 }
 
 fn clear(name: &str) -> HeaderValue {

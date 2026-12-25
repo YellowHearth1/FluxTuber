@@ -64,6 +64,11 @@ fn link_row<'a>(link: &LinkView, c: Colors) -> Element<'a, Message> {
                 c
             ))
             .push(widgets::status(line, tone, c))
+            .push(
+                (!link.people.is_empty()).then(|| {
+                    widgets::muted(t!("collab-shows", names = link.people.join(", ")), c)
+                })
+            )
             .width(Length::Fill),
         widgets::actions(buttons),
     ]

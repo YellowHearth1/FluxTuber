@@ -1097,3 +1097,7 @@ collab-connecting = З'єднуємося…
 collab-unreachable = Немає зв'язку, пробуємо ще
 collab-broken = Інший стрімер розірвав зв'язок
 collab-refused = Інша кімната не приймає це з'єднання. Попросіть нове посилання.
+collab-share = Показувати в з'єднаних кімнатах
+collab-linked-people = Із з'єднаних кімнат
+collab-linked-person = { $name } (через { $room })
+collab-shows = Показує у вас: { $names }

@@ -130,6 +130,31 @@ impl Room {
     }
 }
 
+impl Room {
+    /// Whether the host's own person `id` is shown in linked rooms; true when it changed.
+    pub fn share(&mut self, id: &str, on: bool) -> bool {
+        let had = self.shared.iter().any(|s| s == id);
+        match (had, on) {
+            (false, true) => self.shared.push(id.to_owned()),
+            (true, false) => self.shared.retain(|s| s != id),
+            _ => return false,
+        }
+        true
+    }
+
+    /// A member says whether they may be shown in linked rooms; false for someone who is not a
+    /// member.
+    pub fn share_member(&mut self, person: &str, on: bool) -> bool {
+        match self.members.iter_mut().find(|m| m.profile.person == person) {
+            Some(m) => {
+                m.share_linked = on;
+                true
+            }
+            None => false,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

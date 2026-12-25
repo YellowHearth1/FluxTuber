@@ -35,6 +35,9 @@ pub struct LinkView {
     /// `waiting`, `broken`, `unknown`, `unreachable`, …
     #[serde(default)]
     pub error: Option<String>,
+    /// Names of the people that room shows here now.
+    #[serde(default)]
+    pub people: Vec<String>,
 }
 
 /// This room's side of collabs.
@@ -55,6 +58,9 @@ pub struct CollabView {
     pub invites: Vec<CollabInviteView>,
     #[serde(default)]
     pub links: Vec<LinkView>,
+    /// This host's own people shown in linked rooms, by their Fluxer ID on the list.
+    #[serde(default)]
+    pub shared: Vec<String>,
 }
 
 /// What another room's door says about itself.
@@ -104,6 +110,13 @@ impl Client {
     pub async fn break_collab(self, key: String) -> Result<(), ApiError> {
         let url = format!("{}/api/collab/links/{}", self.base, segment(&key));
         Self::reply::<Value>(self.http.delete(url).send().await)
+            .await
+            .map(|_| ())
+    }
+
+    /// Shows one of this host's own people in linked rooms, or stops.
+    pub async fn share_collab(self, id: String, on: bool) -> Result<(), ApiError> {
+        self.put::<Value>("/api/collab/share", json!({ "id": id, "on": on }))
             .await
             .map(|_| ())
     }

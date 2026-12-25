@@ -13,6 +13,9 @@
 
 mod accept;
 mod dial;
+pub mod people;
+mod session;
+mod wire;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -46,10 +49,26 @@ pub struct Live {
 pub enum Frame {
     Hello(fluxtuber_room::fed::SignedHello),
     Welcome(fluxtuber_room::fed::Welcome),
-    Status { state: String },
-    Refused { why: String },
+    Status {
+        state: String,
+    },
+    Refused {
+        why: String,
+    },
     Ping,
     Bye,
+    Roster {
+        people: Vec<people::Person>,
+    },
+    Sp {
+        person: String,
+        on: bool,
+        #[serde(default)]
+        lv: u8,
+    },
+    Want {
+        avatar: String,
+    },
 }
 
 impl Frame {
@@ -66,6 +85,8 @@ pub struct Collab {
     /// Collab invites to send on the first dial, by the other room's key; only in memory.
     invites: Mutex<HashMap<String, String>>,
     tasks: Mutex<HashMap<String, AbortHandle>>,
+    /// The people each linked room shows here now, by its key.
+    remote: Mutex<HashMap<String, Vec<people::Remote>>>,
 }
 
 impl std::fmt::Debug for Collab {
@@ -96,7 +117,16 @@ impl Collab {
             live: Mutex::default(),
             invites: Mutex::default(),
             tasks: Mutex::default(),
+            remote: Mutex::default(),
         }
+    }
+
+    /// Everyone the linked rooms show here, with the room each came through.
+    pub fn remote_people(&self) -> Vec<(String, people::Remote)> {
+        lock(&self.remote)
+            .iter()
+            .flat_map(|(key, list)| list.iter().map(move |r| (key.clone(), r.clone())))
+            .collect()
     }
 
     /// The instance key from the data folder, made on first start.
@@ -130,8 +160,26 @@ pub fn room_name(state: &AppState) -> String {
     }
 }
 
+/// Avatars kept for linked rooms are a cache: none is kept across a restart, since the rooms
+/// send their lists again when they connect.
+async fn drop_cached_avatars(state: &AppState, keep: &[String]) {
+    let mut library = state.library.write().await;
+    let cached: Vec<String> = library
+        .avatars()
+        .into_iter()
+        .map(|a| a.id)
+        .filter(|id| id.starts_with("linked-") && !keep.contains(id))
+        .collect();
+    for id in cached {
+        if let Err(e) = library.remove_avatar(&id) {
+            tracing::warn!("could not drop a linked room's avatar: {e}");
+        }
+    }
+}
+
 /// Starts dialling every approved link this side keeps up; at start.
-pub fn start(state: &Arc<AppState>) {
+pub async fn start(state: &Arc<AppState>) {
+    drop_cached_avatars(state, &[]).await;
     let keys: Vec<String> = state.room.read(|r| {
         r.links
             .iter()
@@ -164,4 +212,17 @@ pub fn forget(state: &AppState, key: &str) {
     }
     lock(&collab.invites).remove(key);
     lock(&collab.live).remove(key);
+    lock(&collab.remote).remove(key);
+}
+
+/// After a link is broken: its people go, and so do avatars no other link shows.
+pub async fn forget_avatars(state: &AppState) {
+    let keep: Vec<String> = state
+        .collab
+        .remote_people()
+        .into_iter()
+        .filter_map(|(_, r)| r.avatar)
+        .collect();
+    drop_cached_avatars(state, &keep).await;
+    state.hub.roster_changed();
 }

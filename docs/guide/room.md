@@ -128,6 +128,29 @@ On your Room page, under your friend, you see "FluxTuber program on «…»". "D
 that program back; sending your friend out or blocking them does the same. A friend can have up
 to five programs connected; their own "Leave your friend's room" ends it on their side.
 
+## 9. A collab with another streamer's room
+
+Two streamers who both use FluxTuber can link their rooms, so each stream shows people from both.
+Only one of you needs the public door.
+
+1. The one with the door: on the Room page, under "Collab with another room", write your room's
+   name and press "Make a collab link". Send the link to the other streamer; it works once and
+   for a day.
+2. The other streamer pastes it under "A collab link from another streamer" and presses "Look".
+   FluxTuber shows the room's name, address and fingerprint (like `69DB-78E0-9C37-FB36`). Compare
+   the fingerprint by message: your own is written under your room's name. If it is the same,
+   they press "Link".
+3. The one with the door sees "Asks to link with you" and presses "Accept". Both now read
+   "Linked".
+4. On the Avatars page, each of you ticks "Show in linked rooms" on your own card. Your avatar
+   then appears on the other stream too and talks there with you. Friends who came into your room
+   are shown there as well, unless they untick "Show me in other streamers' rooms" on their page.
+
+People from the other room appear under "From linked rooms" on the Avatars page and are not
+added to your own list. Only people of the room itself cross the link, never people that room
+got from yet another link. "Break the link" ends it on both sides at once, and their people leave
+your stream.
+
 ## If something goes wrong
 
 - **"Keep out"** keeps a person out whatever invite they bring. "Let try again" lets them come

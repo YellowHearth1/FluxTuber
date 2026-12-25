@@ -129,8 +129,9 @@ too can join from the program instead of the browser: it pairs through the brows
 code to compare), then sends their talking from the microphone in the program, and the host can
 disconnect it on its own. Two FluxTubers can link for a collab: one host makes a collab link,
 the other pastes it and compares the room's fingerprint, both say yes, and either can break the
-link. Still missing: showing each other's people and their talking over that link, and the room
-over iroh without a domain (E3b).
+link. Each host ticks which of their people show in the other room, and those people, their
+avatars and their talking cross the link. Still missing: the room over iroh without a domain
+(E3b), and per-stream choices for people from a linked room.
 
 ## Still missing for shared overlays
 

@@ -146,7 +146,7 @@ async fn serve(args: Args) -> Result<(), String> {
     fluxtuber_server::redeems::start(&state);
     fluxtuber_server::local_mic::apply(&state);
     fluxtuber_server::member_link::resume(&state);
-    fluxtuber_server::federation::start(&state);
+    fluxtuber_server::federation::start(&state).await;
     state.fluxer.start();
     fluxtuber_server::presence::start(&state);
     if let Some(public) = args.public_listen {
