@@ -47,122 +47,6 @@ pub struct Form {
     pub saving: bool,
 }
 
-/// Who a rule plays on, as the editor offers it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TargetKind {
-    /// One chosen person.
-    Person,
-    /// The person the viewer names.
-    FromText,
-    /// Everyone on stream.
-    Everyone,
-    /// Whoever is speaking.
-    Speaking,
-    /// Everyone who is quiet.
-    Quiet,
-    /// One person picked at random.
-    Random,
-}
-
-impl TargetKind {
-    /// All kinds, in the order the editor lists them.
-    pub const ALL: [TargetKind; 6] = [
-        TargetKind::FromText,
-        TargetKind::Person,
-        TargetKind::Everyone,
-        TargetKind::Speaking,
-        TargetKind::Quiet,
-        TargetKind::Random,
-    ];
-
-    /// The kind of a rule's target.
-    pub fn of(target: &Target) -> Self {
-        match target {
-            Target::Person { .. } => TargetKind::Person,
-            Target::FromText { .. } => TargetKind::FromText,
-            Target::Everyone => TargetKind::Everyone,
-            Target::Speaking => TargetKind::Speaking,
-            Target::Quiet => TargetKind::Quiet,
-            Target::Random => TargetKind::Random,
-        }
-    }
-}
-
-/// What a rule does to the expression or toggles, as the editor offers it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MoodKind {
-    Nothing,
-    Expression,
-    ToggleOn,
-    ToggleOff,
-    /// The person's next avatar to switch to.
-    NextAvatar,
-}
-
-impl MoodKind {
-    pub const ALL: [MoodKind; 5] = [
-        MoodKind::Nothing,
-        MoodKind::Expression,
-        MoodKind::ToggleOn,
-        MoodKind::ToggleOff,
-        MoodKind::NextAvatar,
-    ];
-
-    pub fn of(mood: Option<&MoodAction>) -> Self {
-        match mood {
-            None => MoodKind::Nothing,
-            Some(m) if m.next_avatar => MoodKind::NextAvatar,
-            Some(m) if m.toggle.is_none() => MoodKind::Expression,
-            Some(m) if m.on => MoodKind::ToggleOn,
-            Some(_) => MoodKind::ToggleOff,
-        }
-    }
-}
-
-/// The name a rule's mood change uses, empty until one is picked.
-pub fn mood_name(mood: Option<&MoodAction>) -> &str {
-    mood.and_then(|m| m.expression.as_deref().or(m.toggle.as_deref()))
-        .unwrap_or("")
-}
-
-/// The rule's mood after another kind is picked: the seconds stay, and the name stays while
-/// it is still the same kind of thing.
-pub fn remood(mood: Option<&MoodAction>, kind: MoodKind) -> Option<MoodAction> {
-    let seconds = mood.map_or(0, |m| m.seconds);
-    let was = MoodKind::of(mood);
-    let same_thing = matches!(
-        (was, kind),
-        (
-            MoodKind::ToggleOn | MoodKind::ToggleOff,
-            MoodKind::ToggleOn | MoodKind::ToggleOff
-        )
-    ) || was == kind;
-    let name = if same_thing {
-        mood_name(mood).to_owned()
-    } else {
-        String::new()
-    };
-    match kind {
-        MoodKind::Nothing => None,
-        MoodKind::NextAvatar => Some(MoodAction {
-            next_avatar: true,
-            seconds,
-            ..MoodAction::default()
-        }),
-        MoodKind::Expression => Some(MoodAction {
-            expression: Some(name),
-            seconds,
-            ..MoodAction::default()
-        }),
-        MoodKind::ToggleOn | MoodKind::ToggleOff => Some(MoodAction {
-            toggle: Some(name),
-            on: kind == MoodKind::ToggleOn,
-            seconds,
-            ..MoodAction::default()
-        }),
-    }
-}
-
 /// Rule editor messages.
 #[derive(Debug, Clone)]
 pub enum RulesMsg {
@@ -286,31 +170,6 @@ pub fn problem(open: &Open) -> Option<Problem> {
         return Some(Problem::NoMoodName);
     }
     None
-}
-
-/// The same rule aimed at another kind of target; the chosen person stays chosen.
-pub fn retarget(target: &Target, kind: TargetKind) -> Target {
-    let keep = match target {
-        Target::Person { fluxer_user_id } if !fluxer_user_id.is_empty() => {
-            Some(fluxer_user_id.clone())
-        }
-        Target::Person { .. }
-        | Target::Everyone
-        | Target::Speaking
-        | Target::Quiet
-        | Target::Random => None,
-        Target::FromText { fallback } => fallback.clone(),
-    };
-    match kind {
-        TargetKind::Person => Target::Person {
-            fluxer_user_id: keep.unwrap_or_default(),
-        },
-        TargetKind::FromText => Target::FromText { fallback: keep },
-        TargetKind::Everyone => Target::Everyone,
-        TargetKind::Speaking => Target::Speaking,
-        TargetKind::Quiet => Target::Quiet,
-        TargetKind::Random => Target::Random,
-    }
 }
 
 /// Seconds as the editor shows them: empty for none.
@@ -616,7 +475,11 @@ impl App {
     }
 }
 
+mod mood;
+mod target;
 #[cfg(test)]
 mod tests;
 mod trigger;
+pub use mood::{MoodKind, mood_name, remood};
+pub use target::{TargetKind, retarget};
 pub use trigger::TriggerKind;
