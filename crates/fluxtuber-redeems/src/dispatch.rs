@@ -281,6 +281,11 @@ pub fn resolve_targets(
             .filter(|p| p.speaking)
             .map(|p| p.fluxer_user_id.clone())
             .collect(),
+        Target::Quiet => on_stream
+            .iter()
+            .filter(|p| !p.speaking)
+            .map(|p| p.fluxer_user_id.clone())
+            .collect(),
         Target::Random => {
             let count = on_stream.len() as u64;
             if count == 0 {

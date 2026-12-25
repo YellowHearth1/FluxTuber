@@ -271,6 +271,7 @@ rule-target = On whom
 target-from-text = whoever the viewer names
 target-person = one person
 target-speaking = whoever is speaking
+target-quiet = whoever is quiet
 target-random = one person at random
 target-everyone = everyone on stream
 rule-person = Who

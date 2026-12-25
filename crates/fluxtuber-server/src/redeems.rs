@@ -243,6 +243,7 @@ impl Redeems {
                 Target::FromText { fallback: None }
                 | Target::Everyone
                 | Target::Speaking
+                | Target::Quiet
                 | Target::Random => {}
             }
         }

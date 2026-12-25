@@ -580,3 +580,15 @@ fn a_timer_plays_only_its_own_rule() {
         serde_json::json!({ "kind": "timer", "every_seconds": 45 })
     );
 }
+
+#[test]
+fn quiet_people_are_those_not_talking() {
+    assert_eq!(
+        resolve_targets(&Target::Quiet, "", &people(), 0),
+        ["101", "303"]
+    );
+    assert_eq!(
+        serde_json::to_value(Target::Quiet).expect("json"),
+        serde_json::json!({ "kind": "quiet" })
+    );
+}

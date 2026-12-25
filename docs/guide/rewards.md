@@ -73,6 +73,8 @@ A rule says which reward, which effect and on whom.
      gets the effect then;
    - "whoever is speaking": everyone who speaks at the moment the reward comes in. When
      everybody is quiet, nothing plays;
+   - "whoever is quiet": the other way round, everyone who is quiet. So a timer does not get
+     in the way of whoever talks;
    - "one person at random": a different person on stream each time, like a roll of a die.
 7. "Pause between effects, seconds": how long the rule rests after it fires. "Pause for one
    viewer, seconds": how long the same viewer waits before they can set the rule off again,

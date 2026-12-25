@@ -108,7 +108,7 @@ const ftRedeems = (() => {
     effect.addEventListener("change", () => { rule.effect = effect.value; changed(); });
 
     const kind = el("select", { ariaLabel: t("rdTarget") });
-    for (const k of ["everyone", "person", "from_text", "speaking", "random"]) kind.append(option(k, t("tg_" + k), targetKind(rule) === k));
+    for (const k of ["everyone", "person", "from_text", "speaking", "quiet", "random"]) kind.append(option(k, t("tg_" + k), targetKind(rule) === k));
     kind.addEventListener("change", () => {
       rule.target = kind.value === "person" ? { kind: "person", fluxer_user_id: roster[0] ? roster[0].fluxer_user_id : "" }
         : kind.value === "from_text" ? { kind: "from_text" } : { kind: kind.value };

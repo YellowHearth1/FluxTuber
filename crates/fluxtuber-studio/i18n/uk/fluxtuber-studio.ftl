@@ -273,6 +273,7 @@ rule-target = Кому
 target-from-text = кого напише глядач
 target-person = одній людині
 target-speaking = тим, хто зараз говорить
+target-quiet = тим, хто зараз мовчить
 target-random = одній людині навмання
 target-everyone = усім на стримі
 rule-person = Кому саме

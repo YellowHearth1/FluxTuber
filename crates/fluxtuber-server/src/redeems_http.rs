@@ -84,6 +84,7 @@ async fn set_rules(
             Target::FromText { fallback: None }
             | Target::Everyone
             | Target::Speaking
+            | Target::Quiet
             | Target::Random => {}
         }
     }

@@ -135,6 +135,7 @@ fn target_name(kind: TargetKind) -> String {
         TargetKind::Person => t!("target-person"),
         TargetKind::Everyone => t!("target-everyone"),
         TargetKind::Speaking => t!("target-speaking"),
+        TargetKind::Quiet => t!("target-quiet"),
         TargetKind::Random => t!("target-random"),
     }
 }
@@ -192,7 +193,9 @@ fn who<'a>(open: &Open, app: &'a App) -> Element<'a, Message> {
         })
         .collect();
     let (label, current) = match &open.rule.target {
-        Target::Everyone | Target::Speaking | Target::Random => return part.into(),
+        Target::Everyone | Target::Speaking | Target::Quiet | Target::Random => {
+            return part.into();
+        }
         Target::Person { fluxer_user_id } => (
             t!("rule-person"),
             Some(fluxer_user_id.clone()).filter(|id| !id.is_empty()),
