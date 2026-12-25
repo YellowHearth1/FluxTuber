@@ -18,6 +18,12 @@ pub enum Item {
     InVoice,
     /// The microphone page is open and listening (streaming without Fluxer).
     Mic,
+    /// FluxTuber was started with a public door for the room.
+    Door,
+    /// Friends can sign in with Fluxer: the bot token and the client secret are set.
+    SignIn,
+    /// An invite is open or a friend is already in.
+    Invite,
     /// The OBS link is in OBS.
     Obs,
     /// Twitch or SyrnykCast is connected (optional).
@@ -45,11 +51,24 @@ impl Item {
         Item::Rewards,
     ];
 
+    /// The items for streaming with friends in the room.
+    pub const ROOM: [Item; 8] = [
+        Item::Server,
+        Item::Roster,
+        Item::Mic,
+        Item::Door,
+        Item::SignIn,
+        Item::Invite,
+        Item::Obs,
+        Item::Rewards,
+    ];
+
     /// The items for this way of streaming.
     pub fn for_way(way: Way) -> &'static [Item] {
         match way {
             Way::Fluxer => &Self::FLUXER,
             Way::Solo => &Self::SOLO,
+            Way::Room => &Self::ROOM,
         }
     }
 
@@ -85,6 +104,9 @@ impl Facts<'_> {
             Item::Follow => d.fluxer.follow.is_some(),
             Item::InVoice => d.fluxer.bot.joined,
             Item::Mic => d.mic_pages > 0,
+            Item::Door => d.room.door.open,
+            Item::SignIn => d.room.door.ready,
+            Item::Invite => !d.room.members.is_empty() || d.room.invites.iter().any(|i| i.open),
             Item::Obs => d.fluxer.listening || self.obs_link_copied,
             Item::Rewards => {
                 matches!(d.rewards.twitch.link, Link::Connected { .. })
@@ -172,5 +194,44 @@ mod tests {
         assert_eq!(facts(&data, false).next(), Some(Item::Obs));
         assert_eq!(facts(&data, true).next(), None);
         assert!(!Item::SOLO.contains(&Item::Token));
+    }
+
+    #[test]
+    fn the_room_needs_a_door_a_sign_in_and_an_invite() {
+        let mut data = Snapshot::default();
+        data.participants.push(Participant {
+            fluxer_user_id: "1".into(),
+            display_name: "Я".into(),
+            avatar: "example-rig".into(),
+            visible: true,
+            wardrobe: Vec::new(),
+        });
+        data.mic_pages = 1;
+        fn facts(d: &Snapshot) -> Facts<'_> {
+            Facts {
+                online: true,
+                data: Some(d),
+                obs_link_copied: true,
+                way: Way::Room,
+            }
+        }
+        assert_eq!(facts(&data).next(), Some(Item::Door));
+        data.room.door.open = true;
+        assert_eq!(facts(&data).next(), Some(Item::SignIn));
+        data.room.door.ready = true;
+        assert_eq!(facts(&data).next(), Some(Item::Invite));
+        data.room.invites.push(crate::api::InviteView {
+            id: "a".into(),
+            label: String::new(),
+            uses_left: None,
+            expires_at: None,
+            auto_approve: false,
+            used: 0,
+            open: false,
+        });
+        assert_eq!(facts(&data).next(), Some(Item::Invite), "a used-up invite");
+        data.room.invites[0].open = true;
+        assert_eq!(facts(&data).next(), None);
+        assert!(!Item::ROOM.contains(&Item::Token), "no Fluxer voice steps");
     }
 }

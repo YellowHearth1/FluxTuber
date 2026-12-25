@@ -39,6 +39,8 @@ pub enum Way {
     Fluxer,
     /// Alone, without Fluxer: the microphone page in the browser hears the streamer.
     Solo,
+    /// With friends in the room, without a Fluxer voice channel: everyone's own microphone.
+    Room,
 }
 
 /// What the window remembers.

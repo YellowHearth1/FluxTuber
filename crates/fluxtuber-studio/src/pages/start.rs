@@ -19,6 +19,9 @@ fn label(item: Item) -> String {
         Item::Follow => t!("check-follow"),
         Item::InVoice => t!("check-in-voice"),
         Item::Mic => t!("check-mic"),
+        Item::Door => t!("check-door"),
+        Item::SignIn => t!("check-sign-in"),
+        Item::Invite => t!("check-invite"),
         Item::Obs => t!("check-obs"),
         Item::Rewards => t!("check-rewards"),
     }
@@ -32,6 +35,9 @@ fn hint(item: Item) -> String {
         Item::Follow => t!("check-follow-hint"),
         Item::InVoice => t!("check-in-voice-hint"),
         Item::Mic => t!("check-mic-hint"),
+        Item::Door => t!("check-door-hint"),
+        Item::SignIn => t!("check-sign-in-hint"),
+        Item::Invite => t!("check-invite-hint"),
         Item::Obs => t!("check-obs-hint"),
         Item::Rewards => t!("check-rewards-hint"),
     }
@@ -42,6 +48,7 @@ fn page_for(item: Item) -> Option<Page> {
         Item::Server | Item::Mic => None,
         Item::Roster => Some(Page::Avatars),
         Item::Token | Item::Follow | Item::InVoice => Some(Page::Voice),
+        Item::Door | Item::SignIn | Item::Invite => Some(Page::Room),
         Item::Obs => Some(Page::Obs),
         Item::Rewards => Some(Page::Rewards),
     }
@@ -51,6 +58,7 @@ fn way_name(way: Way) -> String {
     match way {
         Way::Fluxer => t!("start-way-fluxer"),
         Way::Solo => t!("start-way-solo"),
+        Way::Room => t!("start-way-room"),
     }
 }
 
@@ -69,7 +77,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
         widgets::title(t!("start-title")),
         widgets::choose(
             t!("start-way"),
-            widgets::picks(&[Way::Fluxer, Way::Solo], way_name),
+            widgets::picks(&[Way::Fluxer, Way::Solo, Way::Room], way_name),
             way,
             Message::SetWay,
         ),
