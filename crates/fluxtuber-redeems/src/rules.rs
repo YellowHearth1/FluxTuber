@@ -53,7 +53,7 @@ impl Default for MoodAction {
 }
 
 impl MoodAction {
-    fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), String> {
         let name_ok = |n: &str| {
             (1..=32).contains(&n.len())
                 && n.bytes()

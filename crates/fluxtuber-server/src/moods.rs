@@ -5,14 +5,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use fluxtuber_format::expression::{self, Expression, Toggle};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// What one avatar shows now. A missing `toggles` means "as the file starts them".
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Mood {
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expression: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub toggles: Option<BTreeSet<String>>,
 }
 

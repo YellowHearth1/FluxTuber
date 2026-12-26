@@ -1114,4 +1114,4 @@ collab-share = Show in linked rooms
 collab-linked-people = From linked rooms
 collab-linked-person = { $name } (through { $room })
 collab-shows = Shows here: { $names }
-collab-effects = Show effects from this room's viewers (at most one every 2 seconds)
+collab-effects = Let in effects and expression changes from this room's viewers (at most one every 2 seconds)

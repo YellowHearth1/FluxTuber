@@ -96,6 +96,12 @@ pub enum Event {
     StopEffects,
     /// Who is in the streamer's voice channel changed.
     Presence(Presence),
+    /// A rule asks to change the expression or a toggle of a person whose avatar lives in a
+    /// linked room; that room decides (federation `relay.rs`). Overlays leave it alone.
+    MoodAsk {
+        fluxer_user_id: String,
+        action: fluxtuber_redeems::MoodAction,
+    },
     /// One avatar's expression or toggles changed.
     Mood {
         fluxer_user_id: String,
@@ -359,6 +365,14 @@ impl Hub {
     }
 
     /// Every avatar not shown as drawn.
+    /// Asks the linked room a person comes from to change their expression or a toggle.
+    pub fn ask_mood(&self, fluxer_user_id: &str, action: fluxtuber_redeems::MoodAction) {
+        let _ = self.sender.send(Event::MoodAsk {
+            fluxer_user_id: fluxer_user_id.to_owned(),
+            action,
+        });
+    }
+
     pub fn moods_now(&self) -> BTreeMap<String, Mood> {
         self.moods
             .lock()

@@ -28,7 +28,7 @@ use crate::library::{LibraryError, valid_fluxer_id};
 use crate::store::{read_json, write_json};
 
 mod costumes;
-mod moods;
+pub(crate) mod moods;
 mod timers;
 
 /// Redemptions waiting for the dispatcher. Effects are quick to decide, so a small queue is

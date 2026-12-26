@@ -9,6 +9,8 @@
 //! | `{"t":"sp","person","on","lv"}` | one shared person talks or stops; `lv` 0 to 15 |
 //! | `{"t":"want","avatar":"<sha256>"}` | send that avatar file |
 //! | `{"t":"effect","person","play":{…}}` | an effect played on a person both rooms show (`relay.rs`) |
+//! | `{"t":"mood","person","expression"?,"toggles"?}` | one of this side's people looks so now |
+//! | `{"t":"mood_ask","person","action":{…}}` | the other stream's viewers ask to change one of this side's people |
 //! | binary: SHA-256 (32 bytes), whole length and start (4 bytes each), up to 60 KiB of the file | a piece of an avatar asked for |
 
 use std::collections::HashSet;
@@ -85,6 +87,7 @@ impl Session<'_> {
     /// Takes the other side's people off this stream.
     fn clear(&mut self) {
         for r in self.theirs.drain(..) {
+            self.state.hub.set_mood(&r.id, Default::default());
             self.state.hub.own_says(&r.id, false);
             self.state.hub.own_mic(&r.id, false);
             self.state.hub.set_linked_on(&r.id, false);
@@ -100,6 +103,7 @@ impl Session<'_> {
             .iter()
             .filter(|r| !new.iter().any(|n| n.id == r.id))
         {
+            self.state.hub.set_mood(&gone.id, Default::default());
             self.state.hub.own_says(&gone.id, false);
             self.state.hub.own_mic(&gone.id, false);
             self.state.hub.set_linked_on(&gone.id, false);
@@ -237,6 +241,16 @@ impl Session<'_> {
                 true
             }
             Ok(Frame::Want { avatar }) => self.want_in(pipe, &avatar).await,
+            Ok(Frame::Mood { person, mood }) => {
+                super::relay::Relay::mood_in(self.state, &person, mood, &self.theirs);
+                true
+            }
+            Ok(Frame::MoodAsk { person, action }) => {
+                self.relay
+                    .mood_ask_in(self.state, self.key, &person, action, &self.ours)
+                    .await;
+                true
+            }
             Ok(Frame::Effect { person, play }) => {
                 self.relay.take(
                     self.state,
@@ -296,6 +310,11 @@ pub async fn run(state: &Arc<AppState>, key: &str, mut pipe: Pipe) -> Ended {
         {
             break 'session Ended::Lost;
         }
+        for frame in super::relay::moods_of(state, &s.ours) {
+            if !send(&pipe, &frame).await {
+                break 'session Ended::Lost;
+            }
+        }
         let mut recheck = tokio::time::interval(RECHECK);
         let mut ping = tokio::time::interval(PING);
         let mut dirty: Option<tokio::time::Instant> = None;
@@ -313,10 +332,15 @@ pub async fn run(state: &Arc<AppState>, key: &str, mut pipe: Pipe) -> Ended {
                     if dirty.is_some_and(|at| at.elapsed() >= SETTLE) {
                         dirty = None;
                         let now = people::ours(state).await;
-                        if now.people != s.ours.people
-                            && !send(&pipe, &Frame::Roster { people: now.people.clone() }).await
-                        {
-                            break 'session Ended::Lost;
+                        if now.people != s.ours.people {
+                            if !send(&pipe, &Frame::Roster { people: now.people.clone() }).await {
+                                break 'session Ended::Lost;
+                            }
+                            for frame in super::relay::moods_of(state, &now) {
+                                if !send(&pipe, &frame).await {
+                                    break 'session Ended::Lost;
+                                }
+                            }
                         }
                         s.ours = now;
                     }

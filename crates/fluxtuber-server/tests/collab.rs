@@ -30,6 +30,25 @@ async fn until(what: &str, mut ok: impl AsyncFnMut() -> bool) {
     panic!("{what} did not happen");
 }
 
+/// The test rig with a sleepy face and a crown.
+fn crowned_rig() -> Vec<u8> {
+    const RIG: &[u8] = include_bytes!("../../fluxtuber-format/tests/fixtures/rig_basic.fluxtuber");
+    let mut archive = fluxtuber_format::AvatarArchive::read(RIG).expect("fixture");
+    archive.manifest.expressions = vec![fluxtuber_format::Expression {
+        name: "sleepy".into(),
+        hide: vec!["eyes_open".into()],
+        ..Default::default()
+    }];
+    archive.manifest.toggles = vec![fluxtuber_format::Toggle {
+        name: "crown".into(),
+        label: None,
+        parts: vec!["mouth_closed".into()],
+        on: false,
+        group: None,
+    }];
+    archive.write().expect("write")
+}
+
 /// The next effect an event socket sees within `wait`.
 async fn effect_within<S>(socket: &mut S, wait: Duration) -> Option<Value>
 where
@@ -154,9 +173,18 @@ async fn two_rooms_link_with_both_hosts_saying_yes() {
     .await;
 
     // A's host shows their own avatar in linked rooms: B gets the person and the file.
+    let uploaded = http
+        .post(format!("{a}/api/avatars"))
+        .header("content-type", fluxtuber_server::http::UPLOAD_CONTENT_TYPE)
+        .body(crowned_rig())
+        .send()
+        .await
+        .expect("upload");
+    assert_eq!(uploaded.status(), 201);
+    let rig = uploaded.json::<Value>().await.expect("json")["id"].clone();
     let put = http
         .put(format!("{a}/api/participants/100"))
-        .json(&json!({"display_name": "Хостка А", "avatar": "example-rig"}))
+        .json(&json!({"display_name": "Хостка А", "avatar": rig}))
         .send()
         .await
         .expect("put");
@@ -219,6 +247,41 @@ async fn two_rooms_link_with_both_hosts_saying_yes() {
         get(&http, format!("{b}/api/state")).await["speaking"] == json!([])
     })
     .await;
+    // A's person changes expression on A: B's stream shows the same.
+    let sleepy = http
+        .put(format!("{a}/api/people/100/expression"))
+        .json(&json!({"expression": "sleepy"}))
+        .send()
+        .await
+        .expect("expression");
+    assert!(sleepy.status().is_success(), "{}", sleepy.status());
+    until("B shows A's person sleepy", async || {
+        b_state.hub.mood(&id).expression.as_deref() == Some("sleepy")
+    })
+    .await;
+    // B's viewers ask for A's person's crown: A says no until its host lets B's viewers in.
+    let crown: fluxtuber_redeems::MoodAction =
+        serde_json::from_value(json!({"toggle": "crown"})).expect("action");
+    b_state.hub.ask_mood(&id, crown.clone());
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(
+        a_state.hub.mood("100").toggles.is_none(),
+        "A did not let it in"
+    );
+    let allowed = http
+        .put(format!("{a}/api/collab/links/{key_path}/effects"))
+        .json(&json!({"on": true}))
+        .send()
+        .await
+        .expect("effects on");
+    assert_eq!(allowed.status(), StatusCode::OK);
+    b_state.hub.ask_mood(&id, crown);
+    until("A's person wears the crown on both streams", async || {
+        let has = |m: fluxtuber_server::moods::Mood| m.toggles.is_some_and(|t| t.contains("crown"));
+        has(a_state.hub.mood("100")) && has(b_state.hub.mood(&id))
+    })
+    .await;
+
     // B's own list stays B's: nothing of A's went into it.
     assert!(
         b_state.library.read().await.roster().is_empty(),

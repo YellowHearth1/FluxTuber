@@ -161,9 +161,13 @@ of a linked room count as there while the link is up, and someone who is not in 
 streamer's voice channel is not shown on yours either.
 
 Effects that the other stream's viewers set off on people both streams show (hearts, a tomato
-and the rest) stay on that stream unless you tick "Show effects from this room's viewers" under
-the link. Then they play on yours too, with the same random throw, at most one every 2 seconds.
-The tick is off at first, and it stays your choice for each link.
+and the rest) stay on that stream unless you tick "Let in effects and expression changes from
+this room's viewers" under the link. Then they play on yours too, with the same random throw, at
+most one every 2 seconds. The tick is off at first, and it stays your choice for each link.
+
+Expressions and toggles belong to the stream the avatar comes from: when you switch your hat
+with a hotkey, the other stream shows it too. A reward on the other stream that changes your
+expression or a toggle only asks your FluxTuber, and it happens only with the same tick.
 
 ## If something goes wrong
 

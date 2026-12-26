@@ -405,7 +405,10 @@ Viewer effects across streams keep PLAN §3.5 step 4: forwarded only if the othe
 carries the play with its seed and hits, so both streams show the same throw. The receiving
 host ticks it per link (`effects`, off by default); at most one every 2 s; a play that just came
 over the link is not sent back for 10 s; costumes from the other side are not put back after a
-reload.
+reload. Expressions and toggles belong to the side the avatar comes from: it sends `mood`
+frames as they change (and after each roster), the other side only shows them; a rule there
+asks with `mood_ask`, which plays under the same per-link yes and pace. This stands in for the
+per-expression `viewer_ok` marks of PLAN §3.5 step 4, which are not built.
 
 ### 7.6 Latency
 

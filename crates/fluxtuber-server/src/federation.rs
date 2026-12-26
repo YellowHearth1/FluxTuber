@@ -74,6 +74,15 @@ pub enum Frame {
         person: String,
         play: relay::EffectPlay,
     },
+    Mood {
+        person: String,
+        #[serde(flatten)]
+        mood: crate::moods::Mood,
+    },
+    MoodAsk {
+        person: String,
+        action: fluxtuber_redeems::MoodAction,
+    },
 }
 
 impl Frame {

@@ -1,8 +1,11 @@
-//! Effects across a collab link (PLAN §3.5 step 4): what viewers of one stream set off on a
+//! Viewers across a collab link (PLAN §3.5 step 4). What viewers of one stream set off on a
 //! person both rooms show also plays on the other stream, but only where that room's host let
-//! effects from this link in, and no faster than one every [`PACE`].
+//! effects from this link in, and no faster than one every [`PACE`]. Expressions and toggles
+//! belong to the room the avatar comes from: it sends them as they change, and a rule on the
+//! other stream only asks it, under the same yes and pace.
 
 use std::collections::{BTreeMap, VecDeque};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
@@ -11,6 +14,7 @@ use super::Frame;
 use super::people::{Ours, Remote};
 use crate::http::AppState;
 use crate::hub::{Event, Play};
+use crate::moods::Mood;
 
 /// Effects from a link play here at most this often; the rest are dropped.
 const PACE: Duration = Duration::from_secs(2);
@@ -18,6 +22,40 @@ const PACE: Duration = Duration::from_secs(2);
 const ECHO: Duration = Duration::from_secs(10);
 const MAX_TEXT: usize = 200;
 const MAX_KNOBS: usize = 32;
+/// Most toggles one avatar's state may name when it comes over the link.
+const MAX_TOGGLES: usize = 64;
+
+/// Whether a name of an expression or toggle is one an avatar file can hold.
+fn name_ok(name: &str) -> bool {
+    (1..=32).contains(&name.len())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+}
+
+/// An avatar's state as it came over the link, or `None` for one no file could have.
+fn clean_mood(mood: Mood) -> Option<Mood> {
+    let expression_ok = mood.expression.as_deref().is_none_or(name_ok);
+    let toggles_ok = mood
+        .toggles
+        .as_ref()
+        .is_none_or(|t| t.len() <= MAX_TOGGLES && t.iter().all(|n| name_ok(n)));
+    (expression_ok && toggles_ok).then_some(mood)
+}
+
+/// The state of this side's shared people that is not as drawn, for a new or changed roster.
+pub fn moods_of(state: &AppState, ours: &Ours) -> Vec<Frame> {
+    ours.ids
+        .iter()
+        .filter_map(|(id, person)| {
+            let mood = state.hub.mood(id);
+            (!mood.is_plain()).then(|| Frame::Mood {
+                person: person.clone(),
+                mood,
+            })
+        })
+        .collect()
+}
 
 /// One play as it crosses the link: the same random numbers, so both streams show the same.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -88,8 +126,31 @@ impl Relay {
     }
 
     /// A play on this stream becomes a frame, when the person is one both rooms show and the
-    /// play did not just come from the link.
+    /// play did not just come from the link; so do this side's people's changed expressions
+    /// and toggles, and the other side's people's asked for.
     pub fn out(&mut self, event: &Event, ours: &Ours, theirs: &[Remote]) -> Option<Frame> {
+        match event {
+            Event::Mood {
+                fluxer_user_id,
+                mood,
+            } => {
+                return ours.ids.get(fluxer_user_id).map(|person| Frame::Mood {
+                    person: person.clone(),
+                    mood: mood.clone(),
+                });
+            }
+            Event::MoodAsk {
+                fluxer_user_id,
+                action,
+            } => {
+                let r = theirs.iter().find(|r| r.id == *fluxer_user_id)?;
+                return Some(Frame::MoodAsk {
+                    person: r.person.clone(),
+                    action: action.clone(),
+                });
+            }
+            _ => {}
+        }
         let Event::Effect {
             fluxer_user_id,
             play,
@@ -115,6 +176,51 @@ impl Relay {
         })
     }
 
+    /// The other side's person changed expression or toggles there: the same here.
+    pub fn mood_in(state: &AppState, person: &str, mood: Mood, theirs: &[Remote]) {
+        let Some(r) = theirs.iter().find(|r| r.person == person) else {
+            return;
+        };
+        if let Some(mood) = clean_mood(mood) {
+            state.hub.set_mood(&r.id, mood);
+        }
+    }
+
+    /// The other stream's viewers ask to change one of this side's people: it happens if this
+    /// room's host lets effects from `key` in, at the same pace as effects.
+    pub async fn mood_ask_in(
+        &mut self,
+        state: &Arc<AppState>,
+        key: &str,
+        person: &str,
+        action: fluxtuber_redeems::MoodAction,
+        ours: &Ours,
+    ) {
+        if !self.allowed(state, key) {
+            return;
+        }
+        let Some(id) = ours
+            .ids
+            .iter()
+            .find(|(_, full)| *full == person)
+            .map(|(id, _)| id.clone())
+        else {
+            return;
+        };
+        if action.validate().is_err() {
+            return;
+        }
+        self.last_played = Some(Instant::now());
+        crate::redeems::moods::apply(state, &id, &action).await;
+    }
+
+    fn allowed(&self, state: &AppState, key: &str) -> bool {
+        let yes = state
+            .room
+            .read(|r| r.linked(key).is_some_and(|l| l.approved && l.effects));
+        yes && self.last_played.is_none_or(|at| at.elapsed() >= PACE)
+    }
+
     /// A play from the link: it plays here if this room's host lets effects from `key` in.
     pub fn take(
         &mut self,
@@ -125,10 +231,7 @@ impl Relay {
         ours: &Ours,
         theirs: &[Remote],
     ) {
-        let allowed = state
-            .room
-            .read(|r| r.linked(key).is_some_and(|l| l.approved && l.effects));
-        if !allowed || self.last_played.is_some_and(|at| at.elapsed() < PACE) {
+        if !self.allowed(state, key) {
             return;
         }
         let Some(id) = ours
