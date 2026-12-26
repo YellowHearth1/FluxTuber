@@ -26,6 +26,7 @@ use crate::widgets::{self, Kind};
 mod bend;
 mod board;
 mod jump;
+mod look;
 mod mix;
 mod moves;
 mod sheet;
@@ -308,6 +309,7 @@ fn chosen<'a>(
             .push(moves::trail(part, c))
             .push(bend::bend(part, c))
             .push(moves::hit(part, side, c))
+            .push(look::look(part, side, c))
             .push(moves::stays(part, c))
             .push(mix::mix(part, c))
             .push(sheet::sheet(part, whole, c))

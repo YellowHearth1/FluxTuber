@@ -91,6 +91,10 @@ pub enum ArrangeMsg {
     HitPush(f32),
     /// How far it turns, in degrees.
     HitTurn(f32),
+    /// Whether the chosen part looks where the streamer looks.
+    Gaze(bool),
+    /// One of the look's numbers.
+    GazeSet(LookKnob, f32),
     /// Whether the chosen part shows only where its parent's picture is.
     Clip(bool),
     /// Whether the chosen part stays put while the whole avatar jumps.
@@ -139,6 +143,17 @@ pub enum ArrangeMsg {
     /// The file the person chose, or `None` when they closed the window.
     PictureChosen(Option<std::path::PathBuf>),
     PictureRead(Result<Vec<u8>, ApiError>),
+}
+
+/// The numbers of a look.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LookKnob {
+    /// How far it moves sideways, in canvas pixels.
+    X,
+    /// How far it moves up or down, in canvas pixels.
+    Y,
+    /// How far it turns, in degrees.
+    Turn,
 }
 
 /// The numbers of a bend the editor offers; the file can set a few more.

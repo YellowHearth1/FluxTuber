@@ -3,7 +3,7 @@
 
 use fluxtuber_format::builder;
 use fluxtuber_format::manifest::{
-    BEND_STIFFNESS, Bend, Drag, Hit, MAX_BEND_DEG, MAX_HIT_TURN, WAG_MS, Wag,
+    BEND_STIFFNESS, Bend, Drag, Hit, Look, MAX_BEND_DEG, MAX_HIT_TURN, MAX_LOOK_TURN, WAG_MS, Wag,
 };
 use fluxtuber_format::manifest::{
     BREATH_MS, DRAG_MS, MAX_BREATHE, MAX_DRAG_SPRING, MAX_DRAG_STRETCH, MAX_DRAG_TURN, MAX_SPIN,
@@ -243,6 +243,30 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 h.turn_deg = deg.clamp(-MAX_HIT_TURN, MAX_HIT_TURN);
             }
         }),
+        ArrangeMsg::Gaze(on) => {
+            let side = a.canvas_side() as f32;
+            a.toggle(|part| {
+                part.look = on.then(|| Look {
+                    x_px: (side / 40.0).round(),
+                    y_px: (side / 80.0).round(),
+                    turn_deg: 0.0,
+                });
+            });
+        }
+        ArrangeMsg::GazeSet(knob, value) => {
+            let most = a.canvas_side() as f32;
+            a.slide(|p| {
+                if let Some(l) = p.look.as_mut() {
+                    match knob {
+                        super::LookKnob::X => l.x_px = value.clamp(-most, most),
+                        super::LookKnob::Y => l.y_px = value.clamp(-most, most),
+                        super::LookKnob::Turn => {
+                            l.turn_deg = value.clamp(-MAX_LOOK_TURN, MAX_LOOK_TURN);
+                        }
+                    }
+                }
+            });
+        }
         ArrangeMsg::Stays(on) => a.toggle(|part| part.ignore_bounce = on),
         ArrangeMsg::Clip(on) => a.toggle(|part| part.clip = on),
         ArrangeMsg::HopHeight(px) => a.slide(|p| {
