@@ -139,9 +139,9 @@ Relay mode, a setting in the studio «Кімната» → «Як до мене 
 
 | Setting | `RelayMode` | Works when | Who sees what |
 |---|---|---|---|
-| «Лише напряму» (default) | `Disabled` | same home network, host port forwarded (UDP), or public IPv6 with the UDP port allowed in nftables | nobody in between |
+| «Лише напряму» | `Disabled` | same home network, host port forwarded (UDP), or public IPv6 with the UDP port allowed in nftables | nobody in between |
 | «Мій посередник» | `Custom(relay map of the host's own relay)` | always, as long as the relay is up; direct after hole punching when the NATs allow it | the host's own relay sees both public IPs and endpoint keys, never content (iroh: "relay servers can not decode any traffic") |
-| «Публічні посередники n0» (opt-in, warned) | `Default` | always | n0's relays see IPs and keys, never content; they are "rate-limited for relayed traffic, which can change at any time" (iroh 1.0 post) |
+| «Публічні посередники n0» (**default**, maintainer 2026-12-26; the switch says that a relay sees IP addresses but not what is sent) | `Default` | always | n0's relays see IPs and keys, never content; they are "rate-limited for relayed traffic, which can change at any time" (iroh 1.0 post) |
 
 - The endpoint is built with `presets::Minimal` (crypto provider only), **never** `presets::N0`:
   N0 also publishes the host's addresses to n0's DNS/pkarr server, which is a third-party lookup
@@ -439,7 +439,8 @@ DESIGN.md §8 holds the full threat model. The transport adds:
   host's to the guest, as any direct connection does; through a relay only the relay operator
   sees both. The studio says this in one line under «Як до мене достукатися». Forcing relay-only
   to hide IPs between members: later, if asked **[iroh option not checked]**.
-- **Third parties off by default.** No n0 relays, no n0 DNS/pkarr, no UPnP, no third-party
+- **Third parties off by default, except n0's relays** (the maintainer chose them on by default
+  on 2026-12-26). No n0 DNS/pkarr, no UPnP, no third-party
   tunnel, no "what is my IP" service unless the host switches it on. The reachability check
   (§8) uses only the host's own relay or a member's report.
 - New dependency (`iroh`) only after the maintainer's yes, a licence check (MIT OR Apache-2.0,
@@ -509,8 +510,8 @@ DESIGN.md §8 holds the full threat model. The transport adds:
 4. E: UPnP button (setup E) with a small new dependency: ask when that stage comes.
 5. Update: many ways, like SyrnykCast, Cloudflare named. Added F1 (Cloudflare
    Tunnel, supported in E1), F2 (quick tunnel for tests), B3 (rathole/frp on own VPS, later).
-3. E3b: offer the opt-in switch for n0's public relays at all, or only «Лише напряму» and «Мій
-   посередник»? Recommended: offer it, off by default, with the warning.
+3. Answered 2026-12-26: n0's public relays are offered and on by default, with the line that
+   a relay sees IP addresses but not what is sent.
 
 ## 13. Not checked
 
