@@ -38,6 +38,9 @@ pub enum CollabMsg {
     Break(String),
     /// Let effects from that room's viewers play here, or stop.
     Effects(String, bool),
+    /// Show one of that room's people on this stream (`true`) or keep them off: the link's
+    /// key and their full id.
+    Show(String, String, bool),
     Tick,
     Read(Result<CollabView, ApiError>),
     /// A change went through; read the card again.
@@ -134,6 +137,17 @@ impl App {
                 Task::perform(client.share_collab(id, on), done)
             }
             CollabMsg::Break(key) => Task::perform(client.break_collab(key), done),
+            CollabMsg::Show(key, person, on) => {
+                if let Some(data) = &mut self.data
+                    && let Some(p) = data
+                        .linked_people
+                        .iter_mut()
+                        .find(|p| p.link == key && p.person == person)
+                {
+                    p.visible = on;
+                }
+                Task::perform(client.collab_hide(key, person, !on), done)
+            }
             CollabMsg::Effects(key, on) => {
                 if let Some(data) = &mut self.data
                     && let Some(link) = data.collab.links.iter_mut().find(|l| l.key == key)

@@ -182,7 +182,7 @@ async fn drop_cached_avatars(state: &AppState, keep: &[String]) {
         .avatars()
         .into_iter()
         .map(|a| a.id)
-        .filter(|id| id.starts_with("linked-") && !keep.contains(id))
+        .filter(|id| id.starts_with(people::LINKED_PREFIX) && !keep.contains(id))
         .collect();
     for id in cached {
         if let Err(e) = library.remove_avatar(&id) {

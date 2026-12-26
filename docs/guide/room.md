@@ -152,7 +152,8 @@ Only one of you needs the public door.
    are shown there as well, unless they untick "Show me in other streamers' rooms" on their page.
 
 People from the other room appear under "From linked rooms" on the Avatars page and are not
-added to your own list. Only people of the room itself cross the link, never people that room
+added to your own list. Untick "On stream" there to keep one of them off your stream only; their
+room still shows them. Only people of the room itself cross the link, never people that room
 got from yet another link. "Break the link" ends it on both sides at once, and their people leave
 your stream.
 

@@ -31,6 +31,10 @@ pub fn routes() -> Router<Arc<AppState>> {
             "/api/collab/links/{key}/effects",
             axum::routing::put(link_effects),
         )
+        .route(
+            "/api/collab/links/{key}/hidden",
+            axum::routing::put(link_hide),
+        )
         .route("/api/collab/share", axum::routing::put(share))
 }
 
@@ -184,6 +188,7 @@ async fn join(State(state): State<Arc<AppState>>, Json(body): Json<LinkBody>) ->
             approved: true,
             since: now(),
             effects: false,
+            hidden: Vec::new(),
         })
     });
     match added {
@@ -192,6 +197,31 @@ async fn join(State(state): State<Arc<AppState>>, Json(body): Json<LinkBody>) ->
             view(State(state)).await
         }
         Ok(false) => api_error(StatusCode::CONFLICT, "too_many_links", "ten at most"),
+        Err(e) => library_error(e),
+    }
+}
+
+#[derive(Deserialize)]
+struct HideBody {
+    person: String,
+    hidden: bool,
+}
+
+/// The host keeps one of that room's people off this stream, or shows them again.
+async fn link_hide(
+    State(state): State<Arc<AppState>>,
+    Path(key): Path<String>,
+    Json(body): Json<HideBody>,
+) -> Response {
+    match state
+        .room
+        .change(|room| room.link_hide(&key, &body.person, body.hidden))
+    {
+        Ok(true) => {
+            state.hub.roster_changed();
+            view(State(state)).await
+        }
+        Ok(false) => api_error(StatusCode::NOT_FOUND, "no_such_link", key),
         Err(e) => library_error(e),
     }
 }

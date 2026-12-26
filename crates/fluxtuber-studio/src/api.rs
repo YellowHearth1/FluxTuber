@@ -309,6 +309,11 @@ struct Listed {
     person: Participant,
     #[serde(default)]
     via: Option<String>,
+    /// For someone from a linked room: the link's key and their full id there.
+    #[serde(default)]
+    link: String,
+    #[serde(default, rename = "person")]
+    person_id: Option<String>,
 }
 
 /// Someone a linked room shows on this stream; not on this server's own list.
@@ -317,6 +322,12 @@ pub struct LinkedPerson {
     pub display_name: String,
     /// The linked room's name.
     pub via: String,
+    /// The link's key.
+    pub link: String,
+    /// Their full id in that room.
+    pub person: String,
+    /// Shown on this stream.
+    pub visible: bool,
 }
 
 #[derive(Deserialize)]
@@ -443,8 +454,11 @@ impl Client {
             linked_people: linked
                 .into_iter()
                 .map(|l| LinkedPerson {
+                    visible: l.person.visible,
                     display_name: l.person.display_name,
                     via: l.via.unwrap_or_default(),
+                    link: l.link,
+                    person: l.person_id.unwrap_or_default(),
                 })
                 .collect(),
             moods: state.moods,

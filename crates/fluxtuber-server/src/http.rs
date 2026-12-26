@@ -193,20 +193,23 @@ async fn get_state(State(state): State<Arc<AppState>>) -> Response {
         .filter_map(|p| serde_json::to_value(p).ok())
         .collect();
     // People from linked rooms, once their avatars are here: read-only, with where they came.
-    let names: std::collections::HashMap<String, String> = state.room.read(|r| {
+    let links: std::collections::HashMap<String, (String, Vec<String>)> = state.room.read(|r| {
         r.links
             .iter()
-            .map(|l| (l.key.clone(), l.name.clone()))
+            .map(|l| (l.key.clone(), (l.name.clone(), l.hidden.clone())))
             .collect()
     });
     for (key, r) in state.collab.remote_people() {
         let Some(avatar) = r.avatar else { continue };
+        let (via, hidden) = links.get(&key).cloned().unwrap_or_default();
         participants.push(json!({
             "fluxer_user_id": r.id,
             "display_name": r.name,
             "avatar": avatar,
-            "visible": true,
-            "via": names.get(&key).cloned().unwrap_or_default(),
+            "visible": !hidden.contains(&r.person),
+            "via": via,
+            "link": key,
+            "person": r.person,
         }));
     }
     Json(json!({

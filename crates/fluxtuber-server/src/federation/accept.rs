@@ -66,6 +66,7 @@ fn decide(state: &AppState, hello: &fluxtuber_room::fed::Hello, at: u64) -> Deci
                     approved: false,
                     since: at,
                     effects: false,
+                    hidden: Vec::new(),
                 })
             });
             match added {

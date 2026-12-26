@@ -117,6 +117,20 @@ impl Client {
             .map(|_| ())
     }
 
+    /// Keeps one of that room's people off this stream, or shows them again.
+    pub async fn collab_hide(
+        self,
+        key: String,
+        person: String,
+        hidden: bool,
+    ) -> Result<(), ApiError> {
+        let url = format!("{}/api/collab/links/{}/hidden", self.base, segment(&key));
+        let body = json!({ "person": person, "hidden": hidden });
+        Self::reply::<Value>(self.http.put(url).json(&body).send().await)
+            .await
+            .map(|_| ())
+    }
+
     /// Lets effects from that room's viewers play here, or stops it.
     pub async fn collab_effects(self, key: String, on: bool) -> Result<(), ApiError> {
         let url = format!("{}/api/collab/links/{}/effects", self.base, segment(&key));

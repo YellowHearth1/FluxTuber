@@ -41,7 +41,13 @@ pub struct Linked {
     /// Effects that viewers of that room set off on people of either room play here too.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub effects: bool,
+    /// People of that room this host keeps off this stream, by their full id.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<String>,
 }
+
+/// Most people one link may keep off the stream; more than a room shares.
+pub const MAX_HIDDEN: usize = 100;
 
 impl Linked {
     /// This side keeps the socket up.
@@ -125,6 +131,22 @@ impl Room {
         }
     }
 
+    /// This side's host keeps one of that room's people off this stream (`hidden`), or shows
+    /// them again. `false` for no such link or too many hidden.
+    pub fn link_hide(&mut self, key: &str, person: &str, hidden: bool) -> bool {
+        let Some(l) = self.links.iter_mut().find(|l| l.key == key) else {
+            return false;
+        };
+        l.hidden.retain(|p| p != person);
+        if hidden {
+            if l.hidden.len() >= MAX_HIDDEN || person.is_empty() || person.len() > 300 {
+                return false;
+            }
+            l.hidden.push(person.to_owned());
+        }
+        true
+    }
+
     /// This side's host says yes to a link.
     pub fn approve_link(&mut self, key: &str) -> bool {
         match self.links.iter_mut().find(|l| l.key == key) {
@@ -200,6 +222,7 @@ mod tests {
             approved: false,
             since: 1,
             effects: false,
+            hidden: Vec::new(),
         };
         assert!(room.add_link(asking.clone()));
         assert!(!room.linked("ed25519:b").expect("kept").approved);

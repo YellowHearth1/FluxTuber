@@ -261,6 +261,8 @@ impl Library {
         let mut list: Vec<_> = self
             .avatars
             .iter()
+            // Copies of linked rooms' avatars belong to those rooms: nothing to pick or edit.
+            .filter(|(id, _)| !id.starts_with(crate::federation::people::LINKED_PREFIX))
             .map(|(id, a)| AvatarSummary {
                 id: id.clone(),
                 name: a.manifest.name.clone(),

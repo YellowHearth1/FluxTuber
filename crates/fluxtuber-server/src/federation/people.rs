@@ -108,9 +108,12 @@ pub struct Remote {
     pub avatar: Option<String>,
 }
 
+/// How the library ids of linked rooms' avatars start.
+pub const LINKED_PREFIX: &str = "linked-";
+
 /// The library id a linked room's avatar is kept under.
 pub fn cached_id(sha: &str) -> String {
-    format!("linked-{}", &sha[..sha.len().min(16)])
+    format!("{LINKED_PREFIX}{}", &sha[..sha.len().min(16)])
 }
 
 fn hex_hash(text: &str) -> bool {

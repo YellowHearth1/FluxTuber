@@ -168,11 +168,26 @@ fn linked<'a>(app: &App, c: Colors) -> Option<Element<'a, Message>> {
     }
     let mut col = column![widgets::heading(t!("collab-linked-people"))].spacing(size::S);
     for p in people {
-        col = col.push(widgets::body(t!(
-            "collab-linked-person",
-            name = widgets::short(&p.display_name, widgets::NAME_CHARS),
-            room = widgets::short(&p.via, widgets::NAME_CHARS)
-        )));
+        let (key, person) = (p.link.clone(), p.person.clone());
+        col = col.push(
+            row![
+                widgets::body(t!(
+                    "collab-linked-person",
+                    name = widgets::short(&p.display_name, widgets::NAME_CHARS),
+                    room = widgets::short(&p.via, widgets::NAME_CHARS)
+                )),
+                iced::widget::Space::new().width(Length::Fill),
+                checkbox(p.visible)
+                    .label(t!("on-stream"))
+                    .on_toggle(move |on| Message::Collab(crate::app::CollabMsg::Show(
+                        key.clone(),
+                        person.clone(),
+                        on
+                    ))),
+            ]
+            .spacing(size::S)
+            .align_y(iced::Alignment::Center),
+        );
     }
     Some(widgets::card(col, c))
 }

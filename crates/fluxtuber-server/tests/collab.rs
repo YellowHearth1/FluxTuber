@@ -282,6 +282,26 @@ async fn two_rooms_link_with_both_hosts_saying_yes() {
     })
     .await;
 
+    // B's host keeps A's person off B's stream, then shows them again.
+    let b_link_path = get(&http, format!("{b}/api/collab")).await["links"][0]["key"]
+        .as_str()
+        .expect("key")
+        .replace(':', "%3A");
+    let full = remote["person"].as_str().expect("person").to_owned();
+    for hidden in [true, false] {
+        let r = http
+            .put(format!("{b}/api/collab/links/{b_link_path}/hidden"))
+            .json(&json!({"person": full, "hidden": hidden}))
+            .send()
+            .await
+            .expect("hide");
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_eq!(
+            get(&http, format!("{b}/api/state")).await["participants"][0]["visible"],
+            json!(!hidden)
+        );
+    }
+
     // B's own list stays B's: nothing of A's went into it.
     assert!(
         b_state.library.read().await.roster().is_empty(),
