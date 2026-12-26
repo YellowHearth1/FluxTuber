@@ -270,6 +270,33 @@ async fn a_guest_talks_with_their_own_microphone() {
         "the host sees the guest's microphone"
     );
 
+    // A microphone that says nothing more for 2 s is taken as gone quiet; saying it again
+    // brings the mouth back.
+    tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
+    assert_eq!(state_of(&http, &inside).await["speaking"], json!(["777"]));
+    let mut gone_quiet = false;
+    for _ in 0..100 {
+        if state_of(&http, &inside).await["speaking"] == json!([]) {
+            gone_quiet = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert!(gone_quiet, "a silent microphone falls quiet");
+    socket
+        .send(Message::Text(r#"{"t":"sp","on":true,"lv":9}"#.into()))
+        .await
+        .expect("send");
+    let mut again = false;
+    for _ in 0..50 {
+        if state_of(&http, &inside).await["speaking"] == json!(["777"]) {
+            again = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert!(again, "talking again");
+
     // Three devices at most.
     let second = mic(&door, &session, "https://tuber.example")
         .await

@@ -12,6 +12,9 @@
   const HOLD_MS = 250;
   // The shortest gap between two loudness frames while talking.
   const SEND_GAP_MS = 100;
+  // While talking, the page says so again at least this often: the room takes silence as
+  // gone quiet after 2 s.
+  const KEEP_MS = 1000;
   const PING_MS = 20000;
   const STEPS = 15;
 
@@ -103,7 +106,7 @@
     }
     if (talking && now - lastSent >= SEND_GAP_MS) {
       const s = step(value);
-      if (s !== lastStep) {
+      if (s !== lastStep || now - lastSent >= KEEP_MS) {
         lastStep = s;
         send({ t: "sp", on: true, lv: s });
       }

@@ -145,8 +145,17 @@ async fn hear(socket: &mut WebSocket, state: &AppState) {
     let mut people: BTreeSet<String> = BTreeSet::new();
     let mut last_level: Option<Instant> = None;
     let mut events = state.hub.subscribe();
+    // Who this page says talks, and when it last said so.
+    let mut talking: Option<(String, tokio::time::Instant)> = None;
     loop {
+        let stale_at = talking.as_ref().map(|(_, at)| *at + crate::hub::STALE);
         let message = tokio::select! {
+            () = tokio::time::sleep_until(stale_at.unwrap_or_else(tokio::time::Instant::now)), if stale_at.is_some() => {
+                if let Some((id, _)) = talking.take() {
+                    state.hub.own_says(&id, false);
+                }
+                continue;
+            }
             event = events.recv() => {
                 match event {
                     // Hotkeys for the person this page speaks for go to the page.
@@ -192,6 +201,10 @@ async fn hear(socket: &mut WebSocket, state: &AppState) {
         state.hub.set_mic_muted(&id, muted);
         let speaking = speaking && !muted;
         let was_speaking = state.hub.is_speaking(&id);
+        if let Some((before, _)) = talking.take_if(|(before, _)| *before != id) {
+            state.hub.own_says(&before, false);
+        }
+        talking = speaking.then(|| (id.clone(), tokio::time::Instant::now()));
         state.hub.own_says(&id, speaking);
         state.hub.own_vowel(&id, vowel);
         let now = Instant::now();

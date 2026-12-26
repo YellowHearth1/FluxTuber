@@ -14,7 +14,7 @@ use crate::presence::Presence;
 mod sources;
 mod voice;
 
-pub use sources::VoiceFrom;
+pub use sources::{KEEP, STALE, VoiceFrom};
 
 use serde::{Deserialize, Serialize};
 use tokio::sync::broadcast;

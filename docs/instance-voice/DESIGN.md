@@ -486,8 +486,11 @@ themselves, avatars with or without the host's check). E2's browser microphone i
 threshold slider instead of the calibration step, and without shared test vectors or latency
 measurements. Of §3, the «Автоматично» rule is in (an own microphone, the microphone page or a
 guest's, wins over Fluxer voice while it is connected), Fluxer mute wins, and the per-person
-choice is the roster's `voice` (`auto`, `mic`, `fluxer`, `any`); the delay and the 2 s stale guard
-are not. E3 is in: pairing (§5.3), the member-link client in the server (`member_link.rs`,
+choice is the roster's `voice` (`auto`, `mic`, `fluxer`, `any`). The 2 s stale guard is in for
+the microphone page, guests' pages and the program's link to a friend's room: each repeats
+`sp` at least every second while talking (`hub::KEEP`), and the server turns a source off after
+2 s with nothing (`hub::STALE`). A collab link is not guarded this way: its pings and the break
+of the link do the job. The per-person delay is not in. E3 is in: pairing (§5.3), the member-link client in the server (`member_link.rs`,
 fed by the microphone inside the program), the studio's «Кімната друга» card on the Room page,
 and the host's device list with «Відключити». The client takes only HTTPS addresses, plain HTTP
 only on this computer for trying things out. E4 has begun: instance keys

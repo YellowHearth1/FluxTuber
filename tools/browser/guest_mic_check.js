@@ -31,7 +31,7 @@ const api = door_.api(server);
     await door_.viaCaddy(page, context, door);
     // The page's socket to the streamer, replaced by one that keeps every frame: a browser can
     // not send the https Origin a page behind Caddy sends, so the real socket would refuse it.
-    await page.exposeFunction("ftFrame", (text) => frames.push(JSON.parse(text)));
+    await page.exposeFunction("ftFrame", (text) => frames.push({ ...JSON.parse(text), at: Date.now() }));
     await page.addInitScript(() => {
       window.WebSocket = class {
         constructor(url) {
@@ -62,10 +62,23 @@ const api = door_.api(server);
     };
     await until((f) => f.t === "sp" && f.on && f.lv > 0, "talking with a loudness");
     await until((f) => f.t === "sp" && !f.on, "falling quiet");
+    // While talking, the page says so again at least every second: the room takes 2 s of
+    // silence as gone quiet.
+    await page.waitForTimeout(3000);
+    let since = null;
+    let longest = 0;
+    for (const f of frames.filter((f) => f.t === "sp")) {
+      if (since !== null) {
+        assert.ok(f.at - since <= 1500, `a gap of ${f.at - since} ms while talking`);
+        longest = Math.max(longest, f.at - since);
+      }
+      since = f.on ? f.at : null;
+    }
     // Nothing but these three kinds of frame, with nothing else in them.
     const shapes = { sp: ["lv", "on", "t"], mute: ["on", "t"], ping: ["t"] };
     for (const f of frames) {
-      assert.deepStrictEqual(Object.keys(f).sort(), shapes[f.t], JSON.stringify(f));
+      const { at: _, ...sent } = f;
+      assert.deepStrictEqual(Object.keys(sent).sort(), shapes[f.t], JSON.stringify(sent));
       if (f.t === "sp") assert.ok(Number.isInteger(f.lv) && f.lv >= 0 && f.lv <= 15, JSON.stringify(f));
     }
 
@@ -77,7 +90,7 @@ const api = door_.api(server);
 
     await page.click("#guest-mic-stop");
     assert.ok(await page.$eval("#guest-mic-stop", (el) => el.hidden));
-    console.log(`guest microphone: ok (${frames.length} frames)`);
+    console.log(`guest microphone: ok (${frames.length} frames, longest gap while talking ${longest} ms)`);
   } finally {
     await context.close();
     await browser.close();

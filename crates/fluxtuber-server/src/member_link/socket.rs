@@ -80,8 +80,18 @@ async fn connect(state: &Arc<AppState>, saved: &Saved) -> Ended {
     let mut last_level = tokio::time::Instant::now();
     let mut ping = tokio::time::interval(PING);
     ping.reset();
+    let mut keep = tokio::time::interval(crate::hub::KEEP);
     loop {
         tokio::select! {
+            // While talking, say so again now and then: the room takes silence as gone quiet.
+            _ = keep.tick(), if sent.on => {
+                if last_level.elapsed() >= crate::hub::KEEP {
+                    if socket.send(frame(sent)).await.is_err() {
+                        return Ended::Lost;
+                    }
+                    last_level = tokio::time::Instant::now();
+                }
+            }
             changed = talk.changed() => {
                 if changed.is_err() {
                     return Ended::Lost;

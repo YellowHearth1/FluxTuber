@@ -142,9 +142,15 @@ async fn listen(
     let mut in_second = 0_u32;
     let mut flooded = 0_u32;
     let mut last_frame = Instant::now();
+    let mut last_sp = tokio::time::Instant::now();
     let mut recheck = tokio::time::interval(RECHECK);
     loop {
         let message = tokio::select! {
+            () = tokio::time::sleep_until(last_sp + crate::hub::STALE), if talking => {
+                talking = false;
+                state.hub.own_says(id, false);
+                continue;
+            }
             _ = recheck.tick() => {
                 let (standing, revoked) = state.room.read(|room| {
                     let revoked = device.is_some_and(|t| room.device_person(t).is_none());
@@ -214,6 +220,7 @@ async fn listen(
                     continue;
                 }
                 talking = on;
+                last_sp = tokio::time::Instant::now();
                 state.hub.own_says(id, on);
                 let lv = if on { lv.min(LEVEL_STEPS) } else { 0 };
                 state

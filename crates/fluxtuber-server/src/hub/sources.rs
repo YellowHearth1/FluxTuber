@@ -3,11 +3,18 @@
 //! голос», decides which of them the avatar follows.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use fluxtuber_format::Vowel;
 use serde::{Deserialize, Serialize};
 
 use super::Hub;
+
+/// A microphone that says someone talks and then sends nothing for this long is taken as gone
+/// quiet (DESIGN §3, stale guard): a frozen tab or a lost network does not leave a mouth open.
+pub const STALE: Duration = Duration::from_secs(2);
+/// While someone talks, a microphone repeats where it stands at least this often.
+pub const KEEP: Duration = Duration::from_secs(1);
 
 /// Which source someone's avatar follows.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
