@@ -29,7 +29,9 @@ it then says what is heaviest and what to make smaller.
 
 - "Something flies at the avatar": a picture flies in and hits or misses. You choose "Where it
   flies from", "Where it aims", "How often it hits", "What the avatar does when hit" and whether
-  to "Leave a splat where it hit".
+  to "Leave a splat where it hit". A miss flies past the avatar and never lands on someone
+  standing next to it; at 100 % in "How often it hits" (as the built-in tomato starts) it never
+  misses, and a reward rule can set its own value.
 - "Something appears": hearts, stars or your own picture appear on the avatar. You choose "Where
   it appears", how many and "How it moves".
 - "The avatar moves": it shakes, spins, jumps or grows, as strongly as you like.
