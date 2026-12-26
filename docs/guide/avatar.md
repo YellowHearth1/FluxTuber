@@ -148,7 +148,8 @@ narrow "oo". Remix sprites that react to thrown things turn away when a thrown e
 avatar here too. A tail, hair or a rope can bend: tick "Bends along its whole length, like a tail or a rope" in
 "Place the parts", with the pivot at its root; it swings as the avatar moves, sags or wags in
 OBS, while this window shows it straight. In "Place the parts" you can mark any part with "Knocked back when a thrown
-thing hits the avatar" and choose how far it moves and turns.
+thing hits the avatar" and choose how far it moves and turns. "Looks where you look" moves a part, pupils say, where your
+head turns in the camera or where the mouse pointer is ([camera](face.md)).
 
 ## 5. Place the parts with the mouse
 
