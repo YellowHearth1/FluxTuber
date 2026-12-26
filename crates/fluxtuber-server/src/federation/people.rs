@@ -64,9 +64,13 @@ pub async fn ours(state: &AppState) -> Ours {
                 .collect(),
         )
     });
+    // With the bot in a voice channel, this stream shows only who is there, and so does the
+    // other room.
+    let here = state.hub.presence_here();
+    let present = |id: &str| !here.active || here.in_voice.contains(id);
     let mut out = Ours::default();
     for p in roster {
-        if out.people.len() >= MAX_PEOPLE || !p.visible {
+        if out.people.len() >= MAX_PEOPLE || !p.visible || !present(&p.fluxer_user_id) {
             continue;
         }
         let share =
@@ -127,7 +131,7 @@ pub async fn theirs(state: &AppState, people: Vec<Person>) -> Vec<Remote> {
         .iter()
         .map(|p| p.fluxer_user_id.clone())
         .collect();
-    local.extend(state.hub.presence().in_voice);
+    local.extend(state.hub.presence_here().in_voice);
     local.extend(state.room.read(|room| {
         room.members
             .iter()

@@ -19,8 +19,17 @@ impl Hub {
         let _ = self.sender.send(Event::Presence(self.presence()));
     }
 
-    /// Who is in voice now, with people whose microphone page is switched off counted as muted.
+    /// Who is in voice now, with people whose microphone page is switched off counted as muted,
+    /// and people of linked rooms while their link is up.
     pub fn presence(&self) -> Presence {
+        let mut presence = self.presence_here();
+        let linked = self.linked_on.lock().unwrap_or_else(|p| p.into_inner());
+        presence.in_voice.extend(linked.keys().cloned());
+        presence
+    }
+
+    /// [`Hub::presence`] without the people of linked rooms: who this room itself has.
+    pub fn presence_here(&self) -> Presence {
         let mut presence = self
             .presence
             .lock()
@@ -90,6 +99,29 @@ impl Hub {
             let _ = self.sender.send(Event::Presence(self.presence()));
         }
         self.room_changed();
+    }
+
+    /// Records that a linked room brought someone onto this stream (`true`) or took them away:
+    /// they count as in voice, like a guest with a microphone, while the link is up.
+    pub fn set_linked_on(&self, fluxer_user_id: &str, on: bool) {
+        let changed = {
+            let mut linked = self.linked_on.lock().unwrap_or_else(|p| p.into_inner());
+            let count = linked.entry(fluxer_user_id.to_owned()).or_insert(0);
+            let before = *count > 0;
+            if on {
+                *count += 1;
+            } else {
+                *count = count.saturating_sub(1);
+            }
+            let after = *count > 0;
+            if !after {
+                linked.remove(fluxer_user_id);
+            }
+            before != after
+        };
+        if changed {
+            let _ = self.sender.send(Event::Presence(self.presence()));
+        }
     }
 
     /// Records that someone's microphone page is switched off (`true`) or on again, and tells

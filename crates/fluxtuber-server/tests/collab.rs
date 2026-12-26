@@ -61,7 +61,7 @@ async fn two_rooms_link_with_both_hosts_saying_yes() {
     let http = client();
     let (api, _fake) = fake_fluxer().await;
     let a_dir = tempfile::tempdir().expect("tempdir");
-    let (a, a_door, _a_state) = start_named(a_dir.path(), &api, "127.0.0.1").await;
+    let (a, a_door, a_state) = start_named(a_dir.path(), &api, "127.0.0.1").await;
     let b_dir = tempfile::tempdir().expect("tempdir");
     let (b, _b_door, b_state) = start(b_dir.path(), &api).await;
 
@@ -278,6 +278,43 @@ async fn two_rooms_link_with_both_hosts_saying_yes() {
         .await
         .expect("share again");
     until("A's person is back, the avatar kept", async || {
+        get(&http, format!("{b}/api/state")).await["participants"]
+            .as_array()
+            .is_some_and(|p| p.len() == 1)
+    })
+    .await;
+
+    // B's bot is in a voice channel: A's person counts as there while the link is up.
+    b_state
+        .hub
+        .set_presence(fluxtuber_server::presence::Presence {
+            active: true,
+            in_voice: ["200".to_owned()].into(),
+            ..Default::default()
+        });
+    assert!(
+        get(&http, format!("{b}/api/state")).await["presence"]["in_voice"]
+            .as_array()
+            .is_some_and(|v| v.contains(&json!(id))),
+        "a linked person is shown with the bot in voice"
+    );
+    // A's bot is in a voice channel without A's person: B's stream drops them too.
+    a_state
+        .hub
+        .set_presence(fluxtuber_server::presence::Presence {
+            active: true,
+            in_voice: ["300".to_owned()].into(),
+            ..Default::default()
+        });
+    until(
+        "A's person, out of A's voice channel, leaves B's stream",
+        async || get(&http, format!("{b}/api/state")).await["participants"] == json!([]),
+    )
+    .await;
+    a_state
+        .hub
+        .set_presence(fluxtuber_server::presence::Presence::default());
+    until("back once A's bot leaves voice", async || {
         get(&http, format!("{b}/api/state")).await["participants"]
             .as_array()
             .is_some_and(|p| p.len() == 1)

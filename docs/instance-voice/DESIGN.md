@@ -396,7 +396,10 @@ the `fluxtuber-format` hostile-input reader, checked against the hash, cached.
 
 Remote people join the roster as read-only entries (avatar, name, instance tag); the local host
 still controls visibility, order and per-stream overrides, as with any friend. Overlay option
-`?room=all|local|linked` and the open item «show only who is connected» apply to them too.
+`?room=all|local|linked` and «show only who is connected» apply to them too. Done 2026-12-26:
+while a link is up its people count as in voice on this side (`Hub::set_linked_on`), and a side
+whose bot is in a voice channel shares only who is in it there, so both streams show the same
+people.
 Viewer effects across streams keep PLAN §3.5 step 4: forwarded only if the other host turned on
 «ефекти від глядачів друзів», with a pace limit. Done 2026-12-26: frame `effect {person, play}`
 carries the play with its seed and hits, so both streams show the same throw. The receiving

@@ -87,6 +87,7 @@ impl Session<'_> {
         for r in self.theirs.drain(..) {
             self.state.hub.own_says(&r.id, false);
             self.state.hub.own_mic(&r.id, false);
+            self.state.hub.set_linked_on(&r.id, false);
         }
         lock(&self.state.collab.remote).remove(self.key);
         self.state.hub.roster_changed();
@@ -101,12 +102,14 @@ impl Session<'_> {
         {
             self.state.hub.own_says(&gone.id, false);
             self.state.hub.own_mic(&gone.id, false);
+            self.state.hub.set_linked_on(&gone.id, false);
         }
         for came in new
             .iter()
             .filter(|n| !self.theirs.iter().any(|r| r.id == n.id))
         {
             self.state.hub.own_mic(&came.id, true);
+            self.state.hub.set_linked_on(&came.id, true);
         }
         for r in new.iter().filter(|r| r.avatar.is_none()) {
             if self.wanted.insert(r.sha.clone())
@@ -324,7 +327,8 @@ pub async fn run(state: &Arc<AppState>, key: &str, mut pipe: Pipe) -> Ended {
                     }
                 }
                 event = events.recv() => match event {
-                    Ok(Event::Roster | Event::Room) => {
+                    // Who is in voice here decides who the other room shows.
+                    Ok(Event::Roster | Event::Room | Event::Presence(_)) => {
                         dirty.get_or_insert_with(tokio::time::Instant::now);
                     }
                     Ok(event) => {

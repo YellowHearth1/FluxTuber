@@ -156,6 +156,10 @@ added to your own list. Only people of the room itself cross the link, never peo
 got from yet another link. "Break the link" ends it on both sides at once, and their people leave
 your stream.
 
+While FluxTuber's bot sits in a Fluxer voice channel, the stream shows only who is there. People
+of a linked room count as there while the link is up, and someone who is not in the other
+streamer's voice channel is not shown on yours either.
+
 Effects that the other stream's viewers set off on people both streams show (hearts, a tomato
 and the rest) stay on that stream unless you tick "Show effects from this room's viewers" under
 the link. Then they play on yours too, with the same random throw, at most one every 2 seconds.

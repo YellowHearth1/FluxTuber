@@ -166,6 +166,8 @@ pub struct Hub {
     /// Guests of the room whose own microphone is connected, with how many of their devices
     /// are: they count as in voice.
     guests_on: Mutex<BTreeMap<String, usize>>,
+    /// People of linked rooms on this stream now, with how many links bring them.
+    linked_on: Mutex<BTreeMap<String, usize>>,
     /// People whose own microphone speaks for them now (the microphone page or a guest's),
     /// with how many: while it does, what Fluxer voice says about them is not used.
     own_mics: Mutex<BTreeMap<String, usize>>,
@@ -201,6 +203,7 @@ impl Hub {
             mic_pages: std::sync::atomic::AtomicUsize::new(0),
             mic_muted: Mutex::new(BTreeSet::new()),
             guests_on: Mutex::new(BTreeMap::new()),
+            linked_on: Mutex::new(BTreeMap::new()),
             own_mics: Mutex::new(BTreeMap::new()),
             voice_rules: Mutex::new(BTreeMap::new()),
             heard: Mutex::new(BTreeMap::new()),
