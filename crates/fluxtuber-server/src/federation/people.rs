@@ -120,11 +120,20 @@ fn hex_hash(text: &str) -> bool {
 /// out (the local record wins), avatars already here filled in.
 pub async fn theirs(state: &AppState, people: Vec<Person>) -> Vec<Remote> {
     let library = state.library.read().await;
-    let local: Vec<String> = library
+    // Someone this room knows itself, on its list, in its voice channel or in its room, stays
+    // this room's: a linked room can not make them talk.
+    let mut local: Vec<String> = library
         .roster()
         .iter()
         .map(|p| p.fluxer_user_id.clone())
         .collect();
+    local.extend(state.hub.presence().in_voice);
+    local.extend(state.room.read(|room| {
+        room.members
+            .iter()
+            .filter_map(|m| state.fluxer.stored_id(&m.profile.person))
+            .collect::<Vec<_>>()
+    }));
     let mut out: Vec<Remote> = Vec::new();
     for p in people.into_iter().take(MAX_PEOPLE) {
         let Some(id) = state.fluxer.stored_id(&p.person) else {
