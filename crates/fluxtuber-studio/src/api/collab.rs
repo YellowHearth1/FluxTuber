@@ -30,6 +30,9 @@ pub struct LinkView {
     /// This host said yes.
     #[serde(default)]
     pub approved: bool,
+    /// Effects from that room's viewers play here too.
+    #[serde(default)]
+    pub effects: bool,
     #[serde(default)]
     pub connected: bool,
     /// `waiting`, `broken`, `unknown`, `unreachable`, …
@@ -110,6 +113,14 @@ impl Client {
     pub async fn break_collab(self, key: String) -> Result<(), ApiError> {
         let url = format!("{}/api/collab/links/{}", self.base, segment(&key));
         Self::reply::<Value>(self.http.delete(url).send().await)
+            .await
+            .map(|_| ())
+    }
+
+    /// Lets effects from that room's viewers play here, or stops it.
+    pub async fn collab_effects(self, key: String, on: bool) -> Result<(), ApiError> {
+        let url = format!("{}/api/collab/links/{}/effects", self.base, segment(&key));
+        Self::reply::<Value>(self.http.put(url).json(&json!({ "on": on })).send().await)
             .await
             .map(|_| ())
     }

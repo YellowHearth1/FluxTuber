@@ -151,6 +151,11 @@ added to your own list. Only people of the room itself cross the link, never peo
 got from yet another link. "Break the link" ends it on both sides at once, and their people leave
 your stream.
 
+Effects that the other stream's viewers set off on people both streams show (hearts, a tomato
+and the rest) stay on that stream unless you tick "Show effects from this room's viewers" under
+the link. Then they play on yours too, with the same random throw, at most one every 2 seconds.
+The tick is off at first, and it stays your choice for each link.
+
 ## If something goes wrong
 
 - **"Keep out"** keeps a person out whatever invite they bring. "Let try again" lets them come

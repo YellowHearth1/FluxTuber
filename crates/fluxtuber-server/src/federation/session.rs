@@ -8,6 +8,7 @@
 //! | `{"t":"roster","people":[{"person","name","avatar"}]}` | this side's shared people; on connect and on change |
 //! | `{"t":"sp","person","on","lv"}` | one shared person talks or stops; `lv` 0 to 15 |
 //! | `{"t":"want","avatar":"<sha256>"}` | send that avatar file |
+//! | `{"t":"effect","person","play":{…}}` | an effect played on a person both rooms show (`relay.rs`) |
 //! | binary: SHA-256 (32 bytes), whole length and start (4 bytes each), up to 60 KiB of the file | a piece of an avatar asked for |
 
 use std::collections::HashSet;
@@ -71,6 +72,7 @@ struct Session<'a> {
     cached: usize,
     /// The avatar file arriving now, one at a time.
     arriving: Option<Arriving>,
+    relay: super::relay::Relay,
 }
 
 impl Session<'_> {
@@ -232,6 +234,17 @@ impl Session<'_> {
                 true
             }
             Ok(Frame::Want { avatar }) => self.want_in(pipe, &avatar).await,
+            Ok(Frame::Effect { person, play }) => {
+                self.relay.take(
+                    self.state,
+                    self.key,
+                    &person,
+                    play,
+                    &self.ours,
+                    &self.theirs,
+                );
+                true
+            }
             _ => true,
         };
         (!ok).then_some(Ended::Lost)
@@ -267,6 +280,7 @@ pub async fn run(state: &Arc<AppState>, key: &str, mut pipe: Pipe) -> Ended {
         sp_second: (0, 0),
         cached: 0,
         arriving: None,
+        relay: Default::default(),
     };
     let ended = 'session: {
         if !send(
@@ -314,7 +328,10 @@ pub async fn run(state: &Arc<AppState>, key: &str, mut pipe: Pipe) -> Ended {
                         dirty.get_or_insert_with(tokio::time::Instant::now);
                     }
                     Ok(event) => {
-                        if let Some(frame) = s.sp_out(&event)
+                        let frame = s
+                            .sp_out(&event)
+                            .or_else(|| s.relay.out(&event, &s.ours, &s.theirs));
+                        if let Some(frame) = frame
                             && !send(&pipe, &frame).await
                         {
                             break 'session Ended::Lost;

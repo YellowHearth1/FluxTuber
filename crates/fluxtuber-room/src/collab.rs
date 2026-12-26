@@ -38,6 +38,9 @@ pub struct Linked {
     /// This side's host said yes.
     pub approved: bool,
     pub since: u64,
+    /// Effects that viewers of that room set off on people of either room play here too.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub effects: bool,
 }
 
 impl Linked {
@@ -109,6 +112,17 @@ impl Room {
         }
         self.links.push(link);
         true
+    }
+
+    /// This side's host lets effects from that room's viewers play here, or stops it.
+    pub fn link_effects(&mut self, key: &str, on: bool) -> bool {
+        match self.links.iter_mut().find(|l| l.key == key) {
+            Some(l) => {
+                l.effects = on;
+                true
+            }
+            None => false,
+        }
     }
 
     /// This side's host says yes to a link.
@@ -185,6 +199,7 @@ mod tests {
             address: String::new(),
             approved: false,
             since: 1,
+            effects: false,
         };
         assert!(room.add_link(asking.clone()));
         assert!(!room.linked("ed25519:b").expect("kept").approved);

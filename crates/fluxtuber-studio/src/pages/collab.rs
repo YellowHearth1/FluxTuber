@@ -1,7 +1,7 @@
 //! «Колаб з іншою кімнатою»: linking this FluxTuber with another host's, so both streams can
 //! show each other's people. Both hosts say yes, and either can break the link.
 
-use iced::widget::{Column, row, text_input};
+use iced::widget::{Column, checkbox, row, text_input};
 use iced::{Alignment, Element, Length};
 
 use crate::api::{CollabView, LinkView};
@@ -69,6 +69,12 @@ fn link_row<'a>(link: &LinkView, c: Colors) -> Element<'a, Message> {
                     widgets::muted(t!("collab-shows", names = link.people.join(", ")), c)
                 })
             )
+            .push(link.approved.then(|| {
+                let key = link.key.clone();
+                checkbox(link.effects)
+                    .label(t!("collab-effects"))
+                    .on_toggle(move |on| msg(CollabMsg::Effects(key.clone(), on)))
+            }))
             .width(Length::Fill),
         widgets::actions(buttons),
     ]

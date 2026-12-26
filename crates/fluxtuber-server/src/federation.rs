@@ -14,6 +14,7 @@
 mod accept;
 mod dial;
 pub mod people;
+mod relay;
 mod session;
 mod wire;
 
@@ -68,6 +69,10 @@ pub enum Frame {
     },
     Want {
         avatar: String,
+    },
+    Effect {
+        person: String,
+        play: relay::EffectPlay,
     },
 }
 

@@ -65,6 +65,7 @@ fn decide(state: &AppState, hello: &fluxtuber_room::fed::Hello, at: u64) -> Deci
                     address: String::new(),
                     approved: false,
                     since: at,
+                    effects: false,
                 })
             });
             match added {

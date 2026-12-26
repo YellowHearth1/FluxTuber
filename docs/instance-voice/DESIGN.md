@@ -398,7 +398,11 @@ Remote people join the roster as read-only entries (avatar, name, instance tag);
 still controls visibility, order and per-stream overrides, as with any friend. Overlay option
 `?room=all|local|linked` and the open item «show only who is connected» apply to them too.
 Viewer effects across streams keep PLAN §3.5 step 4: forwarded only if the other host turned on
-«ефекти від глядачів друзів», with a pace limit; not in the first collab stage.
+«ефекти від глядачів друзів», with a pace limit. Done 2026-12-26: frame `effect {person, play}`
+carries the play with its seed and hits, so both streams show the same throw. The receiving
+host ticks it per link (`effects`, off by default); at most one every 2 s; a play that just came
+over the link is not sent back for 10 s; costumes from the other side are not put back after a
+reload.
 
 ### 7.6 Latency
 

@@ -30,6 +30,32 @@ async fn until(what: &str, mut ok: impl AsyncFnMut() -> bool) {
     panic!("{what} did not happen");
 }
 
+/// The next effect an event socket sees within `wait`.
+async fn effect_within<S>(socket: &mut S, wait: Duration) -> Option<Value>
+where
+    S: futures_util::Stream<
+            Item = Result<
+                tokio_tungstenite::tungstenite::Message,
+                tokio_tungstenite::tungstenite::Error,
+            >,
+        > + Unpin,
+{
+    use futures_util::StreamExt as _;
+    let until = tokio::time::Instant::now() + wait;
+    loop {
+        let message = tokio::time::timeout_at(until, socket.next())
+            .await
+            .ok()??
+            .ok()?;
+        if let tokio_tungstenite::tungstenite::Message::Text(text) = message {
+            let event: Value = serde_json::from_str(&text).ok()?;
+            if event["t"] == "effect" {
+                return Some(event);
+            }
+        }
+    }
+}
+
 #[tokio::test]
 async fn two_rooms_link_with_both_hosts_saying_yes() {
     let http = client();
@@ -198,6 +224,43 @@ async fn two_rooms_link_with_both_hosts_saying_yes() {
         b_state.library.read().await.roster().is_empty(),
         "linked people are not kept in B's list"
     );
+
+    // An effect A's viewers set off on A's person plays on B only once B's host lets it.
+    let (mut b_events, _) =
+        tokio_tungstenite::connect_async(format!("{}/ws", b.replace("http://", "ws://")))
+            .await
+            .expect("ws");
+    let play = async || {
+        http.post(format!("{a}/api/effects"))
+            .json(&json!({"effect": "hearts", "fluxer_user_id": "100"}))
+            .send()
+            .await
+            .expect("play")
+    };
+    assert!(play().await.status().is_success());
+    assert!(
+        effect_within(&mut b_events, Duration::from_millis(1500))
+            .await
+            .is_none(),
+        "B did not let effects in"
+    );
+    let b_link = get(&http, format!("{b}/api/collab")).await["links"][0]["key"]
+        .as_str()
+        .expect("key")
+        .replace(':', "%3A");
+    let on = http
+        .put(format!("{b}/api/collab/links/{b_link}/effects"))
+        .json(&json!({"on": true}))
+        .send()
+        .await
+        .expect("effects on");
+    assert_eq!(on.status(), StatusCode::OK);
+    assert!(play().await.status().is_success());
+    let effect = effect_within(&mut b_events, Duration::from_secs(5))
+        .await
+        .expect("B plays it");
+    assert_eq!(effect["effect"], "hearts");
+    assert_eq!(effect["fluxer_user_id"], json!(id));
 
     // A's host stops sharing: the person leaves B's stream, the link stays.
     http.put(format!("{a}/api/collab/share"))

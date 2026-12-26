@@ -1105,3 +1105,4 @@ collab-share = Показувати в з'єднаних кімнатах
 collab-linked-people = Із з'єднаних кімнат
 collab-linked-person = { $name } (через { $room })
 collab-shows = Показує у вас: { $names }
+collab-effects = Показувати ефекти від глядачів цієї кімнати (не частіше ніж раз на 2 секунди)

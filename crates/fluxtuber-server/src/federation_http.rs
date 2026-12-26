@@ -27,6 +27,10 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/api/collab/join", post(join))
         .route("/api/collab/links/{key}/approve", post(approve))
         .route("/api/collab/links/{key}", delete(break_link))
+        .route(
+            "/api/collab/links/{key}/effects",
+            axum::routing::put(link_effects),
+        )
         .route("/api/collab/share", axum::routing::put(share))
 }
 
@@ -82,6 +86,7 @@ fn link_view(state: &AppState, l: &Linked) -> Value {
         "name": l.name,
         "address": l.address,
         "approved": l.approved,
+        "effects": l.effects,
         "we_dial": l.we_dial(),
         "since": l.since,
         "connected": live.connected,
@@ -178,6 +183,7 @@ async fn join(State(state): State<Arc<AppState>>, Json(body): Json<LinkBody>) ->
             address: look.address.clone(),
             approved: true,
             since: now(),
+            effects: false,
         })
     });
     match added {
@@ -186,6 +192,24 @@ async fn join(State(state): State<Arc<AppState>>, Json(body): Json<LinkBody>) ->
             view(State(state)).await
         }
         Ok(false) => api_error(StatusCode::CONFLICT, "too_many_links", "ten at most"),
+        Err(e) => library_error(e),
+    }
+}
+
+#[derive(Deserialize)]
+struct OnBody {
+    on: bool,
+}
+
+/// The host lets effects from that room's viewers play here, or stops it.
+async fn link_effects(
+    State(state): State<Arc<AppState>>,
+    Path(key): Path<String>,
+    Json(body): Json<OnBody>,
+) -> Response {
+    match state.room.change(|room| room.link_effects(&key, body.on)) {
+        Ok(true) => view(State(state)).await,
+        Ok(false) => api_error(StatusCode::NOT_FOUND, "no_such_link", key),
         Err(e) => library_error(e),
     }
 }
