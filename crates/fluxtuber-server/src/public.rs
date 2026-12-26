@@ -54,6 +54,21 @@ pub struct Public {
 /// How long a failed look for the Fluxer API is remembered, in seconds.
 pub const API_RETRY_SECS: u64 = 60;
 
+/// Who a visitor counts as for limits: one IPv4 address, or one IPv6 /64, which a single
+/// home or server gets whole and can pick any address in.
+pub fn network(ip: IpAddr) -> IpAddr {
+    match ip {
+        IpAddr::V4(_) => ip,
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => IpAddr::V4(v4),
+            None => {
+                let s = v6.segments();
+                IpAddr::V6(std::net::Ipv6Addr::new(s[0], s[1], s[2], s[3], 0, 0, 0, 0))
+            }
+        },
+    }
+}
+
 impl Public {
     /// A public door on `listening`, behind the proxy at `trusted_proxy`.
     pub fn new(listening: Option<SocketAddr>, trusted_proxy: Option<IpAddr>) -> Self {
@@ -89,6 +104,7 @@ impl Public {
 
     /// Whether `ip` may knock on `door` again this minute; at most `per_minute` times.
     pub fn allow(&self, door: &'static str, ip: IpAddr, per_minute: u32, now: u64) -> bool {
+        let ip = network(ip);
         let minute = now / 60;
         let mut knocks = self.knocks.lock().unwrap_or_else(|p| p.into_inner());
         if knocks.len() >= MAX_KNOCKS {
@@ -205,6 +221,21 @@ pub fn cookie(headers: &HeaderMap, name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_home_on_ipv6_counts_once() {
+        let ip = |s: &str| s.parse::<IpAddr>().expect("ip");
+        assert_eq!(
+            network(ip("2001:db8:1:2:aaaa::1")),
+            network(ip("2001:db8:1:2:bbbb::9"))
+        );
+        assert_ne!(
+            network(ip("2001:db8:1:2::1")),
+            network(ip("2001:db8:1:3::1"))
+        );
+        assert_eq!(network(ip("192.0.2.7")), ip("192.0.2.7"));
+        assert_eq!(network(ip("::ffff:192.0.2.7")), ip("192.0.2.7"));
+    }
     use axum::http::HeaderValue;
 
     fn headers(pairs: &[(&'static str, &str)]) -> HeaderMap {

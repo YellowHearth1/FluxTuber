@@ -44,6 +44,8 @@ enum Answer {
 
 #[derive(Debug, Clone)]
 struct Pair {
+    /// Who started it, as [`crate::public::network`] counts visitors.
+    from: std::net::IpAddr,
     secret_hash: String,
     code: String,
     name: String,
@@ -106,6 +108,29 @@ struct StartBody {
     invite: Option<String>,
 }
 
+/// Which pairing makes room for a new one from `from` when the table is full: the oldest one
+/// of whoever has started the most, so a flood from a few places pushes out its own and not
+/// a friend's waiting pairing.
+fn room_for(all: &HashMap<String, Pair>, from: std::net::IpAddr) -> Option<String> {
+    let mut counts: HashMap<std::net::IpAddr, usize> = HashMap::new();
+    for p in all.values() {
+        *counts.entry(p.from).or_default() += 1;
+    }
+    *counts.entry(from).or_default() += 1;
+    let busiest = counts
+        .into_iter()
+        // On a tie someone else's goes, so a newcomer never waits for room.
+        .max_by_key(|(at, n)| (*n, *at != from))
+        .map(|(at, _)| at)?;
+    let oldest = |of: Option<std::net::IpAddr>| {
+        all.iter()
+            .filter(|(_, p)| of.is_none_or(|at| p.from == at))
+            .min_by_key(|(_, p)| p.until)
+            .map(|(k, _)| k.clone())
+    };
+    oldest(Some(busiest)).or_else(|| oldest(None))
+}
+
 /// An invite token as the door accepts it in an address.
 fn plain_token(token: &str) -> bool {
     (8..=100).contains(&token.len())
@@ -137,17 +162,16 @@ async fn start(
     };
     {
         let mut all = state.public.pairs.lock();
+        let from = crate::public::network(ip);
         if all.len() >= MAX_PAIRS
-            && let Some(oldest) = all
-                .iter()
-                .min_by_key(|(_, p)| p.until)
-                .map(|(k, _)| k.clone())
+            && let Some(oldest) = room_for(&all, from)
         {
             all.remove(&oldest);
         }
         all.insert(
             id.clone(),
             Pair {
+                from,
                 secret_hash: fluxtuber_room::token_hash(&secret),
                 code: code.clone(),
                 name: fluxtuber_room::devices::clean_name(&body.device_name),
@@ -316,5 +340,33 @@ mod tests {
         assert!(plain_token("abcDEF12_-"));
         assert!(!plain_token("short"));
         assert!(!plain_token("has/slash12"));
+    }
+
+    #[test]
+    fn a_flood_pushes_out_its_own_pairings() {
+        let ip = |s: &str| s.parse::<std::net::IpAddr>().expect("ip");
+        let pair = |from: &str, until: u64| Pair {
+            from: ip(from),
+            secret_hash: String::new(),
+            code: String::new(),
+            name: String::new(),
+            until,
+            answer: Answer::Waiting,
+        };
+        let mut all = HashMap::new();
+        all.insert("friend".to_owned(), pair("192.0.2.1", 1));
+        for i in 0..5 {
+            all.insert(format!("flood{i}"), pair("198.51.100.7", 10 + i));
+        }
+        assert_eq!(room_for(&all, ip("192.0.2.9")).as_deref(), Some("flood0"));
+        assert_eq!(
+            room_for(&all, ip("198.51.100.7")).as_deref(),
+            Some("flood0")
+        );
+        // Everyone once: the oldest of someone else goes.
+        let mut even = HashMap::new();
+        even.insert("a".to_owned(), pair("192.0.2.1", 5));
+        even.insert("b".to_owned(), pair("192.0.2.2", 3));
+        assert_eq!(room_for(&even, ip("192.0.2.3")).as_deref(), Some("b"));
     }
 }
