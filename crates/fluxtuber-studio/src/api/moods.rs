@@ -81,6 +81,33 @@ impl Client {
         Self::reply::<serde_json::Value>(reply).await.map(|_| ())
     }
 
+    /// One step round a person's expressions.
+    pub async fn next_expression(self, person: String) -> Result<(), ApiError> {
+        let url = format!("{}/api/people/{person}/expression/next", self.base);
+        let reply = self.http.post(url).json(&json!({})).send().await;
+        Self::reply::<serde_json::Value>(reply).await.map(|_| ())
+    }
+
+    /// One step round a group of a person's toggles.
+    pub async fn next_in_group(self, person: String, group: String) -> Result<(), ApiError> {
+        // Group names follow toggle names: `a-z`, `0-9`, `-` and `_`.
+        let url = format!("{}/api/people/{person}/groups/{group}/next", self.base);
+        let reply = self.http.post(url).json(&json!({})).send().await;
+        Self::reply::<serde_json::Value>(reply).await.map(|_| ())
+    }
+
+    /// The microphone that speaks for a person: `hold` for push-to-talk, or `flip` to switch
+    /// it off and on.
+    pub async fn mic(self, person: String, hold: Option<bool>, flip: bool) -> Result<(), ApiError> {
+        let url = format!("{}/api/people/{person}/mic", self.base);
+        let body = match hold {
+            Some(hold) => json!({ "hold": hold }),
+            None if flip => json!({ "mute": "flip" }),
+            None => json!({}),
+        };
+        Self::no_content(self.http.post(url).json(&body).send().await).await
+    }
+
     /// Switches one of a person's toggles on or off.
     pub async fn set_toggle(
         self,

@@ -45,41 +45,72 @@ pub fn button_with<'a, M: Clone + 'a>(
         .padding(padding)
         .width(width)
         .on_press_maybe(message)
-        .style(move |_theme, status| {
-            let hovered = matches!(status, button::Status::Hovered | button::Status::Pressed);
-            let (bg, fg, edge) = match kind {
-                Kind::Primary => (c.accent, c.on_accent, c.accent),
-                Kind::Secondary => (
-                    if hovered { c.border } else { c.surface_alt },
-                    c.text,
-                    c.border,
-                ),
-                Kind::Danger => (c.surface_alt, c.danger, c.danger),
-                Kind::Menu { selected: true } => (c.accent, c.on_accent, c.accent),
-                Kind::Menu { selected: false } => (
-                    if hovered { c.surface_alt } else { c.surface },
-                    c.text,
-                    if hovered { c.border } else { c.surface },
-                ),
-            };
-            let (bg, fg) = if enabled {
-                (bg, fg)
-            } else {
-                (c.surface_alt, c.muted)
-            };
-            button::Style {
-                background: Some(Background::Color(bg)),
-                text_color: fg,
-                border: Border {
-                    color: edge,
-                    width: 1.0,
-                    radius: size::RADIUS.into(),
-                },
-                shadow: Shadow::default(),
-                snap: true,
-            }
-        })
+        .style(style(kind, enabled, c))
         .into()
+}
+
+/// A button as wide as its place, its label wrapping by words and centred: the pult's tiles.
+pub fn wide<'a, M: Clone + 'a>(
+    label: String,
+    message: Option<M>,
+    kind: Kind,
+    c: Colors,
+) -> Element<'a, M> {
+    let enabled = message.is_some();
+    button(
+        text(label)
+            .size(size::TEXT)
+            .wrapping(Wrapping::Word)
+            .center()
+            .width(Length::Fill),
+    )
+    .padding([size::S, size::M])
+    .width(Length::Fill)
+    .on_press_maybe(message)
+    .style(style(kind, enabled, c))
+    .into()
+}
+
+/// How a button looks in each state.
+fn style(
+    kind: Kind,
+    enabled: bool,
+    c: Colors,
+) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
+    move |_theme, status| {
+        let hovered = matches!(status, button::Status::Hovered | button::Status::Pressed);
+        let (bg, fg, edge) = match kind {
+            Kind::Primary => (c.accent, c.on_accent, c.accent),
+            Kind::Secondary => (
+                if hovered { c.border } else { c.surface_alt },
+                c.text,
+                c.border,
+            ),
+            Kind::Danger => (c.surface_alt, c.danger, c.danger),
+            Kind::Menu { selected: true } => (c.accent, c.on_accent, c.accent),
+            Kind::Menu { selected: false } => (
+                if hovered { c.surface_alt } else { c.surface },
+                c.text,
+                if hovered { c.border } else { c.surface },
+            ),
+        };
+        let (bg, fg) = if enabled {
+            (bg, fg)
+        } else {
+            (c.surface_alt, c.muted)
+        };
+        button::Style {
+            background: Some(Background::Color(bg)),
+            text_color: fg,
+            border: Border {
+                color: edge,
+                width: 1.0,
+                radius: size::RADIUS.into(),
+            },
+            shadow: Shadow::default(),
+            snap: true,
+        }
+    }
 }
 
 /// The main action of a card.

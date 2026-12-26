@@ -14,7 +14,8 @@
 //! The server sends the page `{"t": "mic_control", "fluxer_user_id": "42", "hold": true}` or
 //! `"mute": "flip"` (or `"on"`, `"off"`) when a hotkey or a Stream Deck asks for it with
 //! `POST /api/people/{id}/mic` and the same fields: hold to talk while push-to-talk is on, or
-//! switch the page's microphone off and on.
+//! switch the page's microphone off and on. The program's own microphone (local_mic.rs) hears
+//! the same request when it speaks for that person, with no page open.
 //!
 //! WebSockets are not limited to the page's own site, so a browser socket must come from a page
 //! on this same server: a page on another website can not make an avatar talk.
@@ -75,7 +76,10 @@ async fn control(
             "send hold or mute",
         );
     }
-    if state.hub.mic_pages() == 0 {
+    // The program's own microphone hears the same request when it speaks for this person.
+    let own = state.local_mic.status().listening
+        && state.local_mic.settings().person.as_deref() == Some(id.as_str());
+    if state.hub.mic_pages() == 0 && !own {
         return api_error(
             StatusCode::NOT_FOUND,
             "no_mic_page",

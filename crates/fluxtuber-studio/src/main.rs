@@ -7,6 +7,7 @@ mod arrange;
 mod avatar_pose;
 mod checklist;
 mod costume_edit;
+mod deck;
 mod effect_template;
 mod fx_layers;
 mod i18n;

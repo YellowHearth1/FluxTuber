@@ -5,6 +5,7 @@ mod arrange;
 mod chroma;
 mod collab;
 mod costumes;
+mod deck;
 mod editor;
 mod effects;
 mod fluxer;
@@ -49,6 +50,7 @@ pub use arrange::{
 pub use chroma::{ChromaMsg, Draft as ChromaDraft, SWATCHES};
 pub use collab::CollabMsg;
 pub use costumes::{Chosen, Costumes, CostumesMsg, LookKind, LookRef, Target as CostumeTarget};
+pub use deck::DeckMsg;
 pub use editor::{
     EditorMsg, Form as EditorForm, Note as EditorNote, Skipped, Slot,
     problem_text as editor_problem,
@@ -118,6 +120,7 @@ pub struct App {
     pub(crate) roster: roster::Form,
     pub(crate) room: room::Form,
     pub(crate) local_mic: local_mic::Form,
+    pub(crate) deck: deck::Form,
     pub(crate) join: join::Form,
     pub(crate) collab: collab::Form,
     pub(crate) rules: rules::Form,
@@ -163,6 +166,8 @@ pub enum Message {
     ServerEvent,
     /// An action finished.
     Done(Result<(), ApiError>),
+    /// A pult tile or its keys switched something: the lit tiles show it, so no notice.
+    Switched(Result<(), ApiError>),
     /// An avatar file was imported; the notice lists what the import changed.
     Imported(Result<crate::api::Imported, ApiError>),
     /// Hide the error or notice.
@@ -175,6 +180,8 @@ pub enum Message {
     Room(RoomMsg),
     /// The microphone inside the program.
     LocalMic(LocalMicMsg),
+    /// «Пульт».
+    Deck(DeckMsg),
     /// Joining a friend's room from the program.
     Join(JoinMsg),
     /// Collabs with other FluxTubers.
@@ -257,6 +264,7 @@ impl App {
             roster: roster::Form::default(),
             room: room::Form::default(),
             local_mic: local_mic::Form::default(),
+            deck: deck::Form::default(),
             join: join::Form::default(),
             collab: collab::Form::default(),
             rules: rules::Form::default(),
@@ -326,6 +334,7 @@ impl App {
                 self.room.qr = None;
                 self.collab.made = None;
                 self.collab.look = None;
+                self.deck.listening = None;
                 Task::batch([self.refresh(), to_top()])
             }
             Message::SetMode(mode) => {
@@ -372,6 +381,12 @@ impl App {
                 }
                 self.refresh()
             }
+            Message::Switched(result) => {
+                if let Err(e) = result {
+                    self.error = Some(e);
+                }
+                self.refresh()
+            }
             Message::Imported(result) => {
                 match result {
                     Ok(imported) => self.notice = Some(import_report::notice(&imported)),
@@ -388,6 +403,7 @@ impl App {
             Message::Roster(m) => self.update_roster(m),
             Message::Room(m) => self.update_room(m),
             Message::LocalMic(m) => self.update_local_mic(m),
+            Message::Deck(m) => self.update_deck(m),
             Message::Join(m) => self.update_join(m),
             Message::Collab(m) => self.update_collab(m),
             Message::Settings(m) => self.update_settings(m),
@@ -420,6 +436,10 @@ impl App {
                 let was_open = self.editor.is_some();
                 let task = self.update_editor(m);
                 Task::batch([task, self.editor_scroll(was_open)])
+            }
+            Message::Escape if self.deck.listening.is_some() => {
+                self.deck.listening = None;
+                Task::none()
             }
             Message::Escape if self.fx.is_some() && self.page == Page::Effects => {
                 self.fx_escape();

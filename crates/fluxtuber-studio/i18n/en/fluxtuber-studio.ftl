@@ -1125,3 +1125,24 @@ collab-linked-people = From linked rooms
 collab-linked-person = { $name } (through { $room })
 collab-shows = Shows here: { $names }
 collab-effects = Let in effects and expression changes from this room's viewers (at most one every 2 seconds)
+
+## «Пульт»
+page-deck = Control deck
+deck-hint = A tile does its thing at once on every OBS scene: an expression, a toggle, the next avatar, the microphone, an effect. A lit tile is on now. «Keys» under a tile waits for a combination: press it on the keyboard, and from then on it does what the tile does.
+deck-window-only = The combinations work while the FluxTuber window is in front. For keys that also work in a game or in OBS, copy the commands on the Avatars page into your desktop's hotkeys.
+deck-no-people = Nobody is here yet. Add yourself on the Avatars page.
+deck-person = Whose tiles
+deck-listening = Press a key combination for «{ $tile }». Escape cancels.
+deck-cancel = Cancel
+deck-keys = Keys
+deck-forget = Remove
+deck-key-set = { $keys } now does this.
+deck-key-moved = { $keys } now does this, and «{ $from }» has no keys any more.
+deck-as-drawn = As drawn
+deck-next-expression = Next expression
+deck-next-in-group = Next: { $group }
+deck-next-avatar = Next avatar
+deck-take-off = Take costume off
+deck-mic-flip = Microphone off / on
+deck-mic-hold = Hold to talk
+deck-stop-effects = Stop effects

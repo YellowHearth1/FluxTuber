@@ -29,6 +29,18 @@ impl App {
                     modifiers,
                     ..
                 }) if modifiers.command() => Some(Message::History(modifiers.shift())),
+                // The pult's key combinations, only when no field is typing.
+                iced::Event::Keyboard(iced::keyboard::Event::KeyPressed {
+                    physical_key,
+                    modifiers,
+                    repeat,
+                    ..
+                }) if status == iced::event::Status::Ignored => Some(Message::Deck(
+                    DeckMsg::KeyDown(physical_key, modifiers, repeat),
+                )),
+                iced::Event::Keyboard(iced::keyboard::Event::KeyReleased {
+                    physical_key, ..
+                }) => Some(Message::Deck(DeckMsg::KeyUp(physical_key))),
                 _ => None,
             },
         )];

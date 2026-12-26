@@ -5,6 +5,20 @@ buttons in the **FluxTuber** window, but from any program that can run a command
 HTTP request: desktop hotkeys, a Stream Deck or a similar button panel, your own script. OBS
 shows the change at once, just as after a button in the window.
 
+## The control deck in the window
+
+The «Пульт» (control deck) page in the FluxTuber window has a tile for each of these: an
+expression, a toggle, the next expression or the next toggle in a group, the next avatar,
+"Take costume off", the microphone switch, "Hold to talk" and every effect. A lit tile is on
+now. Under a tile is "Keys": press it, then the combination on the keyboard (Ctrl+1, say), and
+from then on that combination does what the tile does. A combination does one thing: when
+another tile had it, the window says which one lost it. Escape stops waiting, "Remove" takes the
+combination away.
+
+Combinations are kept by the place of the key, so they work in any keyboard layout, on X11 and
+on Wayland alike. They work while the FluxTuber window is in front. For keys that also work
+while you are in a game or in OBS, put the commands of this guide into your desktop's hotkeys.
+
 All examples below use `curl` on the same computer as FluxTuber, at `http://127.0.0.1:7878`.
 If FluxTuber runs with another `--listen`, use your address.
 
@@ -146,7 +160,9 @@ curl -s -X POST -H 'Content-Type: application/json' \
 
 and the same with `{"hold":false}` when it comes up. With `{"mute":"flip"}` one key switches
 the page's microphone off and on again, like M on the page; `"on"` and `"off"` set it. The
-answer `no_mic_page` means the microphone page is not open.
+program's own microphone (the Microphone page) hears the same commands when it speaks for that
+person, with no browser page open. The answer `no_mic_page` means that no microphone page is
+open and the program's microphone does not speak for that person.
 
 ## When it does not work
 

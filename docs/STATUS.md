@@ -106,7 +106,10 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
 - **Expressions:** expressions, toggles, rewards that switch them, Remix states, PNGTuber Plus
   costumes and control by HTTP from hotkeys or a Stream Deck ([guide](guide/control.md)) are
   in, and RahiTuber states come along as toggles and expressions. A rule can also play by itself
-  on a timer, every so many seconds give or take a few. Still missing: global hotkeys.
+  on a timer, every so many seconds give or take a few. The studio's «Пульт» page has a tile for
+  each of these with a key combination the streamer sets; the combinations work while the
+  FluxTuber window is in front, tried on X11 (Xvfb) on 2026-12-26. Still missing: global
+  hotkeys while another window is in front.
 - **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
   tinted or go round the rainbow, and sprite sheets play, from the start each time a part appears if wanted (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).

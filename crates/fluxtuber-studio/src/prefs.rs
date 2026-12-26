@@ -67,6 +67,9 @@ pub struct Prefs {
     /// How the streamer streams.
     #[serde(default)]
     pub way: Way,
+    /// The pult's key combinations.
+    #[serde(default)]
+    pub keys: crate::deck::Keys,
 }
 
 /// Choices that go into the OBS link.
@@ -219,6 +222,7 @@ impl Default for Prefs {
             obs_link_copied: false,
             obs: ObsOptions::default(),
             way: Way::default(),
+            keys: crate::deck::Keys::default(),
         }
     }
 }

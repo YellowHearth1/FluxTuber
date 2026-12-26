@@ -1,0 +1,246 @@
+//! «Пульт»: what a tile or its key combination does, and how a tile gets its combination
+//! (crate::deck has the rules).
+
+use std::collections::BTreeMap;
+
+use fluxtuber_redeems::EffectId;
+use iced::Task;
+use iced::keyboard::Modifiers;
+use iced::keyboard::key::Physical;
+
+use super::{App, Message};
+use crate::deck::{Action, Combo};
+use crate::i18n::t;
+
+/// What the pult page keeps while it is open.
+#[derive(Debug, Default)]
+pub struct Form {
+    /// Whose tiles show; `None` picks the program's microphone's person or the first one.
+    pub person: Option<String>,
+    /// The tile waiting for its key combination.
+    pub listening: Option<(String, Action)>,
+    /// People whose push-to-talk is held down now, by a key or a tile.
+    pub held: Vec<String>,
+    /// What the last new combination did, shown where the waiting line was, so the tiles
+    /// do not move.
+    pub said: Option<String>,
+}
+
+/// Pult messages.
+#[derive(Debug, Clone)]
+pub enum DeckMsg {
+    /// Show this person's tiles.
+    Person(String),
+    /// A tile was pressed.
+    Run(String, Action),
+    /// The push-to-talk tile went down (`true`) or came up.
+    Hold(String, bool),
+    /// Wait for the next key combination for this tile.
+    Listen(String, Action),
+    /// Take a tile's combination away.
+    Forget(String, Action),
+    /// Stop waiting for a combination.
+    Cancel,
+    /// A key went down where no field took it: the key, what was held with it, and whether
+    /// it is the key repeating.
+    KeyDown(Physical, Modifiers, bool),
+    /// A key came up.
+    KeyUp(Physical),
+}
+
+impl App {
+    /// The person whose tiles show.
+    pub(crate) fn deck_person(&self) -> Option<String> {
+        let data = self.data.as_ref()?;
+        let on_roster = |id: &str| data.participants.iter().any(|p| p.fluxer_user_id == id);
+        self.deck
+            .person
+            .clone()
+            .filter(|id| on_roster(id))
+            .or_else(|| {
+                data.local_mic
+                    .settings
+                    .person
+                    .clone()
+                    .filter(|id| on_roster(id))
+            })
+            .or_else(|| data.participants.first().map(|p| p.fluxer_user_id.clone()))
+    }
+
+    pub(super) fn update_deck(&mut self, message: DeckMsg) -> Task<Message> {
+        match message {
+            DeckMsg::Person(id) => {
+                self.deck.person = Some(id);
+                Task::none()
+            }
+            DeckMsg::Run(person, action) => self.run_tile(person, action),
+            DeckMsg::Hold(person, down) => self.hold(person, down),
+            DeckMsg::Listen(person, action) => {
+                self.deck.said = None;
+                self.deck.listening = Some((person, action));
+                Task::none()
+            }
+            DeckMsg::Forget(person, action) => {
+                self.prefs.keys.forget(&person, &action);
+                self.prefs.save();
+                Task::none()
+            }
+            DeckMsg::Cancel => {
+                self.deck.listening = None;
+                Task::none()
+            }
+            DeckMsg::KeyDown(physical, modifiers, repeat) => {
+                let Some(combo) = Combo::of(&physical, modifiers) else {
+                    return Task::none();
+                };
+                if let Some((person, action)) = self.deck.listening.take() {
+                    return self.bind(person, action, combo);
+                }
+                if repeat {
+                    return Task::none();
+                }
+                let Some(b) = self.prefs.keys.find(&combo).cloned() else {
+                    return Task::none();
+                };
+                if b.action == Action::MicHold {
+                    self.hold(b.person, true)
+                } else {
+                    self.run_tile(b.person, b.action)
+                }
+            }
+            DeckMsg::KeyUp(physical) => {
+                let Some(combo) = Combo::of(&physical, Modifiers::empty()) else {
+                    return Task::none();
+                };
+                let people: Vec<String> = self
+                    .prefs
+                    .keys
+                    .held_by(&combo.key)
+                    .map(|b| b.person.clone())
+                    .filter(|p| self.deck.held.contains(p))
+                    .collect();
+                Task::batch(people.into_iter().map(|p| self.hold(p, false)))
+            }
+        }
+    }
+
+    fn bind(&mut self, person: String, action: Action, combo: Combo) -> Task<Message> {
+        let label = combo.label();
+        let taken = self.prefs.keys.set(&person, action, combo);
+        self.prefs.save();
+        self.error = None;
+        self.deck.said = Some(match taken {
+            Some(b) => t!(
+                "deck-key-moved",
+                keys = label,
+                from = self.tile_name(&b.action)
+            ),
+            None => t!("deck-key-set", keys = label),
+        });
+        Task::none()
+    }
+
+    /// Push-to-talk down or up, once per change.
+    fn hold(&mut self, person: String, down: bool) -> Task<Message> {
+        let was = self.deck.held.contains(&person);
+        if was == down {
+            return Task::none();
+        }
+        if down {
+            self.deck.held.push(person.clone());
+        } else {
+            self.deck.held.retain(|p| p != &person);
+        }
+        let client = self.client.clone();
+        self.switch(client.mic(person, Some(down), false))
+    }
+
+    /// Runs a tile's request; the page does not move for a notice, so tiles stay put.
+    fn switch<F>(&mut self, action: F) -> Task<Message>
+    where
+        F: Future<Output = Result<(), crate::api::ApiError>> + Send + 'static,
+    {
+        self.error = None;
+        Task::perform(action, Message::Switched)
+    }
+
+    /// Does what a tile says, now.
+    fn run_tile(&mut self, person: String, action: Action) -> Task<Message> {
+        let client = self.client.clone();
+        match action {
+            Action::AsDrawn => self.switch(client.set_expression(person, None)),
+            Action::Expression(name) => self.switch(client.set_expression(person, Some(name))),
+            Action::Toggle(name) => {
+                let on = !self.toggle_on(&person, &name);
+                self.switch(client.set_toggle(person, name, on))
+            }
+            Action::NextExpression => self.switch(client.next_expression(person)),
+            Action::NextInGroup(group) => self.switch(client.next_in_group(person, group)),
+            Action::NextAvatar => self.switch(client.next_avatar(person)),
+            Action::TakeOff => self.switch(client.take_off_costume(person)),
+            Action::MicFlip => self.switch(client.mic(person, None, true)),
+            // The tile holds while it is pressed (DeckMsg::Hold); a click alone says nothing.
+            Action::MicHold => Task::none(),
+            Action::Effect(id) => {
+                self.switch(client.play(EffectId::new(id), Some(person), BTreeMap::new()))
+            }
+            Action::StopEffects => self.switch(client.stop_effects()),
+        }
+    }
+
+    /// Whether a person's toggle is on now.
+    pub(crate) fn toggle_on(&self, person: &str, name: &str) -> bool {
+        let Some(data) = self.data.as_ref() else {
+            return false;
+        };
+        let toggle = data
+            .participants
+            .iter()
+            .find(|p| p.fluxer_user_id == person)
+            .and_then(|p| data.avatars.iter().find(|a| a.id == p.avatar))
+            .and_then(|a| a.toggles.iter().find(|t| t.name == name));
+        let mood = data.moods.get(person).cloned().unwrap_or_default();
+        toggle.is_some_and(|t| mood.is_on(t))
+    }
+
+    /// The words on a tile.
+    pub(crate) fn tile_name(&self, action: &Action) -> String {
+        let named = |name: &str| {
+            crate::deck::tiles(
+                self.deck_avatar().as_ref(),
+                true,
+                self.data
+                    .as_ref()
+                    .map_or(&[][..], |d| d.rewards.effects.as_slice()),
+                crate::i18n::current(),
+            )
+            .into_iter()
+            .find(|t| &t.action == action)
+            .and_then(|t| t.name)
+            .unwrap_or_else(|| name.to_owned())
+        };
+        match action {
+            Action::AsDrawn => t!("deck-as-drawn"),
+            Action::Expression(name) | Action::Toggle(name) => named(name),
+            Action::NextExpression => t!("deck-next-expression"),
+            Action::NextInGroup(group) => t!("deck-next-in-group", group = group.clone()),
+            Action::NextAvatar => t!("deck-next-avatar"),
+            Action::TakeOff => t!("deck-take-off"),
+            Action::MicFlip => t!("deck-mic-flip"),
+            Action::MicHold => t!("deck-mic-hold"),
+            Action::Effect(id) => named(id),
+            Action::StopEffects => t!("deck-stop-effects"),
+        }
+    }
+
+    /// The avatar the pult's person wears.
+    pub(crate) fn deck_avatar(&self) -> Option<crate::api::Avatar> {
+        let data = self.data.as_ref()?;
+        let person = self.deck_person()?;
+        let p = data
+            .participants
+            .iter()
+            .find(|p| p.fluxer_user_id == person)?;
+        data.avatars.iter().find(|a| a.id == p.avatar).cloned()
+    }
+}

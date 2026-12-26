@@ -9,6 +9,7 @@ mod avatars;
 mod chroma;
 mod collab;
 mod costumes;
+mod deck;
 mod effect_weight;
 mod effect_wizard;
 mod effects;
@@ -53,6 +54,8 @@ pub enum Page {
     Obs,
     /// People and their avatars.
     Avatars,
+    /// Tiles and key combinations that switch looks, the microphone and effects.
+    Deck,
     /// Friends who sign in with Fluxer.
     Room,
     /// Viewer rewards.
@@ -67,12 +70,13 @@ pub enum Page {
 
 impl Page {
     /// Menu order: the order a beginner sets things up.
-    pub const MENU: [Page; 10] = [
+    pub const MENU: [Page; 11] = [
         Page::Start,
         Page::Voice,
         Page::Mic,
         Page::Obs,
         Page::Avatars,
+        Page::Deck,
         Page::Room,
         Page::Rewards,
         Page::Effects,
@@ -88,6 +92,7 @@ impl Page {
             "mic" => Page::Mic,
             "obs" => Page::Obs,
             "avatars" => Page::Avatars,
+            "deck" | "pult" => Page::Deck,
             "room" => Page::Room,
             "rewards" => Page::Rewards,
             "effects" => Page::Effects,
@@ -106,6 +111,7 @@ pub fn menu_label(page: Page) -> String {
         Page::Mic => t!("page-mic"),
         Page::Obs => t!("page-obs"),
         Page::Avatars => t!("page-avatars"),
+        Page::Deck => t!("page-deck"),
         Page::Room => t!("page-room"),
         Page::Rewards => t!("page-rewards"),
         Page::Effects => t!("page-effects"),
@@ -163,6 +169,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
             Page::Mic => mic::view(app),
             Page::Obs => obs::view(app),
             Page::Avatars => avatars::view(app),
+            Page::Deck => deck::view(app),
             Page::Room => room::view(app),
             Page::Rewards => rewards::view(app),
             Page::Effects => effects::view(app),

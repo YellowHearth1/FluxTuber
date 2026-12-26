@@ -31,7 +31,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Push-to-talk, close delay, noise gate | ✔ (threshold and hold time on `/mic`, mute with M; push-to-talk with a button on the page or a hotkey through `POST /api/people/{id}/mic`) |
 | 2–4 frame avatars | ✔ |
 | Layered rigs: parent tree, pivot, z, wobble, blink, mouth | ✔ |
-| Several **expressions / states** with hotkeys | ◐ (studio buttons, rewards, local API; no global keys yet) |
+| Several **expressions / states** with hotkeys | ◐ (studio buttons, the «Пульт» page with tiles and key combinations the streamer sets, working while the window is in front; rewards; local API; no global keys yet) |
 | Part **toggles / assets / costumes** (hat on, cycles, held) | ◐ (toggles with groups, one button round a group or the expressions, held through the local API; costumes as effects; no global keys yet) |
 | Scream picture by loudness | ✔ (scream level and shake; Remix, Plus and RahiTuber scream pictures come along) |
 | **Phoneme mouths** | ◐ (mouths for the vowels a, i, u, e, o, heard by the browser microphone page, with its own calibration for the streamer's voice; RahiTuber's mouths for sounds and layers named "mouth a" come along; not from Fluxer voice, no consonant mouths, and Remix's advanced lip sync not read) |
@@ -348,6 +348,8 @@ the Fluxer use case, where viewers can affect both the streamer's and their frie
 
 1. Answered 2026-12-26: key combinations the user sets in the program, plus clickable tiles in
    the program for the same actions; the commands for compositors and Stream Decks stay.
+   Done 2026-12-26: the studio's «Пульт» page (tiles, combinations kept by key place in
+   `studio.json`). Global keys while another window is in front are still ahead (§3.7).
 2. Stage E: will rooms usually run on someone's home PC (same network or tunnel) or on a VPS?
 3. Answered 2026-12-26: no Discord support.
 
