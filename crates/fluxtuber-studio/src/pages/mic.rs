@@ -159,8 +159,52 @@ fn program<'a>(app: &App, view: &LocalMicView, c: Colors) -> Element<'a, Message
                     }))
                 }),
         )
-        .push(widgets::muted(t!("mic-ptt-hint"), c));
+        .push(widgets::muted(t!("mic-ptt-hint"), c))
+        .push(vowels(view, c));
     widgets::card(part, c)
+}
+
+/// The streamer's own vowels: press one, say it long, and the program keeps how you say it.
+fn vowels<'a>(view: &LocalMicView, c: Colors) -> Element<'a, Message> {
+    use fluxtuber_format::Vowel;
+    let v = &view.vowels;
+    let letter = crate::pages::arrange::vowel_letter;
+    let listening = view.status.listening;
+    let mut buttons = Vec::new();
+    for vowel in Vowel::ALL {
+        let label = if v.stored.contains(&vowel) {
+            t!("mic-vowel-done", vowel = letter(vowel))
+        } else {
+            letter(vowel)
+        };
+        let press =
+            (listening && v.storing.is_none()).then_some(msg(LocalMicMsg::StoreVowel(vowel)));
+        buttons.push(widgets::secondary(label, press, c));
+    }
+    if !v.stored.is_empty() {
+        buttons.push(widgets::secondary(
+            t!("mic-vowels-reset"),
+            Some(msg(LocalMicMsg::ClearVowels)),
+            c,
+        ));
+    }
+    let line = match (v.storing, v.last) {
+        (Some(vowel), _) => Some((t!("mic-vowel-say", vowel = letter(vowel)), Tone::Wait)),
+        (None, Some(last)) if last.ok => Some((
+            t!("mic-vowel-stored", vowel = letter(last.vowel)),
+            Tone::Good,
+        )),
+        (None, Some(_)) => Some((t!("mic-vowel-no-voice"), Tone::Bad)),
+        (None, None) => None,
+    };
+    column![
+        widgets::muted(t!("mic-vowels"), c),
+        widgets::actions(buttons),
+    ]
+    .push(line.map(|(text, tone)| widgets::status(text, tone, c)))
+    .push(widgets::muted(t!("mic-vowels-hint"), c))
+    .spacing(size::S)
+    .into()
 }
 
 pub fn view(app: &App) -> Element<'_, Message> {

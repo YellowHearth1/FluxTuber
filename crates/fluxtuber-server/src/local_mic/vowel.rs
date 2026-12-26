@@ -102,11 +102,20 @@ pub fn formants(samples: &[f32], rate: f64) -> Option<(f64, f64)> {
     Some((f1, f2))
 }
 
+/// The streamer's own F1 and F2 for the vowels they stored, as the microphone page keeps them.
+pub type Mine = std::collections::BTreeMap<Vowel, [f64; 2]>;
+
 /// The vowel nearest to F1 and F2, or `None` when none is near enough.
 pub fn nearest(f: (f64, f64)) -> Option<Vowel> {
+    nearest_with(f, &Mine::new())
+}
+
+/// [`nearest`], with the streamer's own F1 and F2 in place of the usual ones where stored.
+pub fn nearest_with(f: (f64, f64), mine: &Mine) -> Option<Vowel> {
     let mut best = None;
     let mut best_distance = FURTHEST;
     for (v, t1, t2) in DEFAULTS {
+        let [t1, t2] = mine.get(&v).copied().unwrap_or([t1, t2]);
         let d = (f.0 / t1).ln().hypot((f.1 / t2).ln());
         if d < best_distance {
             best = Some(v);
@@ -114,6 +123,26 @@ pub fn nearest(f: (f64, f64)) -> Option<Vowel> {
         }
     }
     best
+}
+
+/// The middle F1 and the middle F2 of many frames, for storing one vowel of the streamer's.
+pub fn middle(frames: &[(f64, f64)]) -> Option<[f64; 2]> {
+    if frames.is_empty() {
+        return None;
+    }
+    let mid = |mut list: Vec<f64>| {
+        list.sort_by(f64::total_cmp);
+        list[list.len() / 2]
+    };
+    Some([
+        mid(frames.iter().map(|f| f.0).collect()),
+        mid(frames.iter().map(|f| f.1).collect()),
+    ])
+}
+
+/// Whether stored F1 and F2 are ones [`formants`] can hear.
+pub fn plausible([f1, f2]: [f64; 2]) -> bool {
+    (200.0..=1100.0).contains(&f1) && f2 > f1 && f2 <= 3000.0
 }
 
 /// A vowel counts once two frames in a row agree, so one odd frame does not flick the mouth.
@@ -168,6 +197,23 @@ mod tests {
         }
         let peak = x.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
         x.iter().map(|v| (0.5 * v / peak) as f32).collect()
+    }
+
+    #[test]
+    fn stored_vowels_take_the_place_of_the_usual_ones() {
+        // A low voice whose "a" sits where the usual "o" is.
+        let low_a = (520.0, 880.0);
+        assert_eq!(nearest(low_a), Some(Vowel::O));
+        let mine = Mine::from([(Vowel::A, [520.0, 900.0])]);
+        assert_eq!(nearest_with(low_a, &mine), Some(Vowel::A));
+        assert_eq!(
+            middle(&[(1.0, 9.0), (3.0, 7.0), (2.0, 8.0)]),
+            Some([2.0, 8.0])
+        );
+        assert_eq!(middle(&[]), None);
+        assert!(plausible([650.0, 1100.0]));
+        assert!(!plausible([650.0, 600.0]));
+        assert!(!plausible([f64::NAN, 1100.0]));
     }
 
     #[test]

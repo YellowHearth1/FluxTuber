@@ -70,8 +70,9 @@ from the person's card work with it too.
 
 On Linux the program listens through ALSA. With PipeWire you need the `pipewire-alsa` package,
 with PulseAudio `pulseaudio-alsa`, or the list shows few microphones. This microphone hears
-vowels too, the same way as the browser page, with the usual measures: it can not store your own
-vowels yet, so a high voice is heard better on the browser page. In a container (Docker,
+vowels too, the same way as the browser page. Under "Your own vowels", press each vowel and hold
+it for about a second while the microphone listens: the program keeps how you say it, which a
+high voice needs most. "Back to usual" forgets them. In a container (Docker,
 Podman) there is no microphone in the program.
 
 ## Extra settings in the link

@@ -21,7 +21,9 @@ pub mod gate;
 
 #[cfg(feature = "local-mic")]
 mod capture;
+mod mine;
 pub mod vowel;
+pub use mine::VowelView;
 
 #[cfg(not(feature = "local-mic"))]
 mod capture {
@@ -83,6 +85,9 @@ pub struct Settings {
     /// Talks only while the talk key is held (`POST /api/people/{id}/mic`).
     #[serde(default)]
     pub push_to_talk: bool,
+    /// The streamer's own F1 and F2 for the vowels they stored.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub vowels: vowel::Mine,
 }
 
 fn threshold() -> f64 {
@@ -102,6 +107,7 @@ impl Default for Settings {
             threshold: threshold(),
             hold_ms: hold_ms(),
             push_to_talk: false,
+            vowels: vowel::Mine::new(),
         }
     }
 }
@@ -117,6 +123,9 @@ impl Settings {
         }
         if self.enabled && self.person.is_none() {
             return Err("pick whom the microphone speaks for".into());
+        }
+        if self.vowels.values().any(|f| !vowel::plausible(*f)) {
+            return Err("a stored vowel is out of range".into());
         }
         if self
             .device
@@ -164,6 +173,10 @@ pub struct LocalMic {
     /// The latest loudness, 0 to 1, as `f32` bits.
     level: Arc<AtomicU32>,
     talk: tokio::sync::watch::Sender<Talk>,
+    /// A vowel being stored now.
+    storing: Mutex<Option<mine::Storing>>,
+    /// How the last vowel storing ended.
+    last_stored: Mutex<Option<mine::Stored>>,
 }
 
 impl LocalMic {
@@ -346,10 +359,13 @@ async fn listen(
                     lv: gate::step(gate::above(value, threshold)),
                 });
                 if gate.talking() {
-                    let heard = (window.rms >= vowel::VOICE_RMS)
+                    let formants = (window.rms >= vowel::VOICE_RMS)
                         .then(|| vowel::formants(&window.mono, f64::from(window.rate)))
-                        .flatten()
-                        .and_then(vowel::nearest);
+                        .flatten();
+                    state.local_mic.hear_for_store(formants);
+                    // Read each time: a vowel stored or forgotten counts from the next frame.
+                    let mine = state.local_mic.mine();
+                    let heard = formants.and_then(|f| vowel::nearest_with(f, &mine));
                     if let Some(change) = ear.hear(heard) {
                         hub.own_vowel(&person, change);
                     }

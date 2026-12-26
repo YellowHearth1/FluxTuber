@@ -21,6 +21,10 @@ pub enum LocalMicMsg {
     Slide(LocalMicSettings),
     /// The slider was let go: save what it shows.
     SlideEnd,
+    /// Store this vowel from the next second of voice.
+    StoreVowel(fluxtuber_format::Vowel),
+    /// Back to the usual vowels.
+    ClearVowels,
     /// Time to read the loudness again.
     Tick,
     /// The server answered.
@@ -53,6 +57,8 @@ impl App {
                 Some(settings) => self.act(client.set_local_mic(settings)),
                 None => Task::none(),
             },
+            LocalMicMsg::StoreVowel(vowel) => self.act(client.store_vowel(vowel)),
+            LocalMicMsg::ClearVowels => self.act(client.clear_vowels()),
             LocalMicMsg::Tick => Task::perform(client.local_mic(), |r| {
                 Message::LocalMic(LocalMicMsg::Read(r))
             }),

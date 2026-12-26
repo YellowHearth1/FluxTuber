@@ -76,12 +76,49 @@ pub struct LocalMicView {
     /// The latest loudness, 0 to 1.
     #[serde(default)]
     pub level: f32,
+    /// The streamer's own vowels.
+    #[serde(default)]
+    pub vowels: VowelView,
+}
+
+/// Storing the streamer's own vowels.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct VowelView {
+    /// The vowel being stored now.
+    #[serde(default)]
+    pub storing: Option<fluxtuber_format::Vowel>,
+    /// How the last storing ended.
+    #[serde(default)]
+    pub last: Option<VowelStored>,
+    /// The vowels stored so far.
+    #[serde(default)]
+    pub stored: Vec<fluxtuber_format::Vowel>,
+}
+
+/// How one storing ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub struct VowelStored {
+    pub vowel: fluxtuber_format::Vowel,
+    /// `false` when no voice came in time.
+    pub ok: bool,
 }
 
 impl Client {
     /// Reads the microphone in the program.
     pub async fn local_mic(self) -> Result<LocalMicView, ApiError> {
         self.get::<LocalMicView>("/api/local-mic").await
+    }
+
+    /// Stores a vowel from the next second of voice.
+    pub async fn store_vowel(self, vowel: fluxtuber_format::Vowel) -> Result<(), ApiError> {
+        let path = format!("/api/local-mic/vowels/{}", vowel.letter());
+        self.post::<Value>(&path, Value::Null).await.map(|_| ())
+    }
+
+    /// Back to the usual vowels.
+    pub async fn clear_vowels(self) -> Result<(), ApiError> {
+        let url = format!("{}/api/local-mic/vowels", self.base);
+        Self::no_content(self.http.delete(url).send().await).await
     }
 
     /// Saves its settings; the server listens again with them.

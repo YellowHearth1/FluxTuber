@@ -101,7 +101,7 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
 
 - **The streamer's own microphone:** the browser page at `/mic` is in (loudness, screaming,
   mute with M, works behind another tab), and so is the microphone inside the program (ALSA,
-  the «Мікрофон» page, vowels with the usual measures), which was tried only with an ALSA test
+  the «Мікрофон» page, vowels, with the streamer's own stored the same way as on the page), which was tried only with an ALSA test
   device that plays a file.
 - **Expressions:** expressions, toggles, rewards that switch them, Remix states, PNGTuber Plus
   costumes and control by HTTP from hotkeys or a Stream Deck ([guide](guide/control.md)) are

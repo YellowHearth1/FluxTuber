@@ -251,7 +251,7 @@ fn vowel<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
 }
 
 /// A vowel as the window's language writes it.
-fn vowel_letter(v: Vowel) -> String {
+pub(crate) fn vowel_letter(v: Vowel) -> String {
     match v {
         Vowel::A => t!("vowel-a"),
         Vowel::I => t!("vowel-i"),
