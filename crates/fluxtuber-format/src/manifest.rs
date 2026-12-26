@@ -16,6 +16,7 @@ mod bend;
 mod drag;
 mod effects;
 mod hit;
+mod look;
 mod rainbow;
 mod rig_check;
 mod sheet;
@@ -26,6 +27,7 @@ pub use drag::{
 };
 pub use effects::{Blink, Bounce, BounceKind, Effects, MAX_SQUISH, Scream};
 pub use hit::{HIT_MS, Hit, MAX_HIT_TURN};
+pub use look::{Look, MAX_LOOK_TURN};
 pub use rainbow::{RAINBOW_MS, rainbow_at};
 use rig_check::validate_rig;
 pub use sheet::{MAX_SHEET_FPS, MAX_SHEET_FRAMES, MAX_SHEET_SIDE, Sheet};
@@ -326,6 +328,10 @@ pub struct Part {
     /// straight.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bend: Option<Bend>,
+    /// Moves and turns towards where the streamer looks, by a face tracker or the mouse.
+    /// Optional; children move with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<Look>,
 }
 
 /// A vowel a mouth can be drawn for. Five shapes cover most talking: wide open, spread,

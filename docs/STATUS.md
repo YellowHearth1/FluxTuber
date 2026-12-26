@@ -121,7 +121,9 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
 - **Camera:** OpenSeeFace's tracking over UDP moves one person's avatar: it blinks, opens its
   mouth if chosen, leans and tilts with the head, counted from «Сиджу прямо» (2026-12-26). It was
   tried with tracker packets made by a script and in Chromium, not with OpenSeeFace and a real
-  camera. Recognising the face inside FluxTuber itself is still ahead.
+  camera. Recognising the face inside FluxTuber itself is still ahead. Parts with a `look` (from
+  PNGTuber Remix avatars that follow the mouse or the tracker) follow the head, or the mouse
+  pointer on X11; the Remix demo that follows the mouse was tried that way in Chromium on Xvfb.
 - **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
   tinted or go round the rainbow, and sprite sheets play, from the start each time a part appears if wanted (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).

@@ -1,0 +1,79 @@
+//! Parts that look where the streamer looks (`look`): moved, and turned if wanted, towards a
+//! point that a face tracker or the mouse gives, like eyes that follow the head or a head that
+//! turns with it. The point runs from -1 to 1 each way, 0 being straight ahead.
+
+use serde::{Deserialize, Serialize};
+
+/// How far a part follows the point.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct Look {
+    /// How far the part moves sideways when the point is at the side, in canvas pixels; a
+    /// negative number moves it the other way, as for something behind the face.
+    #[serde(default)]
+    pub x_px: f32,
+    /// How far it moves up or down, in canvas pixels; negative moves it the other way.
+    #[serde(default)]
+    pub y_px: f32,
+    /// How far it turns when the point is at the side, in degrees.
+    #[serde(default)]
+    pub turn_deg: f32,
+}
+
+/// The most a part turns to look.
+pub const MAX_LOOK_TURN: f32 = 90.0;
+
+impl Look {
+    /// Whether every number is in range; `max_move` is the canvas's longest side.
+    pub fn is_valid(&self, max_move: f32) -> bool {
+        [self.x_px, self.y_px, self.turn_deg]
+            .iter()
+            .all(|n| n.is_finite())
+            && self.x_px.abs() <= max_move
+            && self.y_px.abs() <= max_move
+            && self.turn_deg.abs() <= MAX_LOOK_TURN
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_out_of_range_are_refused() {
+        let eyes = Look {
+            x_px: -12.0,
+            y_px: 6.0,
+            turn_deg: 0.0,
+        };
+        assert!(eyes.is_valid(256.0));
+        assert!(
+            !Look {
+                x_px: 300.0,
+                ..eyes
+            }
+            .is_valid(256.0)
+        );
+        assert!(
+            !Look {
+                turn_deg: 91.0,
+                ..eyes
+            }
+            .is_valid(256.0)
+        );
+        assert!(
+            !Look {
+                y_px: f32::NAN,
+                ..eyes
+            }
+            .is_valid(256.0)
+        );
+        let read: Look = serde_json::from_str(r#"{"x_px": 4}"#).expect("defaults");
+        assert_eq!(
+            read,
+            Look {
+                x_px: 4.0,
+                ..Look::default()
+            }
+        );
+    }
+}

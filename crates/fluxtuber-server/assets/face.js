@@ -1,6 +1,8 @@
 // What a face tracker says about each person (face.rs on the server): eyes shut, mouth open,
 // and how far the head leans and tilts. A face that has not been seen for a second no longer
-// counts, so the avatar goes back to blinking by itself and stands straight.
+// counts, so the avatar goes back to blinking by itself and stands straight. Parts with a
+// `look` follow the head, or the mouse pointer where the streamer chose it; the pointer is only
+// sent when it moves, so its last place stays.
 "use strict";
 
 const ftFace = (() => {
@@ -8,6 +10,7 @@ const ftFace = (() => {
   // A full lean moves the avatar by this share of its size.
   const LEAN = 0.04;
   const faces = new Map();
+  const pointers = new Map();
 
   function heard(ev, now) {
     faces.set(ev.fluxer_user_id, {
@@ -18,6 +21,23 @@ const ftFace = (() => {
       tilt: Number(ev.tilt) || 0,
       at: now,
     });
+  }
+
+  function pointed(ev) {
+    pointers.set(ev.fluxer_user_id, { x: Number(ev.x) || 0, y: Number(ev.y) || 0 });
+  }
+
+  // Where parts with a `look` turn: -1 to 1 each way, or null when nothing says.
+  function lookOf(id, now) {
+    const face = of(id, now);
+    if (face) return { x: face.x, y: face.y };
+    return pointers.get(id) || null;
+  }
+
+  // One part's move and turn for where the avatar looks.
+  function partLook(look, at) {
+    if (!look || !at) return null;
+    return { dx: at.x * (look.x_px || 0), dy: at.y * (look.y_px || 0), turn: at.x * (look.turn_deg || 0) };
   }
 
   function of(id, now) {
@@ -34,5 +54,5 @@ const ftFace = (() => {
     return ` translate(${dx}px, ${dy}px) translate(${w / 2}px, ${h}px) rotate(${face.tilt}deg) translate(${-w / 2}px, ${-h}px)`;
   }
 
-  return { heard, of, transform, FRESH_MS };
+  return { heard, pointed, of, lookOf, partLook, transform, FRESH_MS };
 })();

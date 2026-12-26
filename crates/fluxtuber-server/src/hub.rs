@@ -114,6 +114,13 @@ pub enum Event {
         y: f32,
         tilt: f32,
     },
+    /// Where the mouse pointer is on the screen, -1 to 1 each way, for parts that look at it
+    /// (face.rs `LookAt::Mouse`).
+    Look {
+        fluxer_user_id: String,
+        x: f32,
+        y: f32,
+    },
     /// One avatar's expression or toggles changed.
     Mood {
         fluxer_user_id: String,
@@ -348,6 +355,15 @@ impl Hub {
             x: round(follow.x),
             y: round(follow.y),
             tilt: round(follow.tilt),
+        });
+    }
+
+    /// Tells the overlays where a person's avatar looks.
+    pub fn look(&self, fluxer_user_id: &str, x: f32, y: f32) {
+        let _ = self.sender.send(Event::Look {
+            fluxer_user_id: fluxer_user_id.to_owned(),
+            x,
+            y,
         });
     }
 

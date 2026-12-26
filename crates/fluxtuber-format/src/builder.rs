@@ -415,6 +415,7 @@ fn layers(
                 .flatten(),
             hit: None,
             bend: None,
+            look: None,
         });
     }
     let has = |role| list.iter().any(|l| l.role == role);

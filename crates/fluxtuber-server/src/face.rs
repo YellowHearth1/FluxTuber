@@ -17,6 +17,7 @@ use crate::library::LibraryError;
 use crate::store::{read_json, write_json};
 
 pub mod openseeface;
+pub mod pointer;
 pub mod pose;
 
 pub use pose::Pose;
@@ -63,6 +64,20 @@ pub struct Settings {
     /// How the streamer sits when they sit straight.
     #[serde(default)]
     pub straight: Pose,
+    /// What parts with a `look` follow: the head, or the mouse pointer (X11 only).
+    #[serde(default)]
+    pub look: LookAt,
+}
+
+/// What parts with a `look` follow.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LookAt {
+    /// The head, as the face tracker sees it.
+    #[default]
+    Face,
+    /// The mouse pointer on an X11 desktop.
+    Mouse,
 }
 
 fn port() -> u16 {
@@ -88,6 +103,7 @@ impl Default for Settings {
             eyes: true,
             mouth: false,
             straight: Pose::default(),
+            look: LookAt::Face,
         }
     }
 }
@@ -125,6 +141,8 @@ pub struct Status {
 
 struct Running {
     task: AbortHandle,
+    /// The mouse pointer's watch, while parts follow the mouse.
+    pointer: Option<pointer::Watch>,
 }
 
 /// Face tracking in the server.
@@ -213,6 +231,7 @@ pub async fn apply(state: &Arc<AppState>) {
     let face = &state.face;
     if let Some(old) = lock(&face.running).take() {
         old.task.abort();
+        drop(old.pointer);
     }
     let settings = face.settings();
     let Some(person) = settings.person.clone().filter(|_| settings.enabled) else {
@@ -235,9 +254,12 @@ pub async fn apply(state: &Arc<AppState>) {
                 listening: true,
                 ..Status::default()
             });
+            let pointer = (settings.look == LookAt::Mouse)
+                .then(|| pointer::watch(state.clone(), person.clone()));
             let task = tokio::spawn(listen(state.clone(), person, socket));
             *lock(&face.running) = Some(Running {
                 task: task.abort_handle(),
+                pointer,
             });
         }
         Err(e) => {

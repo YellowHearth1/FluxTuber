@@ -29,6 +29,7 @@ use crate::rig::{Draft, StoredPicture, finish, round2};
 
 mod drag;
 mod effects;
+mod follow;
 mod hit;
 mod look;
 mod rainbow;
@@ -62,6 +63,8 @@ struct Sprite<'a> {
     flip_h: bool,
     flip_v: bool,
     quarter_turns: i64,
+    /// Follow limits in the newer layout (see [`follow`]).
+    follows_new: bool,
     state: &'a Variant,
     /// Every state of the sprite; the first is `state`.
     states: &'a [Variant],
@@ -173,6 +176,10 @@ fn read_sprites<'a>(
                 .and_then(Variant::as_bool)
                 .unwrap_or(false),
             quarter_turns: item.get("rotated").and_then(Variant::as_i64).unwrap_or(0),
+            follows_new: item
+                .get("updated_follow_movement")
+                .and_then(Variant::as_bool)
+                .unwrap_or(false),
             state,
             states,
         });
@@ -405,6 +412,11 @@ impl Builder<'_, '_> {
             }
             None => (None, None, (0.0, 0.0)),
         };
+        let (look, other_input) = follow::of(st, sprite.follows_new);
+        if other_input {
+            self.warnings
+                .add(WarningCode::FollowInputIgnored, &sprite.name);
+        }
         let part = Part {
             id: id.clone(),
             name: sprite.name.chars().take(100).collect(),
@@ -436,6 +448,7 @@ impl Builder<'_, '_> {
             vowel: None,
             hit: hit::of(st),
             bend: None,
+            look,
             mic: Visibility::Any,
             sound: Visibility::Any,
             scream: Visibility::Any,

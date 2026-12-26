@@ -328,6 +328,7 @@ pub fn import(
                 vowel,
                 hit: None,
                 bend: None,
+                look: None,
                 mic: Visibility::Any,
                 sound: Visibility::Any,
                 scream,

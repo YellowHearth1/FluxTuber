@@ -49,6 +49,15 @@ You can also choose:
 When the camera sees no face for a second, the avatar blinks by itself again and stands
 straight.
 
+## Parts with a «look»
+
+Some parts of an avatar can look where you look: pupils, the face, the head. Such parts come
+along with PNGTuber Remix avatars that follow the mouse or the camera. While the camera sees the
+face, they follow the head. In "Where parts with a «look» look" you can choose "At the mouse
+pointer": they then follow the mouse, and no camera is needed for it, only the "Follow the face"
+box ticked. The mouse works on X11 only: Wayland does not tell programs where the pointer is
+outside their windows.
+
 ## Still to come
 
 Recognising the face inside FluxTuber itself, without OpenSeeFace, is still ahead.

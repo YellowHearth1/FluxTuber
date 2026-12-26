@@ -30,6 +30,20 @@ pub struct FaceSettings {
     /// How the streamer sits straight; only «Сиджу прямо» changes it, so it goes back as it came.
     #[serde(default, skip_serializing_if = "Value::is_null")]
     pub straight: Value,
+    /// What parts with a «погляд» follow.
+    #[serde(default)]
+    pub look: LookAt,
+}
+
+/// What parts with a «погляд» follow.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LookAt {
+    /// The head, as the camera sees it.
+    #[default]
+    Face,
+    /// The mouse pointer (X11 only).
+    Mouse,
 }
 
 fn port() -> u16 {
@@ -55,6 +69,7 @@ impl Default for FaceSettings {
             eyes: true,
             mouth: false,
             straight: Value::Null,
+            look: LookAt::Face,
         }
     }
 }

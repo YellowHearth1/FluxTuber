@@ -126,6 +126,23 @@ rigCase("rig deafened counts as muted", { deafened: ["1"] }, "body,mic_off,deaf"
   say("face: an old face counts no more", shown(v), "idle");
 }
 
+// Parts with a `look` follow the mouse pointer where the server sends it, and the head while a
+// face is seen; a part with none stays put.
+{
+  t.setPresence({ active: true, in_voice: ["2"] }); t.setSpeaking([]);
+  const eyes = { id: "eyes", look: { x_px: 10, y_px: -4, turn_deg: 6 } };
+  const body = { id: "body" };
+  const view = { manifest: { effects: {}, canvas: { width: 100, height: 100 } }, canvas: el("div"), root: el("div"), scale: 1, nextBlinkAt: 1e9, blinkUntil: 0, talkStartedAt: -1e9, moving: false,
+    parts: [[body, [body]], [eyes, [eyes]]].map(([part, chain]) => { const img = el("img"); return { part, img, chain }; }) };
+  t.ftFace.pointed({ fluxer_user_id: "2", x: 1, y: 0.5 });
+  t.animate(view, "2", 10);
+  say("look: the eyes follow the mouse", view.parts[1].img.style.transform.startsWith("translate(10px, -2px) rotate(6deg)"), true);
+  say("look: the body stays", view.parts[0].img.style.transform.startsWith("translate(0px, 0px) rotate(0deg)"), true);
+  t.ftFace.heard({ fluxer_user_id: "2", eyes_shut: null, mouth_open: null, x: -0.5, y: 0, tilt: 0 }, 2000);
+  t.animate(view, "2", 2010);
+  say("look: a seen face wins over the mouse", view.parts[1].img.style.transform.startsWith("translate(-5px, 0px) rotate(-3deg)"), true);
+}
+
 // The squash on a blink: down to 1 / 1.2 at once, up to 1.2 after a quarter second, back to 1.
 {
   const view = { blinkAt: 1000 };

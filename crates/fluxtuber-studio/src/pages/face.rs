@@ -4,7 +4,7 @@
 use iced::widget::{checkbox, column, slider, text_input};
 use iced::{Element, Length};
 
-use crate::api::{FaceSettings, FaceView};
+use crate::api::{FaceSettings, FaceView, LookAt};
 use crate::app::{App, FaceMsg, Message};
 use crate::i18n::t;
 use crate::prefs::Mode;
@@ -13,6 +13,13 @@ use crate::widgets::{self, Pick, Tone};
 
 /// How to start OpenSeeFace for FluxTuber; the camera number goes after `-c`.
 const TRACKER_COMMAND: &str = "uv run facetracker.py -c 0";
+
+fn look_name(look: LookAt) -> String {
+    match look {
+        LookAt::Face => t!("face-look-face"),
+        LookAt::Mouse => t!("face-look-mouse"),
+    }
+}
 
 fn msg(m: FaceMsg) -> Message {
     Message::Face(m)
@@ -72,6 +79,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
     };
     let s_person = s.clone();
     let s_slide = s.clone();
+    let s_look = s.clone();
     let seen = view.status.seen_ms_ago.is_some_and(|ms| ms < 1500);
     let mut page = column![
         widgets::title(t!("page-face")),
@@ -123,6 +131,16 @@ pub fn view(app: &App) -> Element<'_, Message> {
         .on_release(msg(FaceMsg::SlideEnd)),
         widgets::secondary(t!("face-straight"), seen.then(|| msg(FaceMsg::Straight)), c),
         widgets::muted(t!("face-straight-hint"), c),
+        widgets::choose(
+            t!("face-look"),
+            widgets::picks(&[LookAt::Face, LookAt::Mouse], look_name),
+            s.look,
+            move |look| msg(FaceMsg::Set(FaceSettings {
+                look,
+                ..s_look.clone()
+            }))
+        ),
+        widgets::muted(t!("face-look-hint"), c),
     ]
     .spacing(size::M)
     .width(Length::Fill);

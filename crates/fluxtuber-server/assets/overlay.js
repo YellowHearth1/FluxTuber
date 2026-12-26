@@ -340,6 +340,7 @@ function animate(view, id, now) {
   const screaming = ftMouths.screams(view, loud.screaming);
   const worn = view.costume ? view.costume.saved : null;
   const vowel = ftMouths.pick(view, talking, vowels.get(id));
+  const lookAt = ftFace.lookOf(id, now);
   for (const { part, img, chain, appliedUrl } of view.parts) {
     if (!img) continue;
     let visible = true;
@@ -352,7 +353,8 @@ function animate(view, id, now) {
       visible = visible && shows(p.mouth, talking) && shows(p.eyes, eyesOpen)
         && shows(p.mic, !muted) && shows(p.sound, !deafened) && shows(p.scream, screaming)
         && ftMouths.shows(p, vowel, screaming) && !(view.hidden && view.hidden.has(p.id));
-      let lx = p.x || 0, ly = p.y || 0;
+      const looked = ftFace.partLook(p.look, lookAt);
+      let lx = (p.x || 0) + (looked ? looked.dx : 0), ly = (p.y || 0) + (looked ? looked.dy : 0);
       if (p.hop) ly -= ftMotion.hopAt(p.hop, sinceTalk) * (p.hop.height_px || 0);
       if (p.wobble) {
         lx += p.wobble.x_amp * Math.sin(2 * Math.PI * p.wobble.x_freq * seconds);
@@ -361,7 +363,7 @@ function animate(view, id, now) {
       const rad = (angle * Math.PI) / 180;
       x += scale * (lx * Math.cos(rad) - ly * Math.sin(rad));
       y += scale * (lx * Math.sin(rad) + ly * Math.cos(rad));
-      angle += (p.rotation_deg || 0) + (p.spin ? ((p.spin.deg_per_s || 0) * seconds) % 360 : 0);
+      angle += (p.rotation_deg || 0) + (p.spin ? ((p.spin.deg_per_s || 0) * seconds) % 360 : 0) + (looked ? looked.turn : 0);
       scale *= (p.scale ?? 1) * ftMotion.breath(p.breathe, seconds);
       if (p.drag && view.trails) {
         // Where the part would be on screen, in canvas pixels, with the whole avatar's move.
@@ -557,6 +559,7 @@ function connect() {
     if (ev.t === "level") { levels.set(ev.fluxer_user_id, ev.level); wake(); }
     if (ev.t === "vowel") { vowels.set(ev.fluxer_user_id, ev.vowel); wake(); }
     if (ev.t === "face") { ftFace.heard(ev, performance.now()); wake(); }
+    if (ev.t === "look") { ftFace.pointed(ev); wake(); }
     if (ev.t === "speaking") {
       if (ev.speaking) {
         speaking.add(ev.fluxer_user_id);
