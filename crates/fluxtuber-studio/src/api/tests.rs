@@ -1,6 +1,7 @@
 //! Tests of the server client: addresses and replies.
 
 use super::*;
+use crate::prefs::ObsOptions;
 use fluxtuber_redeems::Source;
 
 #[test]

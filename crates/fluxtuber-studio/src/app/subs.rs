@@ -1,0 +1,103 @@
+//! Background work of the window: the server's event socket, clocks for pages that move, and
+//! keys and dropped files.
+
+use std::time::{Duration, Instant};
+
+use futures_util::{SinkExt, StreamExt};
+use iced::Subscription;
+
+use super::*;
+
+impl App {
+    /// Background work: the server's event socket, a slow poll while a page shows the bot, and
+    /// dropped files.
+    pub fn subscription(&self) -> Subscription<Message> {
+        let mut subs = vec![iced::event::listen_with(
+            |event, status, _window| match event {
+                iced::Event::Window(iced::window::Event::FileDropped(path)) => {
+                    Some(Message::FileDropped(path))
+                }
+                // Only when no widget took it: an open list or a typing field closes first.
+                iced::Event::Keyboard(iced::keyboard::Event::KeyPressed {
+                    key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
+                    ..
+                }) if status == iced::event::Status::Ignored => Some(Message::Escape),
+                // Ctrl+Z and Ctrl+Shift+Z by the key's place, so they work in any layout.
+                iced::Event::Keyboard(iced::keyboard::Event::KeyPressed {
+                    physical_key:
+                        iced::keyboard::key::Physical::Code(iced::keyboard::key::Code::KeyZ),
+                    modifiers,
+                    ..
+                }) if modifiers.command() => Some(Message::History(modifiers.shift())),
+                _ => None,
+            },
+        )];
+        // The live preview asks for the clock only as often as its picture can change.
+        if let Some(a) = self
+            .arrange
+            .as_ref()
+            .filter(|a| a.preview && self.page == Page::Avatars)
+        {
+            subs.push(
+                iced::time::every(a.preview_tick())
+                    .map(|now: Instant| Message::Arrange(ArrangeMsg::Tick(now))),
+            );
+        }
+        if self.conn == Conn::Online {
+            subs.push(Subscription::run_with(
+                self.client.events_url(),
+                server_events,
+            ));
+            // The loudness bar on the «Мікрофон» page moves about seven times a second.
+            if self.page == Page::Mic {
+                subs.push(
+                    iced::time::every(Duration::from_millis(150))
+                        .map(|_: Instant| Message::LocalMic(LocalMicMsg::Tick)),
+                );
+            }
+            // While this program is in a friend's room, the Room page looks every 2 seconds.
+            if self.page == Page::Room && self.join_live() {
+                subs.push(
+                    iced::time::every(Duration::from_secs(2))
+                        .map(|_: Instant| Message::Join(JoinMsg::Tick)),
+                );
+            }
+            if self.page == Page::Room && self.collab_live() {
+                subs.push(
+                    iced::time::every(Duration::from_secs(3))
+                        .map(|_: Instant| Message::Collab(CollabMsg::Tick)),
+                );
+            }
+            // The Rewards page also shows recent rewards, which arrive without an event when
+            // nothing plays, so it is read again while it is open.
+            if matches!(
+                self.page,
+                Page::Start | Page::Voice | Page::Obs | Page::Rewards | Page::Effects
+            ) {
+                subs.push(iced::time::every(POLL).map(|_: Instant| Message::Refresh));
+            }
+        }
+        Subscription::batch(subs)
+    }
+}
+
+/// The server's event socket. Any event means "read again"; the socket reconnects by itself.
+#[expect(
+    clippy::ptr_arg,
+    reason = "Subscription::run_with hands the data over as &String"
+)]
+fn server_events(url: &String) -> impl futures_util::Stream<Item = Message> + use<> {
+    let url = url.clone();
+    iced::stream::channel(8, async move |mut out| {
+        loop {
+            if let Ok((mut socket, _)) = tokio_tungstenite::connect_async(url.as_str()).await {
+                while let Some(Ok(message)) = socket.next().await {
+                    if message.is_text() && out.send(Message::ServerEvent).await.is_err() {
+                        return;
+                    }
+                }
+            }
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        }
+    })
+}
