@@ -16,6 +16,7 @@ from pathlib import Path
 ID_RE = re.compile(r"^[a-z0-9_-]{1,64}$")
 MEDIA_RE = re.compile(r"^(images|sounds)/[A-Za-z0-9_./-]{1,200}$")
 BUILTIN_SHAPES = {"heart", "tomato", "splat", "hammer", "hand", "puff", "star", "sparkle"}
+BUILTIN_SOUNDS = {"splat", "bonk", "boing", "pop", "twinkle", "whoosh"}
 EASINGS = {"linear", "ease", "ease-in", "ease-out", "ease-in-out"}
 BEZIER_RE = re.compile(r"^cubic-bezier\((-?[0-9.]+),(-?[0-9.]+),(-?[0-9.]+),(-?[0-9.]+)\)$")
 ANCHORS = {"center", "head", "face", "body", "feet", "hit_box", "impact", "stage"}
@@ -294,7 +295,10 @@ class Checker:
 
     def layer_sound(self, where, layer, nested):
         path = layer.get("file")
-        if not (isinstance(path, str) and MEDIA_RE.match(path) and path.startswith("sounds/")):
+        if isinstance(path, str) and path.startswith("builtin:"):
+            if path[8:] not in BUILTIN_SOUNDS:
+                self.err(where, f"unknown built-in sound {path}")
+        elif not (isinstance(path, str) and MEDIA_RE.match(path) and path.startswith("sounds/")):
             self.err(where, f"bad sound path {path!r}")
         else:
             self.media.add(path)

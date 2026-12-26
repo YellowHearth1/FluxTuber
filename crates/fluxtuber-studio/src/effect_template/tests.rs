@@ -163,6 +163,24 @@ fn sound_and_text_go_with_any_kind() {
 }
 
 #[test]
+fn a_built_in_sound_needs_no_file() {
+    let file = build(&Choices {
+        kind: Kind::SoundText,
+        name: "Бонк".into(),
+        builtin_sound: Some("bonk"),
+        ..Choices::default()
+    })
+    .expect("a built-in sound is enough");
+    assert!(file.media.is_empty());
+    let layers = file.manifest.json["layers"]
+        .as_array()
+        .expect("layers")
+        .clone();
+    assert_eq!(layers[0]["file"], "builtin:bonk");
+    EffectFile::read(&file.write().expect("write")).expect("reads back");
+}
+
+#[test]
 fn sound_only_needs_something() {
     let c = Choices {
         kind: Kind::SoundText,

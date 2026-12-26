@@ -98,6 +98,13 @@
         }
       ],
       "label": "Сплющується"
+    },
+    {
+      "kind": "sound",
+      "label": "Бонк",
+      "file": "builtin:bonk",
+      "volume": 0.7,
+      "at_ms": 400
     }
   ]
 }

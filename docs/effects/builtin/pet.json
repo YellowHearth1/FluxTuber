@@ -118,6 +118,12 @@
         }
       ],
       "label": "Притискається"
+    },
+    {
+      "kind": "sound",
+      "label": "Чмок",
+      "file": "builtin:pop",
+      "volume": 0.4
     }
   ]
 }

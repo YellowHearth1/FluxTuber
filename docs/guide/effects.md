@@ -39,8 +39,12 @@ it then says what is heaviest and what to make smaller.
 - "Costume": the avatar wears its own costume for a while (see below).
 
 The picture can be a built-in one or your own PNG, GIF or WebP up to 8 MB. Animated GIFs move in
-OBS. The "Sound and text" step adds a sound (Ogg, MP3 or WAV up to 2 MB) and a text above the
-avatar. "+ viewer", "+ target" and "+ what the viewer typed" put the viewer's name, the name of
+OBS. The "Sound and text" step adds a sound and a text above the avatar. The sound is one of
+FluxTuber's own six (splat, bonk, boing, pop, twinkle, whoosh) or your own Ogg, MP3 or WAV up to
+2 MB. The built-in effects make their sounds too: the tomato whooshes and splats, the bonk
+bonks, a jump goes boing. `&sound=0` on the overlay link keeps every effect quiet. FluxTuber's
+own sounds are made by `tools/sounds/make_sounds.py` from numbers alone, so they are FluxTuber's
+and fall under its licence (Apache-2.0), fine for streams. "+ viewer", "+ target" and "+ what the viewer typed" put the viewer's name, the name of
 the person it plays on, and the viewer's message into the text.
 
 Give the effect a name and press "Save". You can try it straight away and pick it in a reward

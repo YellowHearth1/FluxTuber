@@ -51,6 +51,12 @@
         }
       ],
       "label": "Стрибає"
+    },
+    {
+      "kind": "sound",
+      "label": "Пружина",
+      "file": "builtin:boing",
+      "volume": 0.6
     }
   ]
 }

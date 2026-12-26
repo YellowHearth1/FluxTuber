@@ -12,6 +12,8 @@ mod layers;
 pub const BUILTIN_SHAPES: [&str; 8] = [
     "heart", "tomato", "splat", "hammer", "hand", "puff", "star", "sparkle",
 ];
+/// Built-in sounds the server keeps (`builtin:<sound>`), made by `tools/sounds/make_sounds.py`.
+pub const BUILTIN_SOUNDS: [&str; 6] = ["splat", "bonk", "boing", "pop", "twinkle", "whoosh"];
 /// At most this many layers at the top of an effect.
 pub const MAX_LAYERS: usize = 32;
 /// At most this many layers inside one `on_hit` or `on_miss`.

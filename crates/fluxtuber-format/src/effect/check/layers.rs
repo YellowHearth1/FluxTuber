@@ -247,6 +247,11 @@ impl Checker {
 
     fn sound(&mut self, at: &str, layer: &Value) -> (f64, f64) {
         match layer.get("file").and_then(Value::as_str) {
+            Some(p) if p.starts_with("builtin:") => {
+                if !super::BUILTIN_SOUNDS.contains(&&p[8..]) {
+                    self.err(at, format!("unknown built-in sound {p}"));
+                }
+            }
             Some(p) if is_media(p, "sounds/") => {
                 self.report.media.insert(p.to_owned());
             }

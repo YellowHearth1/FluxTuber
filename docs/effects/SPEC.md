@@ -326,8 +326,10 @@ That is the whole expression language. No arithmetic beyond `mul`, no conditions
 `builtin:heart`, `builtin:tomato`, `builtin:splat`, `builtin:hammer`, `builtin:hand`,
 `builtin:puff`, `builtin:star`, `builtin:sparkle`. The first five are today's SVG code moved
 into a shape table; `puff`, `star` and `sparkle` are new small SVGs for transitions and hits.
-Built-in sounds: none in version 1 (we would need sounds whose licence allows streaming; ask the
-maintainer before adding any).
+Built-in sounds (maintainer's yes, 2026-12-26): `builtin:splat`, `builtin:bonk`,
+`builtin:boing`, `builtin:pop`, `builtin:twinkle`, `builtin:whoosh` as a sound layer's `file`,
+served at `/assets/sounds/<name>.wav`. They are made by `tools/sounds/make_sounds.py` from numbers
+alone (no recording, no sample library), so they are FluxTuber's own under Apache-2.0.
 
 ### 3.6 Parameters
 
@@ -738,8 +740,7 @@ runs with plain Python 3 (`python3 -I tools/check_effects.py builtin examples`).
 
 ## 13. Open questions (only those the maintainer decides)
 
-- Built-in sounds: do you want any (they need a licence that allows streaming), or only sounds
-  you add yourself?
+- Built-in sounds, answered 2026-12-26: yes, under a free licence (see §3.5 above).
 - «Поки не зніму» costumes, answered 2026-12-26: the streamer chooses. A rule's mood action
   `take_off` takes the worn costume off (`POST /api/people/{id}/costume/off` does it by hand), so
   a reward, a chat command, a SyrnykCast donation or nothing but the streamer can take it off.

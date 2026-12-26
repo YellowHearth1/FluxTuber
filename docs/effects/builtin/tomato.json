@@ -114,6 +114,12 @@
               "rotate": 0
             }
           ]
+        },
+        {
+          "kind": "sound",
+          "label": "Шльоп",
+          "file": "builtin:splat",
+          "volume": 0.7
         }
       ],
       "on_miss": [
@@ -138,6 +144,12 @@
           ]
         }
       ]
+    },
+    {
+      "kind": "sound",
+      "label": "Свист",
+      "file": "builtin:whoosh",
+      "volume": 0.4
     }
   ]
 }

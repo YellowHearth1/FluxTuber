@@ -84,6 +84,8 @@ pub enum WizardMsg {
     UseSoundPath,
     SoundRead(FileRead),
     ClearSound,
+    /// One of FluxTuber's own sounds instead of a file.
+    BuiltinSound(&'static str),
     Volume(f64),
     Text(String),
     /// Adds `{viewer}`, `{target}` or `{input}` to the text.
@@ -242,10 +244,18 @@ impl App {
             }
             WizardMsg::SoundRead(Ok(sound)) => {
                 c.sound = Some(sound);
+                c.builtin_sound = None;
                 self.error = None;
             }
             WizardMsg::SoundRead(Err(e)) => self.error = Some(e),
-            WizardMsg::ClearSound => c.sound = None,
+            WizardMsg::ClearSound => {
+                c.sound = None;
+                c.builtin_sound = None;
+            }
+            WizardMsg::BuiltinSound(name) => {
+                c.builtin_sound = Some(name);
+                c.sound = None;
+            }
             WizardMsg::Volume(v) => c.volume = v.clamp(0.0, 1.0),
             WizardMsg::Text(v) => c.text = v.chars().take(200).collect(),
             WizardMsg::Word(word) => {

@@ -70,6 +70,12 @@
           "opacity": 0
         }
       ]
+    },
+    {
+      "kind": "sound",
+      "label": "Дзвіночки",
+      "file": "builtin:twinkle",
+      "volume": 0.5
     }
   ]
 }

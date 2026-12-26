@@ -1,8 +1,17 @@
 use super::*;
 use fluxtuber_format::effect;
 
+/// The built-in tomato without its sounds, so the shape these tests walk stays put.
 fn tomato() -> Value {
-    effect::builtin("tomato").expect("tomato").json.clone()
+    let mut m = effect::builtin("tomato").expect("tomato").json.clone();
+    let quiet = |list: &mut Value| {
+        if let Some(list) = list.as_array_mut() {
+            list.retain(|l| l["kind"] != "sound");
+        }
+    };
+    quiet(&mut m["layers"]);
+    quiet(&mut m["layers"][0]["on_hit"]);
+    m
 }
 
 fn valid(manifest: &Value) -> bool {

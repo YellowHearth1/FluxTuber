@@ -37,6 +37,12 @@
         }
       ],
       "label": "Росте"
+    },
+    {
+      "kind": "sound",
+      "label": "Чпок",
+      "file": "builtin:pop",
+      "volume": 0.5
     }
   ]
 }

@@ -175,7 +175,9 @@ const ftEffects = (() => {
   function sound(entry, a) {
     if (!settings.sound || typeof Audio === "undefined") return;
     while (sounds.length >= MAX_SOUNDS) sounds.shift().pause();
-    const audio = new Audio(`/api/effects/${encodeURIComponent(entry.effect.id)}/media?path=${encodeURIComponent(a.file)}`);
+    const builtin = a.file.startsWith("builtin:") ? a.file.slice(8) : null;
+    const audio = new Audio(builtin ? `/assets/sounds/${encodeURIComponent(builtin)}.wav`
+      : `/api/effects/${encodeURIComponent(entry.effect.id)}/media?path=${encodeURIComponent(a.file)}`);
     audio.volume = Math.min(1, a.volume * settings.volume);
     sounds.push(audio);
     audio.addEventListener("ended", () => sounds.splice(sounds.indexOf(audio) >>> 0, 1));

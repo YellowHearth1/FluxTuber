@@ -118,6 +118,9 @@ pub struct Choices {
     pub strength: f64,
     /// A sound that plays when the effect starts: its file name and bytes.
     pub sound: Option<(String, Vec<u8>)>,
+    /// Or one of FluxTuber's own sounds, by its name in
+    /// [`fluxtuber_format::effect::check::BUILTIN_SOUNDS`].
+    pub builtin_sound: Option<&'static str>,
     /// 0–1.
     pub volume: f64,
     /// A text above the avatar, with `{viewer}`, `{target}` and `{input}`; empty for none.
@@ -146,6 +149,7 @@ impl Default for Choices {
             motion: "shake",
             strength: 1.0,
             sound: None,
+            builtin_sound: None,
             volume: 0.8,
             text: String::new(),
             costume: String::new(),
@@ -509,7 +513,12 @@ pub fn build(c: &Choices) -> Result<EffectFile, TemplateError> {
         Some((_, sound)) => Some((sound_entry(sound)?, sound.clone())),
         None => None,
     };
-    if c.kind == Kind::SoundText && sound.is_none() && c.text.trim().is_empty() {
+    let builtin_sound = c.builtin_sound.map(|s| format!("builtin:{s}"));
+    if c.kind == Kind::SoundText
+        && sound.is_none()
+        && builtin_sound.is_none()
+        && c.text.trim().is_empty()
+    {
         return Err(TemplateError::NothingToPlay);
     }
     let count = u32::from(c.count.clamp(1, 10));
@@ -534,7 +543,11 @@ pub fn build(c: &Choices) -> Result<EffectFile, TemplateError> {
         Kind::Costume => costume_layers(c, (!image.is_empty()).then_some(image.as_str())),
     };
     if let Some(list) = layers.as_array_mut() {
-        list.extend(extra_layers(c, sound.as_ref().map(|(p, _)| p.as_str())));
+        let path = sound
+            .as_ref()
+            .map(|(p, _)| p.as_str())
+            .or(builtin_sound.as_deref());
+        list.extend(extra_layers(c, path));
     }
     let icon = if image.is_empty() {
         Value::Null

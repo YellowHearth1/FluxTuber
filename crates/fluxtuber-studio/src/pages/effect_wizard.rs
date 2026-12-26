@@ -410,6 +410,19 @@ fn how_step(w: &Wizard) -> Element<'_, Message> {
     part.into()
 }
 
+/// A built-in sound as the window's language names it.
+fn builtin_sound_name(name: &str) -> String {
+    match name {
+        "splat" => t!("sound-splat"),
+        "bonk" => t!("sound-bonk"),
+        "boing" => t!("sound-boing"),
+        "pop" => t!("sound-pop"),
+        "twinkle" => t!("sound-twinkle"),
+        "whoosh" => t!("sound-whoosh"),
+        other => other.to_owned(),
+    }
+}
+
 /// The sound and the text, both optional.
 fn extras_step<'a>(w: &'a Wizard, app: &'a App) -> Element<'a, Message> {
     let c = app.colors();
@@ -419,7 +432,39 @@ fn extras_step<'a>(w: &'a Wizard, app: &'a App) -> Element<'a, Message> {
         widgets::muted(t!("wiz-extras-hint"), c),
     ]
     .spacing(size::M);
+    // FluxTuber's own sounds, one press each.
+    let own: Vec<Element<'a, Message>> = fluxtuber_format::effect::check::BUILTIN_SOUNDS
+        .iter()
+        .map(|&name| {
+            let label = builtin_sound_name(name);
+            if ch.builtin_sound == Some(name) {
+                widgets::primary(label, None, c)
+            } else {
+                widgets::secondary(label, Some(msg(WizardMsg::BuiltinSound(name))), c)
+            }
+        })
+        .collect();
+    part = part
+        .push(widgets::muted(t!("wiz-sound-builtin"), c))
+        .push(widgets::actions(own));
+    if ch.builtin_sound.is_some() {
+        let percent = (ch.volume * 100.0).round() as i64;
+        part = part
+            .push(
+                column![
+                    text(t!("wiz-volume", percent = percent)).size(size::TEXT_S),
+                    slider(0.0..=1.0, ch.volume, |v| msg(WizardMsg::Volume(v))).step(0.05),
+                ]
+                .spacing(size::XS),
+            )
+            .push(widgets::actions(vec![widgets::secondary(
+                t!("wiz-sound-clear"),
+                Some(msg(WizardMsg::ClearSound)),
+                c,
+            )]));
+    }
     match &ch.sound {
+        _ if ch.builtin_sound.is_some() => {}
         Some((name, bytes)) => {
             part = part.push(widgets::status(
                 t!(
