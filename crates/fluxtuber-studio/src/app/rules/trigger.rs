@@ -13,18 +13,20 @@ pub enum TriggerKind {
     Gift,
     Cheer,
     Raid,
+    Command,
     Timer,
 }
 
 impl TriggerKind {
     /// All kinds, in the order the editor lists them.
-    pub const ALL: [TriggerKind; 7] = [
+    pub const ALL: [TriggerKind; 8] = [
         TriggerKind::Reward,
         TriggerKind::Follow,
         TriggerKind::Subscribe,
         TriggerKind::Gift,
         TriggerKind::Cheer,
         TriggerKind::Raid,
+        TriggerKind::Command,
         TriggerKind::Timer,
     ];
 
@@ -37,6 +39,7 @@ impl TriggerKind {
             Trigger::Gift { .. } => TriggerKind::Gift,
             Trigger::Cheer { .. } => TriggerKind::Cheer,
             Trigger::Raid { .. } => TriggerKind::Raid,
+            Trigger::Command => TriggerKind::Command,
             Trigger::Timer { .. } => TriggerKind::Timer,
         }
     }
@@ -54,6 +57,7 @@ pub fn retrigger(rule: &mut Rule, kind: TriggerKind) {
         TriggerKind::Gift => Trigger::Gift { at_least },
         TriggerKind::Cheer => Trigger::Cheer { at_least },
         TriggerKind::Raid => Trigger::Raid { at_least },
+        TriggerKind::Command => Trigger::Command,
         TriggerKind::Timer => Trigger::Timer {
             every_seconds: 60,
             spread_seconds: 0,

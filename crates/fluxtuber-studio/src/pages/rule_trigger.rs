@@ -23,6 +23,7 @@ pub fn trigger_name(kind: TriggerKind) -> String {
         TriggerKind::Gift => t!("trigger-gift"),
         TriggerKind::Cheer => t!("trigger-cheer"),
         TriggerKind::Raid => t!("trigger-raid"),
+        TriggerKind::Command => t!("trigger-command"),
         TriggerKind::Timer => t!("trigger-timer"),
     }
 }
@@ -48,6 +49,15 @@ pub fn view<'a>(open: &Open, c: Colors) -> Element<'a, Message> {
                 false,
             ))
             .push(widgets::muted(t!("rule-reward-hint"), c)),
+        TriggerKind::Command => part
+            .push(widgets::field(
+                t!("rule-command"),
+                &rule.reward,
+                |s| msg(RulesMsg::Reward(s)),
+                None,
+                false,
+            ))
+            .push(widgets::muted(t!("rule-command-hint"), c)),
         TriggerKind::Gift | TriggerKind::Cheer | TriggerKind::Raid => {
             let label = match kind {
                 TriggerKind::Gift => t!("trigger-at-least-gifts"),

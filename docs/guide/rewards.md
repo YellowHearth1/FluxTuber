@@ -50,6 +50,12 @@ A rule says which reward, which effect and on whom.
    rule for follows, subscriptions or bits, the page asks you to sign in to Twitch once more.
    For a reward, "Reward name": exactly as on Twitch or in SyrnykCast. Upper and lower case do
    not matter.
+   "A command in Twitch chat" plays when a viewer's message starts with the command, like
+   `!hat`; what follows it works like the text of a reward, so `!bonk Olya` with "whoever the
+   viewer names" bonks Olya. Commands are one word of letters, digits or `_`, any letter case.
+   Give such a rule a wait per viewer, or chat can set it off again and again. FluxTuber then
+   reads the chat (the Twitch permission "read chat"), and only acts on messages that start
+   with `!`.
    "A timer, by itself" plays without viewers while FluxTuber runs: "Every how many seconds"
    (10 or more) and "Up to how many seconds earlier or later" at random, so it does not tick like
    a clock. A sparkle every 30 ± 10 seconds, or an ear that twitches now and then. With "whoever

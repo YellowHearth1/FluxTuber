@@ -63,14 +63,16 @@ const ftRedeems = (() => {
     const row = el("div", { className: "rule" });
     const on = el("input", { type: "checkbox", checked: rule.enabled });
     on.addEventListener("change", () => { rule.enabled = on.checked; changed(); });
-    const reward = el("input", { type: "text", value: rule.reward, maxLength: 100, placeholder: t("rdReward") });
-    reward.setAttribute("aria-label", t("rdReward"));
+    const commandRule = rule.trigger && rule.trigger.kind === "command";
+    const rewardLabel = t(commandRule ? "rdCommand" : "rdReward");
+    const reward = el("input", { type: "text", value: rule.reward, maxLength: 100, placeholder: rewardLabel });
+    reward.setAttribute("aria-label", rewardLabel);
     reward.addEventListener("input", () => { rule.reward = reward.value; changed(); });
     // What sets the rule off: a reward, a follow, subscription, gift, cheer or raid on Twitch,
     // or a timer.
     const kindNow = (rule.trigger && rule.trigger.kind) || "reward";
     const trigger = el("select", { ariaLabel: t("rdTrigger") });
-    for (const k of ["reward", "follow", "subscribe", "gift", "cheer", "raid", "timer"]) trigger.append(option(k, t("tr_" + k), kindNow === k));
+    for (const k of ["reward", "follow", "subscribe", "gift", "cheer", "raid", "command", "timer"]) trigger.append(option(k, t("tr_" + k), kindNow === k));
     trigger.addEventListener("change", () => {
       const k = trigger.value;
       if (k === "reward") delete rule.trigger;
@@ -96,7 +98,7 @@ const ftRedeems = (() => {
       el("label", { className: "muted" }, [t("rdEvery") + " ", seconds("every_seconds", 10, 60)]), " ",
       el("label", { className: "muted" }, [t("rdSpread") + " ", seconds("spread_seconds", 0, 0)]),
     ]);
-    const triggerExtra = kindNow === "reward" ? reward
+    const triggerExtra = kindNow === "reward" || kindNow === "command" ? reward
       : kindNow === "timer" ? timerExtra()
       : rule.trigger && rule.trigger.at_least !== undefined ? el("label", { className: "muted" }, [t("rdAtLeast") + " ", atLeast]) : el("span");
 

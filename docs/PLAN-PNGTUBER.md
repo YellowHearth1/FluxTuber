@@ -150,7 +150,7 @@ the streamer's own overlay. Extend in four directions:
    `random_in_room`, `me`.
 3. **Triggers**: channel points (have), SyrnykCast (have), then Twitch follow / subscribe /
    cheer bits ≥ N / raid (EventSub, same socket, scopes listed per trigger), then chat commands
-   (`!hat`, scope `user:read:chat`, later). Per-viewer limits (later).
+   (`!hat`, scope `user:read:chat`, done 2026-12-26). Per-viewer limits (later).
 4. **Across streams, with consent.** On the streamer's own overlay a redeem may touch any
    friend's avatar (it is their stream; first brief: redeems are set by the streamer). To also
    show it **on the friend's stream**, the action is forwarded to the room and the friend's

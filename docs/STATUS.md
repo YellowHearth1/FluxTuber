@@ -54,7 +54,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
 - **A real voice.** Vowels were heard only from made-up voices (a buzz through textbook
   formants); a real microphone and a real voice were never tried.
 - **Real services.** Twitch and SyrnykCast redeems were tested only against imitations of both
-  services. Sign-in with Fluxer was tested only against a stand-in API built from Fluxer's
+  services, and Twitch chat commands (`!hat`) only against messages shaped as Twitch documents
+  them. Sign-in with Fluxer was tested only against a stand-in API built from Fluxer's
   documentation, and the public door never behind a real Caddy. Fluxer voice was tested only against a pretend instance; a real LiveKit room was never
   joined.
 - **Real OBS** and Firefox.

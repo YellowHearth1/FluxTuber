@@ -7,7 +7,10 @@
 //! `channel.subscription.gift` (with `total`, and no user when anonymous) need
 //! `channel:read:subscriptions`; `channel.cheer` (`bits`, `message`, no user when anonymous)
 //! needs `bits:read`; `channel.raid` (`from_broadcaster_user_name`, `viewers`) needs no
-//! permission and takes `to_broadcaster_user_id` alone.
+//! permission and takes `to_broadcaster_user_id` alone. `channel.chat.message` (version 1;
+//! `message_id`, `chatter_user_name`, `message.text`) needs `user:read:chat` and both
+//! `broadcaster_user_id` and `user_id`, the user that reads the chat, which must be the token's
+//! own user (fetched 2026-12-26).
 
 use serde_json::{Value, json};
 
@@ -58,6 +61,12 @@ pub const CHEER: Kind = Kind {
     version: "1",
     scope: Some("bits:read"),
 };
+/// Messages in the channel's chat, read for commands.
+pub const CHAT: Kind = Kind {
+    name: "channel.chat.message",
+    version: "1",
+    scope: Some("user:read:chat"),
+};
 /// Another channel raids this one.
 pub const RAID: Kind = Kind {
     name: "channel.raid",
@@ -65,8 +74,11 @@ pub const RAID: Kind = Kind {
     scope: None,
 };
 
+/// The longest text after a chat command that is kept, like a reward's text.
+const MAX_INPUT: usize = 200;
+
 /// Every kind besides redemptions, which FluxTuber subscribes to when it may.
-pub const EXTRA: [Kind; 5] = [FOLLOW, SUBSCRIBE, GIFT, CHEER, RAID];
+pub const EXTRA: [Kind; 6] = [FOLLOW, SUBSCRIBE, GIFT, CHEER, RAID, CHAT];
 
 impl Kind {
     /// The subscription's condition for the channel `user_id`.
@@ -76,6 +88,7 @@ impl Kind {
                 json!({ "broadcaster_user_id": user_id, "moderator_user_id": user_id })
             }
             "channel.raid" => json!({ "to_broadcaster_user_id": user_id }),
+            "channel.chat.message" => json!({ "broadcaster_user_id": user_id, "user_id": user_id }),
             _ => json!({ "broadcaster_user_id": user_id }),
         }
     }
@@ -95,6 +108,7 @@ fn kinds_of(trigger: Trigger) -> &'static [Kind] {
         Trigger::Gift { .. } => &[GIFT],
         Trigger::Cheer { .. } => &[CHEER],
         Trigger::Raid { .. } => &[RAID],
+        Trigger::Command => &[CHAT],
         Trigger::Timer { .. } => &[],
     }
 }
@@ -209,6 +223,31 @@ fn event(meta: &Value, e: &Value) -> Option<Redemption> {
             text(&e["user_name"]),
             text(&e["message"]),
         ),
+        // Only a message that starts with a command; everything else in chat is not ours.
+        k if k == CHAT.name => {
+            let said = e["message"]["text"]
+                .as_str()
+                .unwrap_or_default()
+                .trim_start();
+            let rest = said.strip_prefix('!')?;
+            let (word, input) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+            let word = crate::rules::command_word(word)?;
+            let id = Some(text(&e["message_id"]))
+                .filter(|id| !id.is_empty())
+                .unwrap_or(message_id);
+            if id.is_empty() {
+                return None;
+            }
+            return Some(Redemption {
+                source: Source::Twitch,
+                id,
+                reward_id: String::new(),
+                reward_title: word,
+                viewer: text(&e["chatter_user_name"]),
+                input: input.trim().chars().take(MAX_INPUT).collect(),
+                happened: Happened::Command,
+            });
+        }
         k if k == RAID.name => (
             message_id,
             Happened::Raid {
@@ -317,6 +356,32 @@ mod tests {
             (Happened::Raid { viewers: 42 }, "Friend")
         );
         assert!(read("channel.ban", r#"{}"#).is_none());
+        let chat = |text: &str| {
+            read(
+                CHAT.name,
+                &format!(
+                    r#"{{"broadcaster_user_id":"1","chatter_user_id":"9","chatter_user_login":"ann","chatter_user_name":"Ann","message_id":"C1","message":{{"text":"{text}","fragments":[]}},"message_type":"text"}}"#
+                ),
+            )
+        };
+        let hat = chat("!hat on Olya ").expect("a command");
+        assert_eq!(
+            (
+                hat.happened,
+                hat.reward_title.as_str(),
+                hat.input.as_str(),
+                hat.viewer.as_str(),
+                hat.id.as_str()
+            ),
+            (Happened::Command, "hat", "on Olya", "Ann", "C1")
+        );
+        assert_eq!(chat("!шапка").expect("one word").reward_title, "шапка");
+        assert!(
+            chat("hello !hat").is_none(),
+            "only a message that starts with it"
+        );
+        assert!(chat("!").is_none());
+        assert!(chat("! hat").is_none());
     }
 
     #[test]
@@ -347,6 +412,14 @@ mod tests {
         assert!(
             !needs_sign_in_again(&[rule(Trigger::Raid { at_least: 5 })], &[]),
             "raids need nothing"
+        );
+        assert_eq!(
+            scopes_for(&[rule(Trigger::Command)]),
+            "channel:read:redemptions user:read:chat"
+        );
+        assert_eq!(
+            CHAT.condition("7"),
+            json!({ "broadcaster_user_id": "7", "user_id": "7" })
         );
         assert_eq!(FOLLOW.condition("7")["moderator_user_id"], "7");
         assert_eq!(

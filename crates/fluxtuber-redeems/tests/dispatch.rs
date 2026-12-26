@@ -500,6 +500,40 @@ fn follows_cheers_and_raids_find_their_rules() {
         find_rule(&rules, &redemption("z", Source::Twitch, "", "")),
         None
     );
+    // A chat command finds the rule with that command, in any letter case, with or without
+    // the rule writing its "!".
+    let commands = [
+        Rule {
+            reward: "!Hat".into(),
+            ..with("hat", "spin", Trigger::Command)
+        },
+        Rule {
+            reward: "шапка".into(),
+            ..with("ua", "spin", Trigger::Command)
+        },
+    ];
+    let said = |word: &str| Redemption {
+        happened: Happened::Command,
+        ..redemption("c", Source::Twitch, word, "")
+    };
+    let command = |word: &str| find_rule(&commands, &said(word)).map(|r| r.id.as_str());
+    assert_eq!(command("hat"), Some("hat"));
+    assert_eq!(command("ШАПКА"), Some("ua"));
+    assert_eq!(command("cap"), None);
+    assert_eq!(
+        find_rule(&commands, &redemption("r", Source::Twitch, "hat", "")),
+        None,
+        "a reward named like a command is still a reward"
+    );
+    assert!(commands[0].validate(|_| true).is_ok());
+    for bad in ["", "!", "two words", "!a-b"] {
+        let rule = Rule {
+            reward: bad.into(),
+            ..with("bad", "spin", Trigger::Command)
+        };
+        assert!(rule.validate(|_| true).is_err(), "{bad:?}");
+    }
+
     // Only rewards need a name, and "at least" is 1 or more.
     assert!(
         with("f", "spin", Trigger::Follow)

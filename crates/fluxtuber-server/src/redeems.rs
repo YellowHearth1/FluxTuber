@@ -301,6 +301,7 @@ impl Redeems {
             Happened::Gift { count } => (Some("gift"), Some(count)),
             Happened::Cheer { bits } => (Some("cheer"), Some(bits)),
             Happened::Raid { viewers } => (Some("raid"), Some(viewers)),
+            Happened::Command => (Some("command"), None),
             Happened::Timer => (Some("timer"), None),
         };
         // A timer that found nobody to play on would fill the log every few seconds.

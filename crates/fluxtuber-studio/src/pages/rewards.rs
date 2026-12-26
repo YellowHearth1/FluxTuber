@@ -34,6 +34,10 @@ fn rule_title(rule: &Rule) -> String {
     }
     match rule.trigger.at_least() {
         _ if rule.trigger.is_reward() => rule.reward.trim().to_owned(),
+        _ if rule.trigger == fluxtuber_redeems::Trigger::Command => {
+            fluxtuber_redeems::rules::command_word(&rule.reward)
+                .map_or_else(|| rule.reward.trim().to_owned(), |w| format!("!{w}"))
+        }
         0 => super::rule_trigger::trigger_name(kind),
         n => t!(
             "trigger-title-at-least",

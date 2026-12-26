@@ -102,6 +102,7 @@ fn what(entry: &RewardLog) -> String {
         Some("gift") => TriggerKind::Gift,
         Some("cheer") => TriggerKind::Cheer,
         Some("raid") => TriggerKind::Raid,
+        Some("command") => return format!("!{}", entry.reward.trim()),
         Some("timer") => TriggerKind::Timer,
         _ => return entry.reward.trim().to_owned(),
     };

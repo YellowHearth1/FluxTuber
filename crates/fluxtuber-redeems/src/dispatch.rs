@@ -235,6 +235,9 @@ pub fn find_rule<'a>(rules: &'a [Rule], redemption: &Redemption) -> Option<&'a R
                     r.trigger == Trigger::Reward
                         && r.matches_reward(&redemption.reward_id, &redemption.reward_title)
                 }
+                Happened::Command => {
+                    r.trigger == Trigger::Command && r.matches_command(&redemption.reward_title)
+                }
                 other => r.trigger.matches(other),
             }
     });

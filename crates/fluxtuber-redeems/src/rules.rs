@@ -138,6 +138,9 @@ pub enum Trigger {
         #[serde(default = "one")]
         at_least: u32,
     },
+    /// A viewer writes the rule's `reward` as a command in Twitch chat: `!hat`, with anything
+    /// after it as the viewer's text.
+    Command,
     /// Another channel raids with at least this many viewers.
     Raid {
         /// Fewest viewers.
@@ -205,13 +208,29 @@ impl Trigger {
     /// [`crate::dispatch::find_rule`] picks by id.
     pub fn matches(self, happened: Happened) -> bool {
         match (self, happened) {
-            (Self::Follow, Happened::Follow) | (Self::Subscribe, Happened::Subscribe) => true,
+            (Self::Follow, Happened::Follow)
+            | (Self::Subscribe, Happened::Subscribe)
+            | (Self::Command, Happened::Command) => true,
             (Self::Gift { at_least }, Happened::Gift { count }) => count >= at_least,
             (Self::Cheer { at_least }, Happened::Cheer { bits }) => bits >= at_least,
             (Self::Raid { at_least }, Happened::Raid { viewers }) => viewers >= at_least,
             _ => false,
         }
     }
+}
+
+/// The longest chat command, without its `!`.
+pub const MAX_COMMAND: usize = 25;
+
+/// A command as a rule or a chat message writes it, without the `!` in front: `!hat` and `hat`
+/// both give `hat`. `None` for anything that is not one word of letters, digits or `_`.
+pub fn command_word(text: &str) -> Option<String> {
+    let word = text.trim();
+    let word = word.strip_prefix('!').unwrap_or(word);
+    let ok = !word.is_empty()
+        && word.chars().count() <= MAX_COMMAND
+        && word.chars().all(|c| c.is_alphanumeric() || c == '_');
+    ok.then(|| word.to_owned())
 }
 
 /// What happened on the platform, besides a reward.
@@ -234,6 +253,9 @@ pub enum Happened {
         /// Bits.
         bits: u32,
     },
+    /// A viewer wrote a command in chat; the redemption's `reward_title` is the command
+    /// without `!`, its `input` the rest of the message.
+    Command,
     /// A raid came with this many viewers.
     Raid {
         /// Viewers.
@@ -325,6 +347,11 @@ fn is_zero(value: &u32) -> bool {
 }
 
 impl Rule {
+    /// Whether this rule answers the chat command `word` (written without `!`).
+    pub fn matches_command(&self, word: &str) -> bool {
+        command_word(&self.reward).is_some_and(|w| same_text(&w, word))
+    }
+
     /// Whether this rule answers a reward with this id and title.
     pub fn matches_reward(&self, reward_id: &str, reward_title: &str) -> bool {
         let wanted = self.reward.trim();
@@ -336,6 +363,11 @@ impl Rule {
         let reward = self.reward.trim();
         match self.trigger {
             Trigger::Reward if reward.is_empty() => return Err("reward name is empty".into()),
+            Trigger::Command if command_word(reward).is_none() => {
+                return Err(format!(
+                    "a command is 1 to {MAX_COMMAND} letters, digits or _, like !hat"
+                ));
+            }
             Trigger::Gift { at_least }
             | Trigger::Cheer { at_least }
             | Trigger::Raid { at_least }
