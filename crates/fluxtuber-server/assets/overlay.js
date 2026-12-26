@@ -273,13 +273,15 @@ function animate(view, id, now) {
   // talk even if a stray report says so.
   const deafened = presence.deafened.has(id);
   const muted = deafened || presence.muted.has(id);
-  const talking = speaking.has(id) && !muted;
+  const face = ftFace.of(id, now);
+  const talking = (speaking.has(id) || face?.mouthOpen === true) && !muted;
   if (now >= view.nextBlinkAt) {
     view.blinkAt = now;
     view.blinkUntil = now + (fx.blink ? fx.blink.duration_ms : 0);
     view.nextBlinkAt = now + randomBlinkDelay(view.manifest);
   }
-  const eyesOpen = now >= view.blinkUntil;
+  // A tracked face opens and shuts the eyes itself.
+  const eyesOpen = face && face.eyesShut !== null ? !face.eyesShut : now >= view.blinkUntil;
 
   const talkJump = ftBounce.at(view, fx.bounce_on_talk, talking, levels.get(id), now);
   const moodJump = ftBounce.onMood(view, fx, now);
@@ -296,11 +298,12 @@ function animate(view, id, now) {
   // frames a second and costs half as much.
   const still = Math.min(view.nextBlinkAt, view.blinkUntil > now ? view.blinkUntil : Infinity, loud.until);
   let next = bouncing || hopping || shaking || squish.moving ? now : view.moving ? Math.min(now + SWAY_FRAME_MS, still) : still;
+  if (face) next = Math.min(next, face.at + ftFace.FRESH_MS);
   const s = view.scale;
   // A squash keeps the avatar's feet where they are: it is squeezed towards the bottom edge.
   const bottom = squish.height === 1 ? 0 : view.manifest.canvas.height;
   const squash = bottom ? ` translate(0, ${bottom}px) scale(1, ${squish.height}) translate(0, ${-bottom}px)` : "";
-  put(view.canvas, "transform", `translate(${loud.dx * s}px, ${(loud.dy - jump) * s}px) scale(${s})${squash}`);
+  put(view.canvas, "transform", `translate(${loud.dx * s}px, ${(loud.dy - jump) * s}px) scale(${s})${squash}${ftFace.transform(face, view.manifest.canvas)}`);
   const brightness = talking ? (fx.brighten_on_talk ?? 1) : (fx.dim_when_silent ?? 1);
   const costume = view.costume;
   const filters = [brightness === 1 ? "" : `brightness(${brightness})`, costume ? costume.filter : ""];
@@ -553,6 +556,7 @@ function connect() {
     }
     if (ev.t === "level") { levels.set(ev.fluxer_user_id, ev.level); wake(); }
     if (ev.t === "vowel") { vowels.set(ev.fluxer_user_id, ev.vowel); wake(); }
+    if (ev.t === "face") { ftFace.heard(ev, performance.now()); wake(); }
     if (ev.t === "speaking") {
       if (ev.speaking) {
         speaking.add(ev.fluxer_user_id);

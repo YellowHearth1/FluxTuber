@@ -51,6 +51,8 @@ pub struct AppState {
     pub public: crate::public::Public,
     /// The streamer's microphone inside the program.
     pub local_mic: crate::local_mic::LocalMic,
+    /// Face tracking.
+    pub face: crate::face::Face,
     /// This FluxTuber as a guest in a friend's room.
     pub member_link: crate::member_link::MemberLink,
     /// Collabs with other FluxTubers, and this one's instance key.
@@ -99,6 +101,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::fluxer_http::routes())
         .merge(crate::room_http::routes())
         .merge(crate::local_mic_http::routes())
+        .merge(crate::face_http::routes())
         .merge(crate::member_link_http::routes())
         .merge(crate::federation_http::routes())
         .layer(DefaultBodyLimit::max(

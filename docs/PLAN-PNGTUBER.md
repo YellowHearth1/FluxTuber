@@ -43,7 +43,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Drag / spring / stretch physics, motion parent | ◐ (parts trail behind, stretch, turn and spring, also from Plus, Remix and RahiTuber; no turning without trailing, or copying another layer's turning and size) |
 | Appendages (tails, hair, ropes) | ◐ (a part can bend along its length, swing, sag and wag in OBS; the window draws it straight; Remix appendages still come in as plain pictures) |
 | Follow mouse / keyboard / gamepad | ✘ |
-| Face tracking (OpenSeeFace) | ✘ |
+| Face tracking (OpenSeeFace) | ◐ (OpenSeeFace over UDP: blink, mouth, lean and tilt; any camera, also OBS's virtual camera; no recognition inside FluxTuber yet) |
 | Normal-map light, meshes | ✘ |
 | Thrown objects hitting the avatar with physics | ◐ (tomato, bonk as drawn effects; parts marked `hit` are knocked back, also from Remix `can_be_hit`; no real physics) |
 | Move/scale/shake one **part** from outside | ✔ (an effect can move, turn, scale, shake or fade one part, and plays from a reward or the local API) |
@@ -326,7 +326,14 @@ Split into stages A1 to A5 and moved earlier in [editor/ASSEMBLY-EDITOR.md](edit
   camera through OBS) drawing with the same rig crate.
 - Face tracking, both ways the maintainer asked for (2026-12-26): a camera the streamer already
   set up in OBS, and the program's own recognition of eyes and other movements. First idea:
-  OpenSeeFace over UDP (BSD-2 **[gk]**), eye gaze and blink.
+  OpenSeeFace over UDP (BSD-2 **[gk]**), eye gaze and blink. Done 2026-12-26 (`src/face.rs`,
+  `assets/face.js`, the studio's «Камера» page, [guide](guide/face.md)): FluxTuber reads
+  OpenSeeFace's packets on 127.0.0.1 (layout read from its sender and reader, no code taken),
+  and one person's avatar blinks, opens its mouth if chosen, leans and tilts, counted from
+  «Сиджу прямо». OpenSeeFace reads any camera, OBS's virtual camera included, so a camera set
+  up in OBS works. Tried with packets made by a script, not with OpenSeeFace and a camera. Still
+  ahead: recognition inside FluxTuber itself (camera capture and a face model, a new
+  dependency), gaze, and parts that follow the head on their own.
 - Normal-map light, colour-blind helper, trained phoneme profiles.
 - Other voice sources for rooms: Mumble (research first). No Discord integration at all
   (maintainer, 2026-12-26).

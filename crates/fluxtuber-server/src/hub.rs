@@ -104,6 +104,16 @@ pub enum Event {
         fluxer_user_id: String,
         action: fluxtuber_redeems::MoodAction,
     },
+    /// A face tracker saw the person's face (face.rs): eyes shut, mouth open (each `None`
+    /// when it does not follow the face), lean from -1 to 1 and tilt in degrees.
+    Face {
+        fluxer_user_id: String,
+        eyes_shut: Option<bool>,
+        mouth_open: Option<bool>,
+        x: f32,
+        y: f32,
+        tilt: f32,
+    },
     /// One avatar's expression or toggles changed.
     Mood {
         fluxer_user_id: String,
@@ -326,6 +336,19 @@ impl Hub {
             .unwrap_or_else(|p| p.into_inner())
             .clear();
         let _ = self.sender.send(Event::StopEffects);
+    }
+
+    /// Tells the overlays how a tracked face looks now.
+    pub fn face(&self, fluxer_user_id: &str, follow: &crate::face::Follow) {
+        let round = |v: f32| (v * 100.0).round() / 100.0;
+        let _ = self.sender.send(Event::Face {
+            fluxer_user_id: fluxer_user_id.to_owned(),
+            eyes_shut: follow.eyes_shut,
+            mouth_open: follow.mouth_open,
+            x: round(follow.x),
+            y: round(follow.y),
+            tilt: round(follow.tilt),
+        });
     }
 
     /// Takes the costume off one avatar, if it wears one. `false` when it wore none.

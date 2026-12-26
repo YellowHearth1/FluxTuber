@@ -561,6 +561,7 @@ mod avatars;
 mod backup;
 mod collab;
 mod effects;
+mod face;
 mod local_mic;
 mod member_link;
 mod moods;
@@ -570,6 +571,7 @@ mod room;
 
 pub use collab::{CollabView, LinkView, RoomLook};
 pub use effects::{CostumeChoice, EffectSummary, Force};
+pub use face::{FaceSettings, FaceView};
 pub use local_mic::{LocalMicSettings, LocalMicView};
 pub use member_link::{JoinState, JoinView};
 pub use moods::{CommandNames, Look, Mood, ToggleLook, commands as mood_commands};

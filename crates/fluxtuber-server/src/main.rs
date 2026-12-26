@@ -139,6 +139,8 @@ async fn serve(args: Args) -> Result<(), String> {
         public: fluxtuber_server::public::Public::new(args.public_listen, args.trusted_proxy),
         local_mic: fluxtuber_server::local_mic::LocalMic::open(&data_dir)
             .map_err(|e| format!("cannot read the microphone settings: {e}"))?,
+        face: fluxtuber_server::face::Face::open(&data_dir)
+            .map_err(|e| format!("cannot read the face tracking settings: {e}"))?,
         member_link: fluxtuber_server::member_link::MemberLink::open(&data_dir)
             .map_err(|e| format!("cannot read the link to a friend's room: {e}"))?,
         collab: fluxtuber_server::federation::Collab::open(&data_dir)
@@ -146,6 +148,7 @@ async fn serve(args: Args) -> Result<(), String> {
     });
     fluxtuber_server::redeems::start(&state);
     fluxtuber_server::local_mic::apply(&state);
+    fluxtuber_server::face::apply(&state).await;
     fluxtuber_server::member_link::resume(&state);
     fluxtuber_server::federation::start(&state).await;
     state.fluxer.start();

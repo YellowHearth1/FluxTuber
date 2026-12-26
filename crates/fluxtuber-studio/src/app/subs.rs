@@ -81,6 +81,13 @@ impl App {
                 self.client.events_url(),
                 server_events,
             ));
+            // The «Камера» page says how long ago the last face came.
+            if self.page == Page::Face {
+                subs.push(
+                    iced::time::every(Duration::from_secs(1))
+                        .map(|_: Instant| Message::Face(FaceMsg::Tick)),
+                );
+            }
             // The loudness bar on the «Мікрофон» page moves about seven times a second.
             if self.page == Page::Mic {
                 subs.push(

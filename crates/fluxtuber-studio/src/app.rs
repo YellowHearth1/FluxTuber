@@ -8,6 +8,7 @@ mod costumes;
 mod deck;
 mod editor;
 mod effects;
+mod face;
 mod fluxer;
 mod fx_editor;
 mod guide;
@@ -56,6 +57,7 @@ pub use editor::{
     problem_text as editor_problem,
 };
 pub use effects::EffectsMsg;
+pub use face::FaceMsg;
 pub use fluxer::FluxerMsg;
 pub use fx_editor::{FxEditor, FxMsg, fields as fx_fields, is_text_field as fx_is_text};
 pub use join::JoinMsg;
@@ -121,6 +123,7 @@ pub struct App {
     pub(crate) room: room::Form,
     pub(crate) local_mic: local_mic::Form,
     pub(crate) deck: deck::Form,
+    pub(crate) face: face::Form,
     pub(crate) join: join::Form,
     pub(crate) collab: collab::Form,
     pub(crate) rules: rules::Form,
@@ -182,6 +185,8 @@ pub enum Message {
     LocalMic(LocalMicMsg),
     /// «Пульт».
     Deck(DeckMsg),
+    /// «Камера».
+    Face(FaceMsg),
     /// Joining a friend's room from the program.
     Join(JoinMsg),
     /// Collabs with other FluxTubers.
@@ -265,6 +270,7 @@ impl App {
             room: room::Form::default(),
             local_mic: local_mic::Form::default(),
             deck: deck::Form::default(),
+            face: face::Form::default(),
             join: join::Form::default(),
             collab: collab::Form::default(),
             rules: rules::Form::default(),
@@ -335,7 +341,12 @@ impl App {
                 self.collab.made = None;
                 self.collab.look = None;
                 self.deck.listening = None;
-                Task::batch([self.refresh(), to_top()])
+                let face = if page == Page::Face {
+                    self.update_face(FaceMsg::Tick)
+                } else {
+                    Task::none()
+                };
+                Task::batch([self.refresh(), to_top(), face])
             }
             Message::SetMode(mode) => {
                 self.prefs.mode = mode;
@@ -404,6 +415,7 @@ impl App {
             Message::Room(m) => self.update_room(m),
             Message::LocalMic(m) => self.update_local_mic(m),
             Message::Deck(m) => self.update_deck(m),
+            Message::Face(m) => self.update_face(m),
             Message::Join(m) => self.update_join(m),
             Message::Collab(m) => self.update_collab(m),
             Message::Settings(m) => self.update_settings(m),

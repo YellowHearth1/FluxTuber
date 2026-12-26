@@ -1,0 +1,175 @@
+//! Face tracking: OpenSeeFace packets on the chosen UDP port move the chosen person's avatar,
+//! and «Сиджу прямо» keeps the head as it is now.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use fluxtuber_redeems::twitch::Endpoints;
+use fluxtuber_server::autostart::Unavailable;
+use fluxtuber_server::config::AccessMode;
+use fluxtuber_server::http::{AppState, router};
+use fluxtuber_server::hub::{Event, Hub};
+use fluxtuber_server::library::Library;
+use fluxtuber_server::redeems::Redeems;
+use serde_json::{Value, json};
+use tokio::net::TcpListener;
+use tokio::sync::RwLock;
+
+async fn start(dir: &std::path::Path) -> (String, Arc<AppState>) {
+    let state = Arc::new(AppState {
+        library: RwLock::new(Library::open(dir).expect("library")),
+        hub: Hub::new(),
+        access: AccessMode::Private,
+        public_host: None,
+        redeems: Redeems::open(dir, Endpoints::default()).expect("redeems"),
+        fluxer: fluxtuber_server::fluxer::Fluxer::open(dir).expect("fluxer"),
+        autostart: Err(Unavailable::Container),
+        room: fluxtuber_server::room::RoomStore::open(dir).expect("room"),
+        public: Default::default(),
+        local_mic: Default::default(),
+        face: fluxtuber_server::face::Face::open(dir).expect("face"),
+        member_link: Default::default(),
+        collab: Default::default(),
+    });
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let serving = state.clone();
+    tokio::spawn(async move { axum::serve(listener, router(serving)).await.expect("serve") });
+    (format!("127.0.0.1:{}", addr.port()), state)
+}
+
+/// One face as OpenSeeFace sends it: 1785 bytes, with the eyes at 20, the 3D fit at 28, the
+/// angles at 49 and `mouth_open` among the last 14 floats.
+fn face_packet(eyes: [f32; 2], euler: [f32; 3], mouth: f32) -> Vec<u8> {
+    let mut b = vec![0u8; 1785];
+    let mut put = |at: usize, v: f32| b[at..at + 4].copy_from_slice(&v.to_le_bytes());
+    put(20, eyes[0]);
+    put(24, eyes[1]);
+    for (i, v) in euler.iter().enumerate() {
+        put(49 + 4 * i, *v);
+    }
+    put(1785 - 56 + 4 * 12, mouth);
+    b[28] = 1;
+    b
+}
+
+fn free_udp_port() -> u16 {
+    std::net::UdpSocket::bind("127.0.0.1:0")
+        .expect("udp")
+        .local_addr()
+        .expect("addr")
+        .port()
+}
+
+async fn next_face(events: &mut tokio::sync::broadcast::Receiver<Event>) -> Event {
+    loop {
+        let event = tokio::time::timeout(Duration::from_secs(5), events.recv())
+            .await
+            .expect("a face in time")
+            .expect("events open");
+        if matches!(event, Event::Face { .. }) {
+            return event;
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_tracker_moves_the_chosen_avatar() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (host, state) = start(dir.path()).await;
+    let http = reqwest::Client::new();
+    let port = free_udp_port();
+    let put: Value = http
+        .put(format!("http://{host}/api/face"))
+        .json(&json!({ "enabled": true, "person": "42", "port": port, "mouth": true }))
+        .send()
+        .await
+        .expect("put")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(put["status"]["listening"], true, "{put}");
+
+    // Nothing came yet, so there is no straight pose to take.
+    let early = http
+        .post(format!("http://{host}/api/face/straight"))
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(early.status(), 409);
+
+    let mut events = state.hub.subscribe();
+    let tracker = std::net::UdpSocket::bind("127.0.0.1:0").expect("tracker");
+    tracker
+        .send_to(
+            &face_packet([0.1, 0.1], [-178.0, 10.0, 90.0], 0.7),
+            ("127.0.0.1", port),
+        )
+        .expect("send");
+    match next_face(&mut events).await {
+        Event::Face {
+            fluxer_user_id,
+            eyes_shut,
+            mouth_open,
+            tilt,
+            ..
+        } => {
+            assert_eq!(fluxer_user_id, "42");
+            assert_eq!(eyes_shut, Some(true));
+            assert_eq!(mouth_open, Some(true));
+            assert_eq!(tilt, 0.0);
+        }
+        other => panic!("{other:?}"),
+    }
+    // The settings window sees that a face came.
+    let view: Value = http
+        .get(format!("http://{host}/api/face"))
+        .send()
+        .await
+        .expect("get")
+        .json()
+        .await
+        .expect("json");
+    assert!(view["status"]["seen_ms_ago"].as_u64().is_some(), "{view}");
+
+    let straight: Value = http
+        .post(format!("http://{host}/api/face/straight"))
+        .send()
+        .await
+        .expect("post")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(straight["settings"]["straight"]["yaw"], 10.0, "{straight}");
+    // Saved: a new start reads it back.
+    let again = fluxtuber_server::face::Face::open(dir.path()).expect("reopen");
+    assert_eq!(again.settings().straight.yaw, 10.0);
+
+    // From straight on, the same head no longer leans.
+    tracker
+        .send_to(
+            &face_packet([1.0, 1.0], [-178.0, 10.0, 90.0], 0.0),
+            ("127.0.0.1", port),
+        )
+        .expect("send");
+    match next_face(&mut events).await {
+        Event::Face { x, eyes_shut, .. } => {
+            assert_eq!(x, 0.0);
+            assert_eq!(eyes_shut, Some(false));
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn a_bad_port_is_refused() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (host, _state) = start(dir.path()).await;
+    let r = reqwest::Client::new()
+        .put(format!("http://{host}/api/face"))
+        .json(&json!({ "enabled": true, "person": "42", "port": 80 }))
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(r.status(), 400);
+}

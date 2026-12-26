@@ -11,6 +11,8 @@ pub mod config;
 pub mod costume_choice;
 pub mod effects_http;
 pub mod effects_lib;
+pub mod face;
+pub mod face_http;
 pub mod federation;
 pub mod federation_http;
 pub mod fluxer;

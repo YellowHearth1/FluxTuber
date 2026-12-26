@@ -13,6 +13,7 @@ mod deck;
 mod effect_weight;
 mod effect_wizard;
 mod effects;
+mod face;
 mod fx_editor;
 mod join;
 mod links;
@@ -52,6 +53,8 @@ pub enum Page {
     Mic,
     /// The OBS link.
     Obs,
+    /// Face tracking with a camera.
+    Face,
     /// People and their avatars.
     Avatars,
     /// Tiles and key combinations that switch looks, the microphone and effects.
@@ -70,10 +73,11 @@ pub enum Page {
 
 impl Page {
     /// Menu order: the order a beginner sets things up.
-    pub const MENU: [Page; 11] = [
+    pub const MENU: [Page; 12] = [
         Page::Start,
         Page::Voice,
         Page::Mic,
+        Page::Face,
         Page::Obs,
         Page::Avatars,
         Page::Deck,
@@ -91,6 +95,7 @@ impl Page {
             "voice" | "fluxer" => Page::Voice,
             "mic" => Page::Mic,
             "obs" => Page::Obs,
+            "face" | "camera" => Page::Face,
             "avatars" => Page::Avatars,
             "deck" | "pult" => Page::Deck,
             "room" => Page::Room,
@@ -110,6 +115,7 @@ pub fn menu_label(page: Page) -> String {
         Page::Voice => t!("page-voice"),
         Page::Mic => t!("page-mic"),
         Page::Obs => t!("page-obs"),
+        Page::Face => t!("page-face"),
         Page::Avatars => t!("page-avatars"),
         Page::Deck => t!("page-deck"),
         Page::Room => t!("page-room"),
@@ -168,6 +174,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
             Page::Voice => voice::view(app),
             Page::Mic => mic::view(app),
             Page::Obs => obs::view(app),
+            Page::Face => face::view(app),
             Page::Avatars => avatars::view(app),
             Page::Deck => deck::view(app),
             Page::Room => room::view(app),

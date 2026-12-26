@@ -36,6 +36,7 @@ async fn start_with_state(dir: &std::path::Path) -> (String, Arc<AppState>) {
         room: fluxtuber_server::room::RoomStore::open(dir).expect("room"),
         public: Default::default(),
         local_mic: Default::default(),
+        face: Default::default(),
         member_link: Default::default(),
         collab: Default::default(),
     });

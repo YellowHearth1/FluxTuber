@@ -24,10 +24,11 @@ vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "costumes.
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "bounce.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "motion.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "mouths.js"), "utf8"), ctx);
+vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "face.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "bend.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "overlay-options.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "overlay.js"), "utf8") +
-  "\n;globalThis.__t = { animate, setPresence: (p) => readPresence(p), setSpeaking: (s) => { speaking = new Set(s); } };", ctx);
+  "\n;globalThis.__t = { animate, setPresence: (p) => readPresence(p), setSpeaking: (s) => { speaking = new Set(s); }, ftFace };", ctx);
 const t = ctx.__t;
 function framesView(keys) {
   const frames = {};
@@ -105,6 +106,24 @@ rigCase("rig deafened counts as muted", { deafened: ["1"] }, "body,mic_off,deaf"
   say("loudness: stands at the level", round(at("loudness", true, 0.6, 1016, l)), "6");
   for (let ms = 1016; ms <= 2000; ms += 16) at("loudness", false, 0.6, ms, l);
   say("loudness: down when quiet", round(at("loudness", false, 0.6, 2016, l)), "0");
+}
+
+// A tracked face (face.js): shut eyes show the blink frame at once, an open mouth talks
+// without a sound, the avatar leans; a face not seen for a second counts no more.
+{
+  t.setPresence({ active: true, in_voice: ["1"] }); t.setSpeaking([]);
+  const v = framesView(["idle", "talk", "blink", "talk_blink"]);
+  v.manifest.canvas = { width: 200, height: 400 };
+  t.ftFace.heard({ fluxer_user_id: "1", eyes_shut: true, mouth_open: null, x: 1, y: 0, tilt: 10 }, 0);
+  t.animate(v, "1", 10);
+  say("face: shut eyes blink", shown(v), "blink");
+  say("face: leans and tilts", v.canvas.style.transform.includes("translate(8px, 0px)") && v.canvas.style.transform.includes("rotate(10deg)"), true);
+  t.ftFace.heard({ fluxer_user_id: "1", eyes_shut: false, mouth_open: true, x: 0, y: 0, tilt: 0 }, 20);
+  t.animate(v, "1", 30);
+  say("face: an open mouth talks", shown(v), "talk");
+  say("face: straight again", v.canvas.style.transform, "translate(0px, 0px) scale(1)");
+  t.animate(v, "1", 1500);
+  say("face: an old face counts no more", shown(v), "idle");
 }
 
 // The squash on a blink: down to 1 / 1.2 at once, up to 1.2 after a quarter second, back to 1.

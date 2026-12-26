@@ -126,6 +126,7 @@ pub async fn start_named(
         room: fluxtuber_server::room::RoomStore::open(dir).expect("room"),
         public,
         local_mic: Default::default(),
+        face: Default::default(),
         member_link: fluxtuber_server::member_link::MemberLink::open(dir).expect("link"),
         collab: fluxtuber_server::federation::Collab::open(dir).expect("key"),
     });

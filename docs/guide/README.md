@@ -13,6 +13,7 @@ say so where it matters.
 6. [Control from other programs: hotkeys, Stream Deck, scripts](control.md)
 7. [Room for friends: letting friends in from the internet](room.md)
 8. [Other ways to open the room's door: a VPS, an SSH tunnel, Cloudflare](room-ways.md)
+9. [Camera: the avatar blinks and leans with you](face.md)
 
 Installing the program itself: [install guide](../INSTALL.md).
 

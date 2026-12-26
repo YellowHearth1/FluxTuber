@@ -1150,3 +1150,27 @@ deck-take-off = Take costume off
 deck-mic-flip = Microphone off / on
 deck-mic-hold = Hold to talk
 deck-stop-effects = Stop effects
+
+## «Камера»
+page-face = Camera
+face-hint = A camera can drive the avatar: it blinks when you blink, leans with your head and, if you like, opens its mouth with yours. A separate free program, OpenSeeFace, watches your face, and FluxTuber listens to what it sees. The camera picture itself goes nowhere.
+face-how = How to switch it on
+face-how-1 = 1. Download OpenSeeFace from GitHub (emilianavt/OpenSeeFace) and run uv sync --locked in its folder.
+face-how-2 = 2. Start it with the command below. The number after -c is the camera: 0 is /dev/video0, 1 is /dev/video1 and so on.
+face-copy-command = Copy the command
+face-how-obs = A camera you already set up in OBS works too: switch on the Virtual Camera in OBS, and one more camera shows in ls /dev/video*. Put its number after -c.
+face-how-3 = 3. Here, choose whose avatar follows the face and tick the box.
+face-person = Whose avatar follows the face
+face-enabled = Follow the face
+face-off = Off.
+face-waiting = Waiting for OpenSeeFace. Check that it runs and sees a face.
+face-seen = The face is seen.
+face-lost = No face seen for { $s } s.
+face-error = Cannot listen: { $detail }
+face-eyes = The avatar blinks with you
+face-mouth = The avatar opens its mouth with you, even with no sound
+face-mirror = As in a mirror
+face-strength = How far the avatar leans with your head: { $pct } %
+face-straight = I sit straight
+face-straight-hint = Sit as you usually sit, look at the camera and press «I sit straight». The avatar leans from that position.
+face-port = The port OpenSeeFace sends to (usually 11573)
