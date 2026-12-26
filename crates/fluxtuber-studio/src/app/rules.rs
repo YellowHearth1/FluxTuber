@@ -164,7 +164,11 @@ pub fn problem(open: &Open) -> Option<Problem> {
     if open.rule.effect.is_none() && open.rule.mood.is_none() {
         return Some(Problem::NoAction);
     }
-    if open.rule.mood.as_ref().is_some_and(|m| !m.next_avatar)
+    if open
+        .rule
+        .mood
+        .as_ref()
+        .is_some_and(|m| !m.next_avatar && !m.take_off)
         && mood_name(open.rule.mood.as_ref()).is_empty()
     {
         return Some(Problem::NoMoodName);
@@ -200,6 +204,9 @@ async fn try_mood(
 ) -> Result<(), ApiError> {
     if mood.next_avatar {
         return client.clone().next_avatar(id.to_owned()).await;
+    }
+    if mood.take_off {
+        return client.clone().take_off_costume(id.to_owned()).await;
     }
     let result = match (&mood.expression, &mood.toggle) {
         (Some(name), _) => {

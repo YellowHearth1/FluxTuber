@@ -27,6 +27,7 @@ fn kind_name(kind: MoodKind) -> String {
         MoodKind::ToggleOn => t!("rule-mood-toggle-on"),
         MoodKind::ToggleOff => t!("rule-mood-toggle-off"),
         MoodKind::NextAvatar => t!("rule-mood-next-avatar"),
+        MoodKind::TakeOff => t!("rule-mood-take-off"),
     }
 }
 
@@ -85,6 +86,11 @@ pub fn view<'a>(open: &Open, app: &'a App) -> Element<'a, Message> {
         |k| msg(RulesMsg::MoodKind(k)),
     ),]
     .spacing(size::S);
+    if kind == MoodKind::TakeOff {
+        return part
+            .push(widgets::muted(t!("rule-mood-take-off-hint"), c))
+            .into();
+    }
     if kind != MoodKind::NextAvatar {
         part = part.push(widgets::muted(t!("rule-mood-hint"), c));
     }

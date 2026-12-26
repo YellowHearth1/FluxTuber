@@ -56,6 +56,10 @@ pub async fn apply(state: &Arc<AppState>, target: &str, action: &MoodAction) {
     if action.next_avatar {
         return next_avatar(state, target, action.seconds).await;
     }
+    if action.take_off {
+        state.hub.take_off_costume(target);
+        return;
+    }
     let Some(manifest) = manifest_of(state, target).await else {
         // Not on this room's list: someone from a linked room, whose own room decides.
         state.hub.ask_mood(target, action.clone());

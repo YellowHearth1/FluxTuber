@@ -38,6 +38,7 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/api/people/{id}/groups/{group}/next", post(next_in_group))
         .route("/api/people/{id}/avatar", put(set_avatar))
         .route("/api/people/{id}/avatar/next", post(next_avatar))
+        .route("/api/people/{id}/costume/off", post(costume_off))
 }
 
 #[derive(Deserialize)]
@@ -47,6 +48,17 @@ struct AvatarBody {
 
 /// Puts another avatar from the library on someone on the list. The old avatar's expression
 /// and toggles do not carry over.
+/// `POST /api/people/{id}/costume/off`: takes the person's costume off now, such as one put on
+/// "until I take it off".
+async fn costume_off(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    let id = crate::http::stored_id(&state, id);
+    if !crate::library::valid_fluxer_id(&id) {
+        return crate::http::bad_fluxer_id();
+    }
+    let worn = state.hub.take_off_costume(&id);
+    Json(serde_json::json!({ "worn": worn })).into_response()
+}
+
 async fn set_avatar(
     State(state): State<Arc<AppState>>,
     Path(id): Path<String>,

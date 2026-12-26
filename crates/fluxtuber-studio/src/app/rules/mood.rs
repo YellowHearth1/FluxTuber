@@ -11,21 +11,25 @@ pub enum MoodKind {
     ToggleOff,
     /// The person's next avatar to switch to.
     NextAvatar,
+    /// Take off the costume the person wears now.
+    TakeOff,
 }
 
 impl MoodKind {
-    pub const ALL: [MoodKind; 5] = [
+    pub const ALL: [MoodKind; 6] = [
         MoodKind::Nothing,
         MoodKind::Expression,
         MoodKind::ToggleOn,
         MoodKind::ToggleOff,
         MoodKind::NextAvatar,
+        MoodKind::TakeOff,
     ];
 
     pub fn of(mood: Option<&MoodAction>) -> Self {
         match mood {
             None => MoodKind::Nothing,
             Some(m) if m.next_avatar => MoodKind::NextAvatar,
+            Some(m) if m.take_off => MoodKind::TakeOff,
             Some(m) if m.toggle.is_none() => MoodKind::Expression,
             Some(m) if m.on => MoodKind::ToggleOn,
             Some(_) => MoodKind::ToggleOff,
@@ -61,6 +65,10 @@ pub fn remood(mood: Option<&MoodAction>, kind: MoodKind) -> Option<MoodAction> {
         MoodKind::NextAvatar => Some(MoodAction {
             next_avatar: true,
             seconds,
+            ..MoodAction::default()
+        }),
+        MoodKind::TakeOff => Some(MoodAction {
+            take_off: true,
             ..MoodAction::default()
         }),
         MoodKind::Expression => Some(MoodAction {

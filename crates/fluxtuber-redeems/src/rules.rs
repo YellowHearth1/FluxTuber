@@ -35,6 +35,9 @@ pub struct MoodAction {
     /// Put on the person's next avatar to switch to (their `wardrobe` on the list) instead.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub next_avatar: bool,
+    /// Take off the costume the person wears now, such as one put on "until I take it off".
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub take_off: bool,
     /// Go back to how it was after this many seconds; 0 keeps the change.
     #[serde(default)]
     pub seconds: u32,
@@ -47,6 +50,7 @@ impl Default for MoodAction {
             toggle: None,
             on: true,
             next_avatar: false,
+            take_off: false,
             seconds: 0,
         }
     }
@@ -59,6 +63,14 @@ impl MoodAction {
                 && n.bytes()
                     .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
         };
+        if self.take_off {
+            if self.expression.is_some() || self.toggle.is_some() || self.next_avatar {
+                return Err(
+                    "a rule changes an expression, a toggle or the avatar, only one".into(),
+                );
+            }
+            return Ok(());
+        }
         match (&self.expression, &self.toggle, self.next_avatar) {
             (Some(n), None, false) | (None, Some(n), false) if name_ok(n) => {}
             (None, None, true) => {}

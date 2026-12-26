@@ -407,11 +407,20 @@ const ftEffects = (() => {
     for (const a of sounds.splice(0)) a.pause();
   }
 
+  // Takes the costume off one avatar now, the way it was put on.
+  function takeOff(root) {
+    const timer = costumes.get(root);
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    costumes.delete(root);
+    if (root.ftAvatar) root.ftAvatar.takeOff();
+  }
+
   function configure(options) {
     Object.assign(settings, options);
   }
 
-  return { play, resume, stopAll, configure };
+  return { play, resume, stopAll, takeOff, configure };
 })();
 
 if (typeof module !== "undefined") module.exports = ftEffects;

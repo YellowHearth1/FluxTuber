@@ -66,6 +66,14 @@ impl Client {
         Self::reply::<serde_json::Value>(reply).await.map(|_| ())
     }
 
+    /// Takes the costume off one person now.
+    pub async fn take_off_costume(self, person: String) -> Result<(), ApiError> {
+        let path = format!("/api/people/{person}/costume/off");
+        self.post::<serde_json::Value>(&path, serde_json::Value::Null)
+            .await
+            .map(|_| ())
+    }
+
     /// Puts on the person's next avatar to switch to, round their list.
     pub async fn next_avatar(self, person: String) -> Result<(), ApiError> {
         let url = format!("{}/api/people/{person}/avatar/next", self.base);

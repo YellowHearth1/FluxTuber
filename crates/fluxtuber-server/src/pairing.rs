@@ -117,18 +117,20 @@ fn room_for(all: &HashMap<String, Pair>, from: std::net::IpAddr) -> Option<Strin
         *counts.entry(p.from).or_default() += 1;
     }
     *counts.entry(from).or_default() += 1;
-    let busiest = counts
-        .into_iter()
-        // On a tie someone else's goes, so a newcomer never waits for room.
-        .max_by_key(|(at, n)| (*n, *at != from))
-        .map(|(at, _)| at)?;
-    let oldest = |of: Option<std::net::IpAddr>| {
-        all.iter()
-            .filter(|(_, p)| of.is_none_or(|at| p.from == at))
-            .min_by_key(|(_, p)| p.until)
-            .map(|(k, _)| k.clone())
-    };
-    oldest(Some(busiest)).or_else(|| oldest(None))
+    let most = counts.values().copied().max()?;
+    let tied: Vec<std::net::IpAddr> = counts
+        .iter()
+        .filter(|(_, n)| **n == most)
+        .map(|(at, _)| *at)
+        .collect();
+    // On a tie someone else's goes, so a newcomer never waits for room.
+    let others: Vec<std::net::IpAddr> = tied.iter().copied().filter(|at| *at != from).collect();
+    let pick = if others.is_empty() { tied } else { others };
+    all.iter()
+        .filter(|(_, p)| pick.contains(&p.from))
+        .min_by_key(|(_, p)| p.until)
+        .or_else(|| all.iter().min_by_key(|(_, p)| p.until))
+        .map(|(k, _)| k.clone())
 }
 
 /// An invite token as the door accepts it in an address.

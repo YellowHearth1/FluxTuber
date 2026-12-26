@@ -94,6 +94,8 @@ pub enum Event {
     },
     /// Stop every effect now and drop the waiting ones.
     StopEffects,
+    /// Take the costume off one avatar now.
+    CostumeOff { fluxer_user_id: String },
     /// Who is in the streamer's voice channel changed.
     Presence(Presence),
     /// A rule asks to change the expression or a toggle of a person whose avatar lives in a
@@ -326,6 +328,21 @@ impl Hub {
         let _ = self.sender.send(Event::StopEffects);
     }
 
+    /// Takes the costume off one avatar, if it wears one. `false` when it wore none.
+    pub fn take_off_costume(&self, fluxer_user_id: &str) -> bool {
+        let worn = self
+            .costumes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(fluxer_user_id)
+            .is_some();
+        // Sent either way: a costume the server does not keep (a short one) comes off too.
+        let _ = self.sender.send(Event::CostumeOff {
+            fluxer_user_id: fluxer_user_id.to_owned(),
+        });
+        worn
+    }
+
     /// Costumes being worn now, with what is left of them; ones that came off are forgotten.
     pub fn costumes_now(&self) -> Vec<Worn> {
         let now = Instant::now();
@@ -545,6 +562,34 @@ mod tests {
         assert!(json.get("costume_ms").is_none());
         hub.stop_effects();
         assert!(hub.costumes_now().is_empty());
+    }
+
+    #[test]
+    fn one_costume_comes_off_and_the_overlays_hear_it() {
+        let hub = Hub::new();
+        let mut events = hub.subscribe();
+        hub.play_effect("1", play(Some(60_000)));
+        hub.play_effect("2", play(Some(60_000)));
+        assert!(hub.take_off_costume("1"));
+        assert!(!hub.take_off_costume("1"), "nothing left to take off");
+        let worn: Vec<String> = hub
+            .costumes_now()
+            .into_iter()
+            .map(|w| w.fluxer_user_id)
+            .collect();
+        assert_eq!(worn, ["2"]);
+        let offs = std::iter::from_fn(|| events.try_recv().ok())
+            .filter(|e| matches!(e, Event::CostumeOff { fluxer_user_id } if fluxer_user_id == "1"))
+            .count();
+        assert_eq!(offs, 2, "sent also when the server kept none");
+        let json = serde_json::to_value(Event::CostumeOff {
+            fluxer_user_id: "1".into(),
+        })
+        .expect("json");
+        assert_eq!(
+            json,
+            serde_json::json!({"t": "costume_off", "fluxer_user_id": "1"})
+        );
     }
 
     #[test]

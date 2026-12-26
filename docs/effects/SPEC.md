@@ -740,7 +740,8 @@ runs with plain Python 3 (`python3 -I tools/check_effects.py builtin examples`).
 
 - Built-in sounds: do you want any (they need a licence that allows streaming), or only sounds
   you add yourself?
-- «Поки не зніму» costumes: should a viewer be able to take a costume off with another reward
-  (an effect with an empty costume), or only the streamer?
+- «Поки не зніму» costumes, answered 2026-12-26: the streamer chooses. A rule's mood action
+  `take_off` takes the worn costume off (`POST /api/people/{id}/costume/off` does it by hand), so
+  a reward, a chat command, a SyrnykCast donation or nothing but the streamer can take it off.
 - Should a miss sometimes hit **another** avatar standing next to the target (fun on group
   streams, but it may surprise friends)? Default in this spec: no.

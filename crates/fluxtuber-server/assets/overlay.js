@@ -547,6 +547,10 @@ function connect() {
       if (view) ftEffects.play(view.root, ev.effect, ev.viewer, SHOW_NAMES, { seed: ev.seed, hits: ev.hits, params: ev.params, target: view.name, input: ev.input || "", costume: ev.costume }).catch(console.warn);
     }
     if (ev.t === "stop_effects") ftEffects.stopAll();
+    if (ev.t === "costume_off") {
+      const view = people.get(ev.fluxer_user_id);
+      if (view) ftEffects.takeOff(view.root);
+    }
     if (ev.t === "level") { levels.set(ev.fluxer_user_id, ev.level); wake(); }
     if (ev.t === "vowel") { vowels.set(ev.fluxer_user_id, ev.vowel); wake(); }
     if (ev.t === "speaking") {
