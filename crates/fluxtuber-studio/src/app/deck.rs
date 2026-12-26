@@ -10,7 +10,9 @@ use iced::keyboard::key::Physical;
 
 use super::{App, Message};
 use crate::deck::{Action, Combo};
+use crate::global_keys::Heard;
 use crate::i18n::t;
+use crate::widgets::Tone;
 
 /// What the pult page keeps while it is open.
 #[derive(Debug, Default)]
@@ -23,7 +25,7 @@ pub struct Form {
     pub held: Vec<String>,
     /// What the last new combination did, shown where the waiting line was, so the tiles
     /// do not move.
-    pub said: Option<String>,
+    pub said: Option<(String, Tone)>,
 }
 
 /// Pult messages.
@@ -46,6 +48,10 @@ pub enum DeckMsg {
     KeyDown(Physical, Modifiers, bool),
     /// A key came up.
     KeyUp(Physical),
+    /// A combination heard while another window is in front.
+    Heard(crate::global_keys::Heard),
+    /// Switch combinations outside the window on or off.
+    Everywhere(bool),
 }
 
 impl App {
@@ -99,29 +105,48 @@ impl App {
                 if repeat {
                     return Task::none();
                 }
-                let Some(b) = self.prefs.keys.find(&combo).cloned() else {
-                    return Task::none();
-                };
-                if b.action == Action::MicHold {
-                    self.hold(b.person, true)
-                } else {
-                    self.run_tile(b.person, b.action)
-                }
+                self.pressed(&combo)
             }
-            DeckMsg::KeyUp(physical) => {
-                let Some(combo) = Combo::of(&physical, Modifiers::empty()) else {
-                    return Task::none();
-                };
-                let people: Vec<String> = self
-                    .prefs
-                    .keys
-                    .held_by(&combo.key)
-                    .map(|b| b.person.clone())
-                    .filter(|p| self.deck.held.contains(p))
-                    .collect();
-                Task::batch(people.into_iter().map(|p| self.hold(p, false)))
+            DeckMsg::KeyUp(physical) => match Combo::of(&physical, Modifiers::empty()) {
+                Some(combo) => self.key_up(&combo.key),
+                None => Task::none(),
+            },
+            DeckMsg::Heard(Heard::Down(combo)) => self.pressed(&combo),
+            DeckMsg::Heard(Heard::Up(key)) => self.key_up(&key),
+            DeckMsg::Heard(Heard::Taken(combo)) => {
+                self.deck.said = Some((t!("deck-key-taken", keys = combo.label()), Tone::Wait));
+                Task::none()
+            }
+            DeckMsg::Everywhere(on) => {
+                self.prefs.keys_everywhere = on;
+                self.prefs.save();
+                Task::none()
             }
         }
+    }
+
+    /// A combination went down: its tile acts.
+    fn pressed(&mut self, combo: &Combo) -> Task<Message> {
+        let Some(b) = self.prefs.keys.find(combo).cloned() else {
+            return Task::none();
+        };
+        if b.action == Action::MicHold {
+            self.hold(b.person, true)
+        } else {
+            self.run_tile(b.person, b.action)
+        }
+    }
+
+    /// A key came up: push-to-talk held by it lets go.
+    fn key_up(&mut self, key: &str) -> Task<Message> {
+        let people: Vec<String> = self
+            .prefs
+            .keys
+            .held_by(key)
+            .map(|b| b.person.clone())
+            .filter(|p| self.deck.held.contains(p))
+            .collect();
+        Task::batch(people.into_iter().map(|p| self.hold(p, false)))
     }
 
     fn bind(&mut self, person: String, action: Action, combo: Combo) -> Task<Message> {
@@ -129,14 +154,15 @@ impl App {
         let taken = self.prefs.keys.set(&person, action, combo);
         self.prefs.save();
         self.error = None;
-        self.deck.said = Some(match taken {
+        let said = match taken {
             Some(b) => t!(
                 "deck-key-moved",
                 keys = label,
                 from = self.tile_name(&b.action)
             ),
             None => t!("deck-key-set", keys = label),
-        });
+        };
+        self.deck.said = Some((said, Tone::Good));
         Task::none()
     }
 

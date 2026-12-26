@@ -10,6 +10,7 @@ mod costume_edit;
 mod deck;
 mod effect_template;
 mod fx_layers;
+mod global_keys;
 mod i18n;
 mod look_edit;
 mod pages;

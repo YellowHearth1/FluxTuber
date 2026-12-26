@@ -70,6 +70,14 @@ pub struct Prefs {
     /// The pult's key combinations.
     #[serde(default)]
     pub keys: crate::deck::Keys,
+    /// Combinations with Ctrl, Alt, Super or their own keys work while another window is in
+    /// front, where the desktop allows it (X11).
+    #[serde(default = "yes")]
+    pub keys_everywhere: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// Choices that go into the OBS link.
@@ -223,6 +231,7 @@ impl Default for Prefs {
             obs: ObsOptions::default(),
             way: Way::default(),
             keys: crate::deck::Keys::default(),
+            keys_everywhere: true,
         }
     }
 }

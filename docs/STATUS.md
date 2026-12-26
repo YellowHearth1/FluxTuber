@@ -114,8 +114,10 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   in, and RahiTuber states come along as toggles and expressions. A rule can also play by itself
   on a timer, every so many seconds give or take a few. The studio's «Пульт» page has a tile for
   each of these with a key combination the streamer sets; the combinations work while the
-  FluxTuber window is in front, tried on X11 (Xvfb) on 2026-12-26. Still missing: global
-  hotkeys while another window is in front.
+  FluxTuber window is in front, and on X11 those with Ctrl, Alt, Super, F1 to F24 or the number
+  pad also while another window is in front; tried on X11 (Xvfb) on 2026-12-26, push-to-talk
+  included. Still missing: keys outside the window on Wayland, where the compositor's hotkeys
+  run the commands instead.
 - **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
   tinted or go round the rainbow, and sprite sheets play, from the start each time a part appears if wanted (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).

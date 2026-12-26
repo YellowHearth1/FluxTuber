@@ -16,8 +16,14 @@ another tile had it, the window says which one lost it. Escape stops waiting, "R
 combination away.
 
 Combinations are kept by the place of the key, so they work in any keyboard layout, on X11 and
-on Wayland alike. They work while the FluxTuber window is in front. For keys that also work
-while you are in a game or in OBS, put the commands of this guide into your desktop's hotkeys.
+on Wayland alike. In the FluxTuber window they all work. On X11, combinations with Ctrl, Alt or
+Super, and F1 to F24 and the number pad keys, also work while a game or OBS is in front (the
+"Keys work outside the FluxTuber window too" box under the tiles). A plain letter without Ctrl,
+Alt or Super stays in the window, so typing elsewhere is never in the way. When another program
+already holds a combination, the window says so.
+
+Wayland lets no program hear keys pressed in another window. There, put the commands of this
+guide into your compositor's hotkeys and the keys work everywhere.
 
 All examples below use `curl` on the same computer as FluxTuber, at `http://127.0.0.1:7878`.
 If FluxTuber runs with another `--listen`, use your address.

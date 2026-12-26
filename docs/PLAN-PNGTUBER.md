@@ -349,7 +349,10 @@ the Fluxer use case, where viewers can affect both the streamer's and their frie
 1. Answered 2026-12-26: key combinations the user sets in the program, plus clickable tiles in
    the program for the same actions; the commands for compositors and Stream Decks stay.
    Done 2026-12-26: the studio's «Пульт» page (tiles, combinations kept by key place in
-   `studio.json`). Global keys while another window is in front are still ahead (§3.7).
+   `studio.json`). On X11 the combinations with Ctrl, Alt, Super or their own keys (F1 to F24,
+   number pad) also work while another window is in front, through a key grab with `x11rb`
+   (=0.13.2, the version the window toolkit already uses). Wayland: the compositor's own
+   hotkeys with the commands; the GlobalShortcuts portal is still ahead (§3.7).
 2. Stage E: will rooms usually run on someone's home PC (same network or tunnel) or on a VPS?
 3. Answered 2026-12-26: no Discord support.
 

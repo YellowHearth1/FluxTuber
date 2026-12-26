@@ -1,7 +1,7 @@
 //! «Пульт»: a tile for each thing the streamer switches by hand, lit while it is on, with the
 //! key combination under it. A press on «Клавіші» waits for the next combination.
 
-use iced::widget::{column, container, mouse_area, row, text};
+use iced::widget::{checkbox, column, container, mouse_area, row, text};
 use iced::{Alignment, Background, Border, Element, Length};
 
 use crate::app::{App, DeckMsg, Message};
@@ -64,7 +64,26 @@ pub fn view(app: &App) -> Element<'_, Message> {
         .spacing(size::M)
         .wrap()
         .vertical_spacing(size::M);
-    page.push(grid).into()
+    let mut page = page.push(grid);
+    if crate::global_keys::available() {
+        page = page.push(
+            checkbox(app.prefs.keys_everywhere)
+                .label(t!("deck-everywhere"))
+                .on_toggle(|on| msg(DeckMsg::Everywhere(on))),
+        );
+    }
+    page.into()
+}
+
+/// Where the combinations work on this desktop.
+fn where_keys_work(app: &App) -> String {
+    if !crate::global_keys::available() {
+        t!("deck-wayland")
+    } else if app.prefs.keys_everywhere {
+        t!("deck-everywhere-on")
+    } else {
+        t!("deck-window-only")
+    }
 }
 
 /// One line over the tiles that is always there, so the tiles never move: the tile waiting
@@ -83,8 +102,8 @@ fn line(app: &App, c: Colors) -> Element<'_, Message> {
                 c,
             )),
         ),
-        (None, Some(said)) => (widgets::status(said.clone(), Tone::Good, c), None),
-        (None, None) => (widgets::muted(t!("deck-window-only"), c), None),
+        (None, Some((said, tone))) => (widgets::status(said.clone(), *tone, c), None),
+        (None, None) => (widgets::muted(where_keys_work(app), c), None),
     };
     let mut line = row![container(words).width(Length::Fill)]
         .spacing(size::M)

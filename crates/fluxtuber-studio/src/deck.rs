@@ -40,7 +40,7 @@ pub enum Action {
 
 /// The keys of one combination. The key is kept by its place on the keyboard, as the
 /// keyboard reports it (`KeyQ`, `Digit1`, `F5`), so a combination works in any layout.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Combo {
     pub key: String,
     #[serde(default)]

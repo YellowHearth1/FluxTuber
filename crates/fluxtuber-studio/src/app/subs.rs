@@ -44,6 +44,27 @@ impl App {
                 _ => None,
             },
         )];
+        // The pult's combinations while another window is in front, on X11. Waiting for a new
+        // combination lets every grab go, so the window hears the keys being pressed.
+        if self.prefs.keys_everywhere
+            && self.deck.listening.is_none()
+            && crate::global_keys::available()
+        {
+            let combos: Vec<crate::deck::Combo> = self
+                .prefs
+                .keys
+                .0
+                .iter()
+                .map(|b| b.combo.clone())
+                .filter(crate::global_keys::goes_far)
+                .collect();
+            if !combos.is_empty() {
+                subs.push(
+                    Subscription::run_with(combos, crate::global_keys::listen)
+                        .map(|h| Message::Deck(DeckMsg::Heard(h))),
+                );
+            }
+        }
         // The live preview asks for the clock only as often as its picture can change.
         if let Some(a) = self
             .arrange
