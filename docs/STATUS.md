@@ -12,6 +12,12 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   (`scripts/window-check.sh`: every page is compared with a full repaint, light and dark).
 - Avatar files (`.fluxtuber`), Remix, PNGTuber Plus and RahiTuber import, chroma key, the avatar editors, the
   rewards rules and the overlay logic have unit and integration tests.
+- Import tried on real files on 2026-12-26: the twelve demo avatars in the PNGTuber Remix
+  repository (seven of today's format, five older ones that keep pictures inside the sprites,
+  which needed a fix that day) and real PNGTuber Plus avatars from about 1000 px up to a 4K
+  canvas (2.1 s and about 50 MB for the 4K one with a release build). Each opened and was looked
+  at in the overlay in Chromium; none is shipped. The RahiTuber repository has no sample avatar,
+  so RahiTuber import is tried only on the test files made for FluxTuber.
 - The overlay, the control page and the web editor were driven in headless Chromium 124
   (`tools/browser/pages_check.js`, `tools/editor/browser_check.js`), last on 2026-12-21.
   `tools/browser/moods_check.js` switches every expression and toggle through the local API

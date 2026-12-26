@@ -464,7 +464,7 @@ fn wobble(sprite: &Sprite<'_>) -> Option<Wobble> {
 }
 
 /// Standard base64 with optional `=` padding. `None` for anything else.
-fn base64(text: &str) -> Option<Vec<u8>> {
+pub(crate) fn base64(text: &str) -> Option<Vec<u8>> {
     fn value(c: u8) -> Option<u32> {
         Some(u32::from(match c {
             b'A'..=b'Z' => c - b'A',

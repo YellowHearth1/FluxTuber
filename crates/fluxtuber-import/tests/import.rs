@@ -183,6 +183,22 @@ fn remix_details() {
 }
 
 #[test]
+fn older_remix_files_keep_pictures_in_their_sprites() {
+    let modern = remix::import(&remix_bytes(), "Test fox").expect("modern");
+    for name in ["remix_old.pngRemix", "remix_older.pngRemix"] {
+        let bytes = std::fs::read(fixtures().join(name)).expect("fixture should load");
+        let imported = remix::import(&bytes, "Test fox").expect(name);
+        assert_same_layout(&centres(&imported.archive), &expected("remix"), "Body");
+        let names = |a: &fluxtuber_format::AvatarArchive| -> Vec<String> {
+            parts(a).iter().map(|p| p.name.clone()).collect()
+        };
+        assert_eq!(names(&imported.archive), names(&modern.archive), "{name}");
+        // The copied mouth repeats its picture in the file; it is stored once.
+        assert_eq!(imported.archive.images.len(), 5, "{name}");
+    }
+}
+
+#[test]
 fn remix_corruption_never_panics() {
     let bytes = remix_bytes();
     // Every cut point must give an error, never a crash or a half avatar.

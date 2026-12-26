@@ -210,6 +210,26 @@ def remix_file():
     return struct.pack("<I", len(body)) + body
 
 
+def remix_old_file(as_text):
+    """The same avatar as an older Remix saved it: each sprite keeps its own PNG in `img`, as
+    bytes, or older still as base64 text; no image ids, no picture list, no version."""
+    sprites = []
+    for name, sid, pid, image, _flipped, state in REMIX_SPRITES:
+        states = [state, remix_state()] if name == "Body" else [state]
+        sprite = {
+            "states": states, "sprite_name": name, "sprite_id": sid, "parent_id": pid,
+            "sprite_type": "Sprite2D", "img_animated": False,
+        }
+        if image:
+            _, w, h, colour = REMIX_PICTURES[image]
+            picture = png(w, h, colour)
+            sprite["img"] = base64.b64encode(picture).decode("ascii") if as_text else picture
+        sprites.append(sprite)
+    root = {"sprites_array": sprites, "settings_dict": {"should_delta": True}}
+    body = var(root)
+    return struct.pack("<I", len(body)) + body
+
+
 def remix_expected():
     """Resting centre of each shown picture, by Remix's rules (see docs/RESEARCH.md)."""
     placed = {}
@@ -363,6 +383,8 @@ def main():
     out = Path(sys.argv[1])
     (out / "rahi_basic").mkdir(parents=True, exist_ok=True)
     (out / "remix_basic.pngRemix").write_bytes(remix_file())
+    (out / "remix_old.pngRemix").write_bytes(remix_old_file(as_text=False))
+    (out / "remix_older.pngRemix").write_bytes(remix_old_file(as_text=True))
     (out / "rahi_basic" / "layers.xml").write_text(RAHI_XML, encoding="utf-8")
     (out / "plus_basic.save").write_bytes(plus_file())
     for name, (w, h, colour) in RAHI_PICTURES.items():

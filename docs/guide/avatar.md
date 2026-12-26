@@ -221,4 +221,4 @@ or turn the parts of a saved avatar there is "Place the parts" (section 5). In t
 turned off.
 Draw in any drawing program (Krita, GIMP, Procreate and so on); the editor only puts finished
 pictures together. Avatars from PNGTuber Remix, PNGTuber Plus and RahiTuber need no editor: open them with "Open an avatar file"
-on the Avatars page.
+on the Avatars page. Remix files saved by older Remix versions open too.

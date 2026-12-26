@@ -3,7 +3,10 @@
 //! Written from observing the file format and the program's documented behaviour; no Remix code
 //! is used. A `.pngRemix` file is a 32-bit length followed by one Godot `Dictionary` (see
 //! [`crate::godot`]). Its `sprites_array` lists parts with `sprite_id`, `parent_id` (0 = top
-//! level), `image_id` and `states`; `image_manager_data` holds the PNG of each image id.
+//! level), `image_id` and `states`; `image_manager_data` holds the PNG of each image id. Files
+//! from older Remix versions (no `version` key) keep each sprite's PNG in its own `img`
+//! instead, as bytes or, older still, as base64 text; such a picture gets the id
+//! `-(position + 1)`, which no image id uses.
 //!
 //! How Remix places a part, in its parent's frame: the part's origin sits at `position`, it is
 //! rotated (radians, clockwise) and scaled around that origin, and its picture is drawn centred
@@ -12,6 +15,7 @@
 //! `(width / 2 - offset.x, height / 2 - offset.y)`. Draw order is the sum of `z_index` values
 //! down the tree; ties keep tree order, as in Godot.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::f64::consts::TAU;
 
@@ -126,7 +130,7 @@ fn read_sprites<'a>(
         return Err(ImportError::BadRemix("sprites_array is missing".into()));
     };
     let mut out = Vec::with_capacity(list.len());
-    for item in list {
+    for (index, item) in list.iter().enumerate() {
         let Some(Variant::Array(states)) = item.get("states") else {
             return Err(ImportError::BadRemix("a sprite has no states".into()));
         };
@@ -151,7 +155,11 @@ fn read_sprites<'a>(
             id,
             parent: item.get("parent_id").and_then(Variant::as_i64).unwrap_or(0),
             name,
-            image_id: item.get("image_id").and_then(Variant::as_i64).unwrap_or(0),
+            image_id: item
+                .get("image_id")
+                .and_then(Variant::as_i64)
+                .or_else(|| inline_png(item).map(|_| inline_id(index)))
+                .unwrap_or(0),
             kind: item
                 .get("sprite_type")
                 .and_then(Variant::as_str)
@@ -172,15 +180,56 @@ fn read_sprites<'a>(
     Ok(out)
 }
 
-/// A picture from `image_manager_data`.
+/// A picture from `image_manager_data`, or from an older file's sprite.
 struct Picture<'a> {
-    png: &'a [u8],
+    png: Cow<'a, [u8]>,
     name: &'a str,
     animated: bool,
 }
 
+/// The PNG an older file keeps inside the sprite, if it has one.
+fn inline_png(item: &Variant) -> Option<Cow<'_, [u8]>> {
+    match item.get("img") {
+        Some(Variant::Bytes(png)) if !png.is_empty() => Some(Cow::Borrowed(png)),
+        Some(Variant::String(text)) if !text.is_empty() => {
+            crate::pngtuber_plus::base64(text).map(Cow::Owned)
+        }
+        _ => None,
+    }
+}
+
+/// The picture id of an older file's sprite at this position.
+fn inline_id(index: usize) -> i64 {
+    -1 - i64::try_from(index).unwrap_or(i64::MAX - 1)
+}
+
 fn read_pictures(root: &Variant) -> HashMap<i64, Picture<'_>> {
     let mut out = HashMap::new();
+    if let Some(Variant::Array(sprites)) = root.get("sprites_array") {
+        for (index, item) in sprites.iter().enumerate() {
+            if item.get("image_id").is_some() {
+                continue;
+            }
+            if let Some(png) = inline_png(item) {
+                let animated = item
+                    .get("img_animated")
+                    .and_then(Variant::as_bool)
+                    .unwrap_or(false);
+                let name = item
+                    .get("sprite_name")
+                    .and_then(Variant::as_str)
+                    .unwrap_or("");
+                out.insert(
+                    inline_id(index),
+                    Picture {
+                        png,
+                        name,
+                        animated,
+                    },
+                );
+            }
+        }
+    }
     let Some(Variant::Array(list)) = root.get("image_manager_data") else {
         return out;
     };
@@ -195,7 +244,7 @@ fn read_pictures(root: &Variant) -> HashMap<i64, Picture<'_>> {
         out.insert(
             id,
             Picture {
-                png,
+                png: Cow::Borrowed(png),
                 name: item
                     .get("image_name")
                     .and_then(Variant::as_str)
@@ -472,11 +521,22 @@ impl Builder<'_, '_> {
             self.warnings
                 .add(WarningCode::AnimationIgnored, picture.name);
         }
-        let Some(size) = png::size(picture.png) else {
+        let Some(size) = png::size(&picture.png) else {
             self.warnings.add(WarningCode::PictureNotPng, picture.name);
             return Ok(None);
         };
-        let path = format!("images/remix-{}.png", self.image_paths.len() + 1);
+        // Older files repeat a copied sprite's picture; one stored copy serves them all.
+        let same = self
+            .images
+            .iter()
+            .find(|(_, bytes)| bytes.as_slice() == &*picture.png)
+            .map(|(path, _)| path.clone());
+        if let Some(path) = same {
+            let stored = StoredPicture { path, size };
+            self.image_paths.insert(sprite.image_id, stored.clone());
+            return Ok(Some(stored));
+        }
+        let path = format!("images/remix-{}.png", self.images.len() + 1);
         self.images.insert(path.clone(), picture.png.to_vec());
         let stored = StoredPicture { path, size };
         self.image_paths.insert(sprite.image_id, stored.clone());
