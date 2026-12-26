@@ -82,7 +82,7 @@ the source explicit and add **level** (0–1) and optional **mouth shape**:
 | Room peer (new, §3.4) | level, phoneme from the friend's own mic | friend's FluxTuber → host |
 | Browser mic page (new) | level, phoneme computed in the friend's browser | friend opens a link, allows the mic |
 | API / test buttons (have) | speaking | anything |
-| Later, research: Discord bot (voice SPEAKING events **[gk]**), Mumble | speaking | server |
+| Later, research: Mumble | speaking | server |
 
 Only levels and shape codes travel, never audio. Phonemes exist only for sources that see the
 audio (local mic, room peer, browser mic); Fluxer voice friends get loudness only, and the
@@ -324,9 +324,12 @@ Split into stages A1 to A5 and moved earlier in [editor/ASSEMBLY-EDITOR.md](edit
 
 - Native avatar window (transparent, for people without OBS browser source or for a virtual
   camera through OBS) drawing with the same rig crate.
-- Face tracking from OpenSeeFace over UDP (BSD-2 **[gk]**), eye gaze and blink.
+- Face tracking, both ways the maintainer asked for (2026-12-26): a camera the streamer already
+  set up in OBS, and the program's own recognition of eyes and other movements. First idea:
+  OpenSeeFace over UDP (BSD-2 **[gk]**), eye gaze and blink.
 - Normal-map light, colour-blind helper, trained phoneme profiles.
-- Other voice sources for rooms: Discord bot, Mumble (research first).
+- Other voice sources for rooms: Mumble (research first). No Discord integration at all
+  (maintainer, 2026-12-26).
 
 ## 5. Requirement rows to add (for `docs/REQUIREMENTS.md`)
 
@@ -343,10 +346,17 @@ the Fluxer use case, where viewers can affect both the streamer's and their frie
 
 ## 6. Open questions for the maintainer (one at a time, when the stage needs it)
 
-1. Stage A: are Stream Deck / MIDI / studio buttons enough at first where the compositor has no
-   GlobalShortcuts portal?
+1. Answered 2026-12-26: key combinations the user sets in the program, plus clickable tiles in
+   the program for the same actions; the commands for compositors and Stream Decks stay.
 2. Stage E: will rooms usually run on someone's home PC (same network or tunnel) or on a VPS?
-3. Stage H: is Discord support for friends wanted at all, given the Fluxer-first goal?
+3. Answered 2026-12-26: no Discord support.
+
+Other answers of 2026-12-26: built-in effect sounds under a free licence; the streamer chooses
+who may take off an "until I take it off" costume (a reward, a chat command, a donation, or only
+the streamer); a missed throw flies past rather than hitting a neighbour, and whether it may miss
+at all is a setting; relays for the room-by-key connection (E3b) are on by default, and the
+switch says that a relay sees IP addresses but not what is sent; release 0.0.1 waits for the
+maintainer's own check on their PC.
 
 ## 7. Not checked
 
