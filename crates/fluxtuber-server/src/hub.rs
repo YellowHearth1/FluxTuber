@@ -11,9 +11,11 @@ use fluxtuber_redeems::EffectId;
 use crate::moods::{Mood, Moods};
 use crate::presence::Presence;
 
+mod delay;
 mod sources;
 mod voice;
 
+pub use delay::MAX_DELAY_MS;
 pub use sources::{KEEP, STALE, VoiceFrom};
 
 use serde::{Deserialize, Serialize};
@@ -171,6 +173,10 @@ pub struct Hub {
     voice_rules: Mutex<BTreeMap<String, VoiceFrom>>,
     /// What each source says about the people some source calls talking.
     heard: Mutex<BTreeMap<String, sources::Heard>>,
+    /// Each person's voice delay in milliseconds, where it is not 0.
+    delays: Mutex<BTreeMap<String, u16>>,
+    /// The waiting events of people who have had a delay.
+    lines: Mutex<BTreeMap<String, delay::Line>>,
 }
 
 impl Default for Hub {
@@ -198,6 +204,8 @@ impl Hub {
             own_mics: Mutex::new(BTreeMap::new()),
             voice_rules: Mutex::new(BTreeMap::new()),
             heard: Mutex::new(BTreeMap::new()),
+            delays: Mutex::new(BTreeMap::new()),
+            lines: Mutex::new(BTreeMap::new()),
         }
     }
 
@@ -214,10 +222,13 @@ impl Hub {
         };
         if changed {
             // An error only means nobody listens right now, which is fine.
-            let _ = self.sender.send(Event::Speaking {
-                fluxer_user_id: fluxer_user_id.to_owned(),
-                speaking,
-            });
+            self.send_voice(
+                fluxer_user_id,
+                Event::Speaking {
+                    fluxer_user_id: fluxer_user_id.to_owned(),
+                    speaking,
+                },
+            );
         }
         if !speaking {
             self.set_vowel(fluxer_user_id, None);
@@ -238,10 +249,13 @@ impl Hub {
                 None => vowels.remove(fluxer_user_id),
             };
         }
-        let _ = self.sender.send(Event::Vowel {
-            fluxer_user_id: fluxer_user_id.to_owned(),
-            vowel,
-        });
+        self.send_voice(
+            fluxer_user_id,
+            Event::Vowel {
+                fluxer_user_id: fluxer_user_id.to_owned(),
+                vowel,
+            },
+        );
     }
 
     /// Records how loud someone is, from 0 to 1, and tells the overlays when it moved by a step.
@@ -259,10 +273,13 @@ impl Hub {
                 levels.insert(fluxer_user_id.to_owned(), step);
             }
         }
-        let _ = self.sender.send(Event::Level {
-            fluxer_user_id: fluxer_user_id.to_owned(),
-            level: f32::from(step) / LEVEL_STEPS,
-        });
+        self.send_voice(
+            fluxer_user_id,
+            Event::Level {
+                fluxer_user_id: fluxer_user_id.to_owned(),
+                level: f32::from(step) / LEVEL_STEPS,
+            },
+        );
     }
 
     /// Tells the host's window that the room changed.

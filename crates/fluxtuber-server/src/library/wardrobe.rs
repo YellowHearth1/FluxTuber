@@ -58,6 +58,7 @@ mod tests {
             visible: true,
             wardrobe: wardrobe.iter().map(|s| (*s).to_owned()).collect(),
             voice: crate::hub::VoiceFrom::Auto,
+            voice_delay_ms: 0,
         }
     }
 

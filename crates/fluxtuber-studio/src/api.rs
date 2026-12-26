@@ -77,6 +77,9 @@ pub struct Participant {
     /// Where their talking comes from.
     #[serde(default)]
     pub voice: VoiceFrom,
+    /// How long their own microphone waits before the avatar shows it, in milliseconds.
+    #[serde(default)]
+    pub voice_delay_ms: u16,
 }
 
 /// Which source a person's avatar follows (docs/instance-voice/DESIGN.md §3).
@@ -495,6 +498,7 @@ impl Client {
             "visible": person.visible,
             "wardrobe": person.wardrobe,
             "voice": person.voice,
+            "voice_delay_ms": person.voice_delay_ms,
         });
         let url = format!("{}/api/participants/{}", self.base, person.fluxer_user_id);
         Self::no_content(self.http.put(url).json(&body).send().await).await

@@ -93,7 +93,7 @@ impl Hub {
         self.rule(fluxer_user_id) != VoiceFrom::Fluxer
     }
 
-    fn rule(&self, fluxer_user_id: &str) -> VoiceFrom {
+    pub(super) fn rule(&self, fluxer_user_id: &str) -> VoiceFrom {
         self.voice_rules
             .lock()
             .unwrap_or_else(|p| p.into_inner())

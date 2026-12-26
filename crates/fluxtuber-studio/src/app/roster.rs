@@ -35,6 +35,10 @@ pub enum RosterMsg {
     ToggleVisible(String),
     /// Choose where a person's talking comes from.
     Voice(String, crate::api::VoiceFrom),
+    /// The voice delay slider moved.
+    Delay(String, u16),
+    /// The voice delay slider was let go: save it.
+    DelaySave,
     /// Take a person off the roster.
     Remove(String),
     /// Path field changed.
@@ -94,6 +98,20 @@ impl App {
             },
             RosterMsg::Voice(id, voice) => match find(self, &id) {
                 Some(p) => self.act(client.put_participant(Participant { voice, ..p })),
+                None => Task::none(),
+            },
+            RosterMsg::Delay(id, ms) => {
+                self.voice_delay = Some((id, ms));
+                Task::none()
+            }
+            RosterMsg::DelaySave => match self.voice_delay.take() {
+                Some((id, voice_delay_ms)) => match find(self, &id) {
+                    Some(p) => self.act(client.put_participant(Participant {
+                        voice_delay_ms,
+                        ..p
+                    })),
+                    None => Task::none(),
+                },
                 None => Task::none(),
             },
             RosterMsg::Remove(id) => {
@@ -156,6 +174,7 @@ impl App {
                     visible: true,
                     wardrobe: Vec::new(),
                     voice: Default::default(),
+                    voice_delay_ms: 0,
                 };
                 self.act(client.put_participant(person))
             }
@@ -230,6 +249,7 @@ mod tests {
             visible: true,
             wardrobe: wardrobe.iter().map(|s| (*s).to_owned()).collect(),
             voice: Default::default(),
+            voice_delay_ms: 0,
         }
     }
 

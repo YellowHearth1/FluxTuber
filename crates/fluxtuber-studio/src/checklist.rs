@@ -161,6 +161,7 @@ mod tests {
             visible: true,
             wardrobe: Vec::new(),
             voice: Default::default(),
+            voice_delay_ms: 0,
         });
         assert_eq!(facts(&data).next(), Some(Item::Token));
         data.fluxer.has_token = true;
@@ -182,6 +183,7 @@ mod tests {
             visible: true,
             wardrobe: Vec::new(),
             voice: Default::default(),
+            voice_delay_ms: 0,
         });
         fn facts(d: &Snapshot, copied: bool) -> Facts<'_> {
             Facts {
@@ -208,6 +210,7 @@ mod tests {
             visible: true,
             wardrobe: Vec::new(),
             voice: Default::default(),
+            voice_delay_ms: 0,
         });
         data.mic_pages = 1;
         fn facts(d: &Snapshot) -> Facts<'_> {

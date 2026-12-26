@@ -125,6 +125,7 @@ async fn serve(args: Args) -> Result<(), String> {
         hub: {
             let hub = Hub::new();
             hub.set_voice_rules(library.voice_rules());
+            hub.set_voice_delays(library.voice_delays());
             hub
         },
         library: RwLock::new(library),

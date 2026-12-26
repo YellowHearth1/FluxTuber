@@ -88,6 +88,14 @@ pub struct Participant {
     /// Where their talking comes from (DESIGN.md §3); left out for the usual choice.
     #[serde(default, skip_serializing_if = "VoiceFrom::is_auto")]
     pub voice: VoiceFrom,
+    /// How long their own microphone waits before the avatar shows it, in milliseconds
+    /// (DESIGN.md §3); left out for none.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub voice_delay_ms: u16,
+}
+
+fn is_zero(ms: &u16) -> bool {
+    *ms == 0
 }
 
 fn yes() -> bool {
@@ -430,6 +438,14 @@ impl Library {
             .collect()
     }
 
+    /// Each person's voice delay, for [`crate::hub::Hub::set_voice_delays`].
+    pub fn voice_delays(&self) -> Vec<(String, u16)> {
+        self.roster
+            .iter()
+            .map(|p| (p.fluxer_user_id.clone(), p.voice_delay_ms))
+            .collect()
+    }
+
     /// Everyone on the roster.
     pub fn roster(&self) -> &[Participant] {
         &self.roster
@@ -447,6 +463,12 @@ impl Library {
             )));
         }
         wardrobe::check(&p.wardrobe, &self.avatars)?;
+        if p.voice_delay_ms > crate::hub::MAX_DELAY_MS {
+            return Err(LibraryError::Invalid(format!(
+                "voice delay is 0 to {} ms",
+                crate::hub::MAX_DELAY_MS
+            )));
+        }
         let name = p.display_name.trim();
         if name.is_empty() || name.chars().count() > 64 {
             return Err(LibraryError::Invalid(

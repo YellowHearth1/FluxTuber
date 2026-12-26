@@ -92,6 +92,7 @@ fn roster_entry(app: &App, person: &Person) -> Participant {
         visible: existing.is_none_or(|p| p.visible),
         wardrobe: existing.map(|p| p.wardrobe.clone()).unwrap_or_default(),
         voice: existing.map(|p| p.voice).unwrap_or_default(),
+        voice_delay_ms: existing.map_or(0, |p| p.voice_delay_ms),
     }
 }
 

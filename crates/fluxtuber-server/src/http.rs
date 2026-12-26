@@ -376,6 +376,9 @@ struct ParticipantBody {
     /// Where their talking comes from; left out, it stays as it is.
     #[serde(default)]
     voice: Option<crate::hub::VoiceFrom>,
+    /// How long their own microphone waits, in milliseconds; left out, it stays as it is.
+    #[serde(default)]
+    voice_delay_ms: Option<u16>,
 }
 
 fn default_true() -> bool {
@@ -418,6 +421,9 @@ async fn put_participant(
     let voice = body
         .voice
         .unwrap_or_else(|| before.as_ref().map(|p| p.voice).unwrap_or_default());
+    let voice_delay_ms = body
+        .voice_delay_ms
+        .unwrap_or_else(|| before.as_ref().map(|p| p.voice_delay_ms).unwrap_or(0));
     let p = Participant {
         fluxer_user_id: id,
         display_name: body.display_name,
@@ -425,9 +431,11 @@ async fn put_participant(
         visible: body.visible,
         wardrobe,
         voice,
+        voice_delay_ms,
     };
     let result = library.upsert_participant(p);
     state.hub.set_voice_rules(library.voice_rules());
+    state.hub.set_voice_delays(library.voice_delays());
     drop(library);
     match result {
         Ok(()) => {
@@ -447,6 +455,7 @@ async fn delete_participant(
         let mut library = state.library.write().await;
         let result = library.remove_participant(&id);
         state.hub.set_voice_rules(library.voice_rules());
+        state.hub.set_voice_delays(library.voice_delays());
         result
     };
     match result {

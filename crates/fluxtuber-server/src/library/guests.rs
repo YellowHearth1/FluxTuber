@@ -43,6 +43,7 @@ impl Library {
             avatar: avatar.to_owned(),
             visible: existing.as_ref().is_none_or(|p| p.visible),
             voice: existing.as_ref().map(|p| p.voice).unwrap_or_default(),
+            voice_delay_ms: existing.as_ref().map_or(0, |p| p.voice_delay_ms),
             wardrobe: existing.map(|p| p.wardrobe).unwrap_or_default(),
         })
     }

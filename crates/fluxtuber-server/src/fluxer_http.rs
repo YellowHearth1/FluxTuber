@@ -83,6 +83,7 @@ async fn rehome(state: &AppState, moved: &crate::fluxer::HomeMoved) -> Result<()
         let mut library = state.library.write().await;
         library.rehome(&moved.from, &moved.to)?;
         state.hub.set_voice_rules(library.voice_rules());
+        state.hub.set_voice_delays(library.voice_delays());
     }
     state.redeems.rehome(&moved.from, &moved.to)?;
     state.hub.roster_changed();

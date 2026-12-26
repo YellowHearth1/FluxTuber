@@ -38,6 +38,7 @@ fn roster_survives_restart() {
         visible: true,
         wardrobe: Vec::new(),
         voice: VoiceFrom::Auto,
+        voice_delay_ms: 0,
     })
     .expect("add");
     let again = Library::open(dir.path()).expect("reopen");
@@ -80,6 +81,7 @@ fn rejects_unknown_avatar_and_bad_id() {
         visible: true,
         wardrobe: Vec::new(),
         voice: VoiceFrom::Auto,
+        voice_delay_ms: 0,
     };
     assert!(lib.upsert_participant(p.clone()).is_err());
     let p = Participant {

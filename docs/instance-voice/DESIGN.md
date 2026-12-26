@@ -490,7 +490,10 @@ choice is the roster's `voice` (`auto`, `mic`, `fluxer`, `any`). The 2 s stale g
 the microphone page, guests' pages and the program's link to a friend's room: each repeats
 `sp` at least every second while talking (`hub::KEEP`), and the server turns a source off after
 2 s with nothing (`hub::STALE`). A collab link is not guarded this way: its pings and the break
-of the link do the job. The per-person delay is not in. E3 is in: pairing (§5.3), the member-link client in the server (`member_link.rs`,
+of the link do the job. The per-person delay is in as 0 to 500 ms (`voice_delay_ms` on the
+roster, «Затримка рота» on the person's card): only while the avatar follows the person's own
+microphone, and only for what the overlays are told; the server's own state changes at once.
+Negative delays are left out: an avatar can not move before the signal arrives. E3 is in: pairing (§5.3), the member-link client in the server (`member_link.rs`,
 fed by the microphone inside the program), the studio's «Кімната друга» card on the Room page,
 and the host's device list with «Відключити». The client takes only HTTPS addresses, plain HTTP
 only on this computer for trying things out. E4 has begun: instance keys

@@ -148,6 +148,7 @@ mod tests {
             visible: true,
             wardrobe: Vec::new(),
             voice: Default::default(),
+            voice_delay_ms: 0,
         }];
         let fired = RewardLog {
             at: 0,

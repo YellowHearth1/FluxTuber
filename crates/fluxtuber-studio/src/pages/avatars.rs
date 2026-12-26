@@ -4,7 +4,7 @@
 use std::fmt;
 
 use fluxtuber_format::builder::CANVAS_PRESETS;
-use iced::widget::{checkbox, column, pick_list, row};
+use iced::widget::{checkbox, column, pick_list, row, slider};
 use iced::{Element, Length};
 
 use crate::api::{Avatar, Participant, VoiceFrom};
@@ -78,6 +78,7 @@ fn person<'a>(p: &'a Participant, options: &[Choice], app: &'a App) -> Element<'
                 .and_then(|d| wardrobe::view(p, &d.avatars, c)),
         )
         .push(voice_from(p, app))
+        .push(voice_delay(p, app))
         .push(shared(p, app))
         .push(moods_of(p, app))
         .push(costumes(p, app))
@@ -112,6 +113,36 @@ fn voice_from<'a>(p: &Participant, app: &App) -> Option<Element<'a, Message>> {
         move |v| msg(RosterMsg::Voice(id.clone(), v)),
     ))
 }
+
+/// How long the person's own microphone waits, to meet the voice viewers hear through Fluxer:
+/// shown with every setting, or when it is set.
+fn voice_delay<'a>(p: &Participant, app: &App) -> Option<Element<'a, Message>> {
+    let ms = match &app.voice_delay {
+        Some((id, ms)) if *id == p.fluxer_user_id => *ms,
+        _ => p.voice_delay_ms,
+    };
+    if (app.prefs.mode != Mode::Manual && ms == 0) || p.voice == VoiceFrom::Fluxer {
+        return None;
+    }
+    let c = app.colors();
+    let id = p.fluxer_user_id.clone();
+    Some(
+        column![
+            widgets::muted(t!("voice-delay", ms = ms), c),
+            slider(0..=MAX_VOICE_DELAY_MS, ms, move |v| {
+                msg(RosterMsg::Delay(id.clone(), v))
+            })
+            .step(10_u16)
+            .on_release(msg(RosterMsg::DelaySave)),
+            widgets::muted(t!("voice-delay-hint"), c),
+        ]
+        .spacing(size::XS)
+        .into(),
+    )
+}
+
+/// The longest voice delay; the server keeps to the same.
+const MAX_VOICE_DELAY_MS: u16 = 500;
 
 /// Whether linked rooms show this person: only while there is a collab to show them in.
 fn shared<'a>(p: &Participant, app: &App) -> Option<Element<'a, Message>> {

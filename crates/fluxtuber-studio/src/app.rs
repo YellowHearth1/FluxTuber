@@ -138,6 +138,8 @@ pub struct App {
     pub(crate) costumes: Option<costumes::Costumes>,
     pub(crate) settings: settings::Form,
     pub(crate) guide_step: usize,
+    /// A voice delay being dragged, before it is saved: the person and the milliseconds.
+    pub(crate) voice_delay: Option<(String, u16)>,
     screenshot: Option<PathBuf>,
     loading: bool,
 }
@@ -250,6 +252,7 @@ impl App {
             notice: None,
             template_side: fluxtuber_format::builder::DEFAULT_CANVAS,
             undo: None,
+            voice_delay: None,
             fluxer: fluxer::Form::default(),
             roster: roster::Form::default(),
             room: room::Form::default(),

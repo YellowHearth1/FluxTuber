@@ -110,6 +110,11 @@ while it is connected. When they mute themselves in Fluxer, the avatar stays qui
 otherwise, open their card on the Avatars page in "Manual": "Where the voice comes from", only
 their own microphone, only Fluxer, or either.
 
+A friend's microphone reaches FluxTuber sooner than their voice reaches viewers through Fluxer,
+so the mouth may open a little before the sound. Then, on the same card in "Manual", move "Mouth
+delay" to the right (up to 500 ms) until mouth and voice line up on a recording of the stream.
+The delay applies only while the avatar follows their own microphone.
+
 ## 8. A friend who has FluxTuber too
 
 A friend with FluxTuber on their computer can talk with the microphone in their program, with
