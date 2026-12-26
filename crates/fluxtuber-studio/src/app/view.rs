@@ -48,8 +48,10 @@ impl App {
 
     fn menu(&self, narrow: bool) -> Element<'_, Message> {
         let c = self.colors();
-        // People and avatars waiting for the host show on the room's menu entry.
-        let waiting = self.data.as_ref().map_or(0, |d| d.room.waiting());
+        // People, avatars and other rooms waiting for the host show on the room's menu entry.
+        let waiting = self.data.as_ref().map_or(0, |d| {
+            d.room.waiting() + d.collab.links.iter().filter(|l| !l.approved).count()
+        });
         let items = Page::MENU.iter().map(move |&page| {
             let label = if page == Page::Room && waiting > 0 {
                 t!("page-room-waiting", n = waiting)
