@@ -72,12 +72,28 @@ pub fn view(app: &App) -> Element<'_, Message> {
                 .on_toggle(|on| msg(DeckMsg::Everywhere(on))),
         );
     }
+    if portal_offered() {
+        page = page.push(
+            checkbox(app.prefs.keys_portal)
+                .label(t!("deck-portal"))
+                .on_toggle(|on| msg(DeckMsg::Portal(on))),
+        );
+    }
     page.into()
+}
+
+/// Wayland with a session bus: the desktop's portal may give the combinations.
+fn portal_offered() -> bool {
+    !crate::global_keys::available() && crate::portal_keys::available()
 }
 
 /// Where the combinations work on this desktop.
 fn where_keys_work(app: &App) -> String {
-    if !crate::global_keys::available() {
+    if portal_offered() && app.prefs.keys_portal {
+        t!("deck-portal-on")
+    } else if portal_offered() {
+        t!("deck-wayland-portal")
+    } else if !crate::global_keys::available() {
         t!("deck-wayland")
     } else if app.prefs.keys_everywhere {
         t!("deck-everywhere-on")

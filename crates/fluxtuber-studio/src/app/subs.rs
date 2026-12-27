@@ -65,6 +65,20 @@ impl App {
                 );
             }
         }
+        // The same on Wayland, through the desktop's portal, once the streamer switched it on.
+        if self.prefs.keys_portal
+            && self.deck.listening.is_none()
+            && !crate::global_keys::available()
+            && crate::portal_keys::available()
+        {
+            let wanted = self.portal_wanted();
+            if !wanted.is_empty() {
+                subs.push(
+                    Subscription::run_with(wanted, crate::portal_keys::listen)
+                        .map(|h| Message::Deck(DeckMsg::Heard(h))),
+                );
+            }
+        }
         // The live preview asks for the clock only as often as its picture can change.
         if let Some(a) = self
             .arrange

@@ -363,7 +363,9 @@ the Fluxer use case, where viewers can affect both the streamer's and their frie
    `studio.json`). On X11 the combinations with Ctrl, Alt, Super or their own keys (F1 to F24,
    number pad) also work while another window is in front, through a key grab with `x11rb`
    (=0.13.2, the version the window toolkit already uses). Wayland: the compositor's own
-   hotkeys with the commands; the GlobalShortcuts portal is still ahead (§3.7).
+   hotkeys with the commands, and since 2026-12-27 the GlobalShortcuts portal where the desktop
+   has one, after the streamer ticks it (zbus =5.19.0); tried against a pretend portal on a
+   private session bus, not yet with KDE, GNOME or Hyprland (§3.7).
 2. Stage E: will rooms usually run on someone's home PC (same network or tunnel) or on a VPS?
 3. Answered 2026-12-26: no Discord support.
 

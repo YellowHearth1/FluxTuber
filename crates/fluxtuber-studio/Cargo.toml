@@ -37,6 +37,9 @@ tokio-tungstenite.workspace = true
 # The pult's key combinations while another window is in front, on X11: a key grab on the root
 # window. The same version the window toolkit already uses, so no new crate comes in.
 x11rb = { version = "=0.13.2", default-features = false }
+# The pult's key combinations while another window is in front, on Wayland: the desktop's
+# GlobalShortcuts portal, over D-Bus. Pure Rust, on the tokio the window already runs.
+zbus = { version = "=5.19.0", default-features = false, features = ["tokio"] }
 
 [lints]
 workspace = true

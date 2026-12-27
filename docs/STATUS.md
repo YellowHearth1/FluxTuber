@@ -66,6 +66,9 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   documentation, and the public door never behind a real Caddy. Fluxer voice was tested only
   against a pretend instance; a real LiveKit room was never joined. A community's member list
   was read only from a pretend instance built from Fluxer's source.
+- **Desktop portals.** The pult's combinations through the GlobalShortcuts portal on Wayland
+  were tried against a pretend portal on a private session bus, and the window's «no portal»
+  path on a bus without one; never with KDE Plasma, GNOME or Hyprland.
 - **Real OBS** and Firefox.
 - **The ways in for friends.** The Caddy, WireGuard, SSH tunnel and Cloudflare Tunnel setups in
   the guides follow the tools' own documentation but were never run on a real VPS or domain;

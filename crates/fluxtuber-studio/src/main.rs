@@ -15,6 +15,7 @@ mod i18n;
 mod look_edit;
 mod pages;
 mod picker;
+mod portal_keys;
 mod prefs;
 mod qr;
 mod server;

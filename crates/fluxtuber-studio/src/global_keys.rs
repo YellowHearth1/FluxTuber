@@ -4,8 +4,9 @@
 //! or on F1 to F24, the number pad, Pause and Scroll Lock. A bare letter stays in the window,
 //! or nobody could type it anywhere else.
 //!
-//! Wayland lets no program read keys meant for another window; there the desktop's own
-//! hotkeys run the commands of docs/guide/control.md.
+//! Wayland lets no program read keys meant for another window; there the desktop's
+//! GlobalShortcuts portal is asked (portal_keys.rs), and the desktop's own hotkeys run the
+//! commands of docs/guide/control.md where it has none.
 
 use std::time::Duration;
 
@@ -26,8 +27,11 @@ pub enum Heard {
     Down(Combo),
     /// A key of a grabbed combination came up, by its name (`KeyV`).
     Up(String),
-    /// Another program holds this combination, so it works only in the window.
+    /// Another program holds this combination, or the desktop did not give it: it works only
+    /// in the window.
     Taken(Combo),
+    /// The desktop has no portal for global shortcuts (Wayland): the tiles' commands remain.
+    NoPortal,
 }
 
 /// The session lets this program grab keys: X11, not Wayland (where an X11 connection reaches

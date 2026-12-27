@@ -43,6 +43,12 @@ or permissive), and **linuxvideo** 0.3.5 with **uoctl** (0BSD) on 2026-12-27: 51
 versions, all from crates.io and checked by hand; no version already in `Cargo.lock` changed. The
 same day, cameras that send MJPEG brought in **zune-jpeg** and **zune-core** (MIT, Apache-2.0
 or Zlib), the JPEG decoder of the **image** crate FluxTuber already uses.
+Key combinations through the desktop's portal on Wayland added **zbus** 5.19.0 and the crates
+it brings (**zvariant**, **zbus_names**, **zcheapstr**, **endi**, **memoffset** and
+**uds_windows**: MIT; **enumflags2**, **async-broadcast**, **event-listener**, **ordered-stream**,
+**serde_repr**, **uuid**, **hex**, **async-trait** and **async-recursion**: MIT or Apache-2.0)
+on 2026-12-27, 21 new crate versions, all from crates.io and checked by hand; no version
+already in `Cargo.lock` changed.
 FluxTuber has no binary releases yet; a release that ships binaries will carry the full licence
 text of every Rust dependency it links.
 **aws-lc-rs** carries ISC, Apache-2.0, MIT and BSD-3-Clause notices, and the trusted

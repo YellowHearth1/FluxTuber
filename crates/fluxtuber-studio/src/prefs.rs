@@ -74,6 +74,10 @@ pub struct Prefs {
     /// front, where the desktop allows it (X11).
     #[serde(default = "yes")]
     pub keys_everywhere: bool,
+    /// On Wayland: the combinations are offered to the desktop's portal, which asks the
+    /// streamer first. Off until switched on, so no dialog comes unasked.
+    #[serde(default)]
+    pub keys_portal: bool,
 }
 
 fn yes() -> bool {
@@ -232,6 +236,7 @@ impl Default for Prefs {
             way: Way::default(),
             keys: crate::deck::Keys::default(),
             keys_everywhere: true,
+            keys_portal: false,
         }
     }
 }

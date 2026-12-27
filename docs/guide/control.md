@@ -22,8 +22,14 @@ Super, and F1 to F24 and the number pad keys, also work while a game or OBS is i
 Alt or Super stays in the window, so typing elsewhere is never in the way. When another program
 already holds a combination, the window says so.
 
-Wayland lets no program hear keys pressed in another window. There, put the commands of this
-guide into your compositor's hotkeys and the keys work everywhere. The command of any tile can be
+Wayland lets no program hear keys pressed in another window by itself. Desktops with the
+GlobalShortcuts portal (KDE Plasma, GNOME 48 and newer, Hyprland) can do it for FluxTuber: tick
+"Hand the combinations to the desktop" under the tiles. The desktop shows its own window with
+FluxTuber's combinations, asks you to confirm them and may give them other keys; combinations it
+did not give work only in the FluxTuber window, and the line over the tiles says which. FluxTuber
+asks for the same combinations with the same names every time, so the desktop can remember them.
+Where the desktop has no such portal (many smaller compositors), or you prefer it, put the
+commands of this guide into your compositor's hotkeys and the keys work everywhere. The command of any tile can be
 copied with the "Command" button under it on the "Control deck" page. "Hold to talk" gives two
 commands: one for the key going down, one for it coming up (in sway, for example, the second
 goes into `bindsym --release`).

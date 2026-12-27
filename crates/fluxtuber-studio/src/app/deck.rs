@@ -52,6 +52,8 @@ pub enum DeckMsg {
     Heard(crate::global_keys::Heard),
     /// Switch combinations outside the window on or off.
     Everywhere(bool),
+    /// Offer the combinations to the desktop's portal on Wayland, or stop.
+    Portal(bool),
     /// Copy the tile's command, for the desktop's own hotkeys.
     Copy(String, Action),
 }
@@ -119,9 +121,21 @@ impl App {
                 self.deck.said = Some((t!("deck-key-taken", keys = combo.label()), Tone::Wait));
                 Task::none()
             }
+            DeckMsg::Heard(Heard::NoPortal) => {
+                self.deck.said = Some((t!("deck-portal-missing"), Tone::Wait));
+                Task::none()
+            }
             DeckMsg::Everywhere(on) => {
                 self.prefs.keys_everywhere = on;
                 self.prefs.save();
+                Task::none()
+            }
+            DeckMsg::Portal(on) => {
+                self.prefs.keys_portal = on;
+                self.prefs.save();
+                if on {
+                    self.deck.said = Some((t!("deck-portal-asked"), Tone::Wait));
+                }
                 Task::none()
             }
             DeckMsg::Copy(person, action) => {
@@ -269,6 +283,34 @@ impl App {
             Action::Effect(id) => named(id),
             Action::StopEffects => t!("deck-stop-effects"),
         }
+    }
+
+    /// The combinations the desktop's portal is asked for, each with the words its dialog
+    /// shows: what the tile does, and to whom. They depend on nothing that changes while the
+    /// pult is used, so the desktop is not asked again for nothing.
+    pub(crate) fn portal_wanted(&self) -> Vec<crate::portal_keys::Wanted> {
+        let people = self.data.as_ref().map(|d| &d.participants);
+        self.prefs
+            .keys
+            .0
+            .iter()
+            .filter(|b| crate::global_keys::goes_far(&b.combo))
+            .map(|b| {
+                let what = match &b.action {
+                    Action::Expression(name) | Action::Toggle(name) | Action::Effect(name) => {
+                        name.clone()
+                    }
+                    other => self.tile_name(other),
+                };
+                let who = people
+                    .and_then(|all| all.iter().find(|p| p.fluxer_user_id == b.person))
+                    .map_or_else(|| b.person.clone(), |p| p.display_name.clone());
+                crate::portal_keys::Wanted {
+                    combo: b.combo.clone(),
+                    description: format!("FluxTuber: {what} ({who})"),
+                }
+            })
+            .collect()
     }
 
     /// The avatar the pult's person wears.
