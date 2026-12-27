@@ -73,7 +73,9 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   import was run on real saves, which had no nested sprites; nested ones only on own test files.
 - **Packages.** The PKGBUILD was never built with `makepkg`, and its package names were not
   checked against the Artix repositories. The dinit and OpenRC services are checked for syntax
-  only. The container image was built and run.
+  only. The container image was built and run again on 2026-12-27, with the camera in (it had
+  stopped building when the built-in effects were added, as their files were not copied in); a
+  camera passed into a container was not tried.
 - **Wayland compositors.** The settings window runs on X11 and Wayland alike (see below). It
   was run on X11 (Xvfb) and on Wayland under weston without a screen; not yet on a
   Smithay-based compositor or with a real mouse on Wayland.

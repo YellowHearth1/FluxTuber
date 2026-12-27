@@ -84,6 +84,6 @@ Source: the maintainer's requests, from 2026-12-17 on.
 | R46 | A linked friend's guests show at once, with a "do not show" tick. | done |
 | R47 | Relays for the connection by key are on by default. | done (n0's public relays; own relay or none on the same switch) |
 | R48 | No Discord integration at all. | kept: none is built |
-| R49 | Face tracking both through a camera set up in OBS and with the program's own recognition of the eyes and other movements. | partly: OpenSeeFace (any camera, OBS's virtual camera included); the program's own recognition and gaze not built |
-| R50 | Test the import with the maintainer's PNGTuber Plus avatar and the sample avatars of the RahiTuber and Remix repositories. | done for Remix (12 demos) and the PNGTuber Plus avatar; the RahiTuber repository has none |
+| R49 | Face tracking both through a camera set up in OBS and with the program's own recognition of the eyes and other movements. | done, not yet tried with a real camera: OpenSeeFace beside FluxTuber (any camera, OBS's virtual camera included), or FluxTuber itself with OpenSeeFace's models on a V4L2 camera, the virtual camera too, with the eyes' look for parts with a «look» |
+| R50 | Test the import with the maintainer's PNGTuber Plus avatar and the sample avatars of the RahiTuber and Remix repositories. | done for Remix (12 demos, their tails bend since 2026-12-27) and the PNGTuber Plus avatar; the RahiTuber repository has none |
 | R51 | Release 0.0.1 only after the maintainer's own check on their computer, after 2027-01-08. | waiting |

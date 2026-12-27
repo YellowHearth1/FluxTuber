@@ -1,6 +1,8 @@
-# Only Cargo.toml, Cargo.lock, crates/, third_party/, LICENSE and THIRD-PARTY-NOTICES.md are needed.
+# Only Cargo.toml, Cargo.lock, crates/, third_party/, docs/effects/builtin/ (compiled into the
+# program), LICENSE and THIRD-PARTY-NOTICES.md are needed.
 target
 .git
 dist
 tools
 docs
+!docs/effects/builtin

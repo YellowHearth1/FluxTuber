@@ -332,9 +332,12 @@ Split into stages A1 to A5 and moved earlier in [editor/ASSEMBLY-EDITOR.md](edit
   OpenSeeFace's packets on 127.0.0.1 (layout read from its sender and reader, no code taken),
   and one person's avatar blinks, opens its mouth if chosen, leans and tilts, counted from
   «Сиджу прямо». OpenSeeFace reads any camera, OBS's virtual camera included, so a camera set
-  up in OBS works. Tried with packets made by a script, not with OpenSeeFace and a camera. Still
-  ahead: recognition inside FluxTuber itself (camera capture and a face model, a new
-  dependency), gaze, and parts that follow the head on their own.
+  up in OBS works. Tried with packets made by a script, not with OpenSeeFace and a camera.
+  Done 2026-12-27: recognition inside FluxTuber itself (crate `fluxtuber-face`: OpenSeeFace's
+  face, landmark and gaze models run with tract, a V4L2 camera read by the server with
+  linuxvideo, models downloaded with one press), and parts with a `look` that follow the eyes.
+  Checked on real photos, not yet with a real camera. Still ahead: gaze with OpenSeeFace beside
+  FluxTuber, and MJPEG cameras.
 - Normal-map light, colour-blind helper, trained phoneme profiles.
 - Other voice sources for rooms: Mumble (research first). No Discord integration at all
   (maintainer, 2026-12-26).

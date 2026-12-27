@@ -3,12 +3,15 @@
 #   podman build -f packaging/container/Containerfile -t localhost/fluxtuber:local .
 # Run (the control page and the OBS link stay on this computer only):
 #   docker run -d --name fluxtuber -p 127.0.0.1:7878:7878 -v fluxtuber-data:/data localhost/fluxtuber:local
+# For FluxTuber's own face tracking, also pass the camera in: --device /dev/video0
 FROM docker.io/library/rust:1-slim-trixie AS build
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
 # The settings window's patched renderer: Cargo reads every [patch] path, even for the server.
 COPY third_party third_party
+# The built-in effects are compiled into the program from here.
+COPY docs/effects/builtin docs/effects/builtin
 # A container has no microphone, so the server is built without it (and needs no ALSA). The
 # camera stays in: pass one in with `--device /dev/video0` for FluxTuber's own face tracking.
 RUN cargo build --release --locked -p fluxtuber-server --no-default-features --features camera
