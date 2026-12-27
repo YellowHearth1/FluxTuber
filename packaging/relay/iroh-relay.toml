@@ -4,7 +4,8 @@
 enable_relay = true
 http_bind_addr = "127.0.0.1:3340"
 enable_metrics = false
-# The address FluxTuber is given in «Через мого посередника», with the slash at the end.
+# The address the rooms use, the one FluxTuber is given in «Через мого посередника» (the slash at
+# the end may be left out there). With any other name, nobody gets through.
 relay_urls = ["https://relay.example.org/"]
 # Only these rooms may pass connections through the relay: each room shows its key under
 # «Зв'язок за ключем» («Копіювати ключ»). Every room of a collab needs to be on the list.

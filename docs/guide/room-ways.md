@@ -131,7 +131,8 @@ addresses, not what is sent. Your own relay on a VPS takes the place of n0's pub
    ```
 
 2. Copy `packaging/relay/iroh-relay.toml` to `/etc/fluxtuber/iroh-relay.toml`. Write your name
-   into `relay_urls`, and into `access.allowlist` the keys of the rooms that may use the relay:
+   into `relay_urls` (as in the example), and later the same name in FluxTuber: with any other
+   one the relay lets nobody through. Write into `access.allowlist` the keys of the rooms that may use the relay:
    yours and each friend's. A room's key shows in FluxTuber on the Room page, under "Connection
    by key" ("Copy the key"), once the connection by key works. A relay with no list would let
    anyone through who knows its address.
@@ -150,9 +151,9 @@ addresses, not what is sent. Your own relay on a VPS takes the place of n0's pub
 A friend who chose "Direct only" does not use your relay. To come in through it, they need any
 relay chosen.
 
-Checked on one computer with the same settings file: two rooms on the list connected through the
-relay alone, and it did not let a third through. Not yet checked with Caddy and HTTPS on a real
-VPS.
+Checked on one computer with the same settings file, both straight and behind Caddy (without
+HTTPS): two rooms on the list connected through the relay alone, and it did not let a third
+through. Not yet checked with HTTPS and a real certificate on a VPS.
 
 How each way works and why is in [CONNECTIVITY.md](../instance-voice/CONNECTIVITY.md).
 
