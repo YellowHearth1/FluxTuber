@@ -61,3 +61,9 @@ outside their windows.
 ## Still to come
 
 Recognising the face inside FluxTuber itself, without OpenSeeFace, is still ahead.
+
+Following the eyes is ahead too: before the pupils can follow your eyes, it has to be seen how
+OpenSeeFace sends the turn of the eyes for a real face. The script `tools/face/record_gaze.py`
+helps: start OpenSeeFace with `--port 11574`, then `python3 -I tools/face/record_gaze.py`, and
+do what it asks. It writes `gaze-samples.jsonl` with the face's points (no picture at all) while
+you look straight, left, right, up and down.
