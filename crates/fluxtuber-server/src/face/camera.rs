@@ -125,14 +125,20 @@ const NV12: PixelFormat = PixelFormat::from_fourcc(*b"NV12");
 /// YUV 4:2:0, brightness first, then all U, then all V (I420).
 const YU12: PixelFormat = PixelFormat::from_fourcc(*b"YU12");
 
-/// The camera's pixel formats FluxTuber can read, best first.
-const FORMATS: [PixelFormat; 5] = [
+/// The camera's pixel formats FluxTuber can read, best first; JPEG last, as it takes the most
+/// work to unpack.
+const FORMATS: [PixelFormat; 7] = [
     PixelFormat::YUYV,
     NV12,
     YU12,
     PixelFormat::RGB3,
     PixelFormat::BGR3,
+    PixelFormat::MJPG,
+    PixelFormat::JPEG,
 ];
+
+/// The largest side a camera's JPEG may have.
+const JPEG_MOST_SIDE: u32 = 4096;
 
 fn read(
     device: &Path,
@@ -150,7 +156,7 @@ fn read(
         .collect();
     let Some(format) = FORMATS.into_iter().find(|f| offered.contains(f)) else {
         return Err(format!(
-            "the camera gives none of the picture formats FluxTuber reads (YUYV, NV12, I420, RGB24, BGR24); it gives {offered:?}"
+            "the camera gives none of the picture formats FluxTuber reads (YUYV, NV12, I420, RGB24, BGR24, MJPEG); it gives {offered:?}"
         ));
     };
     let capture = camera
@@ -164,9 +170,13 @@ fn read(
     let gap = Duration::from_secs(1) / PER_SECOND;
     let mut last: Option<Instant> = None;
     while !stop.load(Ordering::Relaxed) {
+        // A picture the driver marks as broken is dropped.
         let bytes = stream
-            .dequeue(|buf| Ok(buf.to_vec()))
+            .dequeue(|buf| Ok((!buf.is_error()).then(|| buf.to_vec())))
             .map_err(|e| format!("the camera stopped: {e}"))?;
+        let Some(bytes) = bytes else {
+            continue;
+        };
         if last.is_some_and(|at| at.elapsed() < gap) {
             continue;
         }
@@ -214,6 +224,9 @@ pub fn picture(
         Some(packed)
     };
     let line = line as usize;
+    if format == PixelFormat::MJPG || format == PixelFormat::JPEG {
+        return Frame::from_jpeg(bytes, JPEG_MOST_SIDE);
+    }
     if format == PixelFormat::YUYV {
         Frame::from_yuyv(width, height, &rows_of(0, h, w * 2, line)?)
     } else if format == NV12 || format == YU12 {

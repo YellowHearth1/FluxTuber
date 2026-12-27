@@ -40,7 +40,9 @@ MIT, BSD-2-Clause, BSD-3-Clause, Zlib, CC0 or Unlicense, all as a choice or perm
 FluxTuber's own face tracking added **tract-onnx** 0.23.12 by Sonos and the crates it brings
 (MIT or Apache-2.0 for most, a few MIT, Apache-2.0, Unlicense or BlueOak-1.0.0, all as a choice
 or permissive), and **linuxvideo** 0.3.5 with **uoctl** (0BSD) on 2026-12-27: 51 and 3 new crate
-versions, all from crates.io and checked by hand; no version already in `Cargo.lock` changed.
+versions, all from crates.io and checked by hand; no version already in `Cargo.lock` changed. The
+same day, cameras that send MJPEG brought in **zune-jpeg** and **zune-core** (MIT, Apache-2.0
+or Zlib), the JPEG decoder of the **image** crate FluxTuber already uses.
 FluxTuber has no binary releases yet; a release that ships binaries will carry the full licence
 text of every Rust dependency it links.
 **aws-lc-rs** carries ISC, Apache-2.0, MIT and BSD-3-Clause notices, and the trusted

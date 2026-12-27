@@ -14,10 +14,13 @@ authors.workspace = true
 tract-onnx = { version = "=0.23.12", default-features = false }
 # The model files are checked against known SHA-256 sums; the same version the HTTPS stack has.
 sha2 = "=0.10.9"
+# Cameras that send MJPEG: the picture crate the importer and the studio already use, with its
+# JPEG decoder (zune-jpeg).
+image = { version = "=0.25.10", default-features = false, features = ["jpeg"] }
 
 [dev-dependencies]
-# Reads the pictures of the test with real models; the version the importer already uses.
-image = { version = "=0.25.10", default-features = false, features = ["png"] }
+# Reads the pictures of the test with real models.
+image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg"] }
 
 [lints]
 workspace = true

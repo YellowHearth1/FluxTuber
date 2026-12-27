@@ -100,6 +100,21 @@ impl Frame {
         Self::new(width, height, rgb)
     }
 
+    /// A picture from one JPEG, as cameras send MJPEG; MJPEG leaves out the Huffman tables, and
+    /// the decoder then takes the standard ones. `None` when it does not decode or is larger
+    /// than `max_side` either way.
+    pub fn from_jpeg(jpeg: &[u8], max_side: u32) -> Option<Self> {
+        let mut reader =
+            image::ImageReader::with_format(std::io::Cursor::new(jpeg), image::ImageFormat::Jpeg);
+        let mut limits = image::Limits::default();
+        limits.max_image_width = Some(max_side);
+        limits.max_image_height = Some(max_side);
+        reader.limits(limits);
+        let rgb = reader.decode().ok()?.into_rgb8();
+        let (width, height) = rgb.dimensions();
+        Self::new(width, height, rgb.into_raw())
+    }
+
     /// The whole picture as a rectangle.
     pub fn whole(&self) -> Rect {
         Rect {
@@ -202,6 +217,65 @@ mod tests {
             "odd width"
         );
         assert!(Frame::from_yuv420(2, 2, &[0; 5], true).is_none());
+    }
+
+    /// A JPEG of a picture red on the left and blue on the right, as the encoder writes it.
+    fn jpeg(width: u32, height: u32) -> Vec<u8> {
+        let picture = image::RgbImage::from_fn(width, height, |x, _| {
+            if x < width / 2 {
+                image::Rgb([220, 20, 20])
+            } else {
+                image::Rgb([20, 20, 220])
+            }
+        });
+        let mut out = Vec::new();
+        let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 90);
+        let Ok(()) = picture.write_with_encoder(encoder) else {
+            panic!("encode")
+        };
+        out
+    }
+
+    /// The same JPEG with its Huffman tables (DHT) cut out, as MJPEG cameras send it.
+    fn without_tables(jpeg: &[u8]) -> Vec<u8> {
+        let mut out = jpeg[..2].to_vec();
+        let mut at = 2;
+        while at + 4 <= jpeg.len() && jpeg[at] == 0xFF {
+            let marker = jpeg[at + 1];
+            if marker == 0xDA {
+                break;
+            }
+            let length = usize::from(u16::from_be_bytes([jpeg[at + 2], jpeg[at + 3]]));
+            if marker != 0xC4 {
+                out.extend_from_slice(&jpeg[at..at + 2 + length]);
+            }
+            at += 2 + length;
+        }
+        out.extend_from_slice(&jpeg[at..]);
+        out
+    }
+
+    #[test]
+    fn mjpeg_without_its_tables_decodes_like_the_whole_jpeg() {
+        let whole = jpeg(64, 32);
+        let cut = without_tables(&whole);
+        assert!(cut.len() < whole.len(), "the tables were there to cut");
+        let (Some(a), Some(b)) = (Frame::from_jpeg(&whole, 4096), Frame::from_jpeg(&cut, 4096))
+        else {
+            panic!("decode")
+        };
+        assert_eq!((a.width, a.height), (64, 32));
+        assert_eq!(a, b);
+        // Red on the left, blue on the right.
+        let left = &a.rgb[(16 * 64 + 8) * 3..][..3];
+        let right = &a.rgb[(16 * 64 + 56) * 3..][..3];
+        assert!(
+            left[0] > 180 && left[2] < 60 && right[2] > 180 && right[0] < 60,
+            "{left:?} {right:?}"
+        );
+        assert!(Frame::from_jpeg(&whole, 32).is_none(), "wider than allowed");
+        assert!(Frame::from_jpeg(&whole[..whole.len() / 3], 4096).is_none_or(|f| f.width == 64));
+        assert!(Frame::from_jpeg(b"not a jpeg", 4096).is_none());
     }
 
     #[test]

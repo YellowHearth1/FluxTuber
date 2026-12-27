@@ -31,8 +31,8 @@ Either way the camera picture itself goes nowhere.
 better but works the processor about twice as hard. FluxTuber looks at no more than 24 pictures
 a second, each scaled down to 224 × 224 pixels.
 
-The camera must give its pictures as YUYV, NV12, I420, RGB24 or BGR24, as most USB cameras and
-the OBS Virtual Camera do; cameras that give only MJPEG are not read yet. In a container, pass the camera in with `--device /dev/video0`.
+The camera must give its pictures as YUYV, NV12, I420, RGB24, BGR24 or MJPEG, as USB cameras
+and the OBS Virtual Camera do. In a container, pass the camera in with `--device /dev/video0`.
 
 The head angles here are read from where the points of the face sit in the picture, not from a
 3D fit as OpenSeeFace does, so they are rougher; «I sit straight» and «How far the avatar leans
