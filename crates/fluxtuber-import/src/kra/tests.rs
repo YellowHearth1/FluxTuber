@@ -155,6 +155,39 @@ fn a_krita_drawing_becomes_parts_where_they_were_drawn() {
 }
 
 #[test]
+fn a_layer_that_inherits_alpha_is_clipped_to_the_layer_under_it() {
+    // Krita saves «Inherit Alpha» as the alpha channel switched off: channelflags 1110.
+    let maindoc = MAINDOC
+        .replace(
+            r#"name="рот відкритий" nodetype="paintlayer""#,
+            r#"name="рот відкритий" channelflags="1110" nodetype="paintlayer""#,
+        )
+        .replace(r#"compositeop="color_dodge""#, r#"compositeop="normal""#);
+    let bytes = kra(&maindoc, &files());
+    let (_, imported) = import_any(&bytes, "Кіт").expect("imports");
+    let fluxtuber_format::AvatarBody::Rig(rig) = &imported.archive.manifest.avatar else {
+        panic!("a rig");
+    };
+    let named = |n: &str| rig.parts.iter().find(|p| p.name == n).expect(n);
+    let mouth = named("рот відкритий");
+    let body = named("тіло");
+    assert!(mouth.clip, "{mouth:?}");
+    // Clipped as a clipping layer is: to the nearest picture under it, past the group.
+    assert_eq!(mouth.parent.as_deref(), Some(body.id.as_str()));
+    assert!(!body.clip && !named("голова").clip);
+    // Other switched-off channels are not «Inherit Alpha».
+    let red_off = MAINDOC.replace(
+        r#"name="рот відкритий" nodetype="paintlayer""#,
+        r#"name="рот відкритий" channelflags="0111" nodetype="paintlayer""#,
+    );
+    let (_, imported) = import_any(&kra(&red_off, &files()), "Кіт").expect("imports");
+    let fluxtuber_format::AvatarBody::Rig(rig) = &imported.archive.manifest.avatar else {
+        panic!("a rig");
+    };
+    assert!(rig.parts.iter().all(|p| !p.clip));
+}
+
+#[test]
 fn lzf_copies_literals_and_overlapping_back_references() {
     // "ab" as a literal run, then a back reference of length 4 one byte back: "abbbbb".
     let packed = [1, b'a', b'b', 0b0100_0000, 0];

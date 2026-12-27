@@ -4,18 +4,19 @@
 //! cargo run -p fluxtuber-import --example convert -- model.pngRemix model.fluxtuber
 //! cargo run -p fluxtuber-import --example convert -- layers.xml out.fluxtuber pictures/
 //! ```
-//! For RahiTuber, the third argument is the folder with the layer pictures.
+//! For RahiTuber, the third argument is the folder with the layer pictures. Anything else the
+//! studio imports (PNGTuber Plus, Krita, OpenRaster, Photoshop) goes through `import_any`.
 
 use std::collections::HashMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-use fluxtuber_import::{ImportError, Imported, rahituber, remix};
+use fluxtuber_import::{Imported, import_any, rahituber, remix};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.len() < 2 {
-        eprintln!("usage: convert <input .pngRemix or .xml> <output .fluxtuber> [pictures folder]");
+        eprintln!("usage: convert <input avatar or drawing> <output .fluxtuber> [pictures folder]");
         return ExitCode::from(2);
     }
     match run(&args) {
@@ -56,7 +57,7 @@ fn run(args: &[String]) -> Result<Imported, Box<dyn std::error::Error>> {
         }
         rahituber::import(&bytes, &pictures, name)?
     } else {
-        return Err(ImportError::NotRecognised.into());
+        import_any(&bytes, name)?.1
     };
     std::fs::write(&args[1], imported.archive.write()?)?;
     Ok(imported)

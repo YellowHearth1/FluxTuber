@@ -101,7 +101,8 @@ fn paint_layer(
         "overlay" => Some(Blend::Overlay),
         _ => None,
     };
-    let mix = Mix::new(out, name, opacity, blend);
+    let mut mix = Mix::new(out, name, opacity, blend);
+    mix.clipped = inherits_alpha(node);
     let data = read(zip, &format!("{folder}/layers/{file}"), MAX_IMAGE_BYTES)?;
     let Some(drawn) = tiles::decode(&data, 2 * MAX_CANVAS_SIDE)? else {
         // An empty layer: nothing drawn on it.
@@ -110,6 +111,15 @@ fn paint_layer(
     let at = (x + f64::from(drawn.left), y + f64::from(drawn.top));
     let size = (drawn.width, drawn.height);
     out.picture(name, parent, at, drawn.png()?, size, mix)
+}
+
+/// Krita's «Inherit Alpha»: the layer's alpha channel is switched off in `channelflags` (a 1 or
+/// a 0 for each channel, alpha last in RGBA), so it shows only where the layers under it are.
+/// FluxTuber clips it as a clipping layer: to the nearest picture under it.
+fn inherits_alpha(node: Node) -> bool {
+    node.attribute("channelflags").is_some_and(|flags| {
+        flags.len() == 4 && flags.ends_with('0') && flags.bytes().all(|b| b == b'0' || b == b'1')
+    })
 }
 
 fn number(node: Node, attribute: &str) -> f64 {
