@@ -32,6 +32,8 @@ pub enum CollabMsg {
     /// Addresses friends try first, as typed: separated by commas or spaces.
     P2pHints(String),
     SaveP2p,
+    /// Copy this room's direct-connection key, for the list of an own relay.
+    CopyP2pId,
     Made(Result<String, ApiError>),
     CopyMade,
     Link(String),
@@ -119,6 +121,13 @@ impl App {
                 self.p2p_form().1 = hints;
                 Task::none()
             }
+            CollabMsg::CopyP2pId => match self.collab_view().p2p.status.id {
+                Some(id) => {
+                    self.notice = Some(t!("notice-copied"));
+                    iced::clipboard::write(id)
+                }
+                None => Task::none(),
+            },
             CollabMsg::SaveP2p => {
                 let Some((mut settings, hints)) = self.collab.p2p.take() else {
                     return Task::none();

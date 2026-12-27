@@ -117,6 +117,43 @@ see who comes in and when, and can see the content. If that does not suit you, p
    fluxtuber --public-host tuber.example.org --public-listen 127.0.0.1:7879 --trusted-proxy 127.0.0.1
    ```
 
+## 4. Your own relay for collabs by key
+
+This is not a door but a helper for a [collab by key](room.md#with-no-domain-a-link-by-key):
+when two rooms can not connect directly, the connection goes through the relay. It sees IP
+addresses, not what is sent. Your own relay on a VPS takes the place of n0's public relays.
+
+1. On the VPS, install the `iroh-relay` program, version 1.7.0 (it needs Rust):
+
+   ```sh
+   cargo install --locked --root /usr/local iroh-relay@1.7.0 --features server
+   useradd --system iroh-relay
+   ```
+
+2. Copy `packaging/relay/iroh-relay.toml` to `/etc/fluxtuber/iroh-relay.toml`. Write your name
+   into `relay_urls`, and into `access.allowlist` the keys of the rooms that may use the relay:
+   yours and each friend's. A room's key shows in FluxTuber on the Room page, under "Connection
+   by key" ("Copy the key"), once the connection by key works. A relay with no list would let
+   anyone through who knows its address.
+3. In Caddy on the VPS add:
+
+   ```caddy
+   relay.example.org {
+       reverse_proxy 127.0.0.1:3340
+   }
+   ```
+
+4. Start the `fluxtuber-relay` service from `packaging/services` (there for dinit and OpenRC).
+5. In FluxTuber choose "Through my relay" and write `https://relay.example.org`. The links by
+   key you make from then on go through it.
+
+A friend who chose "Direct only" does not use your relay. To come in through it, they need any
+relay chosen.
+
+Checked on one computer with the same settings file: two rooms on the list connected through the
+relay alone, and it did not let a third through. Not yet checked with Caddy and HTTPS on a real
+VPS.
+
 How each way works and why is in [CONNECTIVITY.md](../instance-voice/CONNECTIVITY.md).
 
 Українською: [інші способи відкрити двері кімнати](room-ways.uk.md).

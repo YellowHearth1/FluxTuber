@@ -1,8 +1,8 @@
 //! «Зв'язок за ключем»: how a collab by key, with no domain, finds the other room: straight from
 //! one computer to the other, or through a relay that passes on what it can not read.
 
-use iced::Element;
-use iced::widget::Column;
+use iced::widget::{Column, container, row};
+use iced::{Alignment, Element, Length};
 
 use crate::api::{CollabView, P2pMode};
 use crate::app::{App, CollabMsg, Message};
@@ -90,11 +90,23 @@ pub fn section<'a>(app: &'a App, view: &CollabView, c: Colors) -> Element<'a, Me
                 c,
             ));
     }
-    col.push(widgets::secondary(
-        t!("p2p-save"),
-        editing.then(|| msg(CollabMsg::SaveP2p)),
-        c,
-    ))
-    .push(widgets::status(line, tone, c))
-    .into()
+    col = col
+        .push(widgets::secondary(
+            t!("p2p-save"),
+            editing.then(|| msg(CollabMsg::SaveP2p)),
+            c,
+        ))
+        .push(widgets::status(line, tone, c));
+    if let Some(id) = &view.p2p.status.id {
+        let short: String = id.chars().take(16).collect();
+        col = col.push(
+            row![
+                container(widgets::muted(t!("p2p-id", id = short), c)).width(Length::Fill),
+                widgets::secondary(t!("p2p-id-copy"), Some(msg(CollabMsg::CopyP2pId)), c),
+            ]
+            .spacing(size::S)
+            .align_y(Alignment::Center),
+        );
+    }
+    col.into()
 }

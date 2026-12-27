@@ -183,9 +183,9 @@ How to get through is chosen in the same card, under "Connection by key":
 - **Through n0's public relays** (the default). When a direct connection does not work, it goes
   through a relay server run by the company n0. The relay sees both rooms' IP addresses, but not
   what is sent: everything is encrypted from one computer to the other.
-- **Through my relay.** The same, through your own `iroh-relay` server on a VPS. There is no
-  step-by-step guide for it yet.
-- **Direct only.** No relays. Works on one home network, or when UDP port 7880 (shown in the
+- **Through my relay.** The same, through your own `iroh-relay` server on a VPS
+  ([how to set it up](room-ways.md#4-your-own-relay-for-collabs-by-key)).
+- **Direct only.** No relays, neither yours nor anyone else's. Works on one home network, or when UDP port 7880 (shown in the
   hint) is forwarded on the router. Then write your address with the port under "Addresses the
   other room tries first", like `tuber.duckdns.org:7880`.
 - **Off.** No links by key are made, and pasted ones do not work.

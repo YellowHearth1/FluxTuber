@@ -200,8 +200,9 @@ impl P2p {
         let endpoint = self.endpoint()?;
         let settings = self.settings();
         let addr = endpoint.addr();
+        // A link carries only an https relay: a plain one is for a relay on this computer.
         let relay = addr.addrs.iter().find_map(|a| match a {
-            TransportAddr::Relay(url) => Some(url.to_string()),
+            TransportAddr::Relay(url) if url.scheme() == "https" => Some(url.to_string()),
             _ => None,
         });
         let mut addrs = settings.hints.clone();

@@ -1155,6 +1155,8 @@ p2p-idle = Starts working once you make or paste a link by key.
 p2p-running-relay = Working, the relay is connected.
 p2p-running-relay-wait = Working, connecting to the relay…
 p2p-running-direct = Working, direct only.
+p2p-id = Your room's key for relays: { $id }…. Whoever runs a relay with a list of allowed keys adds it there.
+p2p-id-copy = Copy the key
 
 ## «Пульт»
 page-deck = Control deck

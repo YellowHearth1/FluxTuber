@@ -1,0 +1,22 @@
+#!/sbin/openrc-run
+# Your own relay for collabs by key (docs/guide/room-ways.md, way 4), on a VPS: the stock
+# iroh-relay 1.7.0 program with packaging/relay/iroh-relay.toml in /etc/fluxtuber. Caddy gives
+# it HTTPS. Make the user first (useradd --system iroh-relay), then:
+# rc-update add fluxtuber-relay default
+description="Relay for FluxTuber's collabs by key"
+supervisor=supervise-daemon
+command="/usr/local/bin/iroh-relay"
+command_args="--config-path /etc/fluxtuber/iroh-relay.toml"
+command_user="iroh-relay:iroh-relay"
+respawn_delay=10
+respawn_max=0
+output_log="/var/log/fluxtuber-relay.log"
+error_log="/var/log/fluxtuber-relay.log"
+
+depend() {
+	need net
+}
+
+start_pre() {
+	checkpath --file --mode 0640 --owner iroh-relay:iroh-relay /var/log/fluxtuber-relay.log
+}

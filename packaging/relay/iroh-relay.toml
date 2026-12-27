@@ -1,0 +1,13 @@
+# Your own relay for FluxTuber's collabs by key (docs/guide/room-ways.md, way 4), for the stock
+# iroh-relay 1.7.0 program. It speaks plain HTTP on 127.0.0.1; Caddy in front of it gives it
+# HTTPS. Copy it to /etc/fluxtuber/iroh-relay.toml and change the name and the keys.
+enable_relay = true
+http_bind_addr = "127.0.0.1:3340"
+enable_metrics = false
+# The address FluxTuber is given in «Через мого посередника», with the slash at the end.
+relay_urls = ["https://relay.example.org/"]
+# Only these rooms may pass connections through the relay: each room shows its key under
+# «Зв'язок за ключем» («Копіювати ключ»). Every room of a collab needs to be on the list.
+access.allowlist = [
+  "0000000000000000000000000000000000000000000000000000000000000000",
+]

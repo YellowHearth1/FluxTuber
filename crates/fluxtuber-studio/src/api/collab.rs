@@ -97,6 +97,8 @@ pub struct P2pSettings {
 #[serde(default)]
 pub struct P2pStatus {
     pub running: bool,
+    /// This room's direct-connection key, while running.
+    pub id: Option<String>,
     pub relay: Option<String>,
     pub relay_connected: bool,
 }
