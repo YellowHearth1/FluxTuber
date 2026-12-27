@@ -2,6 +2,12 @@
 
 FluxTuber includes or links the third-party code listed below. Each keeps its own licence.
 
+## Drawing by BuffyHunter21
+
+`docs/img/stand-with-ukraine.webp`, the banner at the top of the README, is drawn by [BuffyHunter21](https://buffyhunter21.neocities.org/).
+Licence: CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>). Changes: scaled down and converted to WebP.
+The licence of the code does not cover the drawing.
+
 ## Included copies
 
 - **iced_tiny_skia** 0.14.1 by Héctor Ramón and the iced contributors (MIT), the software
