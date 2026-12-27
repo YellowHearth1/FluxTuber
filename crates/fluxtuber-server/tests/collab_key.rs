@@ -242,3 +242,100 @@ async fn two_rooms_link_by_key_with_no_domain() {
     })
     .await;
 }
+
+/// Someone in between who passes a real room's connection on from an endpoint of their own.
+async fn in_between(to: fluxtuber_room::key_link::P2pAddr) -> iroh::Endpoint {
+    use iroh::endpoint::presets;
+    let alpn = fluxtuber_server::p2p::ALPN;
+    let middle = iroh::Endpoint::builder(presets::Minimal)
+        .relay_mode(iroh::RelayMode::Disabled)
+        .alpns(vec![alpn.to_vec()])
+        .bind_addr("127.0.0.1:0")
+        .expect("addr")
+        .bind()
+        .await
+        .expect("bind");
+    let id = to.id_bytes().expect("id");
+    let target = iroh::EndpointAddr {
+        id: iroh::EndpointId::from_bytes(&id).expect("key"),
+        addrs: to
+            .addrs
+            .iter()
+            .filter_map(|a| a.parse().ok())
+            .map(iroh::TransportAddr::Ip)
+            .collect(),
+    };
+    let ep = middle.clone();
+    tokio::spawn(async move {
+        while let Some(incoming) = ep.accept().await {
+            let (ep, target) = (ep.clone(), target.clone());
+            tokio::spawn(async move {
+                let Ok(near) = incoming.await else { return };
+                let Ok((mut near_send, mut near_recv)) = near.accept_bi().await else {
+                    return;
+                };
+                let Ok(far) = ep.connect(target, alpn).await else {
+                    return;
+                };
+                let Ok((mut far_send, mut far_recv)) = far.open_bi().await else {
+                    return;
+                };
+                let up = tokio::io::copy(&mut near_recv, &mut far_send);
+                let down = tokio::io::copy(&mut far_recv, &mut near_send);
+                let _ = tokio::join!(up, down);
+            });
+        }
+    });
+    middle
+}
+
+#[tokio::test]
+async fn a_room_passed_on_from_another_endpoint_is_refused() {
+    let http = client();
+    let (api, _fake) = fake_fluxer().await;
+    let a_dir = tempfile::tempdir().expect("tempdir");
+    let (a, _a_door, _a_state) = start(a_dir.path(), &api).await;
+    let c_dir = tempfile::tempdir().expect("tempdir");
+    let (c, _c_door, _c_state) = start(c_dir.path(), &api).await;
+    direct_only(&http, &a).await;
+    direct_only(&http, &c).await;
+    let made: Value = http
+        .post(format!("{a}/api/collab/invites"))
+        .json(&json!({"by_key": true}))
+        .send()
+        .await
+        .expect("post")
+        .json()
+        .await
+        .expect("json");
+    let mut link = fluxtuber_room::key_link::CollabKey::parse(made["link"].as_str().expect("link"))
+        .expect("parse");
+    let real = link.p2p.clone().expect("p2p");
+    let middle = in_between(real).await;
+    // The link now leads to the endpoint in between, with A's own room key.
+    link.p2p = Some(fluxtuber_room::key_link::P2pAddr {
+        id: fluxtuber_room::key_link::hex(middle.id().as_bytes()),
+        relay: None,
+        addrs: middle
+            .bound_sockets()
+            .iter()
+            .map(ToString::to_string)
+            .collect(),
+    });
+    let joined = http
+        .post(format!("{c}/api/collab/join"))
+        .json(&json!({"link": link.to_text(), "key": link.inst}))
+        .send()
+        .await
+        .expect("join");
+    assert_eq!(joined.status(), StatusCode::OK);
+    until("C refuses the room passed on", async || {
+        get(&http, format!("{c}/api/collab")).await["links"][0]["error"] == "wrong_key"
+    })
+    .await;
+    assert_eq!(
+        get(&http, format!("{c}/api/collab")).await["links"][0]["connected"],
+        false
+    );
+    middle.close().await;
+}
