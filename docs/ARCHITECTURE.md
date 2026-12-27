@@ -27,11 +27,12 @@ be reachable from the internet, so no open ports, domain or 24/7 machine are nee
 | Crate | What it does | State |
 |---|---|---|
 | `fluxtuber-format` | Reads and writes `.fluxtuber` files, checks them as hostile input. | done |
-| `fluxtuber-server` | The `fluxtuber` program: library, roster, hub, HTTP, overlay. | first slice |
+| `fluxtuber-server` | The `fluxtuber` program: library, roster, hub, HTTP, overlay, the public door for friends, collabs with other rooms (over the door or by key with iroh, `src/p2p.rs`), the microphone inside the program, face tracking from OpenSeeFace. | done for 0.0.1, tested against imitations of the outside services |
 | `fluxtuber-import` | Remix (Godot Variant), RahiTuber (XML), Krita (`.kra`), OpenRaster (`.ora`) and PSD importers; turns each into a `.fluxtuber` rig, lists what it could not carry over and what parts it found. Used by `POST /api/import`; `GET /api/drawing-template?lang=uk` gives an empty `.ora` with one named layer per part. | done |
 | `fluxtuber-link` | Shared pieces of the outside clients: link state shown on screens, HTTP client, backoff, address checks. | done |
 | `fluxtuber-fluxer` | Fluxer gateway bot: discovery, Identify/Resume, heartbeat, voice state tracking, follows one person into voice, keeps the LiveKit grant. | done, tested against a pretend instance |
-| `fluxtuber-studio` | Native settings app (iced): wizard and manual settings, avatars, editor, Fluxer, rewards, guide (§9). | 7 pages, both languages; avatar and rule editors, background removal and recent rewards are in the window |
+| `fluxtuber-studio` | Native settings app (iced): wizard and manual settings, avatars, editor, Fluxer, rewards, guide (§9). | 12 pages in both languages (start, Fluxer voice, microphone, camera, OBS, avatars, «Пульт», room, rewards, effects, guide, settings) |
+| `fluxtuber-room` | Rooms and collabs as plain data and rules, no I/O: invites, members, devices, the instance key and its signed hello, welcome and bind (`fed.rs`), links by key (`key_link.rs`). | done |
 | `fluxtuber-redeems` | Redeem rules and dispatcher (targets, cooldowns, pace, repeats), SyrnykCast app client (pairing, events socket, mark done) and Twitch client (device sign-in, refresh, EventSub socket). The server keeps rules in `redeems.json` and tokens in `secrets.json` (mode 600) and sends `effect` / `stop_effects` events to the overlay. | done, tested against mocks |
 
 ## 3. Who is speaking
@@ -60,7 +61,8 @@ Why not in Rust: the `livekit` crate needs libwebrtc and clang ≥ 21 (RESEARCH 
 make Docker images and PKGBUILDs heavy. The browser in OBS already has WebRTC.
 
 Other speaking sources feed the same hub: test buttons, the local microphone for the streamer's
-own avatar (planned), and `POST /api/speaking` for other tools.
+own avatar (the microphone page, and the microphone inside the program), guests' microphones in
+a room, linked rooms in a collab, and `POST /api/speaking` for other tools.
 
 Not checked against a real Fluxer: the sandbox can not reach fluxer.app and its proxy does not
 pass WebSocket upgrades. Tests use a pretend instance (`fluxtuber-fluxer/tests/gateway.rs`,
@@ -101,6 +103,10 @@ A friend wants to pick an avatar once and appear on every streamer's stream. Opt
 - UPnP port mapping is planned as an **opt-in** button with a plain warning. It fails behind
   CGNAT (common with mobile and many home ISPs), many routers turn UPnP off, and it exposes the
   server without HTTPS, so it is never on by default.
+- For a collab between two rooms, neither needs a door: a link by key lets one room's iroh
+  endpoint reach the other's directly or through a relay (n0's by default, the host's own, or
+  none). It opens one UDP port (7880 first) only once such a link is used
+  ([CONNECTIVITY.md](instance-voice/CONNECTIVITY.md) §3.2).
 
 ## 7. Pieces the maintainer did not name (R26)
 
