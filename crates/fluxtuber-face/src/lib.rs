@@ -11,6 +11,7 @@
 pub mod decode;
 pub mod features;
 pub mod frame;
+pub mod gaze;
 pub mod model;
 
 pub use features::Look;
@@ -36,6 +37,8 @@ const CUT_UPWARDS: f32 = 0.125;
 pub struct Tracker {
     find: model::Runnable,
     points: model::Runnable,
+    /// The gaze model, when its file is there.
+    gaze: Option<model::Runnable>,
     /// Where the face was in the last picture, by its points.
     last: Option<Rect>,
     reader: features::Reader,
@@ -67,10 +70,15 @@ impl Tracker {
         } else {
             model::LANDMARKS_FAST
         };
-        Ok(Self::with(
+        let mut tracker = Self::with(
             model::load(dir, model::DETECTION)?,
             model::load(dir, landmarks)?,
-        ))
+        );
+        // The eyes' look is a bonus: without its file the rest still works.
+        if model::is_ready(dir, model::GAZE) {
+            tracker.gaze = Some(model::load(dir, model::GAZE)?);
+        }
+        Ok(tracker)
     }
 
     /// A tracker from models already built.
@@ -78,6 +86,7 @@ impl Tracker {
         Self {
             find,
             points,
+            gaze: None,
             last: None,
             reader: features::Reader::default(),
         }
@@ -157,11 +166,42 @@ impl Tracker {
             w: x2 - x1,
             h: y2 - y1,
         });
-        Ok(Some(Seen {
-            look: self.reader.read(&points),
-            points,
-            sure,
-        }))
+        let mut look = self.reader.read(&points);
+        look.gaze = self.gaze_of(frame, &points)?;
+        Ok(Some(Seen { look, points, sure }))
+    }
+
+    /// Where the eyes of a face with these points look; `None` without the gaze model.
+    pub fn gaze_of(
+        &self,
+        frame: &Frame,
+        points: &[decode::Point; decode::POINTS],
+    ) -> TractResult<Option<(f32, f32)>> {
+        let Some(model) = &self.gaze else {
+            return Ok(None);
+        };
+        let mut pupils = [(0.0, 0.0); 2];
+        // The face's right eye is on the picture's left and is not mirrored.
+        for (pupil, (a, b, mirrored)) in pupils.iter_mut().zip([(36, 39, false), (42, 45, true)]) {
+            let Some(cut) = gaze::EyeCut::new(points[a], points[b], mirrored) else {
+                return Ok(None);
+            };
+            let out = model.run(tvec!(cut.square(frame).into()))?;
+            let Some(first) = out.first() else {
+                return Err(TractError::msg("the gaze model gave nothing"));
+            };
+            let view = first.to_plain_array_view::<f32>()?.into_dimensionality()?;
+            let Some((at, _sure)) = gaze::pupil(view, &cut) else {
+                return Ok(None);
+            };
+            *pupil = at;
+        }
+        Ok(Some(gaze::look(pupils)))
+    }
+
+    /// `true` when the gaze model is in use.
+    pub fn sees_gaze(&self) -> bool {
+        self.gaze.is_some()
     }
 
     /// Forgets the face, as when the camera changes.

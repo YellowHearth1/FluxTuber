@@ -103,6 +103,8 @@ pub enum LookAt {
     Face,
     /// The mouse pointer on an X11 desktop.
     Mouse,
+    /// The eyes, as FluxTuber's own tracking sees them with the gaze model.
+    Eyes,
 }
 
 fn port() -> u16 {

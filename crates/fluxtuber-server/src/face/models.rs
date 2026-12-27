@@ -32,6 +32,8 @@ pub struct Files {
     pub ready: bool,
     /// The exact landmark model is ready too.
     pub exact_ready: bool,
+    /// The gaze model is ready, so parts with a «погляд» can follow the eyes.
+    pub gaze_ready: bool,
 }
 
 /// The folder of the model files in the data folder.
@@ -55,6 +57,7 @@ pub fn files(folder: &Path) -> Files {
         folder: folder.to_owned(),
         ready: ready(model::DETECTION) && ready(model::LANDMARKS_FAST),
         exact_ready: ready(model::DETECTION) && ready(model::LANDMARKS_EXACT),
+        gaze_ready: ready(model::GAZE),
         files,
     }
 }
@@ -67,6 +70,7 @@ pub fn files(folder: &Path) -> Files {
         files: Vec::new(),
         ready: false,
         exact_ready: false,
+        gaze_ready: false,
     }
 }
 
@@ -87,7 +91,7 @@ pub async fn fetch(folder: &Path, exact: bool) -> Result<(), String> {
         .timeout(std::time::Duration::from_secs(120))
         .build()
         .map_err(|e| e.to_string())?;
-    let mut wanted = vec![model::DETECTION, model::LANDMARKS_FAST];
+    let mut wanted = vec![model::DETECTION, model::LANDMARKS_FAST, model::GAZE];
     if exact {
         wanted.push(model::LANDMARKS_EXACT);
     }
@@ -143,7 +147,7 @@ mod tests {
         let Some(dir) = dir else { panic!("temp") };
         let f = files(dir.path());
         assert!(!f.ready && !f.exact_ready);
-        assert_eq!(f.files.len(), 3);
+        assert_eq!(f.files.len(), 4);
         let _ = std::fs::write(dir.path().join("lm_model0_opt.onnx"), b"not a model");
         assert!(!files(dir.path()).files.iter().any(|f| f.ready));
     }

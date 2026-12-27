@@ -78,6 +78,9 @@ pub struct FaceModels {
     /// The exact model is ready too.
     #[serde(default)]
     pub exact_ready: bool,
+    /// The gaze model is ready, so parts can follow the eyes.
+    #[serde(default)]
+    pub gaze_ready: bool,
     /// Where the files are kept on the server's computer.
     #[serde(default)]
     pub folder: String,
@@ -92,6 +95,8 @@ pub enum LookAt {
     Face,
     /// The mouse pointer (X11 only).
     Mouse,
+    /// The eyes, as FluxTuber's own tracking sees them.
+    Eyes,
 }
 
 fn port() -> u16 {

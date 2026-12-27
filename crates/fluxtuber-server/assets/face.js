@@ -1,8 +1,8 @@
 // What a face tracker says about each person (face.rs on the server): eyes shut, mouth open,
 // and how far the head leans and tilts. A face that has not been seen for a second no longer
 // counts, so the avatar goes back to blinking by itself and stands straight. Parts with a
-// `look` follow the head, or the mouse pointer where the streamer chose it; the pointer is only
-// sent when it moves, so its last place stays.
+// `look` follow the head, the eyes or the mouse pointer, as the streamer chose; the pointer is
+// only sent when it moves, so its last place stays.
 "use strict";
 
 const ftFace = (() => {
@@ -19,6 +19,8 @@ const ftFace = (() => {
       x: Number(ev.x) || 0,
       y: Number(ev.y) || 0,
       tilt: Number(ev.tilt) || 0,
+      // Where the eyes look, when parts follow the eyes and not the head.
+      look: Number.isFinite(ev.look_x) && Number.isFinite(ev.look_y) ? { x: ev.look_x, y: ev.look_y } : null,
       at: now,
     });
   }
@@ -30,7 +32,7 @@ const ftFace = (() => {
   // Where parts with a `look` turn: -1 to 1 each way, or null when nothing says.
   function lookOf(id, now) {
     const face = of(id, now);
-    if (face) return { x: face.x, y: face.y };
+    if (face) return face.look || { x: face.x, y: face.y };
     return pointers.get(id) || null;
   }
 

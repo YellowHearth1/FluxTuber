@@ -23,6 +23,9 @@ pub struct Look {
     pub pitch: f32,
     pub yaw: f32,
     pub roll: f32,
+    /// Where the eyes look, -1 to 1 towards the picture's right and down; `None` without the
+    /// gaze model.
+    pub gaze: Option<(f32, f32)>,
 }
 
 /// Each eye's openness is counted against the widest it has been lately. That widest value
@@ -142,6 +145,7 @@ impl Reader {
             yaw,
             // Towards the face's left shoulder lowers the left eye, the one on the picture's right.
             roll: roll_rad.to_degrees(),
+            gaze: None,
         }
     }
 }

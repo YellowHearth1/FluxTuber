@@ -64,6 +64,7 @@ pub fn as_seen(look: &Look) -> Seen {
         euler: [look.pitch - 180.0, look.yaw, look.roll + 90.0],
         mouth: look.mouth,
         fitted: true,
+        gaze: look.gaze,
     }
 }
 
@@ -239,6 +240,7 @@ mod tests {
             pitch: 10.0,
             yaw: -20.0,
             roll: 5.0,
+            gaze: Some((0.1, 0.2)),
         };
         let seen = as_seen(&look);
         let pose = super::super::Pose::of_tracker(seen.euler);
@@ -246,5 +248,6 @@ mod tests {
         assert!((pose.yaw + 20.0).abs() < 1e-4);
         assert!((pose.roll - 5.0).abs() < 1e-4);
         assert!(seen.fitted);
+        assert_eq!(seen.gaze, Some((0.1, 0.2)));
     }
 }

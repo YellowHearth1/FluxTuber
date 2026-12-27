@@ -45,8 +45,15 @@ pub const LANDMARKS_EXACT: Known = Known {
     side: 224,
 };
 
+/// Finds the pupil in a picture of one eye.
+pub const GAZE: Known = Known {
+    file: "mnv3_gaze32_split_opt.onnx",
+    sha256: "1d49e9675cfda0cc26a2e7758af2105c50141753c6e538f0dbafcf651a03a6c0",
+    side: 32,
+};
+
 /// Every file FluxTuber can use.
-pub const ALL: [Known; 3] = [DETECTION, LANDMARKS_FAST, LANDMARKS_EXACT];
+pub const ALL: [Known; 4] = [DETECTION, LANDMARKS_FAST, LANDMARKS_EXACT, GAZE];
 
 /// What went wrong with a model file.
 #[derive(Debug)]

@@ -53,6 +53,9 @@ pub struct Seen {
     pub mouth: f32,
     /// The 3D fit worked; without it the angles mean nothing.
     pub fitted: bool,
+    /// Where the eyes look, -1 to 1 towards the picture's right and down; only FluxTuber's own
+    /// tracking with the gaze model knows it.
+    pub gaze: Option<(f32, f32)>,
 }
 
 fn f32_at(b: &[u8], at: usize) -> f32 {
@@ -79,6 +82,7 @@ pub fn first_face(packet: &[u8]) -> Option<Seen> {
         euler,
         mouth,
         fitted: b[28] == 1,
+        gaze: None,
     })
 }
 
@@ -113,6 +117,7 @@ mod tests {
             euler: [-178.0, 12.5, 95.0],
             mouth: 0.6,
             fitted: true,
+            gaze: None,
         };
         let mut bytes = packet(&seen);
         // A second face after the first changes nothing.

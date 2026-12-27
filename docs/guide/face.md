@@ -16,10 +16,11 @@ Either way the camera picture itself goes nowhere.
 ## The quick way: FluxTuber looks at the camera itself
 
 1. On the «Camera» page choose «FluxTuber itself, from a camera».
-2. Press «Download the models». FluxTuber downloads two small files (about 2.5 MB) from
+2. Press «Download the models». FluxTuber downloads three small files (about 6.5 MB) from
    OpenSeeFace's repository on GitHub, from one fixed version, and keeps them only when their
    SHA-256 sums are exactly the known ones. If you already have OpenSeeFace, you can instead copy
-   `mnv3_detection_opt.onnx` and `lm_model0_opt.onnx` from its `models` folder into the folder
+   `mnv3_detection_opt.onnx`, `lm_model0_opt.onnx` and `mnv3_gaze32_split_opt.onnx` from its
+   `models` folder into the folder
    the page shows.
 3. Choose the camera. The list shows every camera Linux sees (V4L2), and the OBS Virtual Camera
    too once it is switched on in OBS; «Find cameras» looks again.
@@ -83,15 +84,22 @@ straight.
 ## Parts with a «look»
 
 Some parts of an avatar can look where you look: pupils, the face, the head. Such parts come
-along with PNGTuber Remix avatars that follow the mouse or the camera. While the camera sees the
-face, they follow the head. In "Where parts with a «look» look" you can choose "At the mouse
-pointer": they then follow the mouse, and no camera is needed for it, only the "Follow the face"
-box ticked. The mouse works on X11 only: Wayland does not tell programs where the pointer is
-outside their windows.
+along with PNGTuber Remix avatars that follow the mouse or the camera. In "Where parts with a
+«look» look" you choose what they follow:
 
-## Still to come
+- "Where the head turns": while the camera sees the face, they follow the head.
+- "Where the eyes look (only when FluxTuber itself watches)": they follow your eyes. Only
+  FluxTuber's own tracking sees the eyes, with OpenSeeFace's gaze model
+  (`mnv3_gaze32_split_opt.onnx`, downloaded with the others); with OpenSeeFace beside FluxTuber,
+  they follow the head. How far the pupils have to move for a full look was not yet checked with a
+  real camera.
+- "At the mouse pointer (X11 only)": they follow the mouse when no face is seen, and no camera is
+  needed for it, only the "Follow the face" box ticked. The mouse works on X11 only: Wayland does
+  not tell programs where the pointer is outside their windows.
 
-Following the eyes is ahead too: before the pupils can follow your eyes, it has to be seen how
+## For OpenSeeFace beside FluxTuber
+
+Following the eyes with OpenSeeFace beside FluxTuber is still ahead: first it has to be seen how
 OpenSeeFace sends the turn of the eyes for a real face. The script `tools/face/record_gaze.py`
 helps: start OpenSeeFace with `--port 11574`, then `python3 -I tools/face/record_gaze.py`, and
 do what it asks. It writes `gaze-samples.jsonl` with the face's points (no picture at all) while

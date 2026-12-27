@@ -85,6 +85,23 @@ impl Frame {
         f32::from(self.rgb[at])
     }
 
+    /// The colour at a place, sampled bilinearly and normalised as the models want it; places
+    /// outside take the nearest edge.
+    pub fn sample(&self, x: f32, y: f32) -> [f32; 3] {
+        let x = x.clamp(0.0, (self.width - 1) as f32);
+        let y = y.clamp(0.0, (self.height - 1) as f32);
+        let (x0, y0) = (x as u32, y as u32);
+        let (x1, y1) = ((x0 + 1).min(self.width - 1), (y0 + 1).min(self.height - 1));
+        let (fx, fy) = (x - x0 as f32, y - y0 as f32);
+        let mut out = [0.0; 3];
+        for (c, o) in out.iter_mut().enumerate() {
+            let top = self.pixel(x0, y0, c) * (1.0 - fx) + self.pixel(x1, y0, c) * fx;
+            let bottom = self.pixel(x0, y1, c) * (1.0 - fx) + self.pixel(x1, y1, c) * fx;
+            *o = ((top * (1.0 - fy) + bottom * fy) / 255.0 - MEAN[c]) / SPREAD[c];
+        }
+        out
+    }
+
     /// `part` of the picture scaled to `side` × `side` with bilinear sampling and normalised,
     /// as a tensor of shape 1 × 3 × side × side.
     pub fn square(&self, part: Rect, side: usize) -> Tensor {

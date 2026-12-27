@@ -68,5 +68,13 @@ fn real_models_find_the_points_of_a_real_face() {
         let look = reader.read(&pts);
         eprintln!("{look:?}");
         assert!(look.yaw.abs() < 45.0 && look.roll.abs() < 45.0, "{look:?}");
+        // The pupils of eyes looking about ahead sit about in the middle.
+        if tracker.sees_gaze() {
+            let Ok(Some((x, y))) = tracker.gaze_of(&frame, &pts) else {
+                panic!("no gaze")
+            };
+            eprintln!("gaze {x:.2} {y:.2}");
+            assert!(x.abs() < 0.5 && y.abs() < 0.9, "{x} {y}");
+        }
     }
 }

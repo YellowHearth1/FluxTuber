@@ -113,6 +113,11 @@ pub enum Event {
         x: f32,
         y: f32,
         tilt: f32,
+        /// Where the eyes look, -1 to 1 each way, when parts with a «погляд» follow the eyes.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        look_x: Option<f32>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        look_y: Option<f32>,
     },
     /// Where the mouse pointer is on the screen, -1 to 1 each way, for parts that look at it
     /// (face.rs `LookAt::Mouse`).
@@ -355,6 +360,8 @@ impl Hub {
             x: round(follow.x),
             y: round(follow.y),
             tilt: round(follow.tilt),
+            look_x: follow.look.map(|l| round(l.0)),
+            look_y: follow.look.map(|l| round(l.1)),
         });
     }
 
