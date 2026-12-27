@@ -12,6 +12,13 @@ use crate::i18n::t;
 use crate::theme::size;
 use crate::widgets::{self, Pick, picks};
 
+mod names;
+
+use names::{
+    builtin_sound_name, chance_name, drift_name, motion_name, origin_name, reaction_name,
+    seconds_name, spot_name, transition_name,
+};
+
 fn msg(m: WizardMsg) -> Message {
     Message::Wizard(m)
 }
@@ -188,25 +195,6 @@ fn costume_picture_step<'a>(w: &'a Wizard, app: &'a App) -> Element<'a, Message>
     part.push(status).into()
 }
 
-fn seconds_name(seconds: u32) -> String {
-    match seconds {
-        0 => t!("wiz-costume-until-stopped"),
-        s if s < 60 => t!("wiz-costume-seconds", count = s),
-        s => {
-            let minutes = s / 60;
-            t!("wiz-costume-minutes", count = minutes)
-        }
-    }
-}
-
-fn transition_name(t: &'static str) -> String {
-    match t {
-        "puff" => t!("wiz-transition-puff"),
-        "fade" => t!("wiz-transition-fade"),
-        _ => t!("wiz-transition-cut"),
-    }
-}
-
 /// Which costume, for how long, and how it comes and goes.
 fn costume_how<'a>(w: &'a Wizard) -> Element<'a, Message> {
     let c = &w.choices;
@@ -240,60 +228,6 @@ fn costume_how<'a>(w: &'a Wizard) -> Element<'a, Message> {
     ]
     .spacing(size::M)
     .into()
-}
-
-fn origin_name(o: Origin) -> String {
-    match o {
-        Origin::Anywhere => t!("wiz-from-anywhere"),
-        Origin::Left => t!("wiz-from-left"),
-        Origin::Right => t!("wiz-from-right"),
-        Origin::Top => t!("wiz-from-top"),
-        Origin::Beside => t!("wiz-from-beside"),
-    }
-}
-
-fn spot_name(s: Spot) -> String {
-    match s {
-        Spot::Head => t!("wiz-spot-head"),
-        Spot::Face => t!("wiz-spot-face"),
-        Spot::Body => t!("wiz-spot-body"),
-        Spot::Anywhere => t!("wiz-spot-anywhere"),
-    }
-}
-
-fn reaction_name(r: Reaction) -> String {
-    match r {
-        Reaction::Wobble => t!("wiz-react-wobble"),
-        Reaction::FlyBack => t!("wiz-react-flyback"),
-        Reaction::Squash => t!("wiz-react-squash"),
-        Reaction::Spin => t!("wiz-react-spin"),
-        Reaction::Nothing => t!("wiz-react-nothing"),
-    }
-}
-
-fn drift_name(d: Drift) -> String {
-    match d {
-        Drift::Stay => t!("wiz-drift-stay"),
-        Drift::Rise => t!("wiz-drift-rise"),
-        Drift::Fall => t!("wiz-drift-fall"),
-    }
-}
-
-fn motion_name(m: &'static str) -> String {
-    fluxtuber_format::effect::builtin(m).map_or_else(
-        || m.to_owned(),
-        |e| e.name.get(crate::i18n::current()).to_owned(),
-    )
-}
-
-/// How often a throw hits, in words.
-fn chance_name(chance: u8) -> String {
-    match chance {
-        100 => t!("wiz-chance-always"),
-        75 => t!("wiz-chance-often"),
-        50 => t!("wiz-chance-half"),
-        _ => t!("wiz-chance-rarely"),
-    }
 }
 
 fn count_slider<'a>(count: u8) -> Element<'a, Message> {
@@ -408,19 +342,6 @@ fn how_step(w: &Wizard) -> Element<'_, Message> {
         Kind::Costume => part = part.push(costume_how(w)),
     }
     part.into()
-}
-
-/// A built-in sound as the window's language names it.
-fn builtin_sound_name(name: &str) -> String {
-    match name {
-        "splat" => t!("sound-splat"),
-        "bonk" => t!("sound-bonk"),
-        "boing" => t!("sound-boing"),
-        "pop" => t!("sound-pop"),
-        "twinkle" => t!("sound-twinkle"),
-        "whoosh" => t!("sound-whoosh"),
-        other => other.to_owned(),
-    }
 }
 
 /// The sound and the text, both optional.

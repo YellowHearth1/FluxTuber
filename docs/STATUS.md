@@ -116,8 +116,8 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   each of these with a key combination the streamer sets; the combinations work while the
   FluxTuber window is in front, and on X11 those with Ctrl, Alt, Super, F1 to F24 or the number
   pad also while another window is in front; tried on X11 (Xvfb) on 2026-12-26, push-to-talk
-  included. Still missing: keys outside the window on Wayland, where the compositor's hotkeys
-  run the commands instead.
+  included. On Wayland no program hears keys outside its window, so each tile copies its own
+  command («Команда») for the compositor's hotkeys.
 - **Camera:** OpenSeeFace's tracking over UDP moves one person's avatar: it blinks, opens its
   mouth if chosen, leans and tilts with the head, counted from «Сиджу прямо» (2026-12-26). It was
   tried with tracker packets made by a script and in Chromium, not with OpenSeeFace and a real
