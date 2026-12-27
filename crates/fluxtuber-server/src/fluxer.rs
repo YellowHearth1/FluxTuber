@@ -240,6 +240,24 @@ impl Fluxer {
             .then_some((instance, app_id, secret))
     }
 
+    /// What reading a community's member list needs: the home instance and the bot token.
+    /// `None` without a token. The token never leaves the server.
+    pub fn member_list_access(&self) -> Option<(String, String)> {
+        let inner = self.lock();
+        let token = inner.secrets.token.clone()?;
+        let instance = inner
+            .settings
+            .instance
+            .clone()
+            .unwrap_or_else(|| fluxtuber_fluxer::discovery::DEFAULT_INSTANCE.to_owned());
+        Some((instance, token))
+    }
+
+    /// Whether the bot is in the community `id`.
+    pub fn in_community(&self, id: &str) -> bool {
+        self.view.borrow().communities.iter().any(|c| c.id == id)
+    }
+
     /// Host of the home instance; see [`Settings::home_host`].
     pub fn home_host(&self) -> String {
         self.lock().settings.home_host()

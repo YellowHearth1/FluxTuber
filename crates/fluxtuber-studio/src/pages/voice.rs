@@ -1,6 +1,6 @@
 //! Fluxer page: make the bot, give it the token, invite it, and say "this is me".
 
-use iced::widget::{column, container, row};
+use iced::widget::{column, container, row, text_input};
 use iced::{Element, Length};
 
 use crate::api::{Fluxer, Link, Person};
@@ -8,6 +8,7 @@ use crate::app::{App, FluxerMsg, Message};
 use crate::i18n::t;
 use crate::prefs::Mode;
 use crate::theme::size;
+use crate::widgets::Pick;
 use crate::widgets::{self, Tone};
 
 fn msg(m: FluxerMsg) -> Message {
@@ -137,42 +138,147 @@ fn me_part<'a>(f: &Fluxer, app: &'a App) -> Element<'a, Message> {
 
 fn friends_part<'a>(f: &Fluxer, app: &'a App) -> Element<'a, Message> {
     let c = app.colors();
-    let on_stream = |id: &str| {
-        app.data
-            .as_ref()
-            .is_some_and(|d| d.participants.iter().any(|p| p.fluxer_user_id == id))
-    };
     let others: Vec<&Person> = f
         .bot
         .people
         .iter()
         .filter(|p| f.follow.as_deref() != Some(p.fluxer_user_id.as_str()))
         .collect();
-    if others.is_empty() {
-        return widgets::muted(t!("friends-nobody"), c);
-    }
     let mut part = column![].spacing(size::S);
+    if others.is_empty() {
+        part = part.push(widgets::muted(t!("friends-nobody"), c));
+    }
     for p in others {
-        let added = on_stream(&p.fluxer_user_id);
-        let button = if added {
-            widgets::secondary(t!("friends-added"), None, c)
-        } else {
-            widgets::secondary(
-                t!("friends-add"),
-                Some(msg(FluxerMsg::AddFriend(p.clone()))),
-                c,
-            )
-        };
-        part = part.push(
-            row![
-                container(widgets::body(person_name(p))).width(Length::Fill),
-                button
-            ]
-            .spacing(size::M)
-            .align_y(iced::Alignment::Center),
-        );
+        part = part.push(friend_row(p, app));
+    }
+    if !f.bot.communities.is_empty() {
+        part = part.push(community_part(f, app));
     }
     part.into()
+}
+
+/// The streamer's roster already holds this person.
+fn on_stream(app: &App, id: &str) -> bool {
+    app.data
+        .as_ref()
+        .is_some_and(|d| d.participants.iter().any(|p| p.fluxer_user_id == id))
+}
+
+/// A person with «Показати на стрімі», or «Уже на стрімі».
+fn friend_row<'a>(p: &Person, app: &'a App) -> Element<'a, Message> {
+    let c = app.colors();
+    let button = if on_stream(app, &p.fluxer_user_id) {
+        widgets::secondary(t!("friends-added"), None, c)
+    } else {
+        widgets::secondary(
+            t!("friends-add"),
+            Some(msg(FluxerMsg::AddFriend(p.clone()))),
+            c,
+        )
+    };
+    row![
+        container(widgets::body(person_name(p))).width(Length::Fill),
+        button
+    ]
+    .spacing(size::M)
+    .align_y(iced::Alignment::Center)
+    .into()
+}
+
+/// People shown from a community's list at once; the search finds the rest.
+const MEMBERS_SHOWN: usize = 25;
+
+/// Whether `p` fits what was typed: part of the name, any case, or the start of the ID.
+pub(crate) fn fits(p: &Person, search: &str) -> bool {
+    let search = search.trim();
+    if search.is_empty() {
+        return true;
+    }
+    p.fluxer_user_id.starts_with(search)
+        || p.name
+            .as_deref()
+            .is_some_and(|n| n.to_lowercase().contains(&search.to_lowercase()))
+}
+
+/// A friend from the member list of a community the bot is in, when they are not in voice.
+fn community_part<'a>(f: &Fluxer, app: &'a App) -> Element<'a, Message> {
+    let c = app.colors();
+    let form = &app.fluxer;
+    let options: Vec<Pick<String>> = f
+        .bot
+        .communities
+        .iter()
+        .map(|g| Pick {
+            value: g.id.clone(),
+            label: widgets::short(&g.name, widgets::NAME_CHARS),
+        })
+        .collect();
+    // With one community there is nothing to pick.
+    let only = (f.bot.communities.len() == 1).then(|| f.bot.communities[0].id.clone());
+    let picked = form.community.clone().or(only);
+    let chosen = picked.clone().unwrap_or_default();
+    let mut part = column![
+        widgets::heading(t!("friends-community")),
+        widgets::muted(t!("friends-community-hint"), c),
+        widgets::choose(t!("friends-community-pick"), options, chosen, |id| {
+            msg(FluxerMsg::Community(id))
+        }),
+    ]
+    .spacing(size::S);
+    if picked.is_none() {
+        return part.into();
+    }
+    if form.reading_members {
+        return part
+            .push(widgets::status(
+                t!("friends-community-reading"),
+                Tone::Wait,
+                c,
+            ))
+            .into();
+    }
+    if let Some(error) = &form.members_error {
+        part = part.push(widgets::status(super::error_text(error), Tone::Bad, c));
+    }
+    let Some(members) = &form.members else {
+        return part
+            .push(widgets::secondary(
+                t!("friends-community-read"),
+                Some(msg(FluxerMsg::ReadMembers)),
+                c,
+            ))
+            .into();
+    };
+    part = part.push(
+        text_input(&t!("friends-community-search"), &form.member_search)
+            .on_input(|v| msg(FluxerMsg::MemberSearch(v)))
+            .padding(size::S),
+    );
+    let found: Vec<&Person> = members
+        .people
+        .iter()
+        .filter(|p| fits(p, &form.member_search))
+        .collect();
+    if found.is_empty() {
+        part = part.push(widgets::muted(t!("friends-community-none"), c));
+    }
+    for p in found.iter().take(MEMBERS_SHOWN) {
+        part = part.push(friend_row(p, app));
+    }
+    if found.len() > MEMBERS_SHOWN {
+        let more = (found.len() - MEMBERS_SHOWN).to_string();
+        part = part.push(widgets::muted(t!("friends-community-more", n = more), c));
+    }
+    if members.cut {
+        let n = members.people.len().to_string();
+        part = part.push(widgets::muted(t!("friends-community-cut", n = n), c));
+    }
+    part.push(widgets::secondary(
+        t!("friends-community-again"),
+        Some(msg(FluxerMsg::ReadMembers)),
+        c,
+    ))
+    .into()
 }
 
 fn manual_part<'a>(app: &'a App) -> Element<'a, Message> {
@@ -245,4 +351,33 @@ pub fn view(app: &App) -> Element<'_, Message> {
         page = page.push(manual_part(app));
     }
     page.into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fits;
+    use crate::api::Person;
+
+    fn person(id: &str, name: Option<&str>) -> Person {
+        Person {
+            fluxer_user_id: id.into(),
+            name: name.map(Into::into),
+            channel_name: None,
+            guild_name: None,
+        }
+    }
+
+    #[test]
+    fn the_search_finds_names_and_ids() {
+        let p = person("1234567", Some("Олеся Квітка"));
+        assert!(fits(&p, ""));
+        assert!(fits(&p, "  "));
+        assert!(fits(&p, "квіт"));
+        assert!(fits(&p, "ОЛЕСЯ"));
+        assert!(fits(&p, "1234"));
+        assert!(!fits(&p, "4567"));
+        assert!(!fits(&p, "Марко"));
+        assert!(fits(&person("99", None), "9"));
+        assert!(!fits(&person("99", None), "Марко"));
+    }
 }

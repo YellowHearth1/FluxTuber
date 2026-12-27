@@ -63,8 +63,9 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
 - **Real services.** Twitch and SyrnykCast redeems were tested only against imitations of both
   services, and Twitch chat commands (`!hat`) only against messages shaped as Twitch documents
   them. Sign-in with Fluxer was tested only against a stand-in API built from Fluxer's
-  documentation, and the public door never behind a real Caddy. Fluxer voice was tested only against a pretend instance; a real LiveKit room was never
-  joined.
+  documentation, and the public door never behind a real Caddy. Fluxer voice was tested only
+  against a pretend instance; a real LiveKit room was never joined. A community's member list
+  was read only from a pretend instance built from Fluxer's source.
 - **Real OBS** and Firefox.
 - **The ways in for friends.** The Caddy, WireGuard, SSH tunnel and Cloudflare Tunnel setups in
   the guides follow the tools' own documentation but were never run on a real VPS or domain;

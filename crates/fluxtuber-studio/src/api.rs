@@ -195,6 +195,9 @@ pub struct Bot {
     /// Everyone in voice the bot sees.
     #[serde(default)]
     pub people: Vec<Person>,
+    /// The communities the bot is in.
+    #[serde(default)]
+    pub communities: Vec<Community>,
     /// Why Fluxer refused the last join.
     #[serde(default)]
     pub refused: Option<String>,
@@ -560,6 +563,7 @@ impl Client {
 mod avatars;
 mod backup;
 mod collab;
+mod community;
 mod effects;
 mod face;
 mod local_mic;
@@ -570,6 +574,7 @@ mod rewards;
 mod room;
 
 pub use collab::{CollabView, LinkView, P2pMode, P2pSettings, RoomLook};
+pub use community::{Community, Members};
 pub use effects::{CostumeChoice, EffectSummary, Force};
 pub use face::{CameraInfo, FaceSettings, FaceView, LookAt, Source as FaceSource};
 pub use local_mic::{LocalMicSettings, LocalMicView};

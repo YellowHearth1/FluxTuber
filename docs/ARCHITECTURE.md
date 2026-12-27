@@ -73,7 +73,7 @@ pass WebSocket upgrades. Tests use a pretend instance (`fluxtuber-fluxer/tests/g
 
 | Mode | Who sets avatars | Needs | State |
 |---|---|---|---|
-| `private` (default) | The streamer, for everybody. Friends are picked by Fluxer ID, from the voice channel, or from a server's member list. | Nothing open to the internet. | works (typing the ID) |
+| `private` (default) | The streamer, for everybody. Friends are picked by Fluxer ID, from the voice channel, or from a server's member list. | Nothing open to the internet. | works (the ID, voice, a member list) |
 | `open` | Each person signs in with Fluxer and sets their own avatar. | Public address or VPS, HTTPS. | refused until sign-in exists |
 | `moderated` | Like `open`, but the host approves each new person. | Same as `open`. | refused until sign-in exists |
 
@@ -123,7 +123,7 @@ A friend wants to pick an avatar once and appear on every streamer's stream. Opt
 | Avatar editor at `/editor` (`assets/editor*.js`): pictures or full-canvas layers, roles guessed from file names, live preview, save or download | R18, beginners need no other program | **now** |
 | Guides in `docs/guide/` (avatar, OBS, rewards), Ukrainian and English | R17 | **now** |
 | First-run wizard (language, mode, Fluxer bot, OBS link) | Few clicks for beginners | next, in the settings app (§9) |
-| Pick friends from the voice channel / member list | R23 | next, with the Fluxer bot |
+| Pick friends from the voice channel / member list | R23 | done (2026-12-27), not tried with the real Fluxer |
 | Drag avatars into place on a preview of the scene; saved layouts | Positions per scene | next |
 | Export / import of all settings as one backup file | Moving to a new computer | next |
 | Undo for deletions | Beginners make mistakes | next |

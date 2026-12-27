@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, put};
@@ -24,6 +24,7 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/api/fluxer/token", put(set_token).delete(forget_token))
         .route("/api/fluxer/address", put(set_address))
         .route("/api/fluxer/follow", put(set_follow))
+        .route("/api/fluxer/communities/{id}/members", get(members))
         .route("/ws/voice", get(voice_socket))
 }
 
@@ -38,6 +39,40 @@ fn answer(result: Result<(), LibraryError>, state: &AppState) -> Response {
 
 async fn view(State(state): State<Arc<AppState>>) -> Response {
     Json(state.fluxer.view()).into_response()
+}
+
+/// The member list of a community the bot is in, for picking a friend who is not in voice.
+async fn members(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    use fluxtuber_link::LinkError;
+    let Some((instance, token)) = state.fluxer.member_list_access() else {
+        return api_error(StatusCode::CONFLICT, "no_token", "no bot token is saved");
+    };
+    if !state.fluxer.in_community(&id) {
+        return api_error(
+            StatusCode::NOT_FOUND,
+            "not_a_member",
+            "the bot is not in that community",
+        );
+    }
+    let Some(api) = crate::public_http::sign_in::fluxer_api(&state, &instance).await else {
+        return api_error(
+            StatusCode::BAD_GATEWAY,
+            "no_api",
+            "the instance did not say where its API is",
+        );
+    };
+    match fluxtuber_fluxer::members::list(&api, &token, &id).await {
+        Ok(listed) => Json(listed).into_response(),
+        Err(LinkError::Unauthorized) => api_error(
+            StatusCode::BAD_GATEWAY,
+            "token_refused",
+            "Fluxer refused the bot token",
+        ),
+        Err(LinkError::Refused(code)) if code == "rate_limited" || code == "not_a_member" => {
+            api_error(StatusCode::BAD_GATEWAY, &code, &code)
+        }
+        Err(e) => api_error(StatusCode::BAD_GATEWAY, "fluxer_unreachable", e),
+    }
 }
 
 #[derive(Deserialize)]

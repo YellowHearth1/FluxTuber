@@ -18,7 +18,7 @@ pub(super) struct StartForm {
 }
 
 /// The Fluxer API of the home instance, from the cache or by asking the instance.
-pub(super) async fn fluxer_api(state: &AppState, instance: &str) -> Option<String> {
+pub(crate) async fn fluxer_api(state: &AppState, instance: &str) -> Option<String> {
     if let Some(api) = state.public.cached_api(instance) {
         return Some(api);
     }

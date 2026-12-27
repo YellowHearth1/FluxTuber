@@ -35,7 +35,7 @@ pub const SESSION_COOKIE: &str = "__Host-ft_session";
 const JOIN_PER_MINUTE: u32 = 30;
 const SIGN_IN_PER_MINUTE: u32 = 10;
 
-mod sign_in;
+pub(crate) mod sign_in;
 
 const GUEST_HTML: &str = include_str!("../assets/guest.html");
 

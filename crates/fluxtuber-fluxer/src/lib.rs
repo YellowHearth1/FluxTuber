@@ -11,12 +11,13 @@
 pub mod discovery;
 pub mod gateway;
 pub mod identity;
+pub mod members;
 pub mod oauth;
 pub mod protocol;
 pub mod tracker;
 
 pub use fluxtuber_link::LinkState;
-pub use tracker::{Person, Place};
+pub use tracker::{Community, Person, Place};
 
 use serde::Serialize;
 use tokio::sync::{mpsc, watch};
@@ -81,6 +82,8 @@ pub struct VoiceView {
     pub grant: Option<Grant>,
     /// Everyone in voice the bot can see.
     pub people: Vec<Person>,
+    /// The communities the bot is in, by name.
+    pub communities: Vec<Community>,
     /// Why Fluxer refused the last join, while that still holds the bot back.
     pub refused: Option<String>,
     /// The instance's web app address, from discovery.
@@ -100,6 +103,7 @@ impl Default for VoiceView {
             joined: false,
             grant: None,
             people: Vec::new(),
+            communities: Vec::new(),
             refused: None,
             webapp: None,
             media: None,

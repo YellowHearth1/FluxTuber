@@ -46,6 +46,15 @@ pub enum Action {
     },
 }
 
+/// A community the bot is in.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Community {
+    /// Snowflake.
+    pub id: String,
+    /// Its name.
+    pub name: String,
+}
+
 /// Someone in a voice channel the bot can see.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Person {
@@ -326,6 +335,25 @@ impl Tracker {
             }),
             (None, None) => None,
         }
+    }
+
+    /// The communities the bot is in whose name came, sorted by name.
+    pub fn communities(&self) -> Vec<Community> {
+        let mut all: Vec<Community> = self
+            .guild_names
+            .iter()
+            .map(|(id, name)| Community {
+                id: id.clone(),
+                name: name.clone(),
+            })
+            .collect();
+        all.sort_by(|a, b| {
+            a.name
+                .to_lowercase()
+                .cmp(&b.name.to_lowercase())
+                .then(a.id.cmp(&b.id))
+        });
+        all
     }
 
     /// Everyone in voice the bot can see, without the bot, one line per person and channel,

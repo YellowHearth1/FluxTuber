@@ -162,6 +162,7 @@ impl Run {
             joined,
             grant: self.grant.clone(),
             people: self.tracker.people(),
+            communities: self.tracker.communities(),
             webapp: self.webapp.clone(),
             media: self.media.clone(),
             refused: self.tracker.refusal_code(now).map(str::to_owned),

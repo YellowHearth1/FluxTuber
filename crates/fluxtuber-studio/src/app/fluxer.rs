@@ -3,7 +3,7 @@
 use iced::Task;
 
 use super::{App, Message};
-use crate::api::{self, Participant, Person};
+use crate::api::{self, ApiError, Members, Participant, Person};
 
 /// Fields typed on the Fluxer page.
 #[derive(Debug, Default)]
@@ -16,6 +16,16 @@ pub struct Form {
     pub instance: String,
     /// Gateway address typed in "Вручну".
     pub gateway: String,
+    /// The community whose people are listed, or about to be.
+    pub community: Option<String>,
+    /// That community's people, once read.
+    pub members: Option<Members>,
+    /// The list is being read.
+    pub reading_members: bool,
+    /// Why the list could not be read.
+    pub members_error: Option<ApiError>,
+    /// Search over the list.
+    pub member_search: String,
     synced: bool,
 }
 
@@ -57,6 +67,14 @@ pub enum FluxerMsg {
     Gateway(String),
     /// Save the addresses.
     SaveAddress,
+    /// A community was picked for its member list.
+    Community(String),
+    /// Read the picked community's people.
+    ReadMembers,
+    /// The member list came, or not.
+    Members(String, Result<Members, ApiError>),
+    /// The search over the member list changed.
+    MemberSearch(String),
 }
 
 /// The avatar a new person gets until the streamer picks one.
@@ -150,6 +168,46 @@ impl App {
                 let (instance, gateway) =
                     (self.fluxer.instance.clone(), self.fluxer.gateway.clone());
                 self.act(client.set_address(instance, gateway))
+            }
+            FluxerMsg::Community(id) => {
+                if self.fluxer.community.as_ref() != Some(&id) {
+                    self.fluxer.community = Some(id);
+                    self.fluxer.members = None;
+                    self.fluxer.members_error = None;
+                    self.fluxer.member_search.clear();
+                }
+                Task::none()
+            }
+            FluxerMsg::ReadMembers => {
+                // With one community the page shows it picked already.
+                let only = self.data.as_ref().and_then(|d| {
+                    let all = &d.fluxer.bot.communities;
+                    (all.len() == 1).then(|| all[0].id.clone())
+                });
+                let Some(id) = self.fluxer.community.clone().or(only) else {
+                    return Task::none();
+                };
+                self.fluxer.community = Some(id.clone());
+                self.fluxer.reading_members = true;
+                self.fluxer.members_error = None;
+                Task::perform(client.community_members(id.clone()), move |result| {
+                    Message::Fluxer(FluxerMsg::Members(id.clone(), result))
+                })
+            }
+            FluxerMsg::Members(id, result) => {
+                // A list for a community picked away from meanwhile is dropped.
+                if self.fluxer.community.as_ref() == Some(&id) {
+                    self.fluxer.reading_members = false;
+                    match result {
+                        Ok(members) => self.fluxer.members = Some(members),
+                        Err(e) => self.fluxer.members_error = Some(e),
+                    }
+                }
+                Task::none()
+            }
+            FluxerMsg::MemberSearch(value) => {
+                self.fluxer.member_search = value.chars().take(64).collect();
+                Task::none()
             }
         }
     }

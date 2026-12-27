@@ -66,7 +66,7 @@ struct Fake {
 async fn discovery(State(fake): State<Fake>) -> Response {
     axum::Json(json!({
         "endpoints": { "gateway": format!("ws://127.0.0.1:{}/gateway", fake.port), "webapp": "https://chat.example/",
-                       "media": "https://media.example" }
+                       "media": "https://media.example", "api": format!("http://127.0.0.1:{}", fake.port) }
     }))
     .into_response()
 }
@@ -107,6 +107,25 @@ async fn session(mut socket: WebSocket, fake: Fake) {
     }
 }
 
+/// Community 1's member list, for the bot's own token only.
+async fn members(
+    axum::extract::Path(id): axum::extract::Path<String>,
+    headers: axum::http::HeaderMap,
+) -> Response {
+    if headers.get("authorization").and_then(|v| v.to_str().ok()) != Some("Bot bot.token") {
+        return axum::http::StatusCode::UNAUTHORIZED.into_response();
+    }
+    if id != "1" {
+        return axum::http::StatusCode::FORBIDDEN.into_response();
+    }
+    axum::Json(json!([
+        {"user": {"id": STREAMER, "username": "streamer", "global_name": "Стрімер"}, "nick": null},
+        {"user": {"id": "200", "username": "friend"}, "nick": "Подруга"},
+        {"user": {"id": BOT, "username": "bot", "bot": true}},
+    ]))
+    .into_response()
+}
+
 async fn start_fake() -> Fake {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let fake = Fake {
@@ -116,6 +135,7 @@ async fn start_fake() -> Fake {
     let app = Router::new()
         .route("/.well-known/fluxer", get(discovery))
         .route("/gateway", get(gateway))
+        .route("/v1/guilds/{id}/members", get(members))
         .with_state(fake.clone());
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
@@ -507,5 +527,67 @@ async fn next_presence(ws: &mut Ws, check: impl Fn(&Value) -> bool) -> Value {
         if check(&presence) {
             return presence;
         }
+    }
+}
+
+#[tokio::test]
+async fn a_friend_can_be_picked_from_a_community_the_bot_is_in() {
+    let dir = tempfile::tempdir().expect("dir");
+    let host = start_server(dir.path()).await;
+    let fake = start_fake().await;
+    let http = reqwest::Client::new();
+    let url = |id: &str| format!("http://{host}/api/fluxer/communities/{id}/members");
+
+    let r = http.get(url("1")).send().await.expect("get");
+    assert_eq!(r.status().as_u16(), 409, "no token yet");
+
+    set_up_bot(&http, &host, &fake).await;
+    bot_ready(&fake).await;
+    push(
+        &fake,
+        dispatch(
+            "GUILD_CREATE",
+            2,
+            json!({"id": "1", "properties": {"name": "Кухня"}, "channels": [], "voice_states": []}),
+        ),
+    );
+    let mut view = Value::Null;
+    for _ in 0..50 {
+        view = http
+            .get(format!("http://{host}/api/fluxer"))
+            .send()
+            .await
+            .expect("get")
+            .json()
+            .await
+            .expect("json");
+        if view["bot"]["communities"][0]["name"] == "Кухня" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(
+        view["bot"]["communities"],
+        json!([{"id": "1", "name": "Кухня"}])
+    );
+
+    let listed: Value = http
+        .get(url("1"))
+        .send()
+        .await
+        .expect("get")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(
+        listed,
+        json!({"people": [{"fluxer_user_id": STREAMER, "name": "Стрімер"},
+                          {"fluxer_user_id": "200", "name": "Подруга"}], "cut": false})
+    );
+
+    // Only communities the bot is in, and nothing that is not an id.
+    for id in ["2", "..%2F..%2Fusers"] {
+        let r = http.get(url(id)).send().await.expect("get");
+        assert_eq!(r.status().as_u16(), 404, "{id}");
     }
 }

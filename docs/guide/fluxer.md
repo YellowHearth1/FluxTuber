@@ -39,6 +39,10 @@ address". For the main Fluxer, leave it empty.
 2. In the FluxTuber window, on the "Fluxer voice" page, press "This is me" next to your name.
 3. Now the bot follows you into whatever channel you sit in. Friends in the same channel show up
    under "Friends in voice"; "Put on stream" adds them to the overlay.
+4. Someone who is not in voice can be found under "Someone from a community": pick a community
+   the bot is in and press "Show members". The search looks for part of a name or the start of a
+   Fluxer ID. The bot reads the list only when you press the button, and no more than 5000
+   people of a community.
 
 ## If something is wrong
 

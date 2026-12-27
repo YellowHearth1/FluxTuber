@@ -99,6 +99,9 @@ pub struct User {
     /// Profile picture hash; `a_` in front means it is animated.
     #[serde(default)]
     pub avatar: Option<String>,
+    /// A bot account.
+    #[serde(default)]
+    pub bot: bool,
 }
 
 /// The parts of Ready the bot needs.
