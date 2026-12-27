@@ -129,6 +129,7 @@ pub async fn start_named(
         face: Default::default(),
         member_link: fluxtuber_server::member_link::MemberLink::open(dir).expect("link"),
         collab: fluxtuber_server::federation::Collab::open(dir).expect("key"),
+        p2p: fluxtuber_server::p2p::P2p::open(dir, "127.0.0.1:0".parse().ok()).expect("p2p"),
     });
     let inside = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let inside_addr = inside.local_addr().expect("addr");

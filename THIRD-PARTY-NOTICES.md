@@ -28,6 +28,9 @@ own library (alsa-lib, LGPL-2.1) from the system. QR codes of invite links in th
 Collabs between two FluxTubers added **ed25519-dalek** and **curve25519-dalek** (BSD-3-Clause),
 **curve25519-dalek-derive**, **ed25519**, **signature** and a second **sha2** (MIT or
 Apache-2.0) the same day, also checked by hand.
+Collabs by key added **iroh** 1.7.0 and the crates it brings (MIT or Apache-2.0 for most, a few
+MIT, BSD-2-Clause, BSD-3-Clause, Zlib, CC0 or Unlicense, all as a choice or permissive) on
+2026-12-26, 129 new crate versions in `Cargo.lock`, all from crates.io and checked by hand.
 FluxTuber has no binary releases yet; a release that ships binaries will carry the full licence
 text of every Rust dependency it links.
 **aws-lc-rs** carries ISC, Apache-2.0, MIT and BSD-3-Clause notices, and the trusted

@@ -58,6 +58,11 @@ pub struct Args {
     #[arg(long)]
     pub trusted_proxy: Option<std::net::IpAddr>,
 
+    /// One address for collabs by key to listen on instead of every one, such as
+    /// 127.0.0.1:7880 for two servers on one computer. The port in the settings is then unused.
+    #[arg(long, hide = true)]
+    pub p2p_listen: Option<SocketAddr>,
+
     /// What to do. Without a command the server starts.
     #[command(subcommand)]
     pub command: Option<Command>,

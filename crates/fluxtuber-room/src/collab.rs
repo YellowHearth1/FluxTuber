@@ -44,6 +44,10 @@ pub struct Linked {
     /// People of that room this host keeps off this stream, by their full id.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hidden: Vec<String>,
+    /// Where this side dials it by its direct-connection key, for a link by key; `address` is
+    /// then `iroh:` and that key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub p2p: Option<crate::key_link::P2pAddr>,
 }
 
 /// Most people one link may keep off the stream; more than a room shares.
@@ -223,6 +227,7 @@ mod tests {
             since: 1,
             effects: false,
             hidden: Vec::new(),
+            p2p: None,
         };
         assert!(room.add_link(asking.clone()));
         assert!(!room.linked("ed25519:b").expect("kept").approved);

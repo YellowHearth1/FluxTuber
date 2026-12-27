@@ -569,7 +569,7 @@ mod obs;
 mod rewards;
 mod room;
 
-pub use collab::{CollabView, LinkView, RoomLook};
+pub use collab::{CollabView, LinkView, P2pMode, P2pSettings, RoomLook};
 pub use effects::{CostumeChoice, EffectSummary, Force};
 pub use face::{FaceSettings, FaceView, LookAt};
 pub use local_mic::{LocalMicSettings, LocalMicView};

@@ -150,8 +150,12 @@ disconnect it on its own. Two FluxTubers can link for a collab: one host makes a
 the other pastes it and compares the room's fingerprint, both say yes, and either can break the
 link. Each host ticks which of their people show in the other room, and those people, their
 avatars and their talking cross the link. Viewer effects on those people play on the other
-stream too when its host ticks that for the link (off by default, at most one every 2 s). Still missing: the room over iroh without a domain
-(E3b), and other per-stream choices for people from a linked room beyond keeping one off the stream.
+stream too when its host ticks that for the link (off by default, at most one every 2 s). Since 2026-12-26 a collab also works
+with no domain: a link by key (`ftj1.`) and a connection by key (iroh), straight between the
+computers or through a relay (n0's by default, the host's own, or none); checked between two
+servers on one machine only. Still missing: friends' FluxTuber apps as guests over the
+connection by key, an own-relay command, and other per-stream choices for people from a linked
+room beyond keeping one off the stream.
 
 ## Still missing for shared overlays
 

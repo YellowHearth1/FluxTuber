@@ -3,7 +3,7 @@
 use iced::Task;
 
 use super::{App, Message};
-use crate::api::{ApiError, CollabView, RoomLook};
+use crate::api::{ApiError, CollabView, P2pMode, P2pSettings, RoomLook};
 use crate::i18n::t;
 
 /// What the card keeps between clicks.
@@ -17,13 +17,21 @@ pub struct Form {
     pub link: String,
     /// The room that link leads to, for the host to check before saying yes.
     pub look: Option<(String, RoomLook)>,
+    /// How collabs by key connect, while being changed: the settings and the addresses as typed.
+    pub p2p: Option<(P2pSettings, String)>,
 }
 
 #[derive(Debug, Clone)]
 pub enum CollabMsg {
     Name(String),
     SaveName,
-    MakeLink,
+    /// `true`: a link by key, which needs no domain.
+    MakeLink(bool),
+    P2pMode(P2pMode),
+    P2pRelay(String),
+    /// Addresses friends try first, as typed: separated by commas or spaces.
+    P2pHints(String),
+    SaveP2p,
     Made(Result<String, ApiError>),
     CopyMade,
     Link(String),
@@ -64,6 +72,15 @@ impl App {
         !self.collab_view().links.is_empty()
     }
 
+    /// The collab-by-key settings being changed, starting from the saved ones.
+    fn p2p_form(&mut self) -> &mut (P2pSettings, String) {
+        let saved = self.collab_view().p2p.settings;
+        self.collab.p2p.get_or_insert_with(|| {
+            let hints = saved.hints.join(", ");
+            (saved, hints)
+        })
+    }
+
     fn reread_collab(&self) -> Task<Message> {
         Task::perform(self.client.clone().collab(), |r| msg(CollabMsg::Read(r)))
     }
@@ -87,8 +104,27 @@ impl App {
                     .unwrap_or_default();
                 Task::perform(client.set_room_name(settings, name), done)
             }
-            CollabMsg::MakeLink => {
-                Task::perform(client.make_collab_link(), |r| msg(CollabMsg::Made(r)))
+            CollabMsg::MakeLink(by_key) => {
+                Task::perform(client.make_collab_link(by_key), |r| msg(CollabMsg::Made(r)))
+            }
+            CollabMsg::P2pMode(mode) => {
+                self.p2p_form().0.mode = mode;
+                Task::none()
+            }
+            CollabMsg::P2pRelay(relay) => {
+                self.p2p_form().0.relay = relay;
+                Task::none()
+            }
+            CollabMsg::P2pHints(hints) => {
+                self.p2p_form().1 = hints;
+                Task::none()
+            }
+            CollabMsg::SaveP2p => {
+                let Some((mut settings, hints)) = self.collab.p2p.take() else {
+                    return Task::none();
+                };
+                settings.hints = split_hints(&hints);
+                Task::perform(client.set_p2p(settings), done)
             }
             CollabMsg::Made(Ok(link)) => {
                 self.notice = Some(t!("notice-copied"));
@@ -170,5 +206,25 @@ impl App {
                 Task::none()
             }
         }
+    }
+}
+
+/// Addresses as typed, one per comma or space.
+pub(crate) fn split_hints(text: &str) -> Vec<String> {
+    text.split([',', ' ', '\n'])
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn addresses_split_on_commas_and_spaces() {
+        assert_eq!(
+            super::split_hints(" a.example:7880, 203.0.113.7:7880  [2001:db8::1]:7880,"),
+            vec!["a.example:7880", "203.0.113.7:7880", "[2001:db8::1]:7880"]
+        );
     }
 }

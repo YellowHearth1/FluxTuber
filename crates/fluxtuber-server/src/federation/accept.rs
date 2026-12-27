@@ -1,14 +1,16 @@
-//! The side that made the collab link: `GET /fed/ws` on the public door.
+//! The side that made the collab link: `GET /fed/ws` on the public door, or a connection by key
+//! ([`crate::p2p`]); both come here as a [`Pipe`].
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::State;
-use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::extract::ws::WebSocketUpgrade;
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
 use fluxtuber_room::collab::{Linked, clean_name};
 
+use super::wire::{Pipe, Wire};
 use super::{Frame, Live, MAX_FRAME};
 use crate::http::AppState;
 use crate::room::now;
@@ -29,14 +31,13 @@ pub(crate) async fn socket(
         return axum::http::StatusCode::TOO_MANY_REQUESTS.into_response();
     }
     ws.max_message_size(super::wire::MAX_BINARY)
-        .on_upgrade(move |socket| async move { serve(socket, &state).await })
+        .on_upgrade(move |socket| async move {
+            serve(super::wire::from_axum(socket), &state, None).await;
+        })
 }
 
-async fn send(socket: &mut WebSocket, frame: &Frame) -> bool {
-    socket
-        .send(Message::Text(frame.text().into()))
-        .await
-        .is_ok()
+async fn send(pipe: &Pipe, frame: &Frame) -> bool {
+    pipe.tx.send(Wire::Text(frame.text())).await.is_ok()
 }
 
 /// What this side does with a checked hello.
@@ -67,6 +68,7 @@ fn decide(state: &AppState, hello: &fluxtuber_room::fed::Hello, at: u64) -> Deci
                     since: at,
                     effects: false,
                     hidden: Vec::new(),
+                    p2p: None,
                 })
             });
             match added {
@@ -83,9 +85,12 @@ fn decide(state: &AppState, hello: &fluxtuber_room::fed::Hello, at: u64) -> Deci
     }
 }
 
-async fn serve(mut socket: WebSocket, state: &Arc<AppState>) {
-    let first = tokio::time::timeout(HELLO_WITHIN, socket.recv()).await;
-    let Ok(Some(Ok(Message::Text(text)))) = first else {
+/// Serves one collab socket. `by_key` is this room's direct-connection key when the socket came
+/// in by key: the welcome is then followed by this room's signature over that key, so the dialler
+/// knows nobody passed the welcome on.
+pub(crate) async fn serve(mut pipe: Pipe, state: &Arc<AppState>, by_key: Option<[u8; 32]>) {
+    let first = tokio::time::timeout(HELLO_WITHIN, pipe.rx.recv()).await;
+    let Ok(Some(Wire::Text(text))) = first else {
         return;
     };
     if text.len() > MAX_FRAME {
@@ -100,7 +105,7 @@ async fn serve(mut socket: WebSocket, state: &Arc<AppState>) {
         || !collab.fresh_nonce(&signed.hello.nonce, at)
     {
         let _ = send(
-            &mut socket,
+            &pipe,
             &Frame::Refused {
                 why: "bad_hello".into(),
             },
@@ -111,7 +116,7 @@ async fn serve(mut socket: WebSocket, state: &Arc<AppState>) {
     let decision = decide(state, &signed.hello, at);
     if let Decision::Unknown = decision {
         let _ = send(
-            &mut socket,
+            &pipe,
             &Frame::Refused {
                 why: "unknown".into(),
             },
@@ -120,17 +125,23 @@ async fn serve(mut socket: WebSocket, state: &Arc<AppState>) {
         return;
     }
     if !send(
-        &mut socket,
+        &pipe,
         &Frame::Welcome(collab.identity.welcome(&signed.hello)),
     )
     .await
     {
         return;
     }
+    if let Some(endpoint) = by_key {
+        let sig = collab.identity.bind(&endpoint);
+        if !send(&pipe, &Frame::Bind { sig }).await {
+            return;
+        }
+    }
     let key = signed.hello.from_key;
     if let Decision::Waiting = decision {
         let _ = send(
-            &mut socket,
+            &pipe,
             &Frame::Status {
                 state: "waiting".into(),
             },
@@ -155,7 +166,7 @@ async fn serve(mut socket: WebSocket, state: &Arc<AppState>) {
         ((), changed)
     });
     if !send(
-        &mut socket,
+        &pipe,
         &Frame::Status {
             state: "linked".into(),
         },
@@ -171,7 +182,7 @@ async fn serve(mut socket: WebSocket, state: &Arc<AppState>) {
             error: None,
         },
     );
-    let ended = super::session::run(state, &key, super::wire::from_axum(socket)).await;
+    let ended = super::session::run(state, &key, pipe).await;
     let error = matches!(ended, super::session::Ended::Broken).then(|| "broken".to_owned());
     collab.set_live(
         &key,

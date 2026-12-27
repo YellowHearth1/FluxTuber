@@ -136,7 +136,8 @@ to five programs connected; their own "Leave your friend's room" ends it on thei
 ## 9. A collab with another streamer's room
 
 Two streamers who both use FluxTuber can link their rooms, so each stream shows people from both.
-Only one of you needs the public door.
+Only one of you needs the public door, and with a link by key
+nobody does.
 
 1. The one with the door: on the Room page, under "Collab with another room", write your room's
    name and press "Make a collab link". Send the link to the other streamer; it works once and
@@ -169,6 +170,28 @@ most one every 2 seconds. The tick is off at first, and it stays your choice for
 Expressions and toggles belong to the stream the avatar comes from: when you switch your hat
 with a hotkey, the other stream shows it too. A reward on the other stream that changes your
 expression or a toggle only asks your FluxTuber, and it happens only with the same tick.
+
+### With no domain: a link by key
+
+If neither of you has a public door, press "Link by key, no domain". Such a link starts with
+`ftj1.` and leads not to a site but straight to your computer: it holds the room's key and the
+IP addresses the other room looks for you at. The rest is as in steps 2, 3 and 4: the other streamer
+pastes the link, compares the fingerprint and links, and you accept.
+
+How to get through is chosen in the same card, under "Connection by key":
+
+- **Through n0's public relays** (the default). When a direct connection does not work, it goes
+  through a relay server run by the company n0. The relay sees both rooms' IP addresses, but not
+  what is sent: everything is encrypted from one computer to the other.
+- **Through my relay.** The same, through your own `iroh-relay` server on a VPS. There is no
+  step-by-step guide for it yet.
+- **Direct only.** No relays. Works on one home network, or when UDP port 7880 (shown in the
+  hint) is forwarded on the router. Then write your address with the port under "Addresses the
+  other room tries first", like `tuber.duckdns.org:7880`.
+- **Off.** No links by key are made, and pasted ones do not work.
+
+Until you make or paste a link by key, FluxTuber opens no port for it and contacts no relay.
+Send a link by key only to someone you trust: it holds your computer's IP addresses.
 
 ## If something goes wrong
 

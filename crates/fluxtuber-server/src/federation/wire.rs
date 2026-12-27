@@ -173,3 +173,65 @@ where
         },
     )
 }
+
+/// A collab by key: one QUIC stream each way, each message a kind byte (0 text, 1 binary), its
+/// length as 4 bytes, big end first, and its bytes. The connection lives as long as the pipe.
+pub fn from_quic(
+    connection: iroh::endpoint::Connection,
+    mut send: iroh::endpoint::SendStream,
+    mut recv: iroh::endpoint::RecvStream,
+) -> Pipe {
+    let (in_tx, in_rx) = mpsc::channel(64);
+    let (out_tx, mut out_rx) = mpsc::channel::<Wire>(64);
+    let reader = tokio::spawn(async move {
+        while let Some(wire) = read_quic(&mut recv).await {
+            if in_tx.send(wire).await.is_err() {
+                break;
+            }
+        }
+    });
+    tokio::spawn(async move {
+        while let Some(wire) = out_rx.recv().await {
+            let (kind, bytes) = match wire {
+                Wire::Text(t) => (0u8, t.into_bytes()),
+                Wire::Binary(b) => (1u8, b),
+            };
+            let Ok(len) = u32::try_from(bytes.len()) else {
+                break;
+            };
+            let mut message = Vec::with_capacity(5 + bytes.len());
+            message.push(kind);
+            message.extend_from_slice(&len.to_be_bytes());
+            message.extend_from_slice(&bytes);
+            if send.write_all(&message).await.is_err() {
+                break;
+            }
+        }
+        // What was sent reaches the other side before the connection closes.
+        if send.finish().is_ok() {
+            let _ = tokio::time::timeout(std::time::Duration::from_secs(2), send.stopped()).await;
+        }
+        connection.close(0u32.into(), b"bye");
+    });
+    Pipe {
+        tx: out_tx,
+        rx: in_rx,
+        reader,
+    }
+}
+
+async fn read_quic(recv: &mut iroh::endpoint::RecvStream) -> Option<Wire> {
+    let mut head = [0u8; 5];
+    recv.read_exact(&mut head).await.ok()?;
+    let len = usize::try_from(u32::from_be_bytes(head[1..].try_into().ok()?)).ok()?;
+    if len > MAX_BINARY {
+        return None;
+    }
+    let mut bytes = vec![0; len];
+    recv.read_exact(&mut bytes).await.ok()?;
+    match head[0] {
+        0 => String::from_utf8(bytes).ok().map(Wire::Text),
+        1 => Some(Wire::Binary(bytes)),
+        _ => None,
+    }
+}

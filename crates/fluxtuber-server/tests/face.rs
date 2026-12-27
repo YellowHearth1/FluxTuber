@@ -30,6 +30,7 @@ async fn start(dir: &std::path::Path) -> (String, Arc<AppState>) {
         face: fluxtuber_server::face::Face::open(dir).expect("face"),
         member_link: Default::default(),
         collab: Default::default(),
+        p2p: Default::default(),
     });
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = listener.local_addr().expect("addr");

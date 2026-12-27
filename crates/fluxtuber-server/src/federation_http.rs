@@ -9,6 +9,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use fluxtuber_room::collab::{COLLAB_INVITE_SECS, Linked};
+use fluxtuber_room::key_link::{BadKey, CollabKey};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -67,6 +68,10 @@ fn summary(state: &AppState) -> Value {
             })).collect::<Vec<_>>(),
             "links": room.links.iter().map(|l| link_view(state, l)).collect::<Vec<_>>(),
             "shared": room.shared,
+            "p2p": {
+                "settings": state.p2p.settings(),
+                "status": crate::p2p::status(&state.p2p),
+            },
         })
     })
 }
@@ -102,24 +107,64 @@ async fn view(State(state): State<Arc<AppState>>) -> Response {
     Json(summary(&state)).into_response()
 }
 
-async fn make_invite(State(state): State<Arc<AppState>>) -> Response {
-    let Some(host) = state.public_host.clone() else {
+#[derive(Deserialize, Default)]
+struct InviteBody {
+    /// A link by key, which needs no domain, rather than one to the public door.
+    #[serde(default)]
+    by_key: bool,
+}
+
+async fn make_invite(State(state): State<Arc<AppState>>, body: axum::body::Bytes) -> Response {
+    let body: InviteBody = if body.is_empty() {
+        InviteBody::default()
+    } else {
+        match serde_json::from_slice(&body) {
+            Ok(b) => b,
+            Err(_) => return api_error(StatusCode::BAD_REQUEST, "bad_body", "{\"by_key\": true}"),
+        }
+    };
+    let host = state.public_host.clone();
+    if !body.by_key && host.is_none() {
         return api_error(StatusCode::CONFLICT, "no_door", "the public door is closed");
+    }
+    let card = if body.by_key {
+        if let Err(code) = crate::p2p::use_it(&state).await {
+            return api_error(StatusCode::CONFLICT, code, "collabs by key are off");
+        }
+        match crate::p2p::card_for_link(&state).await {
+            Some(card) => Some(card),
+            None => return api_error(StatusCode::CONFLICT, "p2p_failed", "not running"),
+        }
+    } else {
+        None
     };
     let (Ok(id), Ok(token)) = (random_token(6), random_token(16)) else {
         return api_error(StatusCode::INTERNAL_SERVER_ERROR, "server", "no random");
     };
     let at = now();
-    match state.room.change(|room| {
+    if let Err(e) = state.room.change(|room| {
         room.add_collab_invite(&id, &token, at);
     }) {
-        Ok(()) => Json(json!({
-            "link": format!("https://{host}/fed/invite/{token}"),
-            "expires_in": COLLAB_INVITE_SECS,
-        }))
-        .into_response(),
-        Err(e) => library_error(e),
+        return library_error(e);
     }
+    let link = match (card, host) {
+        (Some(card), _) => CollabKey::new(
+            &room_name(&state),
+            state.collab.identity.public_text(),
+            token,
+            at + COLLAB_INVITE_SECS,
+            card,
+        )
+        .to_text(),
+        (None, Some(host)) => format!("https://{host}/fed/invite/{token}"),
+        (None, None) => return api_error(StatusCode::CONFLICT, "no_door", "closed"),
+    };
+    Json(json!({
+        "link": link,
+        "by_key": body.by_key,
+        "expires_in": COLLAB_INVITE_SECS,
+    }))
+    .into_response()
 }
 
 async fn revoke_invite(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
@@ -148,8 +193,39 @@ fn parse(text: &str) -> Result<Link, Response> {
     })
 }
 
+/// Reads a link by key; the error answer when it is not one that can be used.
+fn parse_key_link(text: &str) -> Result<CollabKey, Response> {
+    CollabKey::parse(text).map_err(|why| {
+        let code = match why {
+            BadKey::Newer => "newer_link",
+            BadKey::OtherKind => "not_a_collab_link",
+            BadKey::NotAKey | BadKey::BadPart => "bad_link",
+        };
+        api_error(StatusCode::UNPROCESSABLE_ENTITY, code, "a collab link")
+    })
+}
+
+/// What a link by key says about the room: nothing is fetched, the fingerprint is the key's.
+fn look_by_key(key: &CollabKey) -> federation::Look {
+    let id = key.p2p.as_ref().map(|p| p.id.clone()).unwrap_or_default();
+    federation::Look {
+        name: key.name.clone(),
+        key: key.inst.clone(),
+        fingerprint: fluxtuber_room::fed::parse_key(&key.inst)
+            .map(|k| fluxtuber_room::fed::fingerprint(&k))
+            .unwrap_or_default(),
+        address: format!("iroh:{id}"),
+    }
+}
+
 /// Looks the other room up: its name, key and fingerprint, for the host to check.
 async fn look(Json(body): Json<LinkBody>) -> Response {
+    if CollabKey::looks_like(&body.link) {
+        return match parse_key_link(&body.link) {
+            Ok(key) => Json(look_by_key(&key)).into_response(),
+            Err(r) => r,
+        };
+    }
     let link = match parse(&body.link) {
         Ok(l) => l,
         Err(r) => return r,
@@ -162,13 +238,21 @@ async fn look(Json(body): Json<LinkBody>) -> Response {
 
 /// The host said yes on this side: keep the link and dial.
 async fn join(State(state): State<Arc<AppState>>, Json(body): Json<LinkBody>) -> Response {
-    let link = match parse(&body.link) {
-        Ok(l) => l,
-        Err(r) => return r,
-    };
-    let look = match federation::look(&link).await {
-        Ok(look) => look,
-        Err(code) => return api_error(StatusCode::BAD_GATEWAY, &code, "no room there"),
+    let (look, p2p, invite) = if CollabKey::looks_like(&body.link) {
+        let key = match parse_key_link(&body.link) {
+            Ok(k) => k,
+            Err(r) => return r,
+        };
+        (look_by_key(&key), key.p2p, Some(key.tok))
+    } else {
+        let link = match parse(&body.link) {
+            Ok(l) => l,
+            Err(r) => return r,
+        };
+        match federation::look(&link).await {
+            Ok(look) => (look, None, link.invite),
+            Err(code) => return api_error(StatusCode::BAD_GATEWAY, &code, "no room there"),
+        }
     };
     if body.key.as_deref() != Some(look.key.as_str()) {
         return api_error(
@@ -180,6 +264,11 @@ async fn join(State(state): State<Arc<AppState>>, Json(body): Json<LinkBody>) ->
     if look.key == state.collab.identity.public_text() {
         return api_error(StatusCode::CONFLICT, "own_room", "this is this room");
     }
+    if p2p.is_some()
+        && let Err(code) = crate::p2p::use_it(&state).await
+    {
+        return api_error(StatusCode::CONFLICT, code, "collabs by key are off");
+    }
     let added = state.room.change(|room| {
         room.add_link(Linked {
             key: look.key.clone(),
@@ -189,11 +278,12 @@ async fn join(State(state): State<Arc<AppState>>, Json(body): Json<LinkBody>) ->
             since: now(),
             effects: false,
             hidden: Vec::new(),
+            p2p,
         })
     });
     match added {
         Ok(true) => {
-            federation::dial_now(&state, &look.key, link.invite);
+            federation::dial_now(&state, &look.key, invite);
             view(State(state)).await
         }
         Ok(false) => api_error(StatusCode::CONFLICT, "too_many_links", "ten at most"),

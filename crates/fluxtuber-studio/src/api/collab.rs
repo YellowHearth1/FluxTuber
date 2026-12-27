@@ -1,6 +1,6 @@
 //! Collabs with other FluxTubers, as the server's `/api/collab` shows them.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::{ApiError, Client, RoomSettings};
@@ -64,6 +64,48 @@ pub struct CollabView {
     /// This host's own people shown in linked rooms, by their Fluxer ID on the list.
     #[serde(default)]
     pub shared: Vec<String>,
+    /// Collabs by key, with no domain; off on an older server.
+    #[serde(default)]
+    pub p2p: P2pView,
+}
+
+/// Which relays a collab by key may go through.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum P2pMode {
+    #[default]
+    Off,
+    Direct,
+    Public,
+    Own,
+}
+
+impl P2pMode {
+    pub const ALL: [P2pMode; 4] = [Self::Public, Self::Own, Self::Direct, Self::Off];
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct P2pSettings {
+    pub mode: P2pMode,
+    pub relay: String,
+    pub port: u16,
+    pub hints: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct P2pStatus {
+    pub running: bool,
+    pub relay: Option<String>,
+    pub relay_connected: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct P2pView {
+    pub settings: P2pSettings,
+    pub status: P2pStatus,
 }
 
 /// What another room's door says about itself.
@@ -85,11 +127,18 @@ impl Client {
         self.get::<CollabView>("/api/collab").await
     }
 
-    /// A new collab link for another host; shown once.
-    pub async fn make_collab_link(self) -> Result<String, ApiError> {
-        self.post::<Made>("/api/collab/invites", json!({}))
+    /// A new collab link for another host; shown once. `by_key`: one that needs no domain.
+    pub async fn make_collab_link(self, by_key: bool) -> Result<String, ApiError> {
+        self.post::<Made>("/api/collab/invites", json!({ "by_key": by_key }))
             .await
             .map(|m| m.link)
+    }
+
+    /// Saves how collabs by key connect.
+    pub async fn set_p2p(self, settings: P2pSettings) -> Result<(), ApiError> {
+        self.put::<Value>("/api/p2p", json!(settings))
+            .await
+            .map(|_| ())
     }
 
     pub async fn look_collab(self, link: String) -> Result<RoomLook, ApiError> {

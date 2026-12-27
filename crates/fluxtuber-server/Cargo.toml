@@ -38,6 +38,7 @@ tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 cpal = { workspace = true, optional = true }
+iroh.workspace = true
 # Parts that look at the mouse pointer, on an X11 desktop: the version the studio and the window
 # toolkit already use, so no new crate comes in.
 x11rb = { version = "=0.13.2", default-features = false }

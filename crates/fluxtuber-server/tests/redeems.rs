@@ -40,6 +40,7 @@ async fn start_in(dir: &std::path::Path) -> (String, Arc<AppState>) {
         face: Default::default(),
         member_link: Default::default(),
         collab: Default::default(),
+        p2p: Default::default(),
     });
     redeems::start(&state);
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");

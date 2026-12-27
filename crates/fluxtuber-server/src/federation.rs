@@ -8,6 +8,7 @@
 //! |---|---|
 //! | dialler | `{"t":"hello", "hello":{…}, "sig":"…"}` first |
 //! | dialled | `{"t":"welcome", "key":"…", "sig":"…"}` then `{"t":"status","state":"waiting"}` and close, or `{"t":"status","state":"linked"}` |
+//! | dialled | by key only: `{"t":"bind","sig":"…"}` right after the welcome |
 //! | dialled | `{"t":"refused","why":"unknown"}` for a key and invite it does not know |
 //! | both | `{"t":"ping"}`, `{"t":"bye"}` when a host breaks the link |
 
@@ -29,8 +30,9 @@ use tokio::task::AbortHandle;
 use crate::http::AppState;
 use crate::library::LibraryError;
 
-pub(crate) use accept::socket;
+pub(crate) use accept::{serve, socket};
 pub use dial::{Look, look};
+pub(crate) use wire::from_quic as quic_pipe;
 
 /// Longest frame taken.
 pub const MAX_FRAME: usize = 64 * 1024;
@@ -50,6 +52,11 @@ pub struct Live {
 pub enum Frame {
     Hello(fluxtuber_room::fed::SignedHello),
     Welcome(fluxtuber_room::fed::Welcome),
+    /// After the welcome on a connection by key: the room's signature over its
+    /// direct-connection key.
+    Bind {
+        sig: String,
+    },
     Status {
         state: String,
     },
@@ -202,6 +209,21 @@ pub async fn start(state: &Arc<AppState>) {
             .collect()
     });
     for key in keys {
+        dial_now(state, &key, None);
+    }
+}
+
+/// Starts the diallers of links by key again, after the connection by key started again.
+pub fn redial_by_key(state: &Arc<AppState>) {
+    let keys: Vec<String> = state.room.read(|r| {
+        r.links
+            .iter()
+            .filter(|l| l.approved && l.we_dial() && l.p2p.is_some())
+            .map(|l| l.key.clone())
+            .collect()
+    });
+    for key in keys {
+        // An invite not yet used stays for the next hello.
         dial_now(state, &key, None);
     }
 }

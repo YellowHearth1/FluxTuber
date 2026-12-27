@@ -57,6 +57,8 @@ pub struct AppState {
     pub member_link: crate::member_link::MemberLink,
     /// Collabs with other FluxTubers, and this one's instance key.
     pub collab: crate::federation::Collab,
+    /// Collabs by key, with no domain.
+    pub p2p: crate::p2p::P2p,
 }
 
 /// Builds every route.
@@ -99,6 +101,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::import_http::routes())
         .merge(crate::autostart_http::routes())
         .merge(crate::fluxer_http::routes())
+        .merge(crate::p2p_http::routes())
         .merge(crate::room_http::routes())
         .merge(crate::local_mic_http::routes())
         .merge(crate::face_http::routes())

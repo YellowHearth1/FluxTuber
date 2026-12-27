@@ -147,8 +147,9 @@ Relay mode, a setting in the studio «Кімната» → «Як до мене 
   N0 also publishes the host's addresses to n0's DNS/pkarr server, which is a third-party lookup
   the invite makes unnecessary (the invite carries the addresses, §4).
 - iroh's `portmapper` feature (UPnP/NAT-PMP/PCP) is in its default features: build with
-  `default-features = false` plus `tls-aws-lc-rs` (and `metrics` only if wanted), so no router
-  port is opened behind the maintainer's back; UPnP stays the opt-in button of ARCHITECTURE §6.
+  `default-features = false` plus `tls-ring` (the `ring` crate the HTTPS clients already build;
+  `tls-aws-lc-rs` would work too), so no router port is opened behind the maintainer's back;
+  UPnP stays the opt-in button of ARCHITECTURE §6.
 - **Own relay**: `fluxtuber relay --hostname relay.example.org` on a VPS, a small subcommand
   wrapping `iroh_relay::server::Server::spawn` with ACME certificates. It needs TCP 443 (and 80
   for the ACME challenge), optionally UDP 7842 for QUIC address discovery (`DEFAULT_RELAY_QUIC_PORT`).
@@ -161,6 +162,29 @@ Relay mode, a setting in the studio «Кімната» → «Як до мене 
 - The relay is an introducer and fallback pipe only. For speaking levels (a few hundred bytes a
   second, DESIGN §6.2) relayed traffic costs nothing worth measuring; avatars pass through it
   once per change.
+
+**Built so far (2026-12-26), collabs only** (`crates/fluxtuber-server/src/p2p.rs`):
+
+- One endpoint per server under its own key in `iroh-key.json` (mode 600). It starts only once
+  the host made or pasted a link by key (`p2p.json` keeps `used`), so a FluxTuber that never
+  uses one opens no UDP socket and contacts no relay. UDP port 7880 first, any free port when
+  it is taken.
+- ALPN `fluxtuber/fed/1`: the collab frames of DESIGN §7 on one bidirectional stream, each
+  message a kind byte (0 text, 1 binary), a 4-byte big-endian length and its bytes, at most the
+  same 60 KiB + head as over the WebSocket.
+- After the welcome, the dialled side sends `{"t":"bind","sig":…}`, the instance key's signature
+  over the endpoint key the connection reached; the dialler refuses the link (`wrong_key`)
+  without it.
+- The link is `ftj1.` with `kind: "collab"`, `p2p.id`, the relay once the endpoint is connected to
+  one (it waits up to 5 s), and up to 8 addresses: the host's own hints first, then the bound
+  addresses. `web` is not read yet.
+- Incoming connections: at most 30 a minute and 20 at once, counted for everyone, since a relay
+  hides where a connection comes from.
+- Settings in the studio («Кімната» → «Зв'язок за ключем») and at `GET`/`PUT /api/p2p`.
+- Checked: two servers on one machine, direct only (test `collab_key.rs` and two processes with
+  two studios). **Not checked:** n0's relays (not reachable from the build machine), two machines
+  behind different routers, path changes.
+- Not built yet: app guests over T2, `fluxtuber relay`, the loopback Fluxer sign-in.
 
 ### 3.3 What T2 cannot do
 

@@ -6,6 +6,7 @@ pub mod b64;
 pub mod collab;
 pub mod devices;
 pub mod fed;
+pub mod key_link;
 pub mod room;
 pub mod sha256;
 

@@ -4,7 +4,9 @@
 use iced::widget::{Column, checkbox, row, text_input};
 use iced::{Alignment, Element, Length};
 
-use crate::api::{CollabView, LinkView};
+mod by_key;
+
+use crate::api::{CollabView, LinkView, P2pMode};
 use crate::app::{App, CollabMsg, Message};
 use crate::i18n::t;
 use crate::theme::{Colors, size};
@@ -34,7 +36,7 @@ fn state_line(link: &LinkView) -> (String, Tone) {
 fn link_row<'a>(link: &LinkView, c: Colors) -> Element<'a, Message> {
     let (line, tone) = state_line(link);
     let name = if link.name.is_empty() {
-        link.address.clone()
+        widgets::short(&link.address, widgets::NAME_CHARS)
     } else {
         widgets::short(&link.name, widgets::NAME_CHARS)
     };
@@ -110,17 +112,35 @@ fn own<'a>(app: &'a App, view: &CollabView, c: Colors) -> Column<'a, Message> {
             t!("collab-own-fingerprint", print = view.fingerprint.clone()),
             c,
         ));
-    if !view.door {
-        return col.push(widgets::muted(t!("collab-no-door"), c));
+    let by_key = view.p2p.settings.mode != P2pMode::Off;
+    let mut buttons = Vec::new();
+    if view.door {
+        buttons.push(widgets::secondary(
+            t!("collab-make"),
+            Some(msg(CollabMsg::MakeLink(false))),
+            c,
+        ));
     }
-    col = col.push(widgets::secondary(
-        t!("collab-make"),
-        Some(msg(CollabMsg::MakeLink)),
+    buttons.push(widgets::secondary(
+        t!("collab-make-key"),
+        by_key.then(|| msg(CollabMsg::MakeLink(true))),
         c,
     ));
+    if !view.door {
+        col = col.push(widgets::muted(t!("collab-no-door"), c));
+    }
+    col = col.push(widgets::actions(buttons));
     if let Some(link) = &app.collab.made {
         col = col
-            .push(widgets::status(t!("collab-made"), Tone::Good, c))
+            .push(widgets::status(
+                if link.starts_with("ftj1.") {
+                    t!("collab-made-key")
+                } else {
+                    t!("collab-made")
+                },
+                Tone::Good,
+                c,
+            ))
             .push(
                 row![
                     text_input("", link).padding(size::S).size(size::TEXT_S),
@@ -143,11 +163,11 @@ fn other<'a>(app: &'a App, c: Colors) -> Element<'a, Message> {
         };
         return Column::new()
             .spacing(size::S)
-            .push(widgets::body(t!(
-                "collab-look",
-                name = name,
-                address = look.address.clone()
-            )))
+            .push(widgets::body(if look.address.starts_with("iroh:") {
+                t!("collab-look-key", name = name)
+            } else {
+                t!("collab-look", name = name, address = look.address.clone())
+            }))
             .push(widgets::title(look.fingerprint.clone()))
             .push(widgets::muted(t!("collab-look-hint"), c))
             .push(
@@ -188,5 +208,6 @@ pub fn card(app: &App, c: Colors) -> Element<'_, Message> {
     for link in &view.links {
         col = col.push(link_row(link, c));
     }
+    col = col.push(by_key::section(app, &view, c));
     widgets::card(col, c)
 }

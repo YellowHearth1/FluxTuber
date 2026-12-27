@@ -104,6 +104,7 @@ pub struct Hello {
 
 const HELLO_CONTEXT: &[u8] = b"fluxtuber-collab-hello-v1\n";
 const WELCOME_CONTEXT: &[u8] = b"fluxtuber-collab-welcome-v1\n";
+const BIND_CONTEXT: &[u8] = b"fluxtuber/iroh-bind/v1\n";
 
 /// Whom a hello goes to, and what it carries besides the keys.
 #[derive(Debug, Clone, Default)]
@@ -217,6 +218,20 @@ impl Identity {
     }
 }
 
+impl Identity {
+    /// Says that the direct-connection key `endpoint` (docs/instance-voice/CONNECTIVITY.md §4.2)
+    /// answers for this instance. Sent after the welcome on a connection by key, so a stranger
+    /// who passes on a real room's welcome from its own endpoint is found out.
+    pub fn bind(&self, endpoint: &[u8; 32]) -> String {
+        self.sign(&[BIND_CONTEXT, endpoint.as_slice()].concat())
+    }
+}
+
+/// Checks that the instance `key` (`ed25519:…`) said `endpoint` answers for it.
+pub fn check_bind(key: &str, endpoint: &[u8; 32], sig: &str) -> bool {
+    parse_key(key).is_some_and(|k| verify(&k, &[BIND_CONTEXT, endpoint.as_slice()].concat(), sig))
+}
+
 /// Checks the answer to `hello` came from the instance it was sent to.
 pub fn check_welcome(hello: &Hello, welcome: &Welcome) -> Result<(), Refused> {
     if welcome.key != hello.to_key {
@@ -281,6 +296,17 @@ mod tests {
     }
 
     const NONCE: &str = "AAECAwQFBgcICQoLDA0ODw";
+
+    #[test]
+    fn a_bind_holds_only_for_its_endpoint_and_its_key() {
+        let (a, b) = pair();
+        let sig = a.bind(&[3; 32]);
+        assert!(check_bind(&a.public_text(), &[3; 32], &sig));
+        assert!(!check_bind(&a.public_text(), &[4; 32], &sig));
+        assert!(!check_bind(&b.public_text(), &[3; 32], &sig));
+        // A welcome's signature is no bind, even over the same bytes.
+        assert!(!check_bind(&a.public_text(), &[3; 32], "AAAA"));
+    }
 
     #[test]
     fn a_signed_hello_and_its_welcome_check_out() {
