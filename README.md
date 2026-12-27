@@ -153,11 +153,13 @@ Open <http://127.0.0.1:7878/>, press **Add example**, copy the OBS link into a B
 
 ## How light it is
 
-Measured on 2026-12-17 on a 4-core 2.3 GHz processor, release builds:
+Measured on 2026-12-17 on a 4-core 2.3 GHz processor, release builds (the idle server and the
+connection by key again on 2026-12-27):
 
 | What | Memory | CPU |
 |---|---|---|
-| `fluxtuber` server, idle | 8–10 MB | 0 % |
+| `fluxtuber` server, idle | 15 MB | 0 % |
+| The server with the connection by key waiting for a link | 23–27 MB | 0.2 % of one core |
 | `fluxtuber` server, two people talking on and off twice a second | 10 MB | 0.3 % of one core |
 | Settings window, open and checking the server every 3 s | 21 MB | 0.1 % |
 | The window with the avatar editor and 1080 × 1080 pictures | 23 MB | 0 % while idle |

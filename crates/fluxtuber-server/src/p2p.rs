@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use fluxtuber_room::key_link::{self, P2pAddr};
-use iroh::endpoint::presets;
+use iroh::endpoint::{BindOpts, presets};
 use iroh::{Endpoint, EndpointAddr, RelayMode, RelayUrl, SecretKey, TransportAddr, Watcher as _};
 use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
@@ -242,10 +242,14 @@ async fn bind(p2p: &P2p, settings: &Settings) -> Result<Endpoint, String> {
         let bad = |e: iroh::endpoint::InvalidSocketAddr| e.to_string();
         match p2p.listen {
             Some(at) => builder.bind_addr(at).map_err(bad),
+            // IPv6 may be missing on the computer; IPv4 then does on its own.
             None => builder
                 .bind_addr(SocketAddr::from(([0, 0, 0, 0], port)))
                 .map_err(bad)?
-                .bind_addr(SocketAddr::from(([0u16; 8], port)))
+                .bind_addr_with_opts(
+                    SocketAddr::from(([0u16; 8], port)),
+                    BindOpts::default().set_is_required(false),
+                )
                 .map_err(bad),
         }
     };
@@ -449,6 +453,29 @@ mod tests {
             RelayMode::Default
         ));
         assert!(matches!(relay_mode(&with(Mode::Own)), RelayMode::Custom(_)));
+    }
+
+    #[tokio::test]
+    async fn it_binds_on_every_address_with_or_without_ipv6() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let p2p = P2p::open(dir.path(), None).expect("open");
+        let settings = Settings {
+            mode: Mode::Direct,
+            port: 0,
+            ..Settings::default()
+        };
+        let endpoint = bind(&p2p, &settings).await.expect("bound");
+        assert!(!endpoint.bound_sockets().is_empty());
+        // The port asked for is taken: any free one is used.
+        let taken = endpoint.bound_sockets()[0].port();
+        let again = Settings {
+            port: taken,
+            ..settings
+        };
+        let other = bind(&p2p, &again).await.expect("bound elsewhere");
+        assert!(other.bound_sockets().iter().all(|s| s.port() != taken));
+        other.close().await;
+        endpoint.close().await;
     }
 
     #[test]
