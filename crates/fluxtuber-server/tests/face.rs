@@ -174,3 +174,57 @@ async fn a_bad_port_is_refused() {
         .expect("put");
     assert_eq!(r.status(), 400);
 }
+
+#[tokio::test]
+async fn the_own_camera_waits_for_its_models_and_takes_only_cameras() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (host, _state) = start(dir.path()).await;
+    let http = reqwest::Client::new();
+    let view: Value = http
+        .get(format!("http://{host}/api/face"))
+        .send()
+        .await
+        .expect("get")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(view["models"]["ready"], false, "{view}");
+    assert_eq!(view["settings"]["source"], "open_see_face");
+
+    // Only a video device can be chosen as the camera.
+    let bad = http
+        .put(format!("http://{host}/api/face"))
+        .json(&json!({ "enabled": true, "person": "42", "source": "camera", "camera": "/etc/passwd" }))
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(bad.status(), 400);
+
+    let put: Value = http
+        .put(format!("http://{host}/api/face"))
+        .json(&json!({ "enabled": true, "person": "42", "source": "camera", "camera": "/dev/video0" }))
+        .send()
+        .await
+        .expect("put")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(put["status"]["listening"], false, "{put}");
+    let why = put["status"]["error"].as_str().unwrap_or_default();
+    if view["camera_built_in"] == true {
+        assert!(why.contains("models"), "{put}");
+    } else {
+        assert!(why.contains("without the camera"), "{put}");
+    }
+
+    // Listing cameras works even where there are none.
+    let cams: Value = http
+        .get(format!("http://{host}/api/face/cameras"))
+        .send()
+        .await
+        .expect("get")
+        .json()
+        .await
+        .expect("json");
+    assert!(cams["cameras"].is_array(), "{cams}");
+}

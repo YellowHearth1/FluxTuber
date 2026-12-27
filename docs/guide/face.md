@@ -2,9 +2,40 @@
 
 The avatar can follow your face through a camera: close your eyes and it closes its eyes, tilt
 your head and it tilts, and if you like it also opens its mouth with yours, even when you make
-no sound. A separate free program, **OpenSeeFace** (BSD-2 licence), watches your face. It looks
-at the camera on your computer and sends FluxTuber numbers only: whether the eyes are shut,
-whether the mouth is open and how the head is turned. The camera picture itself goes nowhere.
+no sound. Your face is watched in one of two ways, and you choose which on the «Camera» page in
+«Who watches your face»:
+
+- **FluxTuber itself, from a camera.** FluxTuber runs the face models of OpenSeeFace (BSD-2
+  licence) itself, with no Python and no other program. Start here: see «The quick way» below.
+- **OpenSeeFace beside FluxTuber.** The free program OpenSeeFace looks at the camera and sends
+  FluxTuber numbers only: whether the eyes are shut, whether the mouth is open and how the head
+  is turned. Steps 1 to 3 below.
+
+Either way the camera picture itself goes nowhere.
+
+## The quick way: FluxTuber looks at the camera itself
+
+1. On the «Camera» page choose «FluxTuber itself, from a camera».
+2. Press «Download the models». FluxTuber downloads two small files (about 2.5 MB) from
+   OpenSeeFace's repository on GitHub, from one fixed version, and keeps them only when their
+   SHA-256 sums are exactly the known ones. If you already have OpenSeeFace, you can instead copy
+   `mnv3_detection_opt.onnx` and `lm_model0_opt.onnx` from its `models` folder into the folder
+   the page shows.
+3. Choose the camera. The list shows every camera Linux sees (V4L2), and the OBS Virtual Camera
+   too once it is switched on in OBS; «Find cameras» looks again.
+4. Choose whose avatar follows the face and tick «Follow the face». Then press «I sit straight»
+   as in step 3 below.
+
+«More exact model» takes OpenSeeFace's larger landmark model (14 MB more): it sees the eyes
+better but works the processor about twice as hard. FluxTuber looks at no more than 24 pictures
+a second, each scaled down to 224 × 224 pixels.
+
+The camera must give its pictures as YUYV or RGB24, as most USB cameras and the OBS Virtual
+Camera do. In a container, pass the camera in with `--device /dev/video0`.
+
+The head angles here are read from where the points of the face sit in the picture, not from a
+3D fit as OpenSeeFace does, so they are rougher; «I sit straight» and «How far the avatar leans
+with your head» even that out.
 
 ## 1. Install OpenSeeFace
 
@@ -59,8 +90,6 @@ box ticked. The mouse works on X11 only: Wayland does not tell programs where th
 outside their windows.
 
 ## Still to come
-
-Recognising the face inside FluxTuber itself, without OpenSeeFace, is still ahead.
 
 Following the eyes is ahead too: before the pupils can follow your eyes, it has to be seen how
 OpenSeeFace sends the turn of the eyes for a real face. The script `tools/face/record_gaze.py`

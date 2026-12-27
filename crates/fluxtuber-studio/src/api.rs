@@ -571,7 +571,7 @@ mod room;
 
 pub use collab::{CollabView, LinkView, P2pMode, P2pSettings, RoomLook};
 pub use effects::{CostumeChoice, EffectSummary, Force};
-pub use face::{FaceSettings, FaceView, LookAt};
+pub use face::{CameraInfo, FaceSettings, FaceView, LookAt, Source as FaceSource};
 pub use local_mic::{LocalMicSettings, LocalMicView};
 pub use member_link::{JoinState, JoinView};
 pub use moods::{CommandNames, Look, Mood, ToggleLook, commands as mood_commands};

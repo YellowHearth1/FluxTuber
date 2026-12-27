@@ -1,0 +1,197 @@
+//! Camera pictures as the models want them: a square, scaled and normalised the way the models
+//! were trained, channels first.
+
+use tract_onnx::prelude::{IntoTensor, Tensor, tract_ndarray::Array4};
+
+/// The colour mean and spread the models were trained with, as ImageNet's.
+const MEAN: [f32; 3] = [0.485, 0.456, 0.406];
+const SPREAD: [f32; 3] = [0.229, 0.224, 0.225];
+
+/// One camera picture in 8-bit RGB, row by row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Frame {
+    pub width: u32,
+    pub height: u32,
+    /// `width * height * 3` bytes.
+    pub rgb: Vec<u8>,
+}
+
+/// A part of a picture, in its pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rect {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+impl Rect {
+    /// This rectangle grown by a share of its size on each side and kept inside the picture.
+    pub fn grown(self, sideways: f32, upwards: f32, width: f32, height: f32) -> Self {
+        let x1 = (self.x - self.w * sideways).max(0.0);
+        let y1 = (self.y - self.h * upwards).max(0.0);
+        let x2 = (self.x + self.w * (1.0 + sideways)).min(width);
+        let y2 = (self.y + self.h * (1.0 + upwards)).min(height);
+        Self {
+            x: x1,
+            y: y1,
+            w: (x2 - x1).max(0.0),
+            h: (y2 - y1).max(0.0),
+        }
+    }
+}
+
+impl Frame {
+    /// A picture from RGB bytes; `None` when the length does not fit the size.
+    pub fn new(width: u32, height: u32, rgb: Vec<u8>) -> Option<Self> {
+        (u64::from(width) * u64::from(height) * 3 == rgb.len() as u64 && width > 0 && height > 0)
+            .then_some(Self { width, height, rgb })
+    }
+
+    /// A picture from YUYV (YUV 4:2:2), which most USB cameras send; `None` when the length
+    /// does not fit the size or the width is odd.
+    pub fn from_yuyv(width: u32, height: u32, yuyv: &[u8]) -> Option<Self> {
+        if !width.is_multiple_of(2) || u64::from(width) * u64::from(height) * 2 != yuyv.len() as u64
+        {
+            return None;
+        }
+        let mut rgb = Vec::with_capacity(yuyv.len() / 2 * 3);
+        for four in yuyv.chunks_exact(4) {
+            let (u, v) = (f32::from(four[1]) - 128.0, f32::from(four[3]) - 128.0);
+            for y in [four[0], four[2]] {
+                let y = f32::from(y) - 16.0;
+                // BT.601, as webcams use, from limited range to full range.
+                let c = 1.164 * y;
+                for value in [c + 1.596 * v, c - 0.392 * u - 0.813 * v, c + 2.017 * u] {
+                    rgb.push(value.round().clamp(0.0, 255.0) as u8);
+                }
+            }
+        }
+        Self::new(width, height, rgb)
+    }
+
+    /// The whole picture as a rectangle.
+    pub fn whole(&self) -> Rect {
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            w: self.width as f32,
+            h: self.height as f32,
+        }
+    }
+
+    fn pixel(&self, x: u32, y: u32, channel: usize) -> f32 {
+        let at = (y as usize * self.width as usize + x as usize) * 3 + channel;
+        f32::from(self.rgb[at])
+    }
+
+    /// `part` of the picture scaled to `side` × `side` with bilinear sampling and normalised,
+    /// as a tensor of shape 1 × 3 × side × side.
+    pub fn square(&self, part: Rect, side: usize) -> Tensor {
+        let mut t = Array4::<f32>::zeros((1, 3, side, side));
+        let (w, h) = (self.width as f32, self.height as f32);
+        let (last_x, last_y) = (self.width - 1, self.height - 1);
+        let step = (part.w / side as f32, part.h / side as f32);
+        for row in 0..side {
+            let sy = (part.y + (row as f32 + 0.5) * step.1 - 0.5).clamp(0.0, h - 1.0);
+            let y0 = sy as u32;
+            let (y1, fy) = ((y0 + 1).min(last_y), sy - y0 as f32);
+            for col in 0..side {
+                let sx = (part.x + (col as f32 + 0.5) * step.0 - 0.5).clamp(0.0, w - 1.0);
+                let x0 = sx as u32;
+                let (x1, fx) = ((x0 + 1).min(last_x), sx - x0 as f32);
+                for c in 0..3 {
+                    let top = self.pixel(x0, y0, c) * (1.0 - fx) + self.pixel(x1, y0, c) * fx;
+                    let bottom = self.pixel(x0, y1, c) * (1.0 - fx) + self.pixel(x1, y1, c) * fx;
+                    let v = top * (1.0 - fy) + bottom * fy;
+                    t[[0, c, row, col]] = (v / 255.0 - MEAN[c]) / SPREAD[c];
+                }
+            }
+        }
+        t.into_tensor()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sizes_must_fit() {
+        assert!(Frame::new(2, 2, vec![0; 12]).is_some());
+        assert!(Frame::new(2, 2, vec![0; 11]).is_none());
+        assert!(Frame::new(0, 0, vec![]).is_none());
+        assert!(Frame::from_yuyv(3, 1, &[0; 6]).is_none(), "odd width");
+        assert!(Frame::from_yuyv(2, 1, &[0; 3]).is_none());
+    }
+
+    #[test]
+    fn yuyv_greys_and_colours_turn_out_right() {
+        // Black, white and mid grey at limited range, with no colour.
+        let f = Frame::from_yuyv(2, 2, &[16, 128, 235, 128, 126, 128, 126, 128]);
+        let rgb = f.map(|f| f.rgb).unwrap_or_default();
+        assert_eq!(&rgb[0..3], [0, 0, 0]);
+        assert_eq!(&rgb[3..6], [255, 255, 255]);
+        assert!(rgb[6..].iter().all(|v| (127..=129).contains(v)), "{rgb:?}");
+        // Pure red in BT.601 is about Y 81, U 90, V 240.
+        let red = Frame::from_yuyv(2, 1, &[81, 90, 81, 240]).map(|f| f.rgb);
+        let red = red.unwrap_or_default();
+        assert!(red[0] > 240 && red[1] < 15 && red[2] < 15, "{red:?}");
+    }
+
+    #[test]
+    fn a_flat_picture_normalises_to_one_value_per_channel() {
+        let f = Frame::new(4, 3, [255u8, 0, 128].repeat(12));
+        let Some(f) = f else { panic!("size") };
+        let t = f.square(f.whole(), 8);
+        let Ok(view) = t.to_plain_array_view::<f32>() else {
+            panic!("f32")
+        };
+        assert_eq!(view.shape(), [1, 3, 8, 8]);
+        for (c, value) in [(0, 1.0), (1, 0.0), (2, 128.0 / 255.0)] {
+            let want = (value - MEAN[c]) / SPREAD[c];
+            let mut channel = view.iter().skip(c * 64).take(64);
+            assert!(channel.all(|v| (v - want).abs() < 1e-5));
+        }
+    }
+
+    #[test]
+    fn sampling_follows_the_part_asked_for() {
+        // Left half black, right half white.
+        let mut rgb = Vec::new();
+        for _ in 0..4 {
+            rgb.extend([0u8; 6]);
+            rgb.extend([255u8; 6]);
+        }
+        let Some(f) = Frame::new(4, 4, rgb) else {
+            panic!("size")
+        };
+        let right = Rect {
+            x: 2.0,
+            y: 0.0,
+            w: 2.0,
+            h: 4.0,
+        };
+        let t = f.square(right, 2);
+        let Ok(view) = t.to_plain_array_view::<f32>() else {
+            panic!("f32")
+        };
+        let white = (1.0 - MEAN[0]) / SPREAD[0];
+        let mut red = view.iter().take(4);
+        assert!(red.all(|v| (v - white).abs() < 1e-5));
+    }
+
+    #[test]
+    fn grown_rectangles_stay_inside() {
+        let r = Rect {
+            x: 10.0,
+            y: 10.0,
+            w: 100.0,
+            h: 100.0,
+        }
+        .grown(0.1, 0.125, 105.0, 200.0);
+        assert_eq!((r.x, r.y), (0.0, 0.0 + 0.0f32.max(10.0 - 12.5)));
+        assert_eq!(r.x + r.w, 105.0);
+        assert_eq!(r.y + r.h, 122.5);
+    }
+}

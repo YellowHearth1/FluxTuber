@@ -16,10 +16,15 @@ use crate::http::AppState;
 use crate::library::LibraryError;
 use crate::store::{read_json, write_json};
 
+#[cfg(feature = "camera")]
+pub mod camera;
+pub mod follow;
+pub mod models;
 pub mod openseeface;
 pub mod pointer;
 pub mod pose;
 
+pub use follow::{Follow, follow};
 pub use pose::Pose;
 
 /// The port OpenSeeFace sends to unless told otherwise.
@@ -67,6 +72,26 @@ pub struct Settings {
     /// What parts with a `look` follow: the head, or the mouse pointer (X11 only).
     #[serde(default)]
     pub look: LookAt,
+    /// Who sees the face: OpenSeeFace beside FluxTuber, or FluxTuber itself from a camera.
+    #[serde(default)]
+    pub source: Source,
+    /// The camera FluxTuber reads itself, such as `/dev/video0`.
+    #[serde(default)]
+    pub camera: Option<String>,
+    /// FluxTuber's own tracking takes the slower and more exact landmark model.
+    #[serde(default)]
+    pub exact: bool,
+}
+
+/// Who sees the face.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Source {
+    /// OpenSeeFace, which sends what it sees over UDP.
+    #[default]
+    OpenSeeFace,
+    /// FluxTuber itself, from a camera, with OpenSeeFace's models.
+    Camera,
 }
 
 /// What parts with a `look` follow.
@@ -104,6 +129,9 @@ impl Default for Settings {
             mouth: false,
             straight: Pose::default(),
             look: LookAt::Face,
+            source: Source::OpenSeeFace,
+            camera: None,
+            exact: false,
         }
     }
 }
@@ -124,6 +152,11 @@ impl Settings {
         {
             return Err("the straight pose is -180 to 180 degrees".into());
         }
+        if let Some(camera) = &self.camera
+            && !is_camera_path(camera)
+        {
+            return Err("a camera is /dev/video and a number".into());
+        }
         Ok(())
     }
 }
@@ -139,8 +172,17 @@ pub struct Status {
     pub seen_ms_ago: Option<u64>,
 }
 
+/// `true` for a path FluxTuber opens as a camera: `/dev/video` and a number.
+pub fn is_camera_path(path: &str) -> bool {
+    path.strip_prefix("/dev/video")
+        .is_some_and(|n| !n.is_empty() && n.len() <= 3 && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
 struct Running {
     task: AbortHandle,
+    /// The camera being read, while FluxTuber sees the face itself.
+    #[cfg(feature = "camera")]
+    camera: Option<camera::Reading>,
     /// The mouse pointer's watch, while parts follow the mouse.
     pointer: Option<pointer::Watch>,
 }
@@ -149,6 +191,8 @@ struct Running {
 #[derive(Default)]
 pub struct Face {
     path: Option<PathBuf>,
+    /// Where the models of FluxTuber's own tracking are kept.
+    models: PathBuf,
     settings: Mutex<Settings>,
     status: Mutex<Status>,
     /// When the last face came and how it was turned, before counting from straight.
@@ -167,9 +211,20 @@ impl Face {
         let settings: Settings = read_json(&path)?;
         Ok(Self {
             path: Some(path),
+            models: models::folder(dir),
             settings: Mutex::new(settings),
             ..Self::default()
         })
+    }
+
+    /// The model files of FluxTuber's own tracking.
+    pub fn models(&self) -> models::Files {
+        models::files(&self.models)
+    }
+
+    /// Downloads the model files that are missing.
+    pub async fn fetch_models(&self, exact: bool) -> Result<(), String> {
+        models::fetch(&self.models, exact).await
     }
 
     /// The streamer's choices.
@@ -232,12 +287,18 @@ pub async fn apply(state: &Arc<AppState>) {
     if let Some(old) = lock(&face.running).take() {
         old.task.abort();
         drop(old.pointer);
+        #[cfg(feature = "camera")]
+        drop(old.camera);
     }
     let settings = face.settings();
     let Some(person) = settings.person.clone().filter(|_| settings.enabled) else {
         face.set_status(Status::default());
         return;
     };
+    if settings.source == Source::Camera {
+        watch_camera(state, &settings, person);
+        return;
+    }
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, settings.port));
     // A stopped listener lets its port go a moment after it is told to.
     let mut bound = tokio::net::UdpSocket::bind(addr).await;
@@ -259,6 +320,8 @@ pub async fn apply(state: &Arc<AppState>) {
             let task = tokio::spawn(listen(state.clone(), person, socket));
             *lock(&face.running) = Some(Running {
                 task: task.abort_handle(),
+                #[cfg(feature = "camera")]
+                camera: None,
                 pointer,
             });
         }
@@ -273,74 +336,66 @@ pub async fn apply(state: &Arc<AppState>) {
     }
 }
 
-/// What the overlays are told about one face.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Follow {
-    /// Both eyes shut; `None` when the eyes do not follow.
-    pub eyes_shut: Option<bool>,
-    /// The mouth is open; `None` when the mouth does not follow.
-    pub mouth_open: Option<bool>,
-    /// Lean sideways and up or down, -1 to 1, and tilt in degrees.
-    pub x: f32,
-    pub y: f32,
-    pub tilt: f32,
+/// Starts FluxTuber's own tracking from the chosen camera.
+#[cfg(feature = "camera")]
+fn watch_camera(state: &Arc<AppState>, settings: &Settings, person: String) {
+    let face = &state.face;
+    let fail = |why: &str| {
+        face.set_status(Status {
+            listening: false,
+            error: Some(why.into()),
+            seen_ms_ago: None,
+        });
+    };
+    let Some(device) = settings.camera.clone() else {
+        return fail("no camera is chosen");
+    };
+    let files = face.models();
+    if !(if settings.exact {
+        files.exact_ready
+    } else {
+        files.ready
+    }) {
+        return fail("the face models are not downloaded yet");
+    }
+    face.set_status(Status {
+        listening: true,
+        ..Status::default()
+    });
+    let pointer =
+        (settings.look == LookAt::Mouse).then(|| pointer::watch(state.clone(), person.clone()));
+    let (reading, task) = camera::start(
+        state.clone(),
+        person,
+        PathBuf::from(device),
+        face.models.clone(),
+        settings.exact,
+    );
+    *lock(&face.running) = Some(Running {
+        task: task.abort_handle(),
+        camera: Some(reading),
+        pointer,
+    });
 }
 
-/// What the avatar does for one face seen, with the angles already smoothed.
-pub fn follow(settings: &Settings, seen: &openseeface::Seen, pose: Pose) -> Follow {
-    let (x, y, tilt) = if seen.fitted {
-        pose::lean(
-            pose.from(settings.straight),
-            settings.strength,
-            settings.mirror,
-        )
-    } else {
-        (0.0, 0.0, 0.0)
-    };
-    Follow {
-        eyes_shut: settings
-            .eyes
-            .then(|| seen.eyes.iter().all(|e| *e < EYE_SHUT)),
-        mouth_open: settings.mouth.then_some(seen.mouth > MOUTH_OPEN),
-        x,
-        y,
-        tilt,
-    }
+#[cfg(not(feature = "camera"))]
+fn watch_camera(state: &Arc<AppState>, _settings: &Settings, _person: String) {
+    state.face.set_status(Status {
+        listening: false,
+        error: Some("this FluxTuber was built without the camera".into()),
+        seen_ms_ago: None,
+    });
 }
 
 async fn listen(state: Arc<AppState>, person: String, socket: tokio::net::UdpSocket) {
     let mut buf = vec![0u8; 64 * 1024];
-    let mut smooth: Option<Pose> = None;
-    let mut sent: Option<(Instant, Follow)> = None;
+    let mut follower = follow::Follower::default();
     loop {
         let Ok(len) = socket.recv(&mut buf).await else {
             continue;
         };
-        let Some(seen) = openseeface::first_face(&buf[..len]) else {
-            continue;
-        };
-        let raw = Pose::of_tracker(seen.euler);
-        let now = Instant::now();
-        *lock(&state.face.last) = Some((now, raw));
-        let pose = match smooth {
-            Some(old) if seen.fitted => old.towards(raw, SMOOTH),
-            _ => raw,
-        };
-        smooth = Some(pose);
-        // Read each time, so «Сиджу прямо» counts at once without listening anew.
-        let next = follow(&state.face.settings(), &seen, pose);
-        // The eyes and the mouth go at once; leaning waits for its turn.
-        let due = match &sent {
-            None => true,
-            Some((at, last)) => {
-                last.eyes_shut != next.eyes_shut
-                    || last.mouth_open != next.mouth_open
-                    || (now.duration_since(*at) >= GAP && *last != next)
-            }
-        };
-        if due {
-            state.hub.face(&person, &next);
-            sent = Some((now, next));
+        if let Some(seen) = openseeface::first_face(&buf[..len]) {
+            follower.seen(&state, &person, &seen);
         }
     }
 }
@@ -348,53 +403,6 @@ async fn listen(state: Arc<AppState>, person: String, socket: tokio::net::UdpSoc
 #[cfg(test)]
 mod tests {
     use super::*;
-    use openseeface::Seen;
-
-    #[test]
-    fn eyes_and_mouth_follow_only_when_chosen() {
-        let seen = Seen {
-            eyes: [0.1, 0.2],
-            euler: [180.0, 0.0, 90.0],
-            mouth: 0.6,
-            fitted: true,
-        };
-        let pose = Pose::of_tracker(seen.euler);
-        let plain = follow(&Settings::default(), &seen, pose);
-        assert_eq!(plain.eyes_shut, Some(true));
-        assert_eq!(
-            plain.mouth_open, None,
-            "the mouth follows the voice unless chosen"
-        );
-        let quiet = Settings {
-            eyes: false,
-            mouth: true,
-            ..Settings::default()
-        };
-        let both = follow(&quiet, &seen, pose);
-        assert_eq!((both.eyes_shut, both.mouth_open), (None, Some(true)));
-        let one_open = Seen {
-            eyes: [0.1, 0.9],
-            ..seen
-        };
-        assert_eq!(
-            follow(&Settings::default(), &one_open, pose).eyes_shut,
-            Some(false),
-            "a wink is not a blink"
-        );
-    }
-
-    #[test]
-    fn a_face_without_its_3d_fit_does_not_lean() {
-        let seen = Seen {
-            eyes: [1.0, 1.0],
-            euler: [150.0, 40.0, 120.0],
-            mouth: 0.0,
-            fitted: false,
-        };
-        let f = follow(&Settings::default(), &seen, Pose::of_tracker(seen.euler));
-        assert_eq!((f.x, f.y, f.tilt), (0.0, 0.0, 0.0));
-    }
-
     #[test]
     fn settings_have_limits() {
         assert!(Settings::default().check().is_ok());

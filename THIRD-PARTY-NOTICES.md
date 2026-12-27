@@ -31,10 +31,23 @@ Apache-2.0) the same day, also checked by hand.
 Collabs by key added **iroh** 1.7.0 and the crates it brings (MIT or Apache-2.0 for most, a few
 MIT, BSD-2-Clause, BSD-3-Clause, Zlib, CC0 or Unlicense, all as a choice or permissive) on
 2026-12-26, 129 new crate versions in `Cargo.lock`, all from crates.io and checked by hand.
+FluxTuber's own face tracking added **tract-onnx** 0.23.12 by Sonos and the crates it brings
+(MIT or Apache-2.0 for most, a few MIT, Apache-2.0, Unlicense or BlueOak-1.0.0, all as a choice
+or permissive), and **linuxvideo** 0.3.5 with **uoctl** (0BSD) on 2026-12-27: 51 and 3 new crate
+versions, all from crates.io and checked by hand; no version already in `Cargo.lock` changed.
 FluxTuber has no binary releases yet; a release that ships binaries will carry the full licence
 text of every Rust dependency it links.
 **aws-lc-rs** carries ISC, Apache-2.0, MIT and BSD-3-Clause notices, and the trusted
 certificate list comes from **webpki-roots** (CDLA-Permissive-2.0, from Mozilla's CA list).
+
+## Face models
+
+FluxTuber's own face tracking runs the face and landmark models of **OpenSeeFace** by Emiliana
+(BSD-2-Clause). FluxTuber does not ship them: the streamer downloads them in the settings window
+(from OpenSeeFace's repository on GitHub, at one fixed commit, checked by SHA-256) or copies them
+from their own OpenSeeFace. They are used as they are; FluxTuber only splits onnxruntime's fused
+convolutions back into a convolution and its activation when it loads them, which leaves every
+number unchanged. The code that runs them and reads their output is FluxTuber's own.
 
 ## File format compatibility
 

@@ -13,10 +13,13 @@ name = "fluxtuber"
 path = "src/main.rs"
 
 [features]
-default = ["local-mic"]
+default = ["local-mic", "camera"]
 # The streamer's microphone inside the program. On Linux it needs ALSA's library (alsa-lib) to
 # build and run; the container image is built without it, as a container has no microphone.
 local-mic = ["dep:cpal"]
+# FluxTuber's own face tracking from a camera, with no OpenSeeFace beside it: OpenSeeFace's models
+# run in Rust (fluxtuber-face) on pictures read from a V4L2 camera, the OBS virtual camera too.
+camera = ["dep:fluxtuber-face", "dep:linuxvideo"]
 
 [dependencies]
 fluxtuber-format = { path = "../fluxtuber-format" }
@@ -25,6 +28,7 @@ fluxtuber-redeems = { path = "../fluxtuber-redeems" }
 fluxtuber-fluxer = { path = "../fluxtuber-fluxer" }
 fluxtuber-room = { path = "../fluxtuber-room" }
 fluxtuber-link = { path = "../fluxtuber-link" }
+fluxtuber-face = { path = "../fluxtuber-face", optional = true }
 axum.workspace = true
 clap.workspace = true
 futures-util.workspace = true
@@ -42,6 +46,8 @@ iroh.workspace = true
 # Parts that look at the mouse pointer, on an X11 desktop: the version the studio and the window
 # toolkit already use, so no new crate comes in.
 x11rb = { version = "=0.13.2", default-features = false }
+# Reads a camera through V4L2 with no C library and no build-time bindings (feature `camera`).
+linuxvideo = { version = "=0.3.5", optional = true }
 
 [dev-dependencies]
 fluxtuber-redeems = { path = "../fluxtuber-redeems" }

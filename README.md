@@ -18,7 +18,7 @@
 
 **A self-hosted PNGTuber suite: your avatar and your friends' avatars in OBS, with effects, costumes and viewer rewards, and Fluxer voice chat integration.**
 
-<img alt="Rust 1.88+" src="https://img.shields.io/badge/Rust-1.88%2B-B7410E?style=for-the-badge&logo=rust&logoColor=white">
+<img alt="Rust 1.91+" src="https://img.shields.io/badge/Rust-1.91%2B-B7410E?style=for-the-badge&logo=rust&logoColor=white">
 <img alt="axum web server" src="https://img.shields.io/badge/axum-web%20server-3645FF?style=for-the-badge">
 <img alt="Artix | Arch Linux" src="https://img.shields.io/badge/Artix%20%7C%20Arch-Linux-10A0CC?style=for-the-badge&logo=artixlinux&logoColor=white">
 
@@ -128,8 +128,8 @@ no domain.
 - The **control deck** («Пульт»): a tile for each expression, toggle, effect and the microphone,
   with a key combination you set. On X11 the keys also work while another window is in front; on
   Wayland a tile gives a command for the desktop's hotkeys.
-- **Camera**: OpenSeeFace follows your face (OBS's virtual camera included), and the avatar
-  blinks, opens its mouth and leans with your head. Parts with a "look" follow you or the mouse
+- **Camera**: FluxTuber follows your face itself with OpenSeeFace's models, or OpenSeeFace
+  beside it does (OBS's virtual camera included either way), and the avatar blinks, opens its mouth and leans with your head. Parts with a "look" follow you or the mouse
   pointer.
 - **The microphone inside the program**, with no browser page, and built-in effect sounds under
   a free licence.

@@ -1,5 +1,5 @@
-//! Face tracking on the server (`/api/face`, server face.rs): a face tracker such as
-//! OpenSeeFace watches the camera, and one person's avatar follows the face.
+//! Face tracking on the server (`/api/face`, server face.rs): OpenSeeFace beside FluxTuber, or
+//! FluxTuber itself from a camera, watches the face, and one person's avatar follows it.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -33,6 +33,54 @@ pub struct FaceSettings {
     /// What parts with a «погляд» follow.
     #[serde(default)]
     pub look: LookAt,
+    /// Who sees the face.
+    #[serde(default)]
+    pub source: Source,
+    /// The camera FluxTuber reads itself, such as `/dev/video0`.
+    #[serde(default)]
+    pub camera: Option<String>,
+    /// FluxTuber's own tracking takes the slower and more exact model.
+    #[serde(default)]
+    pub exact: bool,
+}
+
+/// Who sees the face.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Source {
+    /// OpenSeeFace, running beside FluxTuber.
+    #[default]
+    OpenSeeFace,
+    /// FluxTuber itself, from a camera.
+    Camera,
+}
+
+/// A camera the server's computer has.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct CameraInfo {
+    pub path: String,
+    #[serde(default)]
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+struct Cameras {
+    #[serde(default)]
+    cameras: Vec<CameraInfo>,
+}
+
+/// The model files of FluxTuber's own tracking.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct FaceModels {
+    /// The quick model is ready, so the camera can be used.
+    #[serde(default)]
+    pub ready: bool,
+    /// The exact model is ready too.
+    #[serde(default)]
+    pub exact_ready: bool,
+    /// Where the files are kept on the server's computer.
+    #[serde(default)]
+    pub folder: String,
 }
 
 /// What parts with a «погляд» follow.
@@ -70,6 +118,9 @@ impl Default for FaceSettings {
             mouth: false,
             straight: Value::Null,
             look: LookAt::Face,
+            source: Source::OpenSeeFace,
+            camera: None,
+            exact: false,
         }
     }
 }
@@ -93,6 +144,11 @@ pub struct FaceView {
     pub settings: FaceSettings,
     #[serde(default)]
     pub status: FaceStatus,
+    #[serde(default)]
+    pub models: FaceModels,
+    /// This server can read a camera itself.
+    #[serde(default)]
+    pub camera_built_in: bool,
 }
 
 impl Client {
@@ -105,6 +161,17 @@ impl Client {
     pub async fn set_face(self, settings: FaceSettings) -> Result<FaceView, ApiError> {
         let body = serde_json::to_value(&settings).unwrap_or(Value::Null);
         self.put::<FaceView>("/api/face", body).await
+    }
+
+    /// The cameras of the server's computer.
+    pub async fn face_cameras(self) -> Result<Vec<CameraInfo>, ApiError> {
+        Ok(self.get::<Cameras>("/api/face/cameras").await?.cameras)
+    }
+
+    /// Downloads the models of FluxTuber's own tracking; `exact` takes the larger one too.
+    pub async fn fetch_face_models(self, exact: bool) -> Result<FaceView, ApiError> {
+        self.post::<FaceView>("/api/face/models", serde_json::json!({ "exact": exact }))
+            .await
     }
 
     /// Takes the head as it is now as sitting straight.

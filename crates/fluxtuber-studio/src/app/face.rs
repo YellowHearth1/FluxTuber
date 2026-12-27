@@ -3,7 +3,7 @@
 use iced::Task;
 
 use super::{App, Message};
-use crate::api::{ApiError, FaceSettings, FaceView};
+use crate::api::{ApiError, CameraInfo, FaceSettings, FaceView};
 
 /// What the page keeps.
 #[derive(Debug, Default)]
@@ -12,6 +12,10 @@ pub struct Form {
     pub view: Option<FaceView>,
     /// The settings as the slider shows them, saved when it is let go.
     pub draft: Option<FaceSettings>,
+    /// The cameras of the server's computer, once looked for.
+    pub cameras: Option<Vec<CameraInfo>>,
+    /// The models are being downloaded.
+    pub fetching: bool,
 }
 
 /// «Камера» page messages.
@@ -31,6 +35,12 @@ pub enum FaceMsg {
     Read(Result<FaceView, ApiError>),
     /// The server answered a change.
     Saved(Result<FaceView, ApiError>),
+    /// «Знайти камери».
+    LookForCameras,
+    /// The server listed its cameras.
+    Cameras(Result<Vec<CameraInfo>, ApiError>),
+    /// «Завантажити моделі»; `true` takes the exact one too.
+    FetchModels(bool),
 }
 
 impl App {
@@ -62,7 +72,32 @@ impl App {
                 None => Task::none(),
             },
             FaceMsg::Straight => Task::perform(client.face_straight(), saved),
-            FaceMsg::Tick => Task::perform(client.face(), |r| Message::Face(FaceMsg::Read(r))),
+            FaceMsg::Tick => {
+                let read =
+                    Task::perform(client.clone().face(), |r| Message::Face(FaceMsg::Read(r)));
+                if self.face.cameras.is_none() {
+                    // Looked for once when the page opens; the button looks again.
+                    self.face.cameras = Some(Vec::new());
+                    Task::batch([read, self.update_face(FaceMsg::LookForCameras)])
+                } else {
+                    read
+                }
+            }
+            FaceMsg::LookForCameras => Task::perform(client.face_cameras(), |r| {
+                Message::Face(FaceMsg::Cameras(r))
+            }),
+            FaceMsg::Cameras(Ok(list)) => {
+                self.face.cameras = Some(list);
+                Task::none()
+            }
+            FaceMsg::Cameras(Err(e)) => {
+                self.error = Some(e);
+                Task::none()
+            }
+            FaceMsg::FetchModels(exact) => {
+                self.face.fetching = true;
+                Task::perform(client.fetch_face_models(exact), saved)
+            }
             FaceMsg::Read(Ok(view)) => {
                 self.face.view = Some(view);
                 Task::none()
@@ -70,12 +105,14 @@ impl App {
             // A missed reading shows the old one a moment longer.
             FaceMsg::Read(Err(_)) => Task::none(),
             FaceMsg::Saved(Ok(view)) => {
+                self.face.fetching = false;
                 self.face.view = Some(view);
                 self.error = None;
                 self.notice = Some(crate::i18n::t!("notice-saved"));
                 Task::none()
             }
             FaceMsg::Saved(Err(e)) => {
+                self.face.fetching = false;
                 self.error = Some(e);
                 Task::none()
             }

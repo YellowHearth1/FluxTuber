@@ -18,7 +18,7 @@
 
 **Селфхост-програма для PNGTubing: ваш аватар і аватари друзів в OBS, з ефектами, костюмами й нагородами глядачів та інтеграцією з голосовим чатом Fluxer.**
 
-<img alt="Rust 1.88+" src="https://img.shields.io/badge/Rust-1.88%2B-B7410E?style=for-the-badge&logo=rust&logoColor=white">
+<img alt="Rust 1.91+" src="https://img.shields.io/badge/Rust-1.91%2B-B7410E?style=for-the-badge&logo=rust&logoColor=white">
 <img alt="axum web server" src="https://img.shields.io/badge/axum-web%20server-3645FF?style=for-the-badge">
 <img alt="Artix | Arch Linux" src="https://img.shields.io/badge/Artix%20%7C%20Arch-Linux-10A0CC?style=for-the-badge&logo=artixlinux&logoColor=white">
 
@@ -126,8 +126,8 @@ FluxTuber — селфхост-програма для PNGTubing. Вона пр�
 - **«Пульт»**: плитка для кожного виразу, перемикача, ефекту й мікрофона, з комбінацією клавіш,
   яку ви задаєте. На X11 клавіші працюють і тоді, коли попереду інше вікно, а на Wayland плитка
   дає команду для гарячих клавіш робочого столу.
-- **Камера**: OpenSeeFace стежить за обличчям (зокрема через віртуальну камеру OBS), і аватар
-  кліпає, відкриває рота й нахиляється разом з головою. Деталі з «поглядом» дивляться туди, куди
+- **Камера**: за обличчям стежить сам FluxTuber з моделями OpenSeeFace або OpenSeeFace поруч
+  (так чи так і через віртуальну камеру OBS), і аватар кліпає, відкриває рота й нахиляється разом з головою. Деталі з «поглядом» дивляться туди, куди
   ви, або на вказівник миші.
 - **Мікрофон у самій програмі**, без сторінки в браузері, і вбудовані звуки для ефектів під
   вільною ліцензією.

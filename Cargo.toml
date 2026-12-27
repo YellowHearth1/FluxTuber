@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/fluxtuber-face",
     "crates/fluxtuber-format",
     "crates/fluxtuber-fluxer",
     "crates/fluxtuber-import",
@@ -15,7 +16,7 @@ exclude = ["third_party"]
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.91"
 license = "Apache-2.0"
 repository = "https://github.com/YellowHearth1/fluxtuber"
 authors = ["YellowHearth1"]

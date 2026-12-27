@@ -1,0 +1,23 @@
+[package]
+name = "fluxtuber-face"
+description = "FluxTuber's own face tracking: OpenSeeFace's face and landmark models, run in Rust on camera frames"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+# Runs OpenSeeFace's ONNX models with no C++ runtime. Without `transformers`, which only large
+# language models need.
+tract-onnx = { version = "=0.23.12", default-features = false }
+# The model files are checked against known SHA-256 sums; the same version the HTTPS stack has.
+sha2 = "=0.10.9"
+
+[dev-dependencies]
+# Reads the pictures of the test with real models; the version the importer already uses.
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+
+[lints]
+workspace = true

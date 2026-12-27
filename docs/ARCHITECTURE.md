@@ -26,6 +26,7 @@ be reachable from the internet, so no open ports, domain or 24/7 machine are nee
 
 | Crate | What it does | State |
 |---|---|---|
+| `fluxtuber-face` | FluxTuber's own face tracking: OpenSeeFace's face and landmark models run with tract on camera pictures, their output read into eyes, mouth and head angles. No camera I/O; the server reads the camera (feature `camera`, `face/camera.rs`). | done, not tried with a real camera |
 | `fluxtuber-format` | Reads and writes `.fluxtuber` files, checks them as hostile input. | done |
 | `fluxtuber-server` | The `fluxtuber` program: library, roster, hub, HTTP, overlay, the public door for friends, collabs with other rooms (over the door or by key with iroh, `src/p2p.rs`), the microphone inside the program, face tracking from OpenSeeFace. | done for 0.0.1, tested against imitations of the outside services |
 | `fluxtuber-import` | Remix (Godot Variant), RahiTuber (XML), Krita (`.kra`), OpenRaster (`.ora`) and PSD importers; turns each into a `.fluxtuber` rig, lists what it could not carry over and what parts it found. Used by `POST /api/import`; `GET /api/drawing-template?lang=uk` gives an empty `.ora` with one named layer per part. | done |
