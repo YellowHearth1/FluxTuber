@@ -41,6 +41,14 @@ impl Rect {
     }
 }
 
+/// One pixel from limited-range BT.601 YUV, as webcams send it.
+fn yuv_to_rgb(y: u8, u: u8, v: u8) -> [u8; 3] {
+    let c = 1.164 * (f32::from(y) - 16.0);
+    let (u, v) = (f32::from(u) - 128.0, f32::from(v) - 128.0);
+    [c + 1.596 * v, c - 0.392 * u - 0.813 * v, c + 2.017 * u]
+        .map(|x| x.round().clamp(0.0, 255.0) as u8)
+}
+
 impl Frame {
     /// A picture from RGB bytes; `None` when the length does not fit the size.
     pub fn new(width: u32, height: u32, rgb: Vec<u8>) -> Option<Self> {
@@ -57,14 +65,36 @@ impl Frame {
         }
         let mut rgb = Vec::with_capacity(yuyv.len() / 2 * 3);
         for four in yuyv.chunks_exact(4) {
-            let (u, v) = (f32::from(four[1]) - 128.0, f32::from(four[3]) - 128.0);
             for y in [four[0], four[2]] {
-                let y = f32::from(y) - 16.0;
-                // BT.601, as webcams use, from limited range to full range.
-                let c = 1.164 * y;
-                for value in [c + 1.596 * v, c - 0.392 * u - 0.813 * v, c + 2.017 * u] {
-                    rgb.push(value.round().clamp(0.0, 255.0) as u8);
-                }
+                rgb.extend(yuv_to_rgb(y, four[1], four[3]));
+            }
+        }
+        Self::new(width, height, rgb)
+    }
+
+    /// A picture from YUV 4:2:0 with the brightness of every pixel first and then the colour
+    /// of each 2 × 2 block: as NV12 (`interleaved`, U and V by turns in one plane) or as I420
+    /// (YU12: all U, then all V). `None` when the length does not fit or a side is odd.
+    pub fn from_yuv420(width: u32, height: u32, data: &[u8], interleaved: bool) -> Option<Self> {
+        if !width.is_multiple_of(2) || !height.is_multiple_of(2) {
+            return None;
+        }
+        let (w, h) = (width as usize, height as usize);
+        let luma = w * h;
+        let quarter = luma / 4;
+        if data.len() != luma + 2 * quarter {
+            return None;
+        }
+        let mut rgb = Vec::with_capacity(luma * 3);
+        for row in 0..h {
+            for col in 0..w {
+                let block = (row / 2) * (w / 2) + col / 2;
+                let (u, v) = if interleaved {
+                    (data[luma + 2 * block], data[luma + 2 * block + 1])
+                } else {
+                    (data[luma + block], data[luma + quarter + block])
+                };
+                rgb.extend(yuv_to_rgb(data[row * w + col], u, v));
             }
         }
         Self::new(width, height, rgb)
@@ -154,6 +184,24 @@ mod tests {
         let red = Frame::from_yuyv(2, 1, &[81, 90, 81, 240]).map(|f| f.rgb);
         let red = red.unwrap_or_default();
         assert!(red[0] > 240 && red[1] < 15 && red[2] < 15, "{red:?}");
+    }
+
+    #[test]
+    fn yuv_420_in_both_layouts_gives_the_same_picture() {
+        // 2 × 2 pixels: black, white, mid grey and black again, all of one red colour block.
+        let luma = [16, 235, 126, 16];
+        let nv12 = Frame::from_yuv420(2, 2, &[luma.as_slice(), &[90, 240]].concat(), true);
+        let i420 = Frame::from_yuv420(2, 2, &[luma.as_slice(), &[90], &[240]].concat(), false);
+        assert_eq!(nv12, i420);
+        let Some(f) = nv12 else { panic!("size") };
+        // The white pixel with a red tint is pinkish: red stays full, blue drops.
+        assert_eq!(f.rgb[3], 255);
+        assert!(f.rgb[5] < f.rgb[3]);
+        assert!(
+            Frame::from_yuv420(3, 2, &[0; 9], true).is_none(),
+            "odd width"
+        );
+        assert!(Frame::from_yuv420(2, 2, &[0; 5], true).is_none());
     }
 
     #[test]
