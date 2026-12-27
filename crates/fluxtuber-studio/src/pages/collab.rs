@@ -28,6 +28,7 @@ fn state_line(link: &LinkView) -> (String, Tone) {
         Some("waiting") => (t!("collab-waiting"), Tone::Wait),
         Some("broken") => (t!("collab-broken"), Tone::Bad),
         Some("unknown" | "wrong_key" | "bad_hello") => (t!("collab-refused"), Tone::Bad),
+        Some("p2p_off") => (t!("collab-p2p-off"), Tone::Bad),
         Some(_) => (t!("collab-unreachable"), Tone::Wait),
         None => (t!("collab-connecting"), Tone::Wait),
     }

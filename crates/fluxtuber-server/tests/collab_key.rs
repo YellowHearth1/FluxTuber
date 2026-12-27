@@ -207,6 +207,24 @@ async fn two_rooms_link_by_key_with_no_domain() {
         "same key"
     );
 
+    // B switches the connection by key off: the link says so, and comes back once it is on.
+    let off = http
+        .put(format!("{b}/api/p2p"))
+        .json(&json!({"mode": "off"}))
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(off.status(), StatusCode::OK);
+    until("B's link says it is off", async || {
+        get(&http, format!("{b}/api/collab")).await["links"][0]["error"] == "p2p_off"
+    })
+    .await;
+    direct_only(&http, &b).await;
+    until("the link is back once it is on", async || {
+        get(&http, format!("{b}/api/collab")).await["links"][0]["connected"] == true
+    })
+    .await;
+
     // A link by key that names another room's key at A's address: A does not answer for it.
     let mut forged: fluxtuber_room::key_link::CollabKey =
         fluxtuber_room::key_link::CollabKey::parse(&link).expect("link");

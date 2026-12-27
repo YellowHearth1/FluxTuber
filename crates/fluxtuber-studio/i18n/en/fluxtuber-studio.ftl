@@ -1128,6 +1128,7 @@ collab-connecting = Connecting…
 collab-unreachable = No connection, trying again
 collab-broken = The other streamer broke the link
 collab-refused = The other room does not take this link. Ask for a new one.
+collab-p2p-off = The connection by key is off. Switch it on below, and the room connects again.
 collab-share = Show in linked rooms
 collab-linked-people = From linked rooms
 collab-linked-person = { $name } (through { $room })
