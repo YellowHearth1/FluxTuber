@@ -185,9 +185,9 @@ How to get through is chosen in the same card, under "Connection by key":
   what is sent: everything is encrypted from one computer to the other.
 - **Through my relay.** The same, through your own `iroh-relay` server on a VPS
   ([how to set it up](room-ways.md#4-your-own-relay-for-collabs-by-key)).
-- **Direct only.** No relays, neither yours nor anyone else's. Works on one home network, or when UDP port 7880 (shown in the
-  hint) is forwarded on the router. Then write your address with the port under "Addresses the
-  other room tries first", like `tuber.duckdns.org:7880`.
+- **Direct only.** No relays, neither yours nor anyone else's. Works on one home network, or when
+  UDP port 7880 (shown in the hint) is forwarded on the router. Then write your address with the
+  port under "Addresses the other room tries first", like `tuber.duckdns.org:7880`.
 - **Off.** No links by key are made, and pasted ones do not work.
 
 Until you make or paste a link by key, FluxTuber opens no port for it and contacts no relay.
