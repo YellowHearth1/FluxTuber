@@ -13,6 +13,9 @@ pub const CHUNK: usize = 60 * 1024;
 pub const HEAD: usize = 32 + 4 + 4;
 /// Largest message of the collab socket, text or binary.
 pub const MAX_BINARY: usize = HEAD + CHUNK;
+/// Messages read ahead of the session. Reading starts before the hello is checked, so this
+/// is what a stranger can make the server hold per socket: about 1 MB.
+const IN_AHEAD: usize = 16;
 
 #[cfg(test)]
 mod tests {
@@ -68,7 +71,7 @@ where
     E: Send + 'static,
 {
     let (mut sink, mut stream) = socket.split();
-    let (in_tx, in_rx) = mpsc::channel(64);
+    let (in_tx, in_rx) = mpsc::channel(IN_AHEAD);
     let (out_tx, mut out_rx) = mpsc::channel::<Wire>(64);
     let reader = tokio::spawn(async move {
         while let Some(Ok(message)) = stream.next().await {
@@ -181,7 +184,7 @@ pub fn from_quic(
     mut send: iroh::endpoint::SendStream,
     mut recv: iroh::endpoint::RecvStream,
 ) -> Pipe {
-    let (in_tx, in_rx) = mpsc::channel(64);
+    let (in_tx, in_rx) = mpsc::channel(IN_AHEAD);
     let (out_tx, mut out_rx) = mpsc::channel::<Wire>(64);
     let reader = tokio::spawn(async move {
         while let Some(wire) = read_quic(&mut recv).await {

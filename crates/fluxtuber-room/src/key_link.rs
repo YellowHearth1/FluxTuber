@@ -161,14 +161,41 @@ pub fn hex(bytes: &[u8; 32]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// An https relay whose host is a name or a public IP address: a link from someone else must
+/// not make this computer call a machine on its own network.
 fn relay_ok(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else {
+        return false;
+    };
+    let host = rest.split('/').next().unwrap_or_default();
+    let host = match host.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or_default(),
+        None => host.rsplit_once(':').map_or(host, |(h, _)| h),
+    };
+    let host_ok = match host.parse::<std::net::IpAddr>() {
+        Ok(ip) => public_ip(ip),
+        Err(_) => !host.is_empty() && !host.eq_ignore_ascii_case("localhost"),
+    };
     url.len() <= MAX_URL
-        && url.strip_prefix("https://").is_some_and(|rest| {
-            !rest.is_empty()
-                && rest
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b".-:/[]_".contains(&b))
-        })
+        && host_ok
+        && rest
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b".-:/[]_".contains(&b))
+}
+
+fn public_ip(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(v4) => {
+            !(v4.is_private() || v4.is_loopback() || v4.is_link_local() || v4.is_unspecified())
+        }
+        std::net::IpAddr::V6(v6) => {
+            let first = v6.segments()[0];
+            !(v6.is_loopback()
+                || v6.is_unspecified()
+                || (first & 0xfe00) == 0xfc00
+                || (first & 0xffc0) == 0xfe80)
+        }
+    }
 }
 
 /// `IP:port`, `[IPv6]:port` or `name:port` with a port that is not 0.
@@ -247,6 +274,26 @@ mod tests {
             }
         };
         assert_eq!(with(plain_relay), Err(BadKey::BadPart));
+        let relay_at = |relay: &str| {
+            let mut key = sample();
+            if let Some(p) = key.p2p.as_mut() {
+                p.relay = Some(relay.into());
+            }
+            CollabKey::parse(&key.to_text()).is_ok()
+        };
+        assert!(relay_at("https://relay.example.org:8443/"));
+        assert!(relay_at("https://203.0.113.9/"));
+        for inside in [
+            "https://172.16.5.1/",
+            "https://10.0.0.2:443/",
+            "https://127.0.0.1/",
+            "https://localhost/",
+            "https://[::1]/",
+            "https://[fd00::1]:443/",
+            "https://[fe80::1]/",
+        ] {
+            assert!(!relay_at(inside), "{inside}");
+        }
         assert_eq!(CollabKey::parse("ftj1.!!"), Err(BadKey::NotAKey));
         assert_eq!(
             CollabKey::parse(&format!("ftj1.{}", "A".repeat(3000))),
