@@ -160,9 +160,25 @@ fn one<'a>(app: &'a App, person: &str, tile: Tile, c: Colors) -> Element<'a, Mes
         .into(),
         None => widgets::secondary(
             t!("deck-keys"),
-            Some(msg(DeckMsg::Listen(person.to_owned(), tile.action))),
+            Some(msg(DeckMsg::Listen(person.to_owned(), tile.action.clone()))),
             c,
         ),
+    };
+    // Where the program hears no keys outside its window, the desktop's own hotkeys run the
+    // tile's command instead.
+    let under: Element<'a, Message> = if crate::global_keys::available() {
+        under
+    } else {
+        column![
+            under,
+            widgets::secondary(
+                t!("deck-command"),
+                Some(msg(DeckMsg::Copy(person.to_owned(), tile.action))),
+                c,
+            ),
+        ]
+        .spacing(size::XS)
+        .into()
     };
     container(column![top, under].spacing(size::S))
         .width(TILE_WIDTH)

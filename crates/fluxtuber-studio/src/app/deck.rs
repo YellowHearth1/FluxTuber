@@ -52,6 +52,8 @@ pub enum DeckMsg {
     Heard(crate::global_keys::Heard),
     /// Switch combinations outside the window on or off.
     Everywhere(bool),
+    /// Copy the tile's command, for the desktop's own hotkeys.
+    Copy(String, Action),
 }
 
 impl App {
@@ -121,6 +123,16 @@ impl App {
                 self.prefs.keys_everywhere = on;
                 self.prefs.save();
                 Task::none()
+            }
+            DeckMsg::Copy(person, action) => {
+                let hold = (t!("hotkeys-mic-hold"), t!("hotkeys-mic-release"));
+                let command =
+                    crate::deck::command(self.client.base(), &person, &action, (&hold.0, &hold.1));
+                self.deck.said = Some((
+                    t!("deck-copied", tile = self.tile_name(&action)),
+                    Tone::Good,
+                ));
+                iced::clipboard::write(command)
             }
         }
     }

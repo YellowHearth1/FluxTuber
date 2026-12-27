@@ -120,3 +120,27 @@ fn tiles_follow_the_avatar() {
     let plain = tiles(None, false, &[], "uk");
     assert_eq!(plain.len(), 4, "costume, microphone twice and stop");
 }
+
+#[test]
+fn a_tile_has_a_command_for_the_desktop_hotkeys() {
+    let base = "http://127.0.0.1:7878";
+    let hold = ("говорити", "мовчати");
+    let cmd = |a: Action| command(base, "42", &a, hold);
+    assert_eq!(
+        cmd(Action::Expression("sad\"x".into())),
+        "curl -s -X PUT -H 'Content-Type: application/json' -d '{\"expression\":\"sad\\\"x\"}' \
+         http://127.0.0.1:7878/api/people/42/expression"
+    );
+    assert!(cmd(Action::Toggle("cap".into())).ends_with("/api/people/42/toggles/cap"));
+    assert!(cmd(Action::StopEffects).ends_with("/api/effects/stop"));
+    let effect = cmd(Action::Effect("hearts".into()));
+    assert!(
+        effect.contains(r#"-d '{"effect":"hearts","fluxer_user_id":"42"}'"#),
+        "{effect}"
+    );
+    let push = cmd(Action::MicHold);
+    let lines: Vec<&str> = push.lines().collect();
+    assert_eq!(lines.len(), 4);
+    assert_eq!((lines[0], lines[2]), ("# говорити", "# мовчати"));
+    assert!(lines[1].contains(r#"{"hold":true}"#) && lines[3].contains(r#"{"hold":false}"#));
+}

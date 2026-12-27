@@ -251,5 +251,47 @@ pub fn tiles(
     out
 }
 
+/// A ready `curl` command for one tile, for a desktop's own hotkeys where the program can not
+/// hear keys outside its window (Wayland). Push-to-talk gives two: one for the key going down,
+/// one for it coming up, each under a `#` line with the words in `hold`.
+pub fn command(base: &str, person: &str, action: &Action, hold: (&str, &str)) -> String {
+    const JSON: &str = "-H 'Content-Type: application/json'";
+    let quoted = |s: &str| serde_json::to_string(s).unwrap_or_default();
+    let post =
+        |route: &str, body: &str| format!("curl -s -X POST {JSON} -d '{body}' {base}{route}");
+    let people = format!("/api/people/{person}");
+    match action {
+        Action::AsDrawn => {
+            format!("curl -s -X PUT {JSON} -d '{{\"expression\":null}}' {base}{people}/expression")
+        }
+        Action::Expression(name) => format!(
+            "curl -s -X PUT {JSON} -d '{{\"expression\":{}}}' {base}{people}/expression",
+            quoted(name)
+        ),
+        Action::Toggle(name) => post(&format!("{people}/toggles/{name}"), "{}"),
+        Action::NextExpression => post(&format!("{people}/expression/next"), "{}"),
+        Action::NextInGroup(group) => post(&format!("{people}/groups/{group}/next"), "{}"),
+        Action::NextAvatar => post(&format!("{people}/avatar/next"), "{}"),
+        Action::TakeOff => post(&format!("{people}/costume/off"), "{}"),
+        Action::MicFlip => post(&format!("{people}/mic"), r#"{"mute":"flip"}"#),
+        Action::MicHold => format!(
+            "# {}\n{}\n# {}\n{}",
+            hold.0,
+            post(&format!("{people}/mic"), r#"{"hold":true}"#),
+            hold.1,
+            post(&format!("{people}/mic"), r#"{"hold":false}"#)
+        ),
+        Action::Effect(id) => post(
+            "/api/effects",
+            &format!(
+                "{{\"effect\":{},\"fluxer_user_id\":{}}}",
+                quoted(id),
+                quoted(person)
+            ),
+        ),
+        Action::StopEffects => post("/api/effects/stop", "{}"),
+    }
+}
+
 #[cfg(test)]
 mod tests;

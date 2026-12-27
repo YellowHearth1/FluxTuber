@@ -23,7 +23,10 @@ Alt or Super stays in the window, so typing elsewhere is never in the way. When 
 already holds a combination, the window says so.
 
 Wayland lets no program hear keys pressed in another window. There, put the commands of this
-guide into your compositor's hotkeys and the keys work everywhere.
+guide into your compositor's hotkeys and the keys work everywhere. The command of any tile can be
+copied with the "Command" button under it on the "Control deck" page. "Hold to talk" gives two
+commands: one for the key going down, one for it coming up (in sway, for example, the second
+goes into `bindsym --release`).
 
 All examples below use `curl` on the same computer as FluxTuber, at `http://127.0.0.1:7878`.
 If FluxTuber runs with another `--listen`, use your address.
