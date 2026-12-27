@@ -62,8 +62,9 @@
 FluxTuber is a self-hosted PNGTuber suite. It runs on your own computer or server and puts avatars
 on stream through a browser source in OBS: yours and your friends', with effects, costumes and
 viewer rewards. It supports [Fluxer](https://fluxer.app/): the people in your Fluxer voice
-channel appear on stream and bounce while they talk. Shared rooms between instances, including
-direct peer-to-peer links, are being built.
+channel appear on stream and bounce while they talk. Friends can come into your room with an
+invite, and two FluxTuber rooms can link for a collab, also directly between the computers with
+no domain.
 
 > [!IMPORTANT]
 > Version 0.0.1 is alpha. It works against test imitations of Fluxer, Twitch and SyrnykCast and
@@ -117,6 +118,21 @@ direct peer-to-peer links, are being built.
   step-by-step mode for beginners and a manual mode: the Fluxer bot, friends and avatars, the OBS
   link, rewards and a drawing guide. It also has the reward rule editor, the effects editor,
   building an avatar from pictures and arranging parts with the mouse.
+- A **room for friends**: friends come in with an invite link through a public door (your own
+  Caddy, a VPS or a tunnel), sign in with Fluxer and talk into their microphone right in the
+  browser. You decide who comes in ([guide](docs/guide/room.md)).
+- A **collab with another streamer who has FluxTuber too**: two rooms link, and both streams show
+  the people of both, with their expressions, their voice and, if you allow it, the viewers'
+  effects. With no domain too: a link by key connects the computers directly or through a relay
+  (n0's public one or your own).
+- The **control deck** («Пульт»): a tile for each expression, toggle, effect and the microphone,
+  with a key combination you set. On X11 the keys also work while another window is in front; on
+  Wayland a tile gives a command for the desktop's hotkeys.
+- **Camera**: OpenSeeFace follows your face (OBS's virtual camera included), and the avatar
+  blinks, opens its mouth and leans with your head. Parts with a "look" follow you or the mouse
+  pointer.
+- **The microphone inside the program**, with no browser page, and built-in effect sounds under
+  a free licence.
 - Two example avatars, so you see it working before you draw anything.
 - Installing as an Arch or Artix package, in Docker or Podman, services for dinit, OpenRC and
   systemd, and a "Start FluxTuber when I log in" switch on the control page.
@@ -155,8 +171,8 @@ headless Chromium on another test machine (6.3 % → 3.4 % of the page's thread)
 
 ## Plans
 
-Open and moderated servers for groups, several Fluxer servers at once, a native avatar editor and
-an AppImage. Details:
+Open and moderated servers for groups, several Fluxer servers at once, face recognition inside the
+program itself, a native avatar editor and an AppImage. Details:
 [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md).
 
 ## Credits
