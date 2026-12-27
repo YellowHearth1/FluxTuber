@@ -16,7 +16,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   repository (seven of today's format, five older ones that keep pictures inside the sprites,
   which needed a fix that day) and real PNGTuber Plus avatars from about 1000 px up to a 4K
   canvas (2.1 s and about 50 MB for the 4K one with a release build). Each opened and was looked
-  at in the overlay in Chromium; none is shipped. The RahiTuber repository has no sample avatar,
+  at in the overlay in Chromium; none is shipped. Since 2026-12-27 the demo models' tails come in
+  as parts that bend and wag, fastened at their root, and were looked at that way in Chromium. The RahiTuber repository has no sample avatar,
   so RahiTuber import is tried only on the test files made for FluxTuber.
 - The overlay, the control page and the web editor were driven in headless Chromium 124
   (`tools/browser/pages_check.js`, `tools/editor/browser_check.js`), last on 2026-12-21.
@@ -128,8 +129,8 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   pupils were found where they are on real photos, and the download from GitHub and the settings
   window were tried on Xvfb, but not yet with a real camera; the head angles from the points are
   rough and how far the pupils move for a full look is a first guess. Parts with a `look` (from
-  PNGTuber Remix avatars that follow the mouse or the tracker) follow the head, or the mouse
-  pointer on X11; the Remix demo that follows the mouse was tried that way in Chromium on Xvfb.
+  PNGTuber Remix avatars that follow the mouse or the tracker) follow the head, the eyes, or the
+  mouse pointer on X11; the Remix demo that follows the mouse was tried that way in Chromium on Xvfb.
 - **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
   tinted or go round the rainbow, and sprite sheets play, from the start each time a part appears if wanted (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).

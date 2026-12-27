@@ -145,7 +145,8 @@ and "Live preview" plays them. Parts that drag or stretch behind in PNGTuber Plu
 and RahiTuber layers that follow another layer late or on a spring, trail behind in FluxTuber too.
 RahiTuber's mouths for sounds become mouths for vowels: open is "a", wide "e", teeth "ee",
 narrow "oo". Remix sprites that react to thrown things turn away when a thrown effect hits the
-avatar here too. A tail, hair or a rope can bend: tick "Bends along its whole length, like a tail or a rope" in
+avatar here too, and Remix appendages, such as a tail, come in as parts that bend and wag. A
+tail, hair or a rope can bend: tick "Bends along its whole length, like a tail or a rope" in
 "Place the parts", with the pivot at its root; it swings as the avatar moves, sags or wags in
 OBS, while this window shows it straight. In "Place the parts" you can mark any part with "Knocked back when a thrown
 thing hits the avatar" and choose how far it moves and turns. "Looks where you look" moves a part, pupils say, where your

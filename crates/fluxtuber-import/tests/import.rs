@@ -183,6 +183,38 @@ fn remix_details() {
 }
 
 #[test]
+fn a_remix_appendage_becomes_a_part_that_bends() {
+    let bytes = std::fs::read(fixtures().join("remix_tail.pngRemix")).expect("fixture");
+    let imported = remix::import(&bytes, "Tail").expect("fixture should load");
+    let parts = parts(&imported.archive);
+    let tail = parts.iter().find(|p| p.name == "Tail").expect("tail");
+    // The line starts at the sprite and runs along the picture's width, so the picture turns
+    // round the middle of its left edge (moved by the sprite's offset).
+    assert_eq!((tail.pivot_x, tail.pivot_y), (-2.0, 10.0));
+    assert_eq!((tail.x, tail.y), (10.0, 5.0));
+    assert_eq!(tail.rotation_deg, 30.0, "appendage_angle turns the line");
+    // 4 joints of 30 lay the 100 wide picture over 120, and 24 wide over its 20.
+    assert_eq!(tail.scale, 1.2);
+    let bend = tail.bend.expect("bends");
+    assert_eq!(
+        (bend.segments, bend.stiffness, bend.damping),
+        (4, 15.0, 0.5)
+    );
+    assert!((bend.curl_deg - 5.73).abs() < 0.01, "{bend:?}");
+    assert_eq!(bend.wag.map(|w| w.period_ms), Some(3142));
+    assert!(
+        imported
+            .warnings
+            .iter()
+            .all(|w| w.code != WarningCode::SpecialPartSimplified),
+        "{:?}",
+        imported.warnings
+    );
+    let body = parts.iter().find(|p| p.name == "Body").expect("body");
+    assert!(body.bend.is_none());
+}
+
+#[test]
 fn older_remix_files_keep_pictures_in_their_sprites() {
     let modern = remix::import(&remix_bytes(), "Test fox").expect("modern");
     for name in ["remix_old.pngRemix", "remix_older.pngRemix"] {

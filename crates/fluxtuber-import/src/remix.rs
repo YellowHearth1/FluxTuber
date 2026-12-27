@@ -27,6 +27,7 @@ use crate::godot::{self, Variant};
 use crate::png;
 use crate::rig::{Draft, StoredPicture, finish, round2};
 
+mod appendage;
 mod drag;
 mod effects;
 mod follow;
@@ -360,6 +361,8 @@ impl Builder<'_, '_> {
                 .add(WarningCode::BlendModeIgnored, &sprite.name);
         }
         let rainbow_ms = own_rainbow.or(parent.as_ref().and_then(|p| p.rainbow_ms));
+        let appendage =
+            (sprite.kind == "WiggleApp").then(|| appendage::of(st, self.ticks_per_second()));
         let (image, size, pivot) = match picture {
             Some(StoredPicture { path, size: (w, h) }) => {
                 // A sprite sheet is placed by one frame, as Remix draws it.
@@ -367,11 +370,30 @@ impl Builder<'_, '_> {
                     Some(s) => ((w / s.columns).max(1), (h / s.rows).max(1)),
                     None => (w, h),
                 };
-                let pivot = (f64::from(w) / 2.0 - offset.0, f64::from(h) / 2.0 - offset.1);
+                // An appendage's line starts at the sprite and runs along the picture's width;
+                // any other sprite is drawn round its middle.
+                let along = if appendage.is_some() {
+                    0.0
+                } else {
+                    f64::from(w) / 2.0
+                };
+                let pivot = (along - offset.0, f64::from(h) / 2.0 - offset.1);
                 (Some(path), Some((w, h)), pivot)
             }
             None => (None, None, (0.0, 0.0)),
         };
+        // Remix stretches an appendage's picture to its line; FluxTuber scales it evenly.
+        let mut stretch = 1.0;
+        if let (Some(a), Some((w, h))) = (&appendage, size) {
+            let (along, across) = (a.length / f64::from(w), a.width / f64::from(h));
+            if along > 0.0 && across > 0.0 {
+                stretch = (along + across) / 2.0;
+                if (along - across).abs() > 0.05 * stretch {
+                    self.warnings
+                        .add(WarningCode::StretchAveraged, &sprite.name);
+                }
+            }
+        }
         let (look, other_input) = follow::of(st, sprite.follows_new);
         if other_input {
             self.warnings
@@ -386,8 +408,10 @@ impl Builder<'_, '_> {
             y: round2(y) as f32,
             pivot_x: round2(pivot.0) as f32,
             pivot_y: round2(pivot.1) as f32,
-            rotation_deg: round2(num("rotation").to_degrees()) as f32,
-            scale: round2(((sx.abs() + sy.abs()) / 2.0).max(0.01)) as f32,
+            rotation_deg: round2(
+                num("rotation").to_degrees() + appendage.as_ref().map_or(0.0, |a| a.turn_deg),
+            ) as f32,
+            scale: round2(((sx.abs() + sy.abs()) / 2.0 * stretch).max(0.01)) as f32,
             z,
             mouth: visibility(st, "should_talk", "open_mouth"),
             eyes: visibility(st, "should_blink", "open_eyes"),
@@ -407,7 +431,7 @@ impl Builder<'_, '_> {
             sheet,
             vowel: None,
             hit: hit::of(st),
-            bend: None,
+            bend: appendage.as_ref().map(|a| a.bend),
             look,
             mic: Visibility::Any,
             sound: Visibility::Any,
@@ -461,7 +485,10 @@ impl Builder<'_, '_> {
         if st.get("clip").and_then(Variant::as_f64) == Some(1.0) {
             self.warnings.add(WarningCode::MasksIgnored, &sprite.name);
         }
-        if sprite.kind != "Sprite2D" {
+        // An appendage bends as in Remix unless it uses what bending does not have.
+        let plain_appendage =
+            sprite.kind == "WiggleApp" && !appendage::of(st, self.ticks_per_second()).simplified;
+        if sprite.kind != "Sprite2D" && !plain_appendage {
             self.warnings
                 .add(WarningCode::SpecialPartSimplified, &sprite.name);
         }
@@ -516,14 +543,19 @@ impl Builder<'_, '_> {
         Ok(Some(stored))
     }
 
-    /// Remix sways a part by `sin(time * frequency) * amplitude` on each axis.
-    fn wobble(&self, st: &Variant) -> Option<Wobble> {
-        let num = |key: &str| st.get(key).and_then(Variant::as_f64).unwrap_or(0.0);
-        let ticks_per_second = if self.delta_time {
+    /// How fast Remix's clock runs: once a second when it counts time, else once a frame.
+    fn ticks_per_second(&self) -> f64 {
+        if self.delta_time {
             1.0
         } else {
             REMIX_FRAMES_PER_SECOND
-        };
+        }
+    }
+
+    /// Remix sways a part by `sin(time * frequency) * amplitude` on each axis.
+    fn wobble(&self, st: &Variant) -> Option<Wobble> {
+        let num = |key: &str| st.get(key).and_then(Variant::as_f64).unwrap_or(0.0);
+        let ticks_per_second = self.ticks_per_second();
         let axis = |amp: f64, freq: f64| {
             let hz = (freq * ticks_per_second / TAU).abs();
             if amp == 0.0 || hz == 0.0 {

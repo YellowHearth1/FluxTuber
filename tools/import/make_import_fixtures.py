@@ -210,6 +210,42 @@ def remix_file():
     return struct.pack("<I", len(body)) + body
 
 
+def remix_tail_file():
+    """A body with a tail as Remix draws an appendage (`WiggleApp`): a 100 × 20 picture laid
+    along 4 joints of 30, 24 wide, turned 30° by `appendage_angle`, wagging."""
+    tail_state = remix_state(
+        position=Vec2((10.0, 5.0)), offset=Vec2((2.0, 0.0)), rotation=0.0,
+        wiggle_segm=4, segm_length=30.0, width=24.0, wiggle_curve=0.1, wiggle_stiff=15.0,
+        wiggle_max_angle=0.5, wiggle_gravity=Vec2((0.0, 0.0)), damping=5, auto_wag=True,
+        wag_speed=0.5, wag_freq=2.0, tile=2, appendage_angle=30.0, anchor_id=None,
+        wiggle_closed_loop=False)
+    sprites = [
+        {"states": [remix_state()], "sprite_name": "Body", "sprite_id": 2001.0, "parent_id": 0.0,
+         "sprite_type": "Sprite2D", "image_id": 21, "flipped_h": False, "flipped_v": False,
+         "rotated": 0},
+        {"states": [tail_state], "sprite_name": "Tail", "sprite_id": 2002.0, "parent_id": 2001.0,
+         "sprite_type": "WiggleApp", "image_id": 22, "flipped_h": False, "flipped_v": False,
+         "rotated": 0},
+    ]
+    images = []
+    for image_id, (name, w, h, colour) in {21: ("body", 40, 60, (90, 120, 200, 255)),
+                                           22: ("tail", 100, 20, (200, 120, 60, 255))}.items():
+        images.append({
+            "id": image_id, "runtime_texture": png(w, h, colour), "anim_texture": None,
+            "img_animated": False, "is_apng": False, "image_name": name, "trimmed": False,
+            "offset": Vec2((0.0, 0.0)),
+        })
+    root = {
+        "version": "1.0",
+        "sprites_array": sprites,
+        "settings_dict": {"should_delta": True},
+        "input_array": [],
+        "image_manager_data": images,
+    }
+    body = var(root)
+    return struct.pack("<I", len(body)) + body
+
+
 def remix_old_file(as_text):
     """The same avatar as an older Remix saved it: each sprite keeps its own PNG in `img`, as
     bytes, or older still as base64 text; no image ids, no picture list, no version."""
@@ -383,6 +419,7 @@ def main():
     out = Path(sys.argv[1])
     (out / "rahi_basic").mkdir(parents=True, exist_ok=True)
     (out / "remix_basic.pngRemix").write_bytes(remix_file())
+    (out / "remix_tail.pngRemix").write_bytes(remix_tail_file())
     (out / "remix_old.pngRemix").write_bytes(remix_old_file(as_text=False))
     (out / "remix_older.pngRemix").write_bytes(remix_old_file(as_text=True))
     (out / "rahi_basic" / "layers.xml").write_text(RAHI_XML, encoding="utf-8")

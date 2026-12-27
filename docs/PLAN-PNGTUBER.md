@@ -27,12 +27,12 @@ General knowledge (marked **[gk]** below) was not re-checked.
 
 | Feature | FluxTuber |
 |---|---|
-| Own microphone for one's own avatar | ◐ (the browser page `/mic`; none inside the program yet) |
+| Own microphone for one's own avatar | ✔ (the browser page `/mic`, and the microphone inside the program on the «Мікрофон» page) |
 | Push-to-talk, close delay, noise gate | ✔ (threshold and hold time on `/mic`, mute with M; push-to-talk with a button on the page or a hotkey through `POST /api/people/{id}/mic`) |
 | 2–4 frame avatars | ✔ |
 | Layered rigs: parent tree, pivot, z, wobble, blink, mouth | ✔ |
-| Several **expressions / states** with hotkeys | ◐ (studio buttons, the «Пульт» page with tiles and key combinations the streamer sets, working while the window is in front; rewards; local API; no global keys yet) |
-| Part **toggles / assets / costumes** (hat on, cycles, held) | ◐ (toggles with groups, one button round a group or the expressions, held through the local API; costumes as effects; no global keys yet) |
+| Several **expressions / states** with hotkeys | ✔ (studio buttons, the «Пульт» page with tiles and key combinations the streamer sets, also outside the window on X11 and as commands for the compositor's hotkeys on Wayland; rewards; local API) |
+| Part **toggles / assets / costumes** (hat on, cycles, held) | ✔ (toggles with groups, one button round a group or the expressions, held through the local API or a key on the «Пульт» page; costumes as effects) |
 | Scream picture by loudness | ✔ (scream level and shake; Remix, Plus and RahiTuber scream pictures come along) |
 | **Phoneme mouths** | ◐ (mouths for the vowels a, i, u, e, o, heard by the browser microphone page, with its own calibration for the streamer's voice; RahiTuber's mouths for sounds and layers named "mouth a" come along; not from Fluxer voice, no consonant mouths, and Remix's advanced lip sync not read) |
 | Bounce types (loudness, rhythm, once, on state change) | ✔ |
@@ -41,9 +41,9 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Tint, blend modes, rainbow, fade in/out | ✔ (tint, rainbow, opacity, blend modes multiply, screen, add, overlay, cross-fade `fade=`, effects that fade the avatar or a part) |
 | Clip masks | ◐ (a part can show only on its parent's picture, also from Plus, Remix and PSD clipping layers; the window draws it whole; Krita's clipping not yet) |
 | Drag / spring / stretch physics, motion parent | ◐ (parts trail behind, stretch, turn and spring, also from Plus, Remix and RahiTuber; no turning without trailing, or copying another layer's turning and size) |
-| Appendages (tails, hair, ropes) | ◐ (a part can bend along its length, swing, sag and wag in OBS; the window draws it straight; Remix appendages still come in as plain pictures) |
-| Follow mouse / keyboard / gamepad | ◐ (part `look` follows the mouse pointer on X11 or the head; Remix parts that follow the mouse or the tracker come along; no keyboard or gamepad) |
-| Face tracking (OpenSeeFace) | ◐ (OpenSeeFace over UDP: blink, mouth, lean and tilt; any camera, also OBS's virtual camera; no recognition inside FluxTuber yet) |
+| Appendages (tails, hair, ropes) | ◐ (a part can bend along its length, swing, sag and wag in OBS; the window draws it straight; Remix appendages come in as parts that bend, with their joints, curl and wag) |
+| Follow mouse / keyboard / gamepad | ◐ (part `look` follows the mouse pointer on X11, the head or the eyes; Remix parts that follow the mouse or the tracker come along; no keyboard or gamepad) |
+| Face tracking (OpenSeeFace) | ◐ (OpenSeeFace over UDP, or FluxTuber itself with OpenSeeFace's models on a V4L2 camera: blink, mouth, lean and tilt, and the eyes' look for own tracking; any camera, also OBS's virtual camera; not yet tried with a real camera) |
 | Normal-map light, meshes | ✘ |
 | Thrown objects hitting the avatar with physics | ◐ (tomato, bonk as drawn effects; parts marked `hit` are knocked back, also from Remix `can_be_hit`; no real physics) |
 | Move/scale/shake one **part** from outside | ✔ (an effect can move, turn, scale, shake or fade one part, and plays from a reward or the local API) |
@@ -304,7 +304,8 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   drawn on a WebGL2 canvas; Remix `WiggleApp` import stops being a warning. Done 2026-12-25
   without WebGL: part `bend` draws the picture as triangle strips on a 2D canvas
   (`assets/bend.js`, `tools/overlay/bend_check.js`, `tools/browser/bend_check.js`); no anchor
-  to a second part yet, and Remix appendages wait for a real file to compare with.
+  to a second part yet. Remix appendages come in as parts that bend (2026-12-27, from the tail
+  of the Pickle demo models: the line starts at the sprite, along the picture's width).
 - Clip to parent / clip masks; follow gamepad / MIDI / keyboard (mouse on X11 only, §3.7).
 
 ### Stage G — Full editor in the studio (L)
