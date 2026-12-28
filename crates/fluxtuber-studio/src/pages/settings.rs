@@ -93,6 +93,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
         .spacing(size::S),
         c,
     ));
+    page = page.push(super::checkup::card(app));
     if app.prefs.mode == Mode::Manual {
         page = page.push(widgets::card(
             column![

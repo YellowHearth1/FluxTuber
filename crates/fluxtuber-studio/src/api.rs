@@ -567,6 +567,7 @@ impl Client {
 
 mod avatars;
 mod backup;
+mod checkup;
 mod collab;
 mod community;
 mod effects;

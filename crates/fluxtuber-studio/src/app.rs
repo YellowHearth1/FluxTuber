@@ -3,6 +3,7 @@
 
 mod arrange;
 pub(crate) mod bend;
+pub(crate) mod checkup;
 mod chroma;
 mod clip;
 mod collab;
@@ -18,6 +19,7 @@ mod import_report;
 mod join;
 mod links;
 mod local_mic;
+mod open;
 mod options;
 mod picture;
 mod points;
@@ -51,6 +53,7 @@ pub use arrange::{
     Arrange, ArrangeMsg, BendKnob, JUMP_MS, LookFlag, LookKnob, MAX_JUMP_PX, MAX_SHAKE_PX,
     MAX_SHEET_SIDE_HERE, Tool, ZOOM_STEP,
 };
+pub use checkup::CheckupMsg;
 pub use chroma::{ChromaMsg, Draft as ChromaDraft, SWATCHES};
 pub use collab::CollabMsg;
 pub use costumes::{Chosen, Costumes, CostumesMsg, LookKind, LookRef, Target as CostumeTarget};
@@ -128,6 +131,7 @@ pub struct App {
     pub(crate) local_mic: local_mic::Form,
     pub(crate) deck: deck::Form,
     pub(crate) scenes: scenes::Form,
+    pub(crate) checkup: checkup::Checkup,
     pub(crate) face: face::Form,
     pub(crate) join: join::Form,
     pub(crate) collab: collab::Form,
@@ -192,6 +196,8 @@ pub enum Message {
     Deck(DeckMsg),
     /// Scene layouts on the OBS page.
     Scenes(ScenesMsg),
+    /// «Перевірити цей комп'ютер» on the settings page.
+    Checkup(CheckupMsg),
     /// «Камера».
     Face(FaceMsg),
     /// Joining a friend's room from the program.
@@ -278,6 +284,7 @@ impl App {
             local_mic: local_mic::Form::default(),
             deck: deck::Form::default(),
             scenes: scenes::Form::default(),
+            checkup: checkup::Checkup::default(),
             face: face::Form::default(),
             join: join::Form::default(),
             collab: collab::Form::default(),
@@ -424,6 +431,7 @@ impl App {
             Message::LocalMic(m) => self.update_local_mic(m),
             Message::Deck(m) => self.update_deck(m),
             Message::Scenes(m) => self.update_scenes(m),
+            Message::Checkup(m) => self.update_checkup(m),
             Message::Face(m) => self.update_face(m),
             Message::Join(m) => self.update_join(m),
             Message::Collab(m) => self.update_collab(m),
@@ -511,7 +519,7 @@ impl App {
                 iced::clipboard::write(text)
             }
             Message::OpenUrl(url) => {
-                open_in_browser(&url);
+                open::in_browser(&url);
                 Task::none()
             }
             Message::StopEffects => {
@@ -577,23 +585,5 @@ impl App {
                 Some(id) => iced::window::screenshot(id).map(|s| Message::Shot(Some(s))),
                 None => Task::done(Message::Shot(None)),
             })
-    }
-}
-
-/// Opens a web address with the desktop's default program.
-pub(crate) fn open_in_browser(url: &str) {
-    if !(url.starts_with("https://") || url.starts_with("http://")) {
-        return;
-    }
-    let spawned = std::process::Command::new("xdg-open")
-        .arg(url)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn();
-    if let Ok(mut child) = spawned {
-        std::thread::spawn(move || {
-            let _ = child.wait();
-        });
     }
 }

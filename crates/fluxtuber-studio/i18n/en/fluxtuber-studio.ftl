@@ -396,6 +396,57 @@ backup-button = Save a copy
 backup-title = Where to save the copy of the settings
 backup-saved = The copy of the settings was saved: { $path }
 backup-failed = The copy could not be saved: { $why }
+pc-heading = Check this computer
+pc-hint = What of what a stream needs works here: keys outside the window, the microphone, the camera, the page for OBS, Fluxer and the connection by key. The report can be copied and sent to someone: it has no names, addresses, keys or device names.
+pc-run = Check
+pc-again = Check again
+pc-running = Checking…
+pc-copy = Copy the report
+pc-copy-hint = The report goes to the clipboard as plain text.
+pc-copied = Report copied.
+pc-report-title = FluxTuber: checking this computer
+pc-server = FluxTuber
+pc-server-ok = works, version { $version }
+pc-server-off = does not answer, so the rest can not be checked
+pc-session = Desktop
+pc-session-unknown = neither X11 nor Wayland is seen
+pc-keys = Pult keys outside the window
+pc-keys-portal = work through the desktop's portal (version { $version }); the desktop itself asks which keys to give
+pc-keys-no-portal = the desktop's portal does not answer: the pult has a command for the desktop's own hotkeys
+pc-keys-x11 = work (X11)
+pc-keys-none = will not work: neither X11 nor a portal; tiles are clicked in the window
+pc-obs = Page for OBS
+pc-obs-ok = opens
+pc-obs-off = does not open
+pc-mic = Microphone in the program
+pc-mic-not-built = the program was built without it; the browser microphone page works
+pc-mic-error = does not work: { $detail }
+pc-mic-none = no microphone found
+pc-mic-ok = { $n ->
+    [one] { $n } microphone found
+   *[other] { $n } microphones found
+}
+pc-fluxer = Fluxer bot
+pc-fluxer-no-token = no token yet; only needed for Fluxer voice
+pc-fluxer-ok = connected to Fluxer
+pc-fluxer-connecting = connecting
+pc-fluxer-off = not connected: open «Fluxer voice»
+pc-key-link = Connection by key
+pc-key-link-off = off; it starts once you make or paste a link by key
+pc-key-link-no-relay = works, but the relay has not answered yet, so friends behind a home router may not get through
+pc-key-link-ok = works
+pc-camera = Camera
+pc-camera-unknown = could not look
+pc-camera-not-built = the program was built without its own camera; OpenSeeFace can run beside it
+pc-camera-none = no camera found (the OBS virtual camera counts too while it is on)
+pc-camera-ok = { $n ->
+    [one] { $n } camera found
+   *[other] { $n } cameras found
+}
+pc-models = Camera models
+pc-models-none = not downloaded yet (the «Camera» page)
+pc-models-no-gaze = there, but for the gaze model
+pc-models-ok = there, with the gaze model
 settings-server = FluxTuber address
 settings-server-hint = Change it only if FluxTuber runs on another computer or port.
 

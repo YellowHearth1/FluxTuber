@@ -48,6 +48,29 @@ pub fn available() -> bool {
     wayland && bus
 }
 
+/// The version of the desktop's GlobalShortcuts portal, for the settings page's checkup:
+/// `None` outside Wayland, with no session bus, or when no portal answers with global
+/// shortcuts within two seconds.
+pub async fn version() -> Option<u32> {
+    if !available() {
+        return None;
+    }
+    let ask = async {
+        let conn = Connection::session().await.ok()?;
+        version_on(&conn).await
+    };
+    tokio::time::timeout(Duration::from_secs(2), ask)
+        .await
+        .ok()
+        .flatten()
+}
+
+/// The same on one bus connection.
+pub async fn version_on(conn: &Connection) -> Option<u32> {
+    let portal = Proxy::new(conn, DEST, PATH, SHORTCUTS).await.ok()?;
+    portal.get_property("version").await.ok()
+}
+
 /// The shortcut id the desktop keeps for a combination, the same in every session.
 pub fn id(combo: &Combo) -> String {
     let mut out = String::from("fluxtuber");

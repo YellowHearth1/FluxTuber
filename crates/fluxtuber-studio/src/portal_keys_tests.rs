@@ -218,6 +218,11 @@ async fn a_whole_session_against_a_pretend_portal() {
         .build()
         .await
         .expect("program");
+    assert_eq!(
+        version_on(&me).await,
+        Some(1),
+        "the checkup sees the portal"
+    );
 
     let wanted = vec![
         Wanted {
@@ -324,4 +329,5 @@ async fn a_desktop_without_the_portal_says_so() {
         description: "x".into(),
     }];
     assert!(run(&me, &wanted, &tx).await.is_err());
+    assert_eq!(version_on(&me).await, None);
 }
