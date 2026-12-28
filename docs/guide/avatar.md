@@ -169,7 +169,10 @@ files" card, press "Place the parts" next to the avatar.
    the base of the part, such as the root of the hair or an ear: the part turns and sways
    around it.
 3. "What the picture shows" shows the avatar talking, blinking or with the microphone off. Below
-   it you can look at the expressions and toggles; the avatar file does not change.
+   it you can show an expression or a toggle. While an expression is shown, "Move" and "Turn"
+   change the part in that expression only, like an arm raised when angry; "Put the part back
+   in its usual place in this expression" undoes that for the chosen part. Size and pivot point
+   stay the same in every expression, and showing a toggle changes nothing in the file.
 4. Under the picture is everything about the chosen part: its name, "Replace picture…" for a
    redrawn picture (the part keeps its place, and "Undo" brings the old one back), when it shows, swaying,
    hopping, turning, breathing, "Opacity", "How it mixes with the parts under it" (normal,

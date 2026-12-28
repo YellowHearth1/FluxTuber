@@ -105,7 +105,9 @@ curl, sag and wag, OBS also its swing as the avatar moves).
 - Movements as a list per part: sway, bounce on talk, squish, follow, with sliders and a live
   preview; physics and appendages (PLAN-PNGTUBER Stage F) in the same panel under «Додатково».
 - Costumes and expressions: show the avatar in each costume, swap part pictures by clicking a
-  part and choosing a file; preview with the effect that puts it on.
+  part and choosing a file; preview with the effect that puts it on. Done 2026-12-28: with an
+  expression shown on the board, moving or turning a part changes it in that expression only
+  (`moves`).
 - Effects on the avatar (throws, sprites, texts, costumes) previewed on this canvas, aiming at
   the points from A1.
 

@@ -128,8 +128,12 @@ pub struct Arrange {
     saved_fx: Effects,
     pub pictures: HashMap<String, Picture>,
     pub look: Look,
+    /// The avatar file's expressions, with the moves of parts made here, and as saved.
+    expressions: Vec<Expression>,
+    saved_expressions: Vec<Expression>,
     /// The expression shown on the board (`None`: as drawn) and the toggles that are on
-    /// (`None`: as the file starts them). Only for looking; nothing of it is saved.
+    /// (`None`: as the file starts them). While an expression is shown, moving and turning a
+    /// part changes it in that expression only; which one is shown is not saved.
     pub mood: Option<String>,
     pub toggles: Option<BTreeSet<String>>,
     pub view: View,
@@ -161,6 +165,7 @@ pub struct Arrange {
 struct Snapshot {
     parts: Vec<Part>,
     fx: Effects,
+    expressions: Vec<Expression>,
 }
 
 impl Arrange {
@@ -172,6 +177,8 @@ impl Arrange {
             saved: Vec::new(),
             fx: Effects::default(),
             saved_fx: Effects::default(),
+            expressions: Vec::new(),
+            saved_expressions: Vec::new(),
             pictures: HashMap::new(),
             look: Look::REST,
             mood: None,
@@ -199,7 +206,9 @@ impl Arrange {
     }
 
     pub fn changed(&self) -> bool {
-        self.parts != self.saved || self.fx != self.saved_fx
+        self.parts != self.saved
+            || self.fx != self.saved_fx
+            || self.expressions != self.saved_expressions
     }
 
     pub fn can_undo(&self) -> bool {
@@ -262,12 +271,11 @@ impl Arrange {
 
     /// The avatar file's expressions and toggles, empty while it loads.
     pub fn moods(&self) -> (&[Expression], &[Toggle]) {
-        self.archive.as_ref().map_or((&[], &[]), |a| {
-            (
-                a.manifest.expressions.as_slice(),
-                a.manifest.toggles.as_slice(),
-            )
-        })
+        let toggles = self
+            .archive
+            .as_ref()
+            .map_or(&[][..], |a| a.manifest.toggles.as_slice());
+        (self.expressions.as_slice(), toggles)
     }
 
     /// The toggles that are on in the preview.
@@ -337,6 +345,7 @@ impl Arrange {
         Snapshot {
             parts: self.parts.clone(),
             fx: self.fx.clone(),
+            expressions: self.expressions.clone(),
         }
     }
 
@@ -345,6 +354,7 @@ impl Arrange {
         let left = self.snapshot();
         self.parts = kept.parts;
         self.fx = kept.fx;
+        self.expressions = kept.expressions;
         left
     }
 
@@ -366,7 +376,7 @@ impl Arrange {
         let Some(id) = self.chosen.clone() else {
             return;
         };
-        let Some((world, _)) = arrange::frames(&self.parts, &id) else {
+        let Some((world, _)) = arrange::frames(&self.parts_in_mood(), &id) else {
             return;
         };
         let (dx, dy) = (p.x - world.x, p.y - world.y);
@@ -401,6 +411,9 @@ impl Arrange {
         let (Some(gesture), Some(id)) = (self.gesture, self.chosen.clone()) else {
             return;
         };
+        if self.drag_in_mood(gesture, &id, p) {
+            return;
+        }
         let Some((world, _)) = arrange::frames(&self.parts, &id) else {
             return;
         };
@@ -482,6 +495,8 @@ impl App {
                     a.saved = a.parts.clone();
                     a.fx = archive.manifest.effects.clone();
                     a.saved_fx = a.fx.clone();
+                    a.expressions = archive.manifest.expressions.clone();
+                    a.saved_expressions = a.expressions.clone();
                     a.pictures = pictures.into_iter().collect();
                     a.archive = Some(archive);
                     a.swapped.clear();
@@ -527,6 +542,7 @@ impl App {
             rig.parts = a.parts.clone();
         }
         archive.manifest.effects = a.fx.clone();
+        archive.manifest.expressions = a.expressions.clone();
         replace::drop_unused(&mut archive, &a.swapped);
         a.saving = true;
         self.error = None;
@@ -539,6 +555,7 @@ impl App {
 mod edit;
 mod files;
 mod messages;
+mod mood_moves;
 mod preview;
 mod replace;
 mod sheet;

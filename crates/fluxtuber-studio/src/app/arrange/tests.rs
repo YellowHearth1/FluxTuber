@@ -47,6 +47,8 @@ fn opened() -> Arrange {
     a.saved = a.parts.clone();
     a.fx = archive.manifest.effects.clone();
     a.saved_fx = a.fx.clone();
+    a.expressions = archive.manifest.expressions.clone();
+    a.saved_expressions = a.expressions.clone();
     a.archive = Some(archive);
     a.pictures.insert("images/sq.png".into(), square());
     a
@@ -83,6 +85,41 @@ fn a_drag_moves_the_picked_part_and_undoes_in_one_step() {
     edit(&mut a, ArrangeMsg::Undo);
     assert!(!a.changed());
     assert!(!a.can_undo());
+}
+
+#[test]
+fn in_a_shown_expression_a_drag_moves_the_part_there_only() {
+    let mut a = opened();
+    a.expressions.push(fluxtuber_format::Expression {
+        name: "angry".into(),
+        hide: vec!["mouth".into()],
+        ..Default::default()
+    });
+    a.saved_expressions = a.expressions.clone();
+    edit(&mut a, ArrangeMsg::Mood(Some("angry".into())));
+    edit(&mut a, ArrangeMsg::Press(at(105.0, 95.0)));
+    edit(&mut a, ArrangeMsg::Drag(at(125.0, 75.0)));
+    edit(&mut a, ArrangeMsg::Release);
+    let body = a.chosen_part().expect("chosen");
+    assert_eq!((body.x, body.y), (100.0, 100.0), "its usual place stays");
+    let nudge = a.mood_move("body").expect("moved in the expression");
+    assert_eq!((nudge.dx, nudge.dy, nudge.turn_deg), (20.0, -20.0, 0.0));
+    assert!(a.changed());
+    // The board draws it there, and picks it there.
+    assert_eq!(a.part_at(at(125.0, 75.0)).as_deref(), Some("body"));
+    // As drawn, it is where it always was.
+    edit(&mut a, ArrangeMsg::Mood(None));
+    assert_eq!(a.part_at(at(105.0, 95.0)).as_deref(), Some("body"));
+    edit(&mut a, ArrangeMsg::Mood(Some("angry".into())));
+    edit(&mut a, ArrangeMsg::MoodMoveClear);
+    assert_eq!(a.mood_move("body"), None);
+    edit(&mut a, ArrangeMsg::Undo);
+    assert!(
+        a.mood_move("body").is_some(),
+        "putting it back is one undo step"
+    );
+    edit(&mut a, ArrangeMsg::Undo);
+    assert!(!a.changed());
 }
 
 #[test]

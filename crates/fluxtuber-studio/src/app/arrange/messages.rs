@@ -20,6 +20,8 @@ pub enum ArrangeMsg {
     Look(LookFlag),
     /// Show an expression on the board (`None`: as drawn); only for looking.
     Mood(Option<String>),
+    /// The chosen part goes back to its usual place in the shown expression.
+    MoodMoveClear,
     /// Switch a toggle on the board; only for looking.
     MoodToggle(String),
     /// What part of the canvas shows.

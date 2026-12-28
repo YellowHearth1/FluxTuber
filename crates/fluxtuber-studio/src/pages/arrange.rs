@@ -28,6 +28,7 @@ mod board;
 mod jump;
 mod look;
 mod mix;
+mod moods;
 mod moves;
 mod sheet;
 
@@ -101,48 +102,6 @@ fn choices<'a>(items: Vec<(String, bool, ArrangeMsg)>, c: Colors) -> Element<'a,
             })
             .collect(),
     )
-}
-
-/// The avatar's expressions and toggles as buttons, to see them on the board; empty when the
-/// file has neither.
-fn mood_choices<'a>(a: &Arrange, c: Colors) -> Element<'a, Message> {
-    let (expressions, toggles) = a.moods();
-    if expressions.is_empty() && toggles.is_empty() {
-        return column![].into();
-    }
-    let shown = |name: &str, label: Option<&String>| {
-        widgets::short(label.map_or(name, String::as_str), widgets::NAME_CHARS)
-    };
-    let mut items = vec![(
-        t!("moods-as-drawn"),
-        a.mood.is_none(),
-        ArrangeMsg::Mood(None),
-    )];
-    items.extend(expressions.iter().map(|e| {
-        (
-            shown(&e.name, e.label.as_ref()),
-            a.mood.as_deref() == Some(e.name.as_str()),
-            ArrangeMsg::Mood(Some(e.name.clone())),
-        )
-    }));
-    let on = a.toggles_on();
-    let toggle_items = toggles
-        .iter()
-        .map(|t| {
-            (
-                shown(&t.name, t.label.as_ref()),
-                on.contains(&t.name),
-                ArrangeMsg::MoodToggle(t.name.clone()),
-            )
-        })
-        .collect();
-    column![
-        widgets::muted(t!("arrange-moods-hint"), c),
-        choices(items, c),
-        choices(toggle_items, c),
-    ]
-    .spacing(size::XS)
-    .into()
 }
 
 /// Every part, the top one first, with groups shown by indent.
@@ -479,7 +438,7 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
             .collect(),
         c,
     );
-    let moods = mood_choices(a, c);
+    let moods = moods::choices_for(a, c);
     // The live preview's jump and shake move every picture together, as the overlay does;
     // parts that ignore the jump only shake. A squash on blinking presses everything towards
     // the bottom edge of the canvas.

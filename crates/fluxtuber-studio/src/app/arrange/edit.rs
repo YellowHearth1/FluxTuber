@@ -68,6 +68,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         ArrangeMsg::Tool(tool) => a.tool = tool,
         ArrangeMsg::Look(flag) => flag.flip(&mut a.look),
         ArrangeMsg::Mood(name) => a.mood = name,
+        ArrangeMsg::MoodMoveClear => a.clear_mood_move(),
         ArrangeMsg::MoodToggle(name) => {
             let next = {
                 let (_, toggles) = a.moods();
