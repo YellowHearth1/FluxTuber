@@ -123,6 +123,53 @@ fn a_remix_appendage_becomes_a_part_that_bends() {
 }
 
 #[test]
+fn a_remix_lip_sync_mouth_becomes_a_mouth_for_each_vowel() {
+    let bytes = std::fs::read(fixtures().join("remix_lips.pngRemix")).expect("fixture");
+    let imported = remix::import(&bytes, "Lips").expect("fixture should load");
+    let parts = parts(&imported.archive);
+    let mouths: Vec<&fluxtuber_format::Part> = parts
+        .iter()
+        .filter(|p| p.name.starts_with("Mouth"))
+        .collect();
+    assert_eq!(mouths.len(), 6, "closed and five vowels");
+    let frame = |p: &fluxtuber_format::Part| p.sheet.map(|s| (s.columns, s.rows, s.frame));
+    let closed = mouths.iter().find(|p| p.vowel.is_none()).expect("closed");
+    assert_eq!(closed.mouth, Visibility::Closed);
+    assert_eq!(
+        frame(closed),
+        Some((14, 1, 13)),
+        "the silent frame, cut in 14"
+    );
+    use fluxtuber_format::Vowel;
+    for (vowel, at) in [
+        (Vowel::A, 10),
+        (Vowel::I, 5),
+        (Vowel::U, 9),
+        (Vowel::E, 3),
+        (Vowel::O, 6),
+    ] {
+        let open = mouths
+            .iter()
+            .find(|p| p.vowel == Some(vowel))
+            .expect("vowel mouth");
+        assert_eq!(open.mouth, Visibility::Open);
+        assert_eq!(frame(open), Some((14, 1, at)), "{vowel:?}");
+        assert_eq!(
+            (open.x, open.y, open.parent.as_deref()),
+            (closed.x, closed.y, closed.parent.as_deref())
+        );
+        // One frame is 10 × 10, so the pivot sits in its middle.
+        assert_eq!((open.pivot_x, open.pivot_y), (5.0, 5.0));
+    }
+    let codes: Vec<WarningCode> = imported.warnings.iter().map(|w| w.code.clone()).collect();
+    assert!(
+        codes.contains(&WarningCode::ExtraMouthShapesIgnored),
+        "the consonants are left"
+    );
+    assert!(!codes.contains(&WarningCode::AnimationIgnored), "{codes:?}");
+}
+
+#[test]
 fn older_remix_files_keep_pictures_in_their_sprites() {
     let modern = remix::import(&remix_bytes(), "Test fox").expect("modern");
     for name in ["remix_old.pngRemix", "remix_older.pngRemix"] {

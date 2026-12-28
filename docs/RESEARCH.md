@@ -100,8 +100,14 @@ marks what comes from general knowledge only.
     named `state-2`, `state-3`… that carry only which parts show (`visible` per state); their
     positions, pictures and motion are not carried over. Since 2026-12-23 sprite sheets (`hframes` × `vframes`, frame order left to right, then down)
     become FluxTuber sheets, played at `animation_speed` frames a second, once with `one_shot`,
-    or standing on `frame` with `non_animated_sheet`; `advanced_lipsync` mouth frames and
-    frames that follow the mouse stand on the first frame with a warning. A `rainbow` sprite
+    or standing on `frame` with `non_animated_sheet`; frames that follow the mouse stand on the
+    first frame with a warning. An `advanced_lipsync` mouth (2026-12-28, read from Remix's
+    `sprite_object.gd` and the godot-lip-sync `phonemes.gd` it ships) is one strip that Remix
+    always cuts into 14 frames, whatever `hframes` says: frame N for phoneme N (tS, s, t, e, v,
+    I, O, b, r, u, A, g, l) and frame 13 while silent. It becomes a closed mouth on frame 13 and
+    vowel mouths on frames 10 (a), 5 (i), 9 (u), 3 (e) and 6 (o); the consonant frames are left
+    out with a warning. A lip sync mouth that only shows while talking or silent, or has parts
+    hanging from it, stands on frame 13 with a warning. A `rainbow` sprite
     turns its hue by `rainbow_speed` of a round each second (multiplying a pure colour); it
     becomes `rainbow_ms`, given to its children too unless `rainbow_self` is set. `tint`
     multiplies a sprite's own picture and `colored` the sprite and its children (with alpha);

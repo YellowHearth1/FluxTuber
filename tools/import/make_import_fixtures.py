@@ -246,6 +246,37 @@ def remix_tail_file():
     return struct.pack("<I", len(body)) + body
 
 
+def remix_lips_file():
+    """A body with a mouth for Remix's advanced lip sync: one strip of 14 frames of 10 × 10, the
+    file still saying 6 frames, as older Remix versions wrote; Remix cuts it into 14 anyway."""
+    mouth_state = remix_state(position=Vec2((0.0, 10.0)), hframes=6, advanced_lipsync=True)
+    sprites = [
+        {"states": [remix_state()], "sprite_name": "Body", "sprite_id": 3001.0, "parent_id": 0.0,
+         "sprite_type": "Sprite2D", "image_id": 31, "flipped_h": False, "flipped_v": False,
+         "rotated": 0},
+        {"states": [mouth_state], "sprite_name": "Mouth", "sprite_id": 3002.0,
+         "parent_id": 3001.0, "sprite_type": "Sprite2D", "image_id": 32, "flipped_h": False,
+         "flipped_v": False, "rotated": 0},
+    ]
+    images = []
+    for image_id, (name, w, h, colour) in {31: ("body", 40, 60, (90, 120, 200, 255)),
+                                           32: ("mouth", 140, 10, (160, 40, 50, 255))}.items():
+        images.append({
+            "id": image_id, "runtime_texture": png(w, h, colour), "anim_texture": None,
+            "img_animated": False, "is_apng": False, "image_name": name, "trimmed": False,
+            "offset": Vec2((0.0, 0.0)),
+        })
+    root = {
+        "version": "1.0",
+        "sprites_array": sprites,
+        "settings_dict": {"should_delta": True},
+        "input_array": [],
+        "image_manager_data": images,
+    }
+    body = var(root)
+    return struct.pack("<I", len(body)) + body
+
+
 def remix_old_file(as_text):
     """The same avatar as an older Remix saved it: each sprite keeps its own PNG in `img`, as
     bytes, or older still as base64 text; no image ids, no picture list, no version."""
@@ -420,6 +451,7 @@ def main():
     (out / "rahi_basic").mkdir(parents=True, exist_ok=True)
     (out / "remix_basic.pngRemix").write_bytes(remix_file())
     (out / "remix_tail.pngRemix").write_bytes(remix_tail_file())
+    (out / "remix_lips.pngRemix").write_bytes(remix_lips_file())
     (out / "remix_old.pngRemix").write_bytes(remix_old_file(as_text=False))
     (out / "remix_older.pngRemix").write_bytes(remix_old_file(as_text=True))
     (out / "rahi_basic" / "layers.xml").write_text(RAHI_XML, encoding="utf-8")

@@ -32,6 +32,7 @@ mod drag;
 mod effects;
 mod follow;
 mod hit;
+mod lips;
 mod look;
 mod rainbow;
 mod sheet;
@@ -437,8 +438,16 @@ impl Builder<'_, '_> {
             sound: Visibility::Any,
             scream: Visibility::Any,
         };
-        self.drafts.push(Draft { part, size });
-        self.shown_in.push((id.clone(), visible));
+        let parent_of_children = self.first_index.get(&sprite.id) == Some(&index);
+        let has_children = parent_of_children && self.sprites.iter().any(|s| s.parent == sprite.id);
+        self.push(
+            part,
+            size,
+            &visible,
+            sheet::lips(st),
+            has_children,
+            &sprite.name,
+        );
         let me = ParentInfo {
             id,
             offset,
@@ -450,7 +459,6 @@ impl Builder<'_, '_> {
             clips: num("clip") >= 1.0,
             color,
         };
-        let parent_of_children = self.first_index.get(&sprite.id) == Some(&index);
         let children: Vec<usize> = if parent_of_children {
             self.sprites
                 .iter()

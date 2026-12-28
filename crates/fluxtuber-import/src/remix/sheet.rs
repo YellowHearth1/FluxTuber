@@ -7,11 +7,23 @@ use crate::godot::Variant;
 
 /// The sheet of a sprite's state and whether it had to be simplified. A sheet is played at
 /// `animation_speed` frames a second, once when `one_shot`, or stands on `frame` when it is
-/// `non_animated_sheet`. Mouth shapes from advanced lip sync and frames that follow the mouse
-/// are not carried over: the part then stands on its first frame. Too many frames give none.
+/// `non_animated_sheet`. A mouth from advanced lip sync is Remix's strip of 14 frames, standing
+/// on its silent frame (see [`super::lips`]). Frames that follow the mouse are not carried
+/// over: the part then stands on its first frame. Too many frames give none.
+/// Whether a sprite is a mouth for Remix's advanced lip sync.
+pub(super) fn lips(st: &Variant) -> bool {
+    st.get("advanced_lipsync")
+        .and_then(Variant::as_bool)
+        .unwrap_or(false)
+}
+
 pub(super) fn of(st: &Variant) -> (Option<Sheet>, bool) {
     let int = |key: &str, default: i64| st.get(key).and_then(Variant::as_i64).unwrap_or(default);
     let flag = |key: &str| st.get(key).and_then(Variant::as_bool).unwrap_or(false);
+    if flag("advanced_lipsync") {
+        // Remix cuts the strip into 14 frames whatever the file says.
+        return (Some(super::lips::silent()), false);
+    }
     let columns = int("hframes", 1).clamp(1, i64::from(MAX_SHEET_SIDE)) as u32;
     let rows = int("vframes", 1).clamp(1, i64::from(MAX_SHEET_SIDE)) as u32;
     let frames = columns * rows;
@@ -29,7 +41,7 @@ pub(super) fn of(st: &Variant) -> (Option<Sheet>, bool) {
         restart: false,
         frame: frame.clamp(0, i64::from(frames) - 1) as u32,
     };
-    if flag("advanced_lipsync") || flag("animate_to_mouse") {
+    if flag("animate_to_mouse") {
         return (Some(still_on(0)), true);
     }
     if flag("non_animated_sheet") {
@@ -95,8 +107,12 @@ mod tests {
             ("hframes", Variant::Int(6)),
             ("advanced_lipsync", Variant::Bool(true)),
         ]));
-        assert_eq!(lips.map(|s| (s.fps, s.frame)), Some((0.0, 0)));
-        assert!(simplified, "mouth shapes are reported");
+        assert_eq!(
+            lips.map(|s| (s.columns, s.fps, s.frame)),
+            Some((14, 0.0, 13)),
+            "Remix's strip of 14, on its silent frame"
+        );
+        assert!(!simplified, "the mouths come along");
 
         assert_eq!(of(&state(&[("hframes", Variant::Int(1))])), (None, false));
         assert!(of(&state(&[])).0.is_none());
