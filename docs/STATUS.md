@@ -130,7 +130,8 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   tried with tracker packets made by a script and in Chromium, not with OpenSeeFace and a real
   camera. FluxTuber can also watch the face itself (2026-12-27): it runs OpenSeeFace's models in
   Rust on pictures from a V4L2 camera, the OBS Virtual Camera too, after downloading them with
-  one press. Parts with a `look` can follow the eyes then, with OpenSeeFace's gaze model. The
+  one press. Parts with a `look` can follow the eyes then, with OpenSeeFace's gaze model, and since
+  2026-12-28 with OpenSeeFace beside FluxTuber too, from the pupils it sends. The
   models were checked on a real photo of a face against onnxruntime (the same numbers), the
   pupils were found where they are on real photos, and the download from GitHub and the settings
   window were tried on Xvfb, but not yet with a real camera; the head angles from the points are

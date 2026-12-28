@@ -88,19 +88,19 @@ along with PNGTuber Remix avatars that follow the mouse or the camera. In "Where
 «look» look" you choose what they follow:
 
 - "Where the head turns": while the camera sees the face, they follow the head.
-- "Where the eyes look (only when FluxTuber itself watches)": they follow your eyes. Only
-  FluxTuber's own tracking sees the eyes, with OpenSeeFace's gaze model
-  (`mnv3_gaze32_split_opt.onnx`, downloaded with the others); with OpenSeeFace beside FluxTuber,
-  they follow the head. How far the pupils have to move for a full look was not yet checked with a
-  real camera.
+- "Where the eyes look": they follow your eyes. FluxTuber's own tracking sees the eyes with
+  OpenSeeFace's gaze model (`mnv3_gaze32_split_opt.onnx`, downloaded with the others), and
+  OpenSeeFace beside FluxTuber sends where the pupils are unless it was started with
+  `--gaze-tracking 0`. Both are counted the same way: a full look when the pupils are half way
+  from the middle of the eye to a corner. That was not yet checked with a real camera.
 - "At the mouse pointer (X11 only)": they follow the mouse when no face is seen, and no camera is
   needed for it, only the "Follow the face" box ticked. The mouse works on X11 only: Wayland does
   not tell programs where the pointer is outside their windows.
 
 ## For OpenSeeFace beside FluxTuber
 
-Following the eyes with OpenSeeFace beside FluxTuber is still ahead: first it has to be seen how
-OpenSeeFace sends the turn of the eyes for a real face. The script `tools/face/record_gaze.py`
-helps: start OpenSeeFace with `--port 11574`, then `python3 -I tools/face/record_gaze.py`, and
-do what it asks. It writes `gaze-samples.jsonl` with the face's points (no picture at all) while
+With OpenSeeFace beside FluxTuber the eyes are followed from where it puts the pupils between the
+corners of each eye. Whether the look is too weak or too strong for a real face is still to be
+seen. The script `tools/face/record_gaze.py` helps: start OpenSeeFace with `--port 11574`, then
+`python3 -I tools/face/record_gaze.py`, and do what it asks. It writes `gaze-samples.jsonl` with the face's points (no picture at all) while
 you look straight, left, right, up and down.

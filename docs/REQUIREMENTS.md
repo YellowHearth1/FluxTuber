@@ -77,13 +77,13 @@ Source: the maintainer's requests, from 2026-12-17 on.
 
 | # | Requirement | Status |
 |---|---|---|
-| R42 | Key combinations set in the program, and clickable tiles. | done (the studio's «Пульт»; outside the window on X11, through the desktop's hotkeys on Wayland) |
+| R42 | Key combinations set in the program, and clickable tiles. | done (the studio's «Пульт»; outside the window on X11, on Wayland through the desktop's GlobalShortcuts portal where it has one, or the desktop's own hotkeys running a command) |
 | R43 | Built-in effect sounds under a free licence. | done (six sounds made by FluxTuber itself) |
 | R44 | The streamer chooses who may take off a costume worn "until I take it off": a reward, a chat command, a donation on their platform, or only the streamer. | done |
 | R45 | A thrown item may fly past instead of hitting, and whether it may miss at all is a setting. | done |
 | R46 | A linked friend's guests show at once, with a "do not show" tick. | done |
 | R47 | Relays for the connection by key are on by default. | done (n0's public relays; own relay or none on the same switch) |
 | R48 | No Discord integration at all. | kept: none is built |
-| R49 | Face tracking both through a camera set up in OBS and with the program's own recognition of the eyes and other movements. | done, not yet tried with a real camera: OpenSeeFace beside FluxTuber (any camera, OBS's virtual camera included), or FluxTuber itself with OpenSeeFace's models on a V4L2 camera, the virtual camera too, with the eyes' look for parts with a «look» |
+| R49 | Face tracking both through a camera set up in OBS and with the program's own recognition of the eyes and other movements. | done, not yet tried with a real camera: OpenSeeFace beside FluxTuber (any camera, OBS's virtual camera included), or FluxTuber itself with OpenSeeFace's models on a V4L2 camera, the virtual camera too, with the eyes' look for parts with a «look» either way |
 | R50 | Test the import with the maintainer's PNGTuber Plus avatar and the sample avatars of the RahiTuber and Remix repositories. | done for Remix (12 demos, their tails bend since 2026-12-27) and the PNGTuber Plus avatar; the RahiTuber repository has none |
 | R51 | Release 0.0.1 only after the maintainer's own check on their computer, after 2027-01-08. | waiting |

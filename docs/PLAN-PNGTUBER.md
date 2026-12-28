@@ -336,8 +336,8 @@ Split into stages A1 to A5 and moved earlier in [editor/ASSEMBLY-EDITOR.md](edit
   Done 2026-12-27: recognition inside FluxTuber itself (crate `fluxtuber-face`: OpenSeeFace's
   face, landmark and gaze models run with tract, a V4L2 camera read by the server with
   linuxvideo, models downloaded with one press), and parts with a `look` that follow the eyes.
-  Checked on real photos, not yet with a real camera. Still ahead: gaze with OpenSeeFace beside
-  FluxTuber.
+  Checked on real photos, not yet with a real camera. Done 2026-12-28: the eyes' look with
+  OpenSeeFace beside FluxTuber too, from the pupils it sends with the landmarks.
 - Normal-map light, colour-blind helper, trained phoneme profiles.
 - Other voice sources for rooms: Mumble (research first). No Discord integration at all
   (maintainer, 2026-12-26).

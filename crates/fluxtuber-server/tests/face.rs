@@ -162,6 +162,52 @@ async fn the_tracker_moves_the_chosen_avatar() {
     }
 }
 
+/// The same with the eyes' corners and pupils among the landmarks: x and y from byte 345, the
+/// face's right eye at points 36 and 39, its left at 42 and 45, the pupils at 66 and 67, and
+/// each point's confidence from byte 73.
+fn face_with_pupils(shift: (f32, f32)) -> Vec<u8> {
+    let mut b = face_packet([1.0, 1.0], [-178.0, 0.0, 90.0], 0.0);
+    let mut point = |i: usize, (x, y): (f32, f32)| {
+        b[345 + 8 * i..][..4].copy_from_slice(&x.to_le_bytes());
+        b[345 + 8 * i + 4..][..4].copy_from_slice(&y.to_le_bytes());
+        b[73 + 4 * i..][..4].copy_from_slice(&0.9f32.to_le_bytes());
+    };
+    for (left, right, pupil, x) in [(36, 39, 66, 100.0), (42, 45, 67, 180.0)] {
+        point(left, (x, 200.0));
+        point(right, (x + 40.0, 200.0));
+        point(pupil, (x + 20.0 + shift.0, 200.0 + shift.1));
+    }
+    b
+}
+
+#[tokio::test]
+async fn parts_follow_the_pupils_openseeface_sends() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (host, state) = start(dir.path()).await;
+    let port = free_udp_port();
+    let put = reqwest::Client::new()
+        .put(format!("http://{host}/api/face"))
+        .json(&json!({ "enabled": true, "person": "42", "port": port, "look": "eyes" }))
+        .send()
+        .await
+        .expect("put");
+    assert!(put.status().is_success());
+    let mut events = state.hub.subscribe();
+    let tracker = std::net::UdpSocket::bind("127.0.0.1:0").expect("tracker");
+    // Half way from the middle of each eye to its corner on the picture's right.
+    tracker
+        .send_to(&face_with_pupils((10.0, 0.0)), ("127.0.0.1", port))
+        .expect("send");
+    match next_face(&mut events).await {
+        Event::Face { look_x, look_y, .. } => {
+            // A full look; the avatar is a mirror unless that is switched off, so the other way.
+            assert_eq!(look_x, Some(-1.0));
+            assert!(look_y.is_some_and(|y| y.abs() < 0.01), "{look_y:?}");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
 #[tokio::test]
 async fn a_bad_port_is_refused() {
     let dir = tempfile::tempdir().expect("tempdir");
