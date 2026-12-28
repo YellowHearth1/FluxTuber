@@ -303,3 +303,24 @@ async fn a_bad_token_stops_with_a_reason() {
         "the bot stops instead of retrying a bad token"
     );
 }
+
+#[tokio::test]
+async fn an_unreachable_fluxer_is_told_while_the_bot_keeps_trying() {
+    // Nothing listens on this port yet.
+    let free = std::net::TcpListener::bind("127.0.0.1:0").expect("port");
+    let port = free.local_addr().expect("addr").port();
+    drop(free);
+    let (view_tx, mut view) = watch::channel(VoiceView::default());
+    let config = BotConfig {
+        instance: format!("http://127.0.0.1:{port}"),
+        gateway_url: None,
+        token: TOKEN.into(),
+    };
+    let bot = fluxtuber_fluxer::start(config, None, view_tx);
+    wait_view(&mut view, "unreachable", |v| v.unreachable).await;
+    assert!(
+        matches!(view.borrow().link, LinkState::Connecting),
+        "it keeps trying"
+    );
+    bot.task.abort();
+}

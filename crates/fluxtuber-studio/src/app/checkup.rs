@@ -196,6 +196,9 @@ fn fluxer(data: &Snapshot) -> Line {
     }
     match &data.fluxer.bot.link {
         Link::Connected { .. } => line(what, Tone::Good, t!("pc-fluxer-ok")),
+        Link::Connecting if data.fluxer.bot.unreachable => {
+            line(what, Tone::Wait, t!("pc-fluxer-unreachable"))
+        }
         Link::Connecting | Link::Pairing { .. } => {
             line(what, Tone::Wait, t!("pc-fluxer-connecting"))
         }

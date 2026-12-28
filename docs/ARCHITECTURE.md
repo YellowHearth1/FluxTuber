@@ -128,7 +128,7 @@ A friend wants to pick an avatar once and appear on every streamer's stream. Opt
 | Export / import of all settings as one backup file | Moving to a new computer | done (2026-12-23), without passwords or keys |
 | Undo for deletions | Beginners make mistakes | done for people, reward rules and avatars (2026-12-22) |
 | Redeem rate limits, cooldowns, a "stop all effects" button | Raids and spam | **now**, per-viewer cooldowns too |
-| Offline behaviour: keep the last state, show a quiet "Fluxer is unreachable" note on the control page only | Fluxer outages must not break the stream | with the Fluxer bot |
+| Offline behaviour: keep the last state, show a quiet "Fluxer is unreachable" note on the control page only | Fluxer outages must not break the stream | done (2026-12-28): the bot keeps trying, and the window's «Голос Fluxer» page and its checkup say Fluxer does not answer |
 | Log of who joined, approvals, bans (moderated mode) | Moderation | with open mode |
 | Sign-in sessions, CSRF tokens, HTTPS-only cookies, per-account rate limits | Open mode safety | with open mode |
 | Update check (only shows a note, never downloads by itself) | Maintainer's update channel | later |

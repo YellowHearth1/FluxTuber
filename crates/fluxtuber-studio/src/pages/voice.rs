@@ -30,6 +30,10 @@ fn bot_status<'a>(f: &Fluxer, app: &'a App) -> Element<'a, Message> {
     }
     match &f.bot.link {
         Link::Off => widgets::status(t!("bot-off"), Tone::Quiet, c),
+        // Fluxer down or the network gone: a quiet word, as the stream itself goes on.
+        Link::Connecting if f.bot.unreachable => {
+            widgets::status(t!("bot-unreachable"), Tone::Wait, c)
+        }
         Link::Connecting | Link::Pairing { .. } => {
             widgets::status(t!("bot-connecting"), Tone::Wait, c)
         }

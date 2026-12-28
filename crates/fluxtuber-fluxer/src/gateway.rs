@@ -53,6 +53,8 @@ struct Run {
     webapp: Option<String>,
     /// Media address from discovery, for profile pictures.
     media: Option<String>,
+    /// The last try did not reach Fluxer.
+    unreachable: bool,
     view: watch::Sender<VoiceView>,
 }
 
@@ -73,6 +75,7 @@ pub async fn run(
         grant: None,
         webapp: None,
         media: None,
+        unreachable: false,
         view,
     };
     let mut backoff = Backoff::default();
@@ -86,6 +89,7 @@ pub async fn run(
             }
             Err(e) => {
                 warn!("Fluxer discovery failed: {e}");
+                run.unreached();
                 Ended::Retry
             }
         };
@@ -140,6 +144,12 @@ impl Run {
         Ok(connect_url(&gateway))
     }
 
+    /// Fluxer did not answer this time.
+    fn unreached(&mut self) {
+        self.unreachable = true;
+        self.publish();
+    }
+
     fn set_link(&mut self, link: LinkState) {
         self.link = link;
         self.publish();
@@ -166,6 +176,7 @@ impl Run {
             webapp: self.webapp.clone(),
             media: self.media.clone(),
             refused: self.tracker.refusal_code(now).map(str::to_owned),
+            unreachable: self.unreachable,
         };
         self.view.send_if_modified(|current| {
             if *current == view {
@@ -194,10 +205,12 @@ impl Run {
             Ok(Ok((socket, _))) => socket,
             Ok(Err(e)) => {
                 warn!("Fluxer gateway: cannot connect: {e}");
+                self.unreached();
                 return Ended::Retry;
             }
             Err(_) => {
                 warn!("Fluxer gateway: connecting took too long");
+                self.unreached();
                 return Ended::Retry;
             }
         };
@@ -207,8 +220,11 @@ impl Run {
         };
         let Some(hello) = hello else {
             warn!("Fluxer gateway: no Hello");
+            self.unreached();
             return Ended::Retry;
         };
+        // Fluxer answers: whatever happens next, it was reached.
+        self.unreachable = false;
         let every = Duration::from_millis(hello.heartbeat_interval.max(1_000));
         let token = self.config.token.clone();
         let resuming = self.session.is_some();

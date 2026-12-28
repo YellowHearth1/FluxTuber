@@ -90,6 +90,9 @@ pub struct VoiceView {
     pub webapp: Option<String>,
     /// Where the instance serves profile pictures, from discovery.
     pub media: Option<String>,
+    /// The last try did not reach Fluxer at all (no answer, no gateway): the bot keeps trying
+    /// by itself, and the stream goes on meanwhile.
+    pub unreachable: bool,
 }
 
 impl Default for VoiceView {
@@ -107,6 +110,7 @@ impl Default for VoiceView {
             refused: None,
             webapp: None,
             media: None,
+            unreachable: false,
         }
     }
 }

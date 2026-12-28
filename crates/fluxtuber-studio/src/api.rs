@@ -201,6 +201,9 @@ pub struct Bot {
     /// Why Fluxer refused the last join.
     #[serde(default)]
     pub refused: Option<String>,
+    /// The last try did not reach Fluxer; the bot keeps trying by itself.
+    #[serde(default)]
+    pub unreachable: bool,
 }
 
 /// Fluxer settings and the bot.
