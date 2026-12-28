@@ -102,8 +102,9 @@ impl Arrange {
             };
             for link in avatar_pose::chain(part, &by_id) {
                 if let (Some(t), Some(drag)) = (self.trails.get(&link.id), link.drag) {
-                    p.x += t.lag.0;
-                    p.y += t.lag.1;
+                    let (dx, dy) = drag.shift(t.lag);
+                    p.x += dx;
+                    p.y += dy;
                     p.angle_deg += drag.turn_at(t.lag);
                 }
             }

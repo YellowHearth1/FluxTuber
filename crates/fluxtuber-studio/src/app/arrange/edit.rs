@@ -196,6 +196,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 stretch: 0.0,
                 turn: 0.0,
                 spring: 0.0,
+                stay: false,
             });
         }),
         ArrangeMsg::TrailFollow(seconds) => a.slide(|p| {
@@ -212,6 +213,11 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         ArrangeMsg::TrailSpring(spring) => a.slide(|p| {
             if let Some(d) = p.drag.as_mut() {
                 d.spring = spring.clamp(0.0, MAX_DRAG_SPRING);
+            }
+        }),
+        ArrangeMsg::TrailStay(stay) => a.toggle(|p| {
+            if let Some(d) = p.drag.as_mut() {
+                d.stay = stay;
             }
         }),
         ArrangeMsg::TrailTurn(deg) => a.slide(|p| {

@@ -180,7 +180,7 @@ marks what comes from general knowledge only.
   our own test file. Sprite sheets (`frames` pictures side by side) become FluxTuber sheets: with
   `animSpeed` 0 they stand on the first frame, otherwise one frame lasts `360 / animSpeed`
   ticks of 60 a second, counted in whole ticks (2026-12-23, read from how PNGTuber Remix opens
-  such saves). Physics and clipping are reported, costumes 2 to 10 become
+  such saves). Physics comes along as `drag` (since 2026-12-28 also a sprite with `drag` 1 or less that turns or stretches by its speed, as a `drag` that stays; the speed taken the way Remix reads Plus saves, `movements.gd`), clipping too, costumes 2 to 10 become
   expressions `costume-2`… The whole-avatar bounce lives in the program's settings, not in the
   save, so imports get FluxTuber's usual jump.
 

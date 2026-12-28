@@ -375,12 +375,6 @@ impl<'s> Builder<'s, '_> {
     }
 
     fn note_quirks(&mut self, sprite: &Sprite<'_>) {
-        // Trailing, stretching and turning come along as `drag`; turning by the trail of a
-        // sprite that does not trail (it turns by its own speed in Plus) does not.
-        if sprite.num("rotDrag") != 0.0 && sprite.num("drag") <= 1.0 {
-            self.warnings
-                .add(WarningCode::MotionLinksIgnored, &sprite.name);
-        }
         // A clipped sprite comes along as `clip`, except at the top, where there is nothing to
         // clip to.
         if sprite.flag("clipped") && sprite.parent.is_none() {

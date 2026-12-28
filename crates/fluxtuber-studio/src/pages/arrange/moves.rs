@@ -212,6 +212,9 @@ pub(super) fn trail<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
         ))
         .step(0.05_f32)
         .on_release(release),
+        checkbox(d.stay)
+            .label(t!("arrange-drag-stay"))
+            .on_toggle(|on| msg(ArrangeMsg::TrailStay(on))),
     ]
     .spacing(size::XS)
     .into()

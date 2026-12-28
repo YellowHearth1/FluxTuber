@@ -50,7 +50,10 @@ fn pngtuber_plus_parts_land_where_plus_draws_them() {
     assert!(fx.blink.is_some(), "it has a blink picture");
     assert_eq!(fx.dim_when_silent, None);
     let codes: Vec<WarningCode> = imported.warnings.iter().map(|w| w.code.clone()).collect();
-    assert!(codes.contains(&WarningCode::MotionLinksIgnored));
+    assert!(
+        !codes.contains(&WarningCode::MotionLinksIgnored),
+        "turning by speed comes along"
+    );
     assert!(
         !codes.contains(&WarningCode::AnimationIgnored),
         "sprite sheets come along"
@@ -66,7 +69,7 @@ fn pngtuber_plus_parts_land_where_plus_draws_them() {
 fn pngtuber_plus_trailing_and_clipped_sprites_come_along() {
     use fluxtuber_import::pngtuber_plus;
     // The scarf trails a tenth of the gap a frame, stretches and turns; the hat turns by its
-    // speed without trailing, which is reported.
+    // speed without trailing, so it stays where it belongs and only turns.
     let mut save: serde_json::Value = serde_json::from_slice(&plus_bytes()).expect("json");
     save["7"]["drag"] = 10.into();
     save["7"]["stretchAmount"] = 5.into();
@@ -83,13 +86,14 @@ fn pngtuber_plus_trailing_and_clipped_sprites_come_along() {
     };
     let drag = named("scarf").drag.expect("the scarf trails");
     assert_eq!((drag.follow_ms, drag.stretch, drag.turn), (158, 0.5, 20.0));
-    assert_eq!(named("hat").drag, None);
+    let hat = named("hat").drag.expect("the hat turns by its speed");
+    assert!(hat.stay && hat.turn != 0.0 && hat.stretch == 0.0, "{hat:?}");
     // The flower is clipped to the hat it hangs from; a top-level sprite would have nothing.
     assert!(named("flower").clip && !named("hat").clip);
     let codes: Vec<WarningCode> = imported.warnings.iter().map(|w| w.code.clone()).collect();
     assert!(
-        codes.contains(&WarningCode::MotionLinksIgnored),
-        "the hat's turning"
+        !codes.contains(&WarningCode::MotionLinksIgnored),
+        "the hat's turning comes along"
     );
 }
 

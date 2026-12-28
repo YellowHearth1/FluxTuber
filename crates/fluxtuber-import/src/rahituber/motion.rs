@@ -51,6 +51,7 @@ pub(super) fn of(layer: Node) -> Option<Drag> {
         stretch: 0.0,
         turn: 0.0,
         spring,
+        stay: false,
     })
 }
 

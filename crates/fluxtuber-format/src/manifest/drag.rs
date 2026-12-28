@@ -22,6 +22,15 @@ pub struct Drag {
     /// past where it belongs and back a few times before it settles).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub spring: f32,
+    /// The part stays where it belongs and only turns and stretches as far as it would while
+    /// behind: hair or a ribbon that tilts with the avatar's speed without lagging. Things
+    /// hanging from it stay too.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub stay: bool,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 fn is_zero(value: &f32) -> bool {
@@ -58,6 +67,12 @@ impl Drag {
             && self.turn.abs() <= MAX_DRAG_TURN
             && self.spring.is_finite()
             && (0.0..=MAX_DRAG_SPRING).contains(&self.spring)
+    }
+
+    /// How far the part is drawn away from where it belongs when it is `lag` behind: the lag
+    /// itself, or nothing for a part that stays. The overlay's `motion.js` counts the same.
+    pub fn shift(&self, lag: (f32, f32)) -> (f32, f32) {
+        if self.stay { (0.0, 0.0) } else { lag }
     }
 
     /// How far the part turns when it is `lag` canvas pixels behind, across and down, in
@@ -129,6 +144,7 @@ mod tests {
             stretch: 0.0,
             turn: 0.0,
             spring,
+            stay: false,
         }
     }
 
@@ -196,6 +212,7 @@ mod tests {
             stretch: 0.5,
             turn: 0.0,
             spring: 0.0,
+            stay: false,
         };
         assert_eq!(d.stretch_at(0.0), 0.0);
         assert!((d.stretch_at(-40.0) - 0.2).abs() < 1e-6);
@@ -209,6 +226,7 @@ mod tests {
             stretch: 0.0,
             turn: 30.0,
             spring: 0.0,
+            stay: false,
         };
         assert_eq!(d.turn_at((0.0, 0.0)), 0.0);
         assert!((d.turn_at((10.0, 30.0)) - 12.0).abs() < 1e-5);
@@ -223,6 +241,7 @@ mod tests {
             stretch: 0.0,
             turn: 400.0,
             spring: 0.0,
+            stay: false,
         };
         assert!(!turning.is_valid());
         assert!(
@@ -235,6 +254,7 @@ mod tests {
                 stretch: 0.0,
                 turn: 0.0,
                 spring: 0.0,
+                stay: false,
             }
             .is_valid()
         );
@@ -244,6 +264,7 @@ mod tests {
                 stretch: 0.0,
                 turn: 0.0,
                 spring: 0.0,
+                stay: false,
             }
             .is_valid()
         );
@@ -253,6 +274,7 @@ mod tests {
                 stretch: f32::NAN,
                 turn: 0.0,
                 spring: 0.0,
+                stay: false,
             }
             .is_valid()
         );
@@ -262,6 +284,7 @@ mod tests {
                 stretch: -1.0,
                 turn: 0.0,
                 spring: 0.0,
+                stay: false,
             }
             .is_valid()
         );

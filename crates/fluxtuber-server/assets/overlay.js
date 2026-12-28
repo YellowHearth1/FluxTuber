@@ -372,8 +372,11 @@ function animate(view, id, now) {
         // Where the part would be on screen, in canvas pixels, with the whole avatar's move.
         const wx = x + loud.dx, wy = y + loud.dy - (stays ? 0 : jump);
         lag = ftMotion.trail(view.trails, p, wx, wy, now);
-        x += lag[0];
-        y += lag[1];
+        // A part that stays only turns and stretches by its lag.
+        if (!p.drag.stay) {
+          x += lag[0];
+          y += lag[1];
+        }
         angle += ftMotion.turnAt(p.drag, lag);
         if (lag[0] !== 0 || lag[1] !== 0) next = Math.min(next, now);
       }

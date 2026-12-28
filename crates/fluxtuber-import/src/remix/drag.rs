@@ -44,10 +44,8 @@ mod tests {
         ]))
         .expect("trails");
         assert_eq!(d.stretch, 4.0);
-        assert_eq!(
-            of(&state(&[("stretchAmount", 40.0)])),
-            None,
-            "no trail, no stretch"
-        );
+        let by_speed = of(&state(&[("stretchAmount", 40.0)])).expect("stretches by its speed");
+        assert!(by_speed.stay, "no trail, but it stretches as it moves");
+        assert_eq!(of(&state(&[])), None, "nothing at all");
     }
 }
