@@ -89,8 +89,8 @@ pub enum WarningCode {
     AnimationIgnored,
     /// A part of a kind FluxTuber does not know is drawn as a plain picture.
     SpecialPartSimplified,
-    /// A part followed the right stick, a gamepad's shoulder buttons or keys, which FluxTuber
-    /// does not; it stands still.
+    /// A part followed the right stick, a gamepad's shoulder buttons or one pair of keys, which
+    /// FluxTuber does not; it stands still.
     FollowInputIgnored,
     /// The part was stretched differently across and down; an average size is used.
     StretchAveraged,

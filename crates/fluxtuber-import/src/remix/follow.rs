@@ -4,15 +4,17 @@
 //! used. A newer file (`updated_follow_movement` on the sprite) keeps each way's limits as
 //! `pos_x_min` / `pos_x_max`, `pos_y_min` / `pos_y_max` and `rot_min` / `rot_max`, and what drives
 //! them in `follow_type` (position) and `follow_type2` (turning): 0 the mouse, 17 the face
-//! tracker, 1 a gamepad's left stick, other numbers another stick, the shoulder buttons or keys. With the mouse on the right the part goes to the
+//! tracker, 1 a gamepad's left stick, 5 W A S D and 8 the arrow keys (both ways each; 3, 4, 6
+//! and 7 take one key pair for both ways at once), other numbers another stick or the shoulder
+//! buttons. With the mouse on the right the part goes to the
 //! `max` limit, on the left to the `min` one, so a negative `max` follows the other way. An
 //! older file keeps one signed number each way, `look_at_mouse_pos` and `look_at_mouse_pos_y`,
 //! with the turn in `mouse_rotation` / `mouse_rotation_max`, and always follows the mouse.
 //!
 //! FluxTuber's look is the same both ways round, so the `max` limit is taken, or minus the
 //! `min` one when `max` is 0. What a look follows is one setting for the whole avatar in
-//! FluxTuber (the head, the eyes, the mouse or a gamepad's left stick), so the mouse, the tracker
-//! and the left stick all become a look.
+//! FluxTuber (the head, the eyes, the mouse, W A S D and the arrows, or a gamepad's left stick),
+//! so the mouse, the tracker, the left stick and the keys both ways all become a look.
 
 use fluxtuber_format::{Look, MAX_LOOK_TURN};
 
@@ -22,17 +24,19 @@ use crate::godot::Variant;
 const MOUSE: i64 = 0;
 const TRACKER: i64 = 17;
 const LEFT_STICK: i64 = 1;
+const WASD: i64 = 5;
+const ARROWS: i64 = 8;
 /// Nothing follows (Remix's default).
 const NOTHING: i64 = 15;
 
-/// The part's look, and whether it followed another stick, the shoulder buttons or keys, which
-/// FluxTuber leaves out.
+/// The part's look, and whether it followed another stick, the shoulder buttons or one key pair,
+/// which FluxTuber leaves out.
 pub(super) fn of(st: &Variant, updated: bool) -> (Option<Look>, bool) {
     let num = |key: &str| st.get(key).and_then(Variant::as_f64).unwrap_or(0.0);
     let one_way = |max: f64, min: f64| if max != 0.0 { max } else { -min };
     let (x, y, turn, other) = if updated {
         let kind = |key: &str| st.get(key).and_then(Variant::as_i64).unwrap_or(NOTHING);
-        let follows = |k: i64| k == MOUSE || k == TRACKER || k == LEFT_STICK;
+        let follows = |k: i64| [MOUSE, TRACKER, LEFT_STICK, WASD, ARROWS].contains(&k);
         let (moves, turns) = (kind("follow_type"), kind("follow_type2"));
         let (x, y) = if follows(moves) {
             (
@@ -138,7 +142,8 @@ mod tests {
             mouse,
             "the left stick moves it as the mouse would"
         );
-        // Keys or the right stick drive it: it stands still, with a warning.
+        assert_eq!(with(5, 8), mouse, "so do W A S D and the arrows");
+        // One key pair or the right stick drive it: it stands still, with a warning.
         assert_eq!(with(3, 15), (None, true));
         assert_eq!(with(2, 15), (None, true));
         assert_eq!(with(15, 15), (None, false), "nothing drives it");

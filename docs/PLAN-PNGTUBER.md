@@ -34,7 +34,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Several **expressions / states** with hotkeys | ✔ (studio buttons, the «Пульт» page with tiles and key combinations the streamer sets, also outside the window on X11 and as commands for the compositor's hotkeys on Wayland; rewards; local API) |
 | Part **toggles / assets / costumes** (hat on, cycles, held) | ✔ (toggles with groups, one button round a group or the expressions, held through the local API or a key on the «Пульт» page; costumes as effects) |
 | Scream picture by loudness | ✔ (scream level and shake; Remix, Plus and RahiTuber scream pictures come along) |
-| **Phoneme mouths** | ◐ (mouths for the vowels a, i, u, e, o, heard by the browser microphone page, with its own calibration for the streamer's voice; RahiTuber's mouths for sounds and layers named "mouth a" come along; not from Fluxer voice, no consonant mouths, and Remix's advanced lip sync mouths come in as vowel mouths (since 2026-12-28; their consonant frames are left out)) |
+| **Phoneme mouths** | ◐ (mouths for the vowels a, i, u, e, o, heard by the browser microphone page and the microphone inside the program, with its own calibration for the streamer's voice; RahiTuber's mouths for sounds and layers named "mouth a" come along; not from Fluxer voice, no consonant mouths, and Remix's advanced lip sync mouths come in as vowel mouths (since 2026-12-28; their consonant frames are left out)) |
 | Bounce types (loudness, rhythm, once, on state change) | ✔ |
 | Idle breathing, constant spin, squish on blink | ✔ |
 | GIF/APNG/WebP play modes, sprite sheets, frozen frame | ✔ (`gif=` in the overlay link; sprite sheets loop, play once or stand on a frame) |
@@ -42,7 +42,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Clip masks | ◐ (a part can show only on its parent's picture, also from Plus, Remix and PSD clipping layers and Krita's Inherit Alpha; the window cuts it too since 2026-12-27) |
 | Drag / spring / stretch physics, motion parent | ◐ (parts trail behind, stretch, turn and spring, also from Plus, Remix and RahiTuber; no turning without trailing, or copying another layer's turning and size) |
 | Appendages (tails, hair, ropes) | ◐ (a part can bend along its length, swing, sag and wag in OBS; the window draws its curl, sag and wag, only the swing as the avatar moves is OBS's; Remix appendages come in as parts that bend, with their joints, curl and wag) |
-| Follow mouse / keyboard / gamepad | ◐ (part `look` follows the mouse pointer on X11, the head or the eyes; or a gamepad's left stick, on X11 and Wayland alike, since 2026-12-28; Remix parts that follow the mouse or the tracker come along; no keyboard) |
+| Follow mouse / keyboard / gamepad | ◐ (part `look` follows the mouse pointer on X11, the head or the eyes; W A S D and the arrow keys on X11, or a gamepad's left stick on X11 and Wayland alike, since 2026-12-28; Remix parts that follow the mouse, the tracker, the left stick, W A S D or the arrows come along) |
 | Face tracking (OpenSeeFace) | ◐ (OpenSeeFace over UDP, or FluxTuber itself with OpenSeeFace's models on a V4L2 camera: blink, mouth, lean and tilt, and the eyes' look for own tracking; any camera, also OBS's virtual camera; not yet tried with a real camera) |
 | Normal-map light, meshes | ✘ |
 | Thrown objects hitting the avatar with physics | ◐ (tomato, bonk as drawn effects; parts marked `hit` are knocked back, also from Remix `can_be_hit`; no real physics) |
@@ -150,7 +150,7 @@ the streamer's own overlay. Extend in four directions:
    `random_in_room`, `me`.
 3. **Triggers**: channel points (have), SyrnykCast (have), then Twitch follow / subscribe /
    cheer bits ≥ N / raid (EventSub, same socket, scopes listed per trigger), then chat commands
-   (`!hat`, scope `user:read:chat`, done 2026-12-26). Per-viewer limits (later).
+   (`!hat`, scope `user:read:chat`, done 2026-12-26). Per-viewer limits (done: a rule's cooldown for each viewer).
 4. **Across streams, with consent.** On the streamer's own overlay a redeem may touch any
    friend's avatar (it is their stream; first brief: redeems are set by the streamer). To also
    show it **on the friend's stream**, the action is forwarded to the room and the friend's
@@ -306,7 +306,7 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
   (`assets/bend.js`, `tools/overlay/bend_check.js`, `tools/browser/bend_check.js`); no anchor
   to a second part yet. Remix appendages come in as parts that bend (2026-12-27, from the tail
   of the Pickle demo models: the line starts at the sprite, along the picture's width).
-- Clip to parent / clip masks; follow gamepad / MIDI / keyboard (mouse on X11 only, §3.7).
+- Clip to parent / clip masks; follow gamepad / MIDI / keyboard (mouse on X11 only, §3.7). Done: clip masks; a look follows a gamepad's left stick (X11 and Wayland) or W A S D and the arrows (X11), 2026-12-28; MIDI and the gamepad work the pult's tiles.
 
 ### Stage G — Full editor in the studio (L)
 

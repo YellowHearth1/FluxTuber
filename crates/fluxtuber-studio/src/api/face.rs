@@ -97,6 +97,8 @@ pub enum LookAt {
     Mouse,
     /// A gamepad's left stick.
     Gamepad,
+    /// W A S D and the arrow keys (X11 only).
+    Keys,
     /// The eyes, as FluxTuber's own tracking sees them.
     Eyes,
 }

@@ -19,6 +19,7 @@ use crate::store::{read_json, write_json};
 #[cfg(feature = "camera")]
 pub mod camera;
 pub mod follow;
+pub mod keys;
 pub mod models;
 pub mod openseeface;
 pub mod pointer;
@@ -70,8 +71,8 @@ pub struct Settings {
     /// How the streamer sits when they sit straight.
     #[serde(default)]
     pub straight: Pose,
-    /// What parts with a `look` follow: the head, the eyes, the mouse pointer (X11 only) or a
-    /// gamepad's left stick.
+    /// What parts with a `look` follow: the head, the eyes, the mouse pointer or W A S D and the
+    /// arrow keys (X11 only), or a gamepad's left stick.
     #[serde(default)]
     pub look: LookAt,
     /// Who sees the face: OpenSeeFace beside FluxTuber, or FluxTuber itself from a camera.
@@ -107,6 +108,8 @@ pub enum LookAt {
     Mouse,
     /// A gamepad's left stick, on X11 and Wayland alike.
     Gamepad,
+    /// W A S D and the arrow keys, held in any window, on an X11 desktop.
+    Keys,
     /// The eyes: from the gaze model in FluxTuber's own tracking, or from the pupils
     /// OpenSeeFace sends.
     Eyes,
@@ -185,11 +188,12 @@ pub fn is_camera_path(path: &str) -> bool {
         .is_some_and(|n| !n.is_empty() && n.len() <= 3 && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
-/// The watch for parts that follow the mouse or a gamepad, when the settings ask for one.
+/// The watch for parts that follow the mouse, a gamepad or keys, when the settings ask for one.
 fn follower(state: &Arc<AppState>, look: LookAt, person: &str) -> Option<pointer::Watch> {
     match look {
         LookAt::Mouse => Some(pointer::watch(state.clone(), person.to_owned())),
         LookAt::Gamepad => Some(stick::watch(state.clone(), person.to_owned())),
+        LookAt::Keys => Some(keys::watch(state.clone(), person.to_owned())),
         LookAt::Face | LookAt::Eyes => None,
     }
 }
