@@ -36,6 +36,9 @@ pub struct Placed {
     pub ignores_bounce: bool,
     /// The colour the picture is multiplied by, if any.
     pub tint: Option<[u8; 3]>,
+    /// Drawn only where this part's picture is (`clip`): the parent's id, when the parent has
+    /// a picture that is not a sprite sheet.
+    pub clip_parent: Option<String>,
 }
 
 /// A moment of the live preview: how far into the sway clock, and how long ago speech started.
@@ -244,6 +247,7 @@ pub fn rest(manifest: &Manifest) -> Vec<Placed> {
             stretch: (1.0, 1.0),
             ignores_bounce: false,
             tint: None,
+            clip_parent: None,
         }],
         AvatarBody::Rig(rig) => pose(&rig.parts, Look::REST),
     }
@@ -293,9 +297,18 @@ pub fn pose_shown(parts: &[Part], look: Look, clock: Option<Clock>, shown: &Show
                 opacity: part.opacity.clamp(0.0, 1.0),
                 ignores_bounce: chain(part, &by_id).iter().any(|p| p.ignore_bounce),
                 tint: tint_at(part, clock),
+                clip_parent: clip_parent(part, &by_id),
             })
         })
         .collect()
+}
+
+/// The parent a part is clipped to, as the overlay clips it: one with a picture that is not a
+/// sprite sheet of several frames.
+fn clip_parent(part: &Part, by_id: &HashMap<&str, &Part>) -> Option<String> {
+    let parent = by_id.get(part.parent.as_deref()?)?;
+    let sheet_of_many = parent.sheet.is_some_and(|s| s.columns * s.rows > 1);
+    (part.clip && parent.image.is_some() && !sheet_of_many).then(|| parent.id.clone())
 }
 
 /// Steps of the rainbow the preview shows in one round: each step is one more coloured copy of

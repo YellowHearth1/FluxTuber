@@ -7,6 +7,8 @@ use fluxtuber_format::{AvatarBody, Manifest, Sheet};
 use iced::widget::image::Handle;
 use image::DynamicImage;
 
+use crate::avatar_pose::Placed;
+
 /// Longest side a picture is decoded to. The canvas shows the avatar at a few hundred pixels,
 /// so bigger copies would only cost memory.
 const DECODE_SIDE: u32 = 1024;
@@ -27,6 +29,8 @@ pub struct Picture {
     mirrored: [OnceLock<Handle>; 3],
     /// Tinted copies, made the first time a part with that tint and mirroring is drawn.
     tinted: Arc<Mutex<Vec<(Tinted, Handle)>>>,
+    /// Copies clipped to a parent's picture, made the first time they are drawn that way.
+    clipped: Arc<Mutex<super::clip::Made>>,
     /// The sprite sheet the picture was decoded as one frame of, if any.
     pub sheet: Option<Sheet>,
     /// Width and height of the whole file, before a sheet's frame was cut out.
@@ -77,6 +81,39 @@ impl Picture {
         handle
     }
 
+    /// The picture to draw for a part clipped to its parent's picture (`clip`): drawn only
+    /// where `parent`, placed at `parent_at`, is not see-through.
+    pub fn drawn_clipped(&self, at: &Placed, parent: &Picture, parent_at: &Placed) -> Handle {
+        let own = self.drawn_tinted(at.flip_x, at.flip_y, at.tint);
+        let under = parent.drawn(parent_at.flip_x, parent_at.flip_y);
+        let (Some(own_px), Some(under_px)) = (pixel_size(&own), pixel_size(under)) else {
+            return own;
+        };
+        let Some(map) = super::clip::child_to_parent(
+            at,
+            (self.width, self.height),
+            own_px,
+            parent_at,
+            (parent.width, parent.height),
+            under_px,
+        ) else {
+            return own;
+        };
+        let key = (
+            at.flip_x,
+            at.flip_y,
+            at.tint,
+            parent_at.image.clone(),
+            parent_at.flip_x,
+            parent_at.flip_y,
+            map.key(),
+        );
+        let Ok(mut made) = self.clipped.lock() else {
+            return own;
+        };
+        made.get_or_make(key, || super::clip::clipped(&own, under, &map))
+    }
+
     /// Whether a part showing this picture, mirrored this way, is drawn at this point.
     pub fn solid_at_mirrored(&self, x: f32, y: f32, flip_x: bool, flip_y: bool) -> bool {
         let x = if flip_x { self.width - x } else { x };
@@ -97,6 +134,14 @@ impl Picture {
         let my = ((y / self.height) * m.height as f32) as u32;
         let i = my.min(m.height - 1) * m.width + mx.min(m.width - 1);
         m.solid.get(i as usize).copied().unwrap_or(false)
+    }
+}
+
+/// The size in pixels of a decoded copy.
+fn pixel_size(handle: &Handle) -> Option<(u32, u32)> {
+    match handle {
+        Handle::Rgba { width, height, .. } => Some((*width, *height)),
+        _ => None,
     }
 }
 
@@ -168,6 +213,7 @@ fn prepare(frame: DynamicImage, whole: (u32, u32), sheet: Option<Sheet>) -> Pict
         mask,
         mirrored: Default::default(),
         tinted: Default::default(),
+        clipped: Default::default(),
         sheet,
         whole,
     }
@@ -329,6 +375,7 @@ mod tests {
             },
             mirrored: Default::default(),
             tinted: Default::default(),
+            clipped: Default::default(),
             sheet: None,
             whole: (10, 10),
         };

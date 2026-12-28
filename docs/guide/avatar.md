@@ -186,8 +186,8 @@ files" card, press "Place the parts" next to the avatar.
    much it stretches and turns while it is behind. "Springs" makes it swing past where it
    belongs and back, like a ponytail or a spring antenna. It shows in OBS and in "Live preview".
    "Shows only on the part it hangs from" is a clipping mask, as in a drawing program: a
-   pattern on a shirt or a blush on a cheek is cut to the parent's picture. OBS cuts it; the
-   window shows it whole. Clipping layers in a PSD come in that way, hanging from the layer
+   pattern on a shirt or a blush on a cheek is cut to the parent's picture. OBS and the window
+   both cut it. Clipping layers in a PSD come in that way, hanging from the layer
    they are clipped to, and so do Krita layers with "Inherit Alpha", hanging from the picture
    right under them.
    "Stays put when the avatar jumps"

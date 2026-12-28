@@ -3,6 +3,7 @@
 
 mod arrange;
 mod chroma;
+mod clip;
 mod collab;
 mod costumes;
 mod deck;

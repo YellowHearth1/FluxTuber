@@ -268,9 +268,21 @@ impl canvas::Program<Message> for Pictures<'_> {
         frame.with_save(|f| {
             f.translate(Vector::new(fit.left, fit.top));
             f.scale(fit.scale);
+            let by_id: HashMap<&str, &Placed> =
+                self.pose.iter().map(|p| (p.id.as_str(), p)).collect();
             for placed in &self.pose {
                 let Some(picture) = self.pictures.get(&placed.image) else {
                     continue;
+                };
+                // A clipped part shows only where its parent's picture is, as in the overlay.
+                let clip_to = placed
+                    .clip_parent
+                    .as_deref()
+                    .and_then(|id| by_id.get(id))
+                    .and_then(|p| Some((*p, self.pictures.get(&p.image)?)));
+                let drawn = match clip_to {
+                    Some((under_at, under)) => picture.drawn_clipped(placed, under, under_at),
+                    None => picture.drawn_tinted(placed.flip_x, placed.flip_y, placed.tint),
                 };
                 f.with_save(|f| {
                     f.translate(Vector::new(placed.x, placed.y));
@@ -286,17 +298,13 @@ impl canvas::Program<Message> for Pictures<'_> {
                             Size::new(picture.width, picture.height),
                         ),
                         // A mirrored part flips around its own centre, as the overlay draws it.
-                        canvas::Image::new(picture.drawn_tinted(
-                            placed.flip_x,
-                            placed.flip_y,
-                            placed.tint,
-                        ))
-                        .opacity(placed.opacity)
-                        .filter_method(if self.pixel_art {
-                            FilterMethod::Nearest
-                        } else {
-                            FilterMethod::Linear
-                        }),
+                        canvas::Image::new(drawn)
+                            .opacity(placed.opacity)
+                            .filter_method(if self.pixel_art {
+                                FilterMethod::Nearest
+                            } else {
+                                FilterMethod::Linear
+                            }),
                     );
                 });
             }
