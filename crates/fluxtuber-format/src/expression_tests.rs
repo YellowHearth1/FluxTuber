@@ -177,3 +177,48 @@ fn flipping_a_toggle_respects_its_group() {
     assert_eq!(on, set(&["glasses"]));
     assert_eq!(flip(t, &on, "nothing"), on);
 }
+
+#[test]
+fn a_mood_can_move_parts_of_a_rig() {
+    let wave = json!({ "expressions": [
+        { "name": "wave", "moves": { "body": { "dx": 10, "dy": -5, "turn_deg": 30 } } }
+    ] });
+    let m = read(&manifest(wave, true)).expect("a mood that only moves a part is enough");
+    let shown = shown(&m.expressions, &[], Some("wave"), &BTreeSet::new());
+    assert_eq!(
+        shown.moves.get("body"),
+        Some(&Nudge {
+            dx: 10.0,
+            dy: -5.0,
+            turn_deg: 30.0
+        })
+    );
+    assert!(
+        super::shown(&m.expressions, &[], None, &BTreeSet::new())
+            .moves
+            .is_empty()
+    );
+    let broken = |moves: Value, rig: bool| {
+        read(&manifest(
+            json!({ "expressions": [{ "name": "wave", "moves": moves }] }),
+            rig,
+        ))
+        .is_err()
+    };
+    assert!(
+        broken(json!({ "nobody": { "dx": 1 } }), true),
+        "unknown part"
+    );
+    assert!(
+        broken(json!({ "body": { "turn_deg": 400 } }), true),
+        "too far round"
+    );
+    assert!(
+        broken(json!({ "body": { "dx": 1e9 } }), true),
+        "too far away"
+    );
+    assert!(
+        broken(json!({ "body": { "dx": 1 } }), false),
+        "frames avatars have no parts"
+    );
+}

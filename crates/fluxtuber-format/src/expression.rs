@@ -2,7 +2,7 @@
 //! key or by a reward (docs/PLAN-PNGTUBER.md Stage B, docs/FORMAT.md "Expressions and toggles").
 //!
 //! An expression is a mood of the whole avatar (angry, sad, sleepy): other pictures for a
-//! frames avatar, or picture swaps and parts shown or hidden for a rig. One is on at a time,
+//! frames avatar, or picture swaps, parts shown or hidden and parts moved for a rig. One is on at a time,
 //! and none means the avatar as drawn. A toggle is an extra a rig can wear on its own
 //! (glasses, a hat): its parts show only while it is on. Toggles and expressions are
 //! independent, and keys or rewards that switch them live in the streamer's settings, never
@@ -22,6 +22,37 @@ pub const MAX_EXPRESSIONS: usize = 32;
 pub const MAX_TOGGLES: usize = 32;
 /// Most parts one expression or toggle may list.
 pub const MAX_LISTED_PARTS: usize = 128;
+/// The furthest a mood moves a part, in pixels of the space the part is placed in.
+pub const MAX_NUDGE_PX: f32 = 20_000.0;
+/// The most a mood turns a part, either way.
+pub const MAX_NUDGE_DEG: f32 = 360.0;
+
+/// How a mood moves one part of a rig, on top of where the part is placed: an arm raised, a
+/// head tilted. Its children move with it.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+pub struct Nudge {
+    /// Pixels to the right, in the space the part's own `x` is given in.
+    #[serde(default)]
+    pub dx: f32,
+    /// Pixels down, in the same space.
+    #[serde(default)]
+    pub dy: f32,
+    /// Degrees clockwise, added to the part's own turn.
+    #[serde(default)]
+    pub turn_deg: f32,
+}
+
+impl Nudge {
+    /// Whether every number is in range.
+    pub fn is_valid(&self) -> bool {
+        [self.dx, self.dy, self.turn_deg]
+            .iter()
+            .all(|v| v.is_finite())
+            && self.dx.abs() <= MAX_NUDGE_PX
+            && self.dy.abs() <= MAX_NUDGE_PX
+            && self.turn_deg.abs() <= MAX_NUDGE_DEG
+    }
+}
 
 /// One mood of the avatar.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -43,6 +74,9 @@ pub struct Expression {
     /// Rigs: parts hidden while this mood is on.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hide: Vec<String>,
+    /// Rigs: part id → how far this mood moves and turns it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub moves: BTreeMap<String, Nudge>,
 }
 
 /// An extra a rig wears on its own.
@@ -129,10 +163,11 @@ pub fn validate(expressions: &[Expression], toggles: &[Toggle], avatar: &AvatarB
         let name = e.name.as_str();
         check_name("expression", name, &mut names)?;
         check_label("expression", name, e.label.as_ref())?;
-        let rig_bits = !e.parts.is_empty() || !e.show.is_empty() || !e.hide.is_empty();
+        let rig_bits =
+            !e.parts.is_empty() || !e.show.is_empty() || !e.hide.is_empty() || !e.moves.is_empty();
         if !rig && rig_bits {
             return bad(format!(
-                "expression {name:?}: parts, show and hide are only for rigs"
+                "expression {name:?}: parts, show, hide and moves are only for rigs"
             ));
         }
         if !rig && e.frames.is_none() {
@@ -140,12 +175,18 @@ pub fn validate(expressions: &[Expression], toggles: &[Toggle], avatar: &AvatarB
         }
         if rig && e.frames.is_none() && !rig_bits {
             return bad(format!(
-                "expression {name:?} needs frames, parts, show or hide"
+                "expression {name:?} needs frames, parts, show, hide or moves"
             ));
         }
         check_parts("expression", name, e.parts.keys(), &known)?;
         check_parts("expression", name, &e.show, &known)?;
         check_parts("expression", name, &e.hide, &known)?;
+        check_parts("expression", name, e.moves.keys(), &known)?;
+        if let Some((id, _)) = e.moves.iter().find(|(_, n)| !n.is_valid()) {
+            return bad(format!(
+                "expression {name:?} moves part {id:?} too far or by a number that is not one"
+            ));
+        }
         if let Some(id) = e.show.iter().find(|id| e.hide.contains(id)) {
             return bad(format!(
                 "expression {name:?} both shows and hides part {id:?}"
@@ -203,6 +244,8 @@ pub struct Shown {
     pub hidden: BTreeSet<String>,
     /// Part id → picture drawn instead of the part's own.
     pub swaps: BTreeMap<String, String>,
+    /// Part id → how far the mood moves it.
+    pub moves: BTreeMap<String, Nudge>,
 }
 
 /// Works out [`Shown`] for a rig. `expression` is the name of the one that is on, if any;
@@ -226,6 +269,7 @@ pub fn shown(
     if let Some(a) = active {
         out.hidden.extend(a.hide.iter().cloned());
         out.swaps = a.parts.clone();
+        out.moves = a.moves.clone();
     }
     // A toggle's parts appear only while it is on.
     for t in toggles {

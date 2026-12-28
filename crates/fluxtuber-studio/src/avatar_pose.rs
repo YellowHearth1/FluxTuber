@@ -271,9 +271,29 @@ pub fn pose_at(parts: &[Part], look: Look, clock: Option<Clock>) -> Vec<Placed> 
     pose_shown(parts, look, clock, &Shown::default())
 }
 
-/// The same with an expression and toggles on: `shown` hides parts (with their children) and
-/// swaps pictures, as the overlay does.
+/// The same with an expression and toggles on: `shown` hides parts (with their children),
+/// swaps pictures and moves parts, as the overlay does.
 pub fn pose_shown(parts: &[Part], look: Look, clock: Option<Clock>, shown: &Shown) -> Vec<Placed> {
+    if !shown.moves.is_empty() {
+        // The mood's moves, added to each part's own place; children follow as usual.
+        let moved: Vec<Part> = parts
+            .iter()
+            .map(|p| {
+                let mut p = p.clone();
+                if let Some(n) = shown.moves.get(&p.id) {
+                    p.x += n.dx;
+                    p.y += n.dy;
+                    p.rotation_deg += n.turn_deg;
+                }
+                p
+            })
+            .collect();
+        let still = Shown {
+            moves: Default::default(),
+            ..shown.clone()
+        };
+        return pose_shown(&moved, look, clock, &still);
+    }
     let by_id = index(parts);
     let look = look.for_parts(parts);
     let mut drawn: Vec<&Part> = parts.iter().filter(|p| p.image.is_some()).collect();

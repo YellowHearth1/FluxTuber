@@ -105,6 +105,7 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
         done: HashSet::new(),
         first_index: HashMap::new(),
         shown_in: Vec::new(),
+        moved_in: Vec::new(),
     };
     for (index, sprite) in sprites.iter().enumerate() {
         builder.first_index.entry(sprite.id).or_insert(index);
@@ -119,7 +120,7 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
             builder.add(index, None, 0)?;
         }
     }
-    let expressions = state_expressions(&builder.shown_in);
+    let expressions = state_expressions(&builder.shown_in, &builder.moved_in);
     let (drafts, images) = (builder.drafts, builder.images);
     let effects = effects::read(&root);
     let mut archive = finish(name, drafts, images, effects)?;
@@ -153,7 +154,7 @@ fn read_sprites<'a>(
             .and_then(Variant::as_str)
             .unwrap_or("")
             .to_owned();
-        if states.len() > 1 {
+        if states::changes_more(states) {
             warnings.add(WarningCode::ExtraStatesIgnored, "");
         }
         let id = item.get("sprite_id").and_then(Variant::as_i64);
@@ -284,6 +285,8 @@ struct Builder<'s, 'w> {
     first_index: HashMap<i64, usize>,
     /// Every part added, with whether its own sprite is visible in each Remix state.
     shown_in: Vec<(String, Vec<bool>)>,
+    /// How far each part's later states move it, for parts that some state moves.
+    moved_in: Vec<(String, Vec<fluxtuber_format::expression::Nudge>)>,
 }
 
 /// Whether a sprite itself is visible in each of its states.
@@ -440,6 +443,7 @@ impl Builder<'_, '_> {
         };
         let parent_of_children = self.first_index.get(&sprite.id) == Some(&index);
         let has_children = parent_of_children && self.sprites.iter().any(|s| s.parent == sprite.id);
+        let before = self.drafts.len();
         self.push(
             part,
             size,
@@ -448,6 +452,7 @@ impl Builder<'_, '_> {
             has_children,
             &sprite.name,
         );
+        self.note_moves(before, sprite.states);
         let me = ParentInfo {
             id,
             offset,

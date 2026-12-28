@@ -194,8 +194,9 @@ drawn. At most 32.
 | `parts` | Rigs: part id → picture drawn instead of the part's own. |
 | `show` | Rigs: parts that appear only while a mood that lists them is on. |
 | `hide` | Rigs: parts hidden while this mood is on. A part may not be in both lists. |
+| `moves` | Rigs: part id → `{ "dx", "dy", "turn_deg" }`, added to the part's own `x`, `y` (in the space they are given in, up to 20000 pixels either way) and `rotation_deg` (up to 360 either way) while this mood is on: an arm raised, a head tilted. Its children move with it. Each number defaults to 0; older readers ignore the field. |
 
-A rig expression needs at least one of `frames`, `parts`, `show`, `hide`.
+A rig expression needs at least one of `frames`, `parts`, `show`, `hide`, `moves`.
 
 A **toggle** is an extra a rig wears on its own, independent of the mood. At most 32; rigs only.
 

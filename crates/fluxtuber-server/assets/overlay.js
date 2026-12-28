@@ -357,7 +357,9 @@ function animate(view, id, now) {
         && shows(p.mic, !muted) && shows(p.sound, !deafened) && shows(p.scream, screaming)
         && ftMouths.shows(p, vowel, screaming) && !(view.hidden && view.hidden.has(p.id));
       const looked = ftFace.partLook(p.look, lookAt);
-      let lx = (p.x || 0) + (looked ? looked.dx : 0), ly = (p.y || 0) + (looked ? looked.dy : 0);
+      const nudge = (view.moves && view.moves.get(p.id)) || null;
+      let lx = (p.x || 0) + (looked ? looked.dx : 0) + (nudge ? nudge.dx || 0 : 0);
+      let ly = (p.y || 0) + (looked ? looked.dy : 0) + (nudge ? nudge.dy || 0 : 0);
       if (p.hop) ly -= ftMotion.hopAt(p.hop, sinceTalk) * (p.hop.height_px || 0);
       if (p.wobble) {
         lx += p.wobble.x_amp * Math.sin(2 * Math.PI * p.wobble.x_freq * seconds);
@@ -366,7 +368,7 @@ function animate(view, id, now) {
       const rad = (angle * Math.PI) / 180;
       x += scale * (lx * Math.cos(rad) - ly * Math.sin(rad));
       y += scale * (lx * Math.sin(rad) + ly * Math.cos(rad));
-      angle += (p.rotation_deg || 0) + (p.spin ? ((p.spin.deg_per_s || 0) * seconds) % 360 : 0) + (looked ? looked.turn : 0);
+      angle += (p.rotation_deg || 0) + (p.spin ? ((p.spin.deg_per_s || 0) * seconds) % 360 : 0) + (looked ? looked.turn : 0) + (nudge ? nudge.turn_deg || 0 : 0);
       scale *= (p.scale ?? 1) * ftMotion.breath(p.breathe, seconds);
       if (p.drag && view.trails) {
         // Where the part would be on screen, in canvas pixels, with the whole avatar's move.

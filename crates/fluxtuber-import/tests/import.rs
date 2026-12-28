@@ -82,6 +82,18 @@ fn remix_details() {
     let bounce = fx.bounce_on_talk.expect("fixture should load");
     assert_eq!((bounce.height_px, bounce.duration_ms), (20.0, 400));
     assert_eq!(fx.dim_when_silent, Some(0.4));
+    // The body's second state puts it back at the origin, unturned: state-2 moves it there.
+    // Its other size and draw order in that state do not come along, which is reported.
+    let state = archive
+        .manifest
+        .expressions
+        .iter()
+        .find(|e| e.name == "state-2")
+        .expect("the second state");
+    let nudge = state.moves.get(&named("Body").id).expect("the body moves");
+    assert_eq!((nudge.dx, nudge.dy), (-8.0, -30.0), "position plus offset");
+    assert!((f64::from(nudge.turn_deg) + 0.3_f64.to_degrees()).abs() < 0.01);
+    assert_eq!(state.moves.len(), 1, "only the body moves");
     assert!(
         imported
             .warnings

@@ -48,6 +48,7 @@ const manifest = {
   expressions: [
     { name: "sad", parts: { smile: "images/frown.png" }, show: ["tears"] },
     { name: "sleepy", hide: ["smile"] },
+    { name: "wave", moves: { body: { dx: 10, dy: -5, turn_deg: 30 } } },
   ],
   toggles: [
     { name: "glasses", parts: ["glasses"], on: true },
@@ -92,6 +93,15 @@ say("worn part waits for the costume", loads.splice(0), []);
 view.costume = null;
 ftExpressions.apply(view, view.mood);
 say("after the costume the mood picture comes back", loads.splice(0), ["smile=/a/images/smile.png"]);
+
+// A mood that moves a part: the body goes 10 right, 5 up and turns 30 degrees, and back.
+const bodyAt = () => view.parts[0].img.style.transform.split(" scale")[0];
+ftExpressions.apply(view, { expression: "wave" });
+animate(view, "1", 30);
+say("wave moves and turns the body", bodyAt(), "translate(10px, -5px) rotate(30deg)");
+ftExpressions.apply(view, {});
+animate(view, "1", 40);
+say("as drawn puts it back", bodyAt(), "translate(0px, 0px) rotate(0deg)");
 
 // A frames avatar shows its mood's pictures, but its own muted picture still wins.
 const frames = {};

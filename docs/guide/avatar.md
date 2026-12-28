@@ -139,7 +139,8 @@ its own: glasses, a cap, a crown. Only avatars made of parts have toggles.
 Switch expressions and toggles on the Avatars page next to the person: "Expression" and the
 boxes under it. OBS shows the change at once. A viewer reward can switch them too, even for a few
 seconds ([rewards guide](rewards.md)). A PNGTuber Remix avatar with several states comes with
-expressions `state-2`, `state-3`… that show and hide the same parts as the states in Remix; a
+expressions `state-2`, `state-3`… that show and hide the same parts as the states in Remix,
+and put parts where those states put them; a
 PNGTuber Plus save comes with `costume-2`, `costume-3`… for its costumes. RahiTuber states
 keep their names: a state that only puts on hidden layers (glasses, a hat) becomes a toggle, any
 other an expression. Sprite sheets from all three programs (several frames of one part drawn

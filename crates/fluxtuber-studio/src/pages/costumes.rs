@@ -135,7 +135,7 @@ fn saved_list<'a>(c: &'a Costumes, app: &'a App) -> Element<'a, Message> {
             .or_else(|| e.parts.values().next().cloned())
             .and_then(|path| c.thumbs.get(&path));
         let shown = e.label.clone().unwrap_or_else(|| e.name.clone());
-        let changed: usize = e.parts.len() + e.hide.len() + e.show.len();
+        let changed: usize = e.parts.len() + e.hide.len() + e.show.len() + e.moves.len();
         let what = if e.frames.is_some() {
             t!("costumes-whole")
         } else {

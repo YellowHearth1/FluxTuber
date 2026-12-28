@@ -19,7 +19,7 @@ const ftExpressions = (() => {
     return name ? (manifest.expressions || []).find((e) => e.name === name) || null : null;
   }
 
-  // Which rig parts are hidden and which pictures are swapped.
+  // Which rig parts are hidden, which pictures are swapped and which parts the mood moves.
   function shown(manifest, mood) {
     const active = expressionOf(manifest, mood);
     const on = togglesOf(manifest, mood);
@@ -36,7 +36,11 @@ const ftExpressions = (() => {
       if (!on.has(t.name)) continue;
       for (const id of t.parts) if (!(active && (active.hide || []).includes(id))) hidden.delete(id);
     }
-    return { hidden, swaps: active ? { ...(active.parts || {}) } : {} };
+    return {
+      hidden,
+      swaps: active ? { ...(active.parts || {}) } : {},
+      moves: new Map(Object.entries((active && active.moves) || {})),
+    };
   }
 
   // Shows a mood on an avatar built by overlay.js. `url(path)` builds a picture address and
@@ -70,8 +74,9 @@ const ftExpressions = (() => {
       view.moodFrames = imgs;
       return;
     }
-    const { hidden, swaps } = shown(manifest, view.mood);
+    const { hidden, swaps, moves } = shown(manifest, view.mood);
     view.hidden = hidden;
+    view.moves = moves;
     const worn = view.costume ? view.costume.saved : null;
     for (const entry of view.parts) {
       if (!entry.img) continue;

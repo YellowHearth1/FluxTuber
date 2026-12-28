@@ -89,6 +89,34 @@ fn expressions_hide_parts_with_children_and_swap_pictures() {
 }
 
 #[test]
+fn an_expression_moves_a_part_and_its_children() {
+    let m = rig(serde_json::json!([
+        { "id": "arm", "image": "images/arm.png", "x": 100, "y": 50 },
+        { "id": "hand", "image": "images/hand.png", "parent": "arm", "x": 20 }
+    ]));
+    let AvatarBody::Rig(r) = &m.avatar else {
+        panic!("rig");
+    };
+    let mut shown = Shown::default();
+    shown.moves.insert(
+        "arm".to_owned(),
+        fluxtuber_format::expression::Nudge {
+            dx: 10.0,
+            dy: -30.0,
+            turn_deg: 90.0,
+        },
+    );
+    let placed = pose_shown(&r.parts, Look::REST, None, &shown);
+    let at = |id: &str| {
+        let p = placed.iter().find(|p| p.id == id).expect(id);
+        (p.x.round(), p.y.round(), p.angle_deg.round())
+    };
+    assert_eq!(at("arm"), (110.0, 20.0, 90.0));
+    // The hand, 20 along the arm, is now 20 below it, as the arm turned a quarter round.
+    assert_eq!(at("hand"), (110.0, 40.0, 90.0));
+}
+
+#[test]
 fn a_scream_mouth_takes_the_place_of_the_talking_mouth() {
     let m = rig(serde_json::json!([
         { "id": "talk", "image": "images/talk.png", "mouth": "open" },
