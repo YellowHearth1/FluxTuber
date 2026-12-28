@@ -101,9 +101,10 @@ no domain.
   one button can also step round all the expressions or a group of toggles.
 - An OBS overlay with bounce, dimming, blinking and wobbling, sharp pixel art, parts that stay
   put while the avatar jumps, a jump when the expression changes, a squash on every blink,
-  sprite sheets, tints, parts that go round the rainbow, parts that trail behind like hair and
-  parts clipped to the picture under them. The link can put the avatars at the
-  left, in the middle or at the right, label them with names, cross-fade pictures, start GIFs
+  sprite sheets, tints, parts that go round the rainbow, parts that trail behind like hair, tails
+  that bend, swing and wag, and parts clipped to the picture under them. The link can put the
+  avatars at the left, in the middle or at the right, or each person in a place of their own
+  dragged on a picture of the scene, label them with names, cross-fade pictures, start GIFs
   from the first frame and leave someone out ([guide](docs/guide/obs.md)).
 - A **microphone page** for streaming without Fluxer voice: the avatar talks when the browser
   hears your microphone, can jump once, again and again, or higher when you are louder, and
@@ -118,7 +119,8 @@ no domain.
 - A **settings window** (`fluxtuber-studio`, Rust + iced) in Ukrainian and English, with a simple
   step-by-step mode for beginners and a manual mode: the Fluxer bot, friends and avatars, the OBS
   link, rewards and a drawing guide. It also has the reward rule editor, the effects editor,
-  building an avatar from pictures and arranging parts with the mouse.
+  building an avatar from pictures and arranging parts with the mouse, and a check of what
+  works on this computer, with a report to copy.
 - A **room for friends**: friends come in with an invite link through a public door (your own
   Caddy, a VPS or a tunnel), sign in with Fluxer and talk into their microphone right in the
   browser. You decide who comes in ([guide](docs/guide/room.md)).
@@ -127,11 +129,12 @@ no domain.
   effects. With no domain too: a link by key connects the computers directly or through a relay
   (n0's public one or your own).
 - The **control deck** («Пульт»): a tile for each expression, toggle, effect and the microphone,
-  with a key combination you set. On X11 the keys also work while another window is in front; on
-  Wayland a tile gives a command for the desktop's hotkeys.
+  with a key combination you set. The keys also work while another window is in front: on X11, and on
+  Wayland through the desktop's portal (KDE, GNOME 48 and later, Hyprland); elsewhere a tile
+  gives a command for the desktop's own hotkeys.
 - **Camera**: FluxTuber follows your face itself with OpenSeeFace's models, or OpenSeeFace
-  beside it does (OBS's virtual camera included either way), and the avatar blinks, opens its mouth and leans with your head. Parts with a "look" follow you or the mouse
-  pointer.
+  beside it does (OBS's virtual camera included either way), and the avatar blinks, opens its mouth and leans with your head. Parts with a "look" follow your head, your eyes or
+  the mouse pointer.
 - **The microphone inside the program**, with no browser page, and built-in effect sounds under
   a free licence.
 - Two example avatars, so you see it working before you draw anything.
