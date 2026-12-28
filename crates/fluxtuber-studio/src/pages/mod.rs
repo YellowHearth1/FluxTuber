@@ -27,6 +27,7 @@ mod room;
 mod rule_editor;
 mod rule_mood;
 mod rule_trigger;
+mod scenes;
 mod settings;
 mod start;
 mod voice;

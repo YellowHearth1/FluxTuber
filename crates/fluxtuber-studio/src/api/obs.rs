@@ -6,6 +6,16 @@ use crate::prefs::ObsOptions;
 impl Client {
     /// The OBS link with the voice key and the chosen options.
     pub fn obs_url(&self, voice_key: &str, options: ObsOptions) -> String {
+        self.obs_url_with(voice_key, options, None)
+    }
+
+    /// The same, with people standing where a scene layout puts them.
+    pub fn obs_url_with(
+        &self,
+        voice_key: &str,
+        options: ObsOptions,
+        layout: Option<&str>,
+    ) -> String {
         let mut query = Vec::new();
         if !voice_key.is_empty() {
             query.push(format!("voice={voice_key}"));
@@ -38,6 +48,9 @@ impl Client {
         }
         if let Some(room) = options.room.query() {
             query.push(format!("room={room}"));
+        }
+        if let Some(name) = layout.filter(|n| super::scenes::valid_name(n)) {
+            query.push(format!("layout={name}"));
         }
         if query.is_empty() {
             format!("{}/overlay", self.base)

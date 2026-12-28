@@ -122,12 +122,12 @@ A friend wants to pick an avatar once and appear on every streamer's stream. Opt
 | Per-scene overlay links (`?only=`, `?size=`, `?gap=`, `?all=`, `?marks=`, `?pictures=`) | One OBS scene per friend or layout | **now** |
 | Avatar editor at `/editor` (`assets/editor*.js`): pictures or full-canvas layers, roles guessed from file names, live preview, save or download | R18, beginners need no other program | **now** |
 | Guides in `docs/guide/` (avatar, OBS, rewards), Ukrainian and English | R17 | **now** |
-| First-run wizard (language, mode, Fluxer bot, OBS link) | Few clicks for beginners | next, in the settings app (§9) |
+| First-run wizard (language, mode, Fluxer bot, OBS link) | Few clicks for beginners | done: the studio's start page asks how you stream and ticks each step itself |
 | Pick friends from the voice channel / member list | R23 | done (2026-12-27), not tried with the real Fluxer |
-| Drag avatars into place on a preview of the scene; saved layouts | Positions per scene | next |
-| Export / import of all settings as one backup file | Moving to a new computer | next |
-| Undo for deletions | Beginners make mistakes | next |
-| Redeem rate limits, cooldowns, a "stop all effects" button | Raids and spam | **now** (per-viewer limits: later) |
+| Drag avatars into place on a preview of the scene; saved layouts | Positions per scene | done (2026-12-28): layouts on the OBS page, `?layout=` in the link |
+| Export / import of all settings as one backup file | Moving to a new computer | done (2026-12-23), without passwords or keys |
+| Undo for deletions | Beginners make mistakes | done for people, reward rules and avatars (2026-12-22) |
+| Redeem rate limits, cooldowns, a "stop all effects" button | Raids and spam | **now**, per-viewer cooldowns too |
 | Offline behaviour: keep the last state, show a quiet "Fluxer is unreachable" note on the control page only | Fluxer outages must not break the stream | with the Fluxer bot |
 | Log of who joined, approvals, bans (moderated mode) | Moderation | with open mode |
 | Sign-in sessions, CSRF tokens, HTTPS-only cookies, per-account rate limits | Open mode safety | with open mode |

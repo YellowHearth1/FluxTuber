@@ -24,6 +24,7 @@ mod preview;
 mod room;
 mod roster;
 mod rules;
+mod scenes;
 mod settings;
 mod shrink;
 mod subs;
@@ -73,6 +74,7 @@ pub use roster::RosterMsg;
 pub use rules::{
     MoodKind, Note, Open, Problem, RulesMsg, TargetKind, TriggerKind, mood_name, problem,
 };
+pub use scenes::ScenesMsg;
 pub use settings::SettingsMsg;
 pub use wizard::{Step as WizardStep, Wizard, WizardMsg};
 
@@ -124,6 +126,7 @@ pub struct App {
     pub(crate) room: room::Form,
     pub(crate) local_mic: local_mic::Form,
     pub(crate) deck: deck::Form,
+    pub(crate) scenes: scenes::Form,
     pub(crate) face: face::Form,
     pub(crate) join: join::Form,
     pub(crate) collab: collab::Form,
@@ -186,6 +189,8 @@ pub enum Message {
     LocalMic(LocalMicMsg),
     /// «Пульт».
     Deck(DeckMsg),
+    /// Scene layouts on the OBS page.
+    Scenes(ScenesMsg),
     /// «Камера».
     Face(FaceMsg),
     /// Joining a friend's room from the program.
@@ -271,6 +276,7 @@ impl App {
             room: room::Form::default(),
             local_mic: local_mic::Form::default(),
             deck: deck::Form::default(),
+            scenes: scenes::Form::default(),
             face: face::Form::default(),
             join: join::Form::default(),
             collab: collab::Form::default(),
@@ -416,6 +422,7 @@ impl App {
             Message::Room(m) => self.update_room(m),
             Message::LocalMic(m) => self.update_local_mic(m),
             Message::Deck(m) => self.update_deck(m),
+            Message::Scenes(m) => self.update_scenes(m),
             Message::Face(m) => self.update_face(m),
             Message::Join(m) => self.update_join(m),
             Message::Collab(m) => self.update_collab(m),
@@ -480,7 +487,14 @@ impl App {
                 let Some(data) = &self.data else {
                     return Task::none();
                 };
-                let link = self.client.obs_url(&data.fluxer.voice_key, self.prefs.obs);
+                let layout = self
+                    .prefs
+                    .obs_layout
+                    .as_deref()
+                    .filter(|n| data.layouts.contains_key(*n));
+                let link = self
+                    .client
+                    .obs_url_with(&data.fluxer.voice_key, self.prefs.obs, layout);
                 self.prefs.obs_link_copied = true;
                 self.prefs.save();
                 self.notice = Some(t!("notice-copied"));

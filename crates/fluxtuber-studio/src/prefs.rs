@@ -61,6 +61,9 @@ pub struct Prefs {
     /// The streamer copied the OBS link at least once.
     #[serde(default)]
     pub obs_link_copied: bool,
+    /// The scene layout the copied OBS link uses (`layout=…`), if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub obs_layout: Option<String>,
     /// Choices that go into the OBS link.
     #[serde(default)]
     pub obs: ObsOptions,
@@ -232,6 +235,7 @@ impl Default for Prefs {
             mode: Mode::default(),
             server: default_server(),
             obs_link_copied: false,
+            obs_layout: None,
             obs: ObsOptions::default(),
             way: Way::default(),
             keys: crate::deck::Keys::default(),

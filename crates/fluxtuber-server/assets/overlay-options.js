@@ -7,6 +7,8 @@
 //   ?marks=1      put a small mark on people who muted their microphone or turned sound off
 //   ?pictures=0   do not show the Fluxer profile picture of people in voice who are not on the list
 //   ?room=local   only this room's own people; ?room=linked only people from linked rooms
+//   ?layout=duo   people stand where the layout "duo" puts them (the studio's OBS page);
+//                 anyone it does not place stands in the row
 "use strict";
 
 const params = new URLSearchParams(location.search);
@@ -20,6 +22,7 @@ const SHOW_NAMES = params.get("names") !== "0";
 const SHOW_ALL = params.get("all") === "1";
 const MARKS = params.get("marks") === "1";
 const PICTURES = params.get("pictures") !== "0";
+const LAYOUT = /^[a-z0-9][a-z0-9-]{0,31}$/.test(params.get("layout") || "") ? params.get("layout") : null;
 const ROOM = ["local", "linked"].includes(params.get("room")) ? params.get("room") : "all";
 // Language of effect texts: ?lang=uk or ?lang=en, else the browser's own.
 const LANG = (params.get("lang") || navigator.language || "en").toLowerCase().startsWith("uk") ? "uk" : "en";

@@ -131,3 +131,18 @@ fn reads_recent_rewards() {
         }
     );
 }
+
+#[test]
+fn the_obs_link_carries_a_layout_with_a_name_that_fits_an_address() {
+    let c = Client::new("http://127.0.0.1:7878");
+    let plain = ObsOptions::default();
+    assert_eq!(
+        c.obs_url_with("", plain, Some("duo")),
+        "http://127.0.0.1:7878/overlay?layout=duo"
+    );
+    assert_eq!(
+        c.obs_url_with("ab12", plain, Some("../x")),
+        "http://127.0.0.1:7878/overlay?voice=ab12"
+    );
+    assert_eq!(c.obs_url_with("", plain, None), c.obs_url("", plain));
+}

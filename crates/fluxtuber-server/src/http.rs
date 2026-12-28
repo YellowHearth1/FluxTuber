@@ -107,6 +107,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::face_http::routes())
         .merge(crate::member_link_http::routes())
         .merge(crate::federation_http::routes())
+        .merge(crate::scenes_http::routes())
         .layer(DefaultBodyLimit::max(
             fluxtuber_format::archive::MAX_ARCHIVE_BYTES,
         ))
@@ -224,6 +225,7 @@ async fn get_state(State(state): State<Arc<AppState>>) -> Response {
         "presence": state.hub.presence(),
         "moods": state.hub.moods_now(),
         "mic_pages": state.hub.mic_pages(),
+        "layouts": lib.scenes(),
     }))
     .into_response()
 }

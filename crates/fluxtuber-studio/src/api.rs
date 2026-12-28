@@ -280,6 +280,8 @@ pub struct Snapshot {
     pub collab: CollabView,
     /// People linked rooms show on this stream now.
     pub linked_people: Vec<LinkedPerson>,
+    /// Scene layouts by name.
+    pub layouts: std::collections::BTreeMap<String, Layout>,
 }
 
 /// Talks to one server. Cheap to clone.
@@ -303,6 +305,8 @@ struct StateReply {
     mic_pages: usize,
     #[serde(default)]
     speaking: Vec<String>,
+    #[serde(default)]
+    layouts: std::collections::BTreeMap<String, Layout>,
 }
 
 /// A person on `/api/state`: this server's own, or from a linked room when `via` names it.
@@ -467,6 +471,7 @@ impl Client {
             moods: state.moods,
             mic_pages: state.mic_pages,
             speaking: state.speaking,
+            layouts: state.layouts,
             avatars: avatars?,
             fluxer: fluxer?,
             rewards: rewards?,
@@ -572,6 +577,7 @@ mod moods;
 mod obs;
 mod rewards;
 mod room;
+mod scenes;
 
 pub use collab::{CollabView, LinkView, P2pMode, P2pSettings, RoomLook};
 pub use community::{Community, Members};
@@ -584,6 +590,7 @@ pub use rewards::{Platform, RewardLog, RewardOutcome, Rewards};
 pub use room::{
     DeviceView, Guest, InviteChoice, InviteView, PersonAction, Review, RoomSettings, RoomView,
 };
+pub use scenes::{Layout, Place, SIZES as PLACE_SIZES, name_from as layout_name_from};
 
 #[cfg(test)]
 mod tests;

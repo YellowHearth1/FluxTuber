@@ -16,6 +16,9 @@ const BLINK_JITTER = 0.5;
 const stage = document.getElementById("stage");
 stage.style.justifyContent = ALIGN;
 stage.style.gap = `${GAP}px`;
+// With a layout the stage takes the whole page, so a place is a share of the scene.
+if (LAYOUT) stage.style.top = "0";
+let layout = null; // ?layout=: fluxer id -> { x, y, size }, once read
 const manifests = new Map(); // avatar id -> manifest
 // avatar id -> its version from the server, put into picture addresses: a page keeps every
 // picture it has shown by its address, so a changed avatar needs new addresses.
@@ -437,6 +440,7 @@ function frame(now) {
 
 async function reloadRoster() {
   const state = await (await fetch("/api/state")).json();
+  if (LAYOUT) layout = (state.layouts || {})[LAYOUT] || {};
   speaking = new Set(state.speaking);
   readPresence(state.presence);
   for (const [k, v] of keyedPictures) previousKeyedPictures.set(k, v);
@@ -517,9 +521,14 @@ function showPresent() {
   const same = before.length === after.length && after.every((view, i) => view === before[i]);
   shown = next;
   if (!same || stage.childElementCount !== after.length) {
-    stage.replaceChildren(...after.map((v) => v.root));
+    stage.replaceChildren(...[...next].map(([id, v]) => standIn(id, v)));
   }
   wake();
+}
+
+// What goes on stage for one person: their avatar, or its box on the layout (layout.js).
+function standIn(id, view) {
+  return ftLayout.standIn(view, layout && layout[id]);
 }
 
 function connect() {

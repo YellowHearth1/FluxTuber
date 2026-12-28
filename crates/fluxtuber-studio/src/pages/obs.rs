@@ -155,6 +155,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
             c
         ),
         widgets::step(3, listening, t!("obs-step-check"), status, c),
+        super::scenes::part(app, data),
         widgets::card(
             column![
                 widgets::body(t!("obs-mic-title")),

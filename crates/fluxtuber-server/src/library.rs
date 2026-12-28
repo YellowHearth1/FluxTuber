@@ -5,6 +5,7 @@
 //! ```text
 //! avatars/<id>.fluxtuber   one file per avatar
 //! roster.json              who appears on stream, with which avatar
+//! scenes.json              where people stand on scenes with a layout (library/scenes.rs)
 //! ```
 //!
 //! Two example avatars are built into the program so a beginner sees something working before
@@ -21,6 +22,7 @@ use thiserror::Error;
 use tracing::warn;
 
 mod guests;
+pub mod scenes;
 mod wardrobe;
 pub use wardrobe::{MAX_WARDROBE, next_avatar};
 
@@ -165,6 +167,7 @@ pub struct Library {
     dir: PathBuf,
     avatars: BTreeMap<String, Arc<AvatarArchive>>,
     roster: Vec<Participant>,
+    scenes: scenes::Scenes,
 }
 
 /// Checks a Fluxer user ID in its stored form: a snowflake (`123`, someone on the home
@@ -253,6 +256,7 @@ impl Library {
             dir: dir.to_owned(),
             avatars,
             roster,
+            scenes: scenes::load(dir),
         })
     }
 

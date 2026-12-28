@@ -98,6 +98,18 @@ one after a `?`, for example `/overlay?size=360`.
 | `&gif=once` | the same, but they play once and stay on their last frame |
 | `&room=local` | when your room is linked with another for a collab: only your own people (`linked` for only theirs) |
 | `&align=left` | the row of avatars at the left (`right` at the right; the middle by default) |
+| `&layout=duo` | people stand where the layout `duo` puts them (see below); anyone it does not place stands in the row |
+
+## People in their own places
+
+Instead of one row at the bottom, each person can stand in a place of their own, for example one
+friend at each side of a game. On the "OBS" page, under "Arrange on the scene", make a layout
+with a name in Latin letters, drag each person into place on the 16:9 picture of the scene and
+turn the mouse wheel over them to make them bigger or smaller, then press "Save". Tick "The OBS
+link puts people as in …" and copy the link again; it now ends with `&layout=` and the name. A
+change to the layout shows in OBS at once, without a new link. Sizes count from the avatar
+height in the link (`size`, 240 by default) on a 1920 × 1080 source. People from a linked room
+stand in the row for now.
 
 ## When FluxTuber runs on another computer
 

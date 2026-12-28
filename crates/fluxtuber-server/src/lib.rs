@@ -42,4 +42,5 @@ pub mod redeems;
 pub mod redeems_http;
 pub mod room;
 pub mod room_http;
+pub mod scenes_http;
 pub mod store;
