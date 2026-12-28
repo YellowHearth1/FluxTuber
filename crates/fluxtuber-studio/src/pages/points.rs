@@ -280,10 +280,19 @@ impl canvas::Program<Message> for Pictures<'_> {
                     .as_deref()
                     .and_then(|id| by_id.get(id))
                     .and_then(|p| Some((*p, self.pictures.get(&p.image)?)));
-                let drawn = match clip_to {
-                    Some((under_at, under)) => picture.drawn_clipped(placed, under, under_at),
-                    None => picture.drawn_tinted(placed.flip_x, placed.flip_y, placed.tint),
-                };
+                // A part that bends is drawn bent, on a box with room to swing round its pivot.
+                let (drawn, (left, top, width, height)) =
+                    match (picture.drawn_bent(placed), clip_to) {
+                        (Some(bent), _) => (bent.handle, bent.area),
+                        (None, Some((under_at, under))) => (
+                            picture.drawn_clipped(placed, under, under_at),
+                            (0.0, 0.0, picture.width, picture.height),
+                        ),
+                        (None, None) => (
+                            picture.drawn_tinted(placed.flip_x, placed.flip_y, placed.tint),
+                            (0.0, 0.0, picture.width, picture.height),
+                        ),
+                    };
                 f.with_save(|f| {
                     f.translate(Vector::new(placed.x, placed.y));
                     f.rotate(placed.angle_deg.to_radians());
@@ -294,8 +303,8 @@ impl canvas::Program<Message> for Pictures<'_> {
                     }
                     f.draw_image(
                         Rectangle::new(
-                            iced::Point::new(-placed.pivot_x, -placed.pivot_y),
-                            Size::new(picture.width, picture.height),
+                            iced::Point::new(left - placed.pivot_x, top - placed.pivot_y),
+                            Size::new(width, height),
                         ),
                         // A mirrored part flips around its own centre, as the overlay draws it.
                         canvas::Image::new(drawn)

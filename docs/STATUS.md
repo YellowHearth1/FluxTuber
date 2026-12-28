@@ -142,7 +142,7 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   tinted or go round the rainbow, and sprite sheets play, from the start each time a part appears if wanted (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).
   Parts trail behind, stretch, turn and spring, and mouths can be drawn for the vowels a, i, u,
   e, o, which the microphone page hears. Parts can be knocked back when a thrown effect hits, and tails, hair and
-  ropes bend, sag and wag in OBS.
+  ropes bend, sag and wag in OBS (the window shows the curl, sag and wag too).
 - Viewers on everyone's avatar (an effect can already move one part, and a rule can limit each
   viewer), rooms with guests' own microphones, physics, a full editor.
 

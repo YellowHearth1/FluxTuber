@@ -1,5 +1,5 @@
 //! Whether the chosen part bends along its length, like a tail, hair or a rope, and how it
-//! swings, sags and wags. The window shows it straight; OBS bends it.
+//! swings, sags and wags. The window draws its curl, sag and wag (app/bend.rs); its swing as the avatar moves is the overlay's.
 
 use fluxtuber_format::Part;
 use fluxtuber_format::manifest::MAX_BEND_DEG;

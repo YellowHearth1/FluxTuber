@@ -2,6 +2,7 @@
 //! screens in `pages/`.
 
 mod arrange;
+pub(crate) mod bend;
 mod chroma;
 mod clip;
 mod collab;

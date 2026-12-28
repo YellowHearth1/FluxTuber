@@ -196,6 +196,8 @@ mod tests {
             ignores_bounce: false,
             tint: None,
             clip_parent: None,
+            bend: None,
+            wag_step: 0,
         }
     }
 

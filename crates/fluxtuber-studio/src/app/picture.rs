@@ -31,6 +31,8 @@ pub struct Picture {
     tinted: Arc<Mutex<Vec<(Tinted, Handle)>>>,
     /// Copies clipped to a parent's picture, made the first time they are drawn that way.
     clipped: Arc<Mutex<super::clip::Made>>,
+    /// Bent copies, made the first time a part bends that way.
+    bent: Arc<Mutex<Vec<(BentKey, Bent)>>>,
     /// The sprite sheet the picture was decoded as one frame of, if any.
     pub sheet: Option<Sheet>,
     /// Width and height of the whole file, before a sheet's frame was cut out.
@@ -39,6 +41,20 @@ pub struct Picture {
 
 /// Which tinted copy: mirrored left to right, upside down, and the colour.
 type Tinted = (bool, bool, [u8; 3]);
+
+/// Which bent copy: mirroring, tint, pivot, the bend's numbers, which way is down (in whole
+/// degrees) and the step of the wag.
+type BentKey = (bool, bool, Option<[u8; 3]>, [u32; 2], String, i32, u8);
+
+/// Bent copies kept per picture: a whole wag, and a few more for parts turned another way.
+const BENT_KEPT: usize = super::bend::WAG_STEPS as usize + 4;
+
+/// A bent copy and where it is drawn, in picture units: left, top, width and height.
+#[derive(Debug, Clone)]
+pub struct Bent {
+    pub handle: Handle,
+    pub area: (f32, f32, f32, f32),
+}
 
 /// Which pixels are drawn, on a coarse grid.
 #[derive(Debug, Clone, Default)]
@@ -112,6 +128,67 @@ impl Picture {
             return own;
         };
         made.get_or_make(key, || super::clip::clipped(&own, under, &map))
+    }
+
+    /// The picture of a part that bends (`bend`), bent the way it rests or, in the live
+    /// preview, at its step of its wag. The bend is worked out on the picture as drawn and then
+    /// mirrored, as the overlay mirrors the bent canvas.
+    pub fn drawn_bent(&self, at: &Placed) -> Option<Bent> {
+        let bend = at.bend?;
+        // "Down" in the picture's own pixels, as bend.js takes it from the part's angle.
+        let down_deg = (90.0 - at.angle_deg).round() as i32;
+        let key = (
+            at.flip_x,
+            at.flip_y,
+            at.tint,
+            [at.pivot_x.to_bits(), at.pivot_y.to_bits()],
+            format!("{bend:?}"),
+            down_deg,
+            at.wag_step,
+        );
+        let mut made = self.bent.lock().ok()?;
+        if let Some(i) = made.iter().position(|(k, _)| *k == key) {
+            let found = made.remove(i);
+            let copy = found.1.clone();
+            made.push(found);
+            return Some(copy);
+        }
+        let shape = super::bend::Shape::new(
+            self.width,
+            self.height,
+            (at.pivot_x, at.pivot_y),
+            bend.segments,
+        );
+        let down = (down_deg as f32).to_radians();
+        let chains = super::bend::wagging(&shape, &bend, down);
+        let chain = chains.get(usize::from(at.wag_step)).or(chains.first())?;
+        let source = self.drawn_tinted(false, false, at.tint);
+        let (handle, (left, top, w, h)) =
+            super::bend::bent(&source, (self.width, self.height), &shape, chain)?;
+        // Mirrored around the picture's own centre, the box lands on the other side of it.
+        let area = (
+            if at.flip_x {
+                self.width - left - w
+            } else {
+                left
+            },
+            if at.flip_y {
+                self.height - top - h
+            } else {
+                top
+            },
+            w,
+            h,
+        );
+        let copy = Bent {
+            handle: mirror(&handle, at.flip_x, at.flip_y),
+            area,
+        };
+        if made.len() >= BENT_KEPT {
+            made.remove(0);
+        }
+        made.push((key, copy.clone()));
+        Some(copy)
     }
 
     /// Whether a part showing this picture, mirrored this way, is drawn at this point.
@@ -214,6 +291,7 @@ fn prepare(frame: DynamicImage, whole: (u32, u32), sheet: Option<Sheet>) -> Pict
         mirrored: Default::default(),
         tinted: Default::default(),
         clipped: Default::default(),
+        bent: Default::default(),
         sheet,
         whole,
     }
@@ -376,6 +454,7 @@ mod tests {
             mirrored: Default::default(),
             tinted: Default::default(),
             clipped: Default::default(),
+            bent: Default::default(),
             sheet: None,
             whole: (10, 10),
         };

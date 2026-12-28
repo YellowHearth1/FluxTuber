@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use fluxtuber_format::expression::Shown;
+use fluxtuber_format::manifest::Bend;
 use fluxtuber_format::{AvatarBody, Breathe, Hop, Manifest, Part, Visibility, Vowel};
 
 /// One picture of the avatar as shown.
@@ -39,6 +40,10 @@ pub struct Placed {
     /// Drawn only where this part's picture is (`clip`): the parent's id, when the parent has
     /// a picture that is not a sprite sheet.
     pub clip_parent: Option<String>,
+    /// Bends along its length (`bend`), when its picture is not a sprite sheet of several
+    /// frames, as the overlay bends it; and in the live preview, which step of its wag it is at.
+    pub bend: Option<Bend>,
+    pub wag_step: u8,
 }
 
 /// A moment of the live preview: how far into the sway clock, and how long ago speech started.
@@ -248,6 +253,8 @@ pub fn rest(manifest: &Manifest) -> Vec<Placed> {
             ignores_bounce: false,
             tint: None,
             clip_parent: None,
+            bend: None,
+            wag_step: 0,
         }],
         AvatarBody::Rig(rig) => pose(&rig.parts, Look::REST),
     }
@@ -298,6 +305,8 @@ pub fn pose_shown(parts: &[Part], look: Look, clock: Option<Clock>, shown: &Show
                 ignores_bounce: chain(part, &by_id).iter().any(|p| p.ignore_bounce),
                 tint: tint_at(part, clock),
                 clip_parent: clip_parent(part, &by_id),
+                bend: bend_of(part),
+                wag_step: wag_step(part, clock),
             })
         })
         .collect()
@@ -309,6 +318,22 @@ fn clip_parent(part: &Part, by_id: &HashMap<&str, &Part>) -> Option<String> {
     let parent = by_id.get(part.parent.as_deref()?)?;
     let sheet_of_many = parent.sheet.is_some_and(|s| s.columns * s.rows > 1);
     (part.clip && parent.image.is_some() && !sheet_of_many).then(|| parent.id.clone())
+}
+
+/// The bend the window draws: as the overlay, none for a sprite sheet of several frames.
+fn bend_of(part: &Part) -> Option<Bend> {
+    let sheet_of_many = part.sheet.is_some_and(|s| s.columns * s.rows > 1);
+    part.bend.filter(|b| b.is_valid() && !sheet_of_many)
+}
+
+/// Which of the preview's steps of a wag a wagging part is at; 0 standing still.
+fn wag_step(part: &Part, clock: Option<Clock>) -> u8 {
+    let (Some(wag), Some(c)) = (part.bend.and_then(|b| b.wag), clock) else {
+        return 0;
+    };
+    let swings = f64::from(c.seconds) * 1000.0 / f64::from(wag.period_ms.max(100));
+    let steps = f64::from(crate::app::bend::WAG_STEPS);
+    ((swings.fract() * steps).floor() as u8).min(crate::app::bend::WAG_STEPS - 1)
 }
 
 /// Steps of the rainbow the preview shows in one round: each step is one more coloured copy of
