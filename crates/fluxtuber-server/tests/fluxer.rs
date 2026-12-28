@@ -441,6 +441,26 @@ async fn one_overlay_gets_the_grant_and_reports_who_speaks() {
         next_speaking(&mut overlay).await,
         json!({"t": "speaking", "fluxer_user_id": STREAMER, "speaking": true})
     );
+    // The vowel the listening overlay hears reaches every overlay while the streamer speaks;
+    // one for someone who is not speaking is dropped.
+    send_json(
+        &mut first,
+        json!({"t": "vowel", "fluxer_user_id": "1234", "vowel": "o"}),
+    )
+    .await;
+    send_json(
+        &mut first,
+        json!({"t": "vowel", "fluxer_user_id": STREAMER, "vowel": "a"}),
+    )
+    .await;
+    let vowel = loop {
+        let event = next_json(&mut overlay).await;
+        if event["t"] == "vowel" {
+            break event;
+        }
+    };
+    assert_eq!(vowel["fluxer_user_id"], STREAMER);
+    assert_eq!(vowel["vowel"], "a");
 
     // When the listening overlay closes, the mouth closes and the waiting one takes over.
     first.close(None).await.expect("close");

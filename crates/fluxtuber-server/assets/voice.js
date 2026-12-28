@@ -3,7 +3,8 @@
 // Runs only when the overlay address has ?voice=<key> (the FluxTuber settings copy it into the
 // OBS address). The server hands this page the LiveKit grant of the FluxTuber bot; the page joins
 // the room with the official LiveKit client, never plays a sound, and reports LiveKit's
-// "active speakers" back. Every overlay then animates from the usual event stream.
+// "active speakers" back, and, where the channel is not end-to-end encrypted, the vowel each
+// speaker makes (voice-vowels.js). Every overlay then animates from the usual event stream.
 "use strict";
 
 (function () {
@@ -54,7 +55,11 @@
       if (id && id !== botId) next.add(id);
     }
     for (const id of next) {
-      if (!speakingNow.has(id)) send({ t: "speaking", fluxer_user_id: id, speaking: true });
+      if (speakingNow.has(id)) continue;
+      send({ t: "speaking", fluxer_user_id: id, speaking: true });
+      // The vowel heard so far goes along, as the server forgets it when someone stops.
+      const vowel = globalThis.ftVoiceVowels ? ftVoiceVowels.now(id) : null;
+      if (vowel) send({ t: "vowel", fluxer_user_id: id, vowel });
     }
     for (const id of speakingNow) {
       if (!next.has(id)) send({ t: "speaking", fluxer_user_id: id, speaking: false });
@@ -66,6 +71,7 @@
     const old = room;
     room = null;
     report([]);
+    if (globalThis.ftVoiceVowels) ftVoiceVowels.stopAll();
     if (old) await old.disconnect();
   }
 
@@ -87,6 +93,20 @@
     current.on(LK.RoomEvent.ActiveSpeakersChanged, (speakers) => {
       if (room === current) report(speakers);
     });
+    // Each person's sound, for the vowel their mouth shows; not for encrypted channels.
+    if (!grant.encrypted && globalThis.ftVoiceVowels) {
+      current.on(LK.RoomEvent.TrackSubscribed, (track, _publication, participant) => {
+        const id = fluxerId(participant);
+        if (room !== current || track.kind !== "audio" || !id || id === botId) return;
+        ftVoiceVowels.listen(id, track.mediaStreamTrack, (vowel) => {
+          if (room === current) send({ t: "vowel", fluxer_user_id: id, vowel });
+        });
+      });
+      current.on(LK.RoomEvent.TrackUnsubscribed, (track, _publication, participant) => {
+        const id = fluxerId(participant);
+        if (id && track.kind === "audio") ftVoiceVowels.forget(id);
+      });
+    }
     current.on(LK.RoomEvent.Disconnected, () => {
       if (room !== current) return;
       room = null;

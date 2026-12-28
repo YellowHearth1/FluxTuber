@@ -161,6 +161,12 @@ enum FromOverlay {
         fluxer_user_id: String,
         speaking: bool,
     },
+    /// The vowel a speaker makes now, heard in their sound; `None` for none.
+    Vowel {
+        fluxer_user_id: String,
+        #[serde(default)]
+        vowel: Option<fluxtuber_format::Vowel>,
+    },
     /// The LiveKit connection dropped; a fresh grant is needed.
     Regrant,
 }
@@ -264,6 +270,12 @@ async fn holding(socket: &mut WebSocket, state: &AppState, speaking: &mut BTreeS
                             speaking.remove(&fluxer_user_id);
                         }
                         state.hub.fluxer_says(&fluxer_user_id, now);
+                    }
+                    Ok(FromOverlay::Vowel { fluxer_user_id, vowel }) => {
+                        // Only for someone LiveKit says speaks now; the hub drops it otherwise.
+                        if speaking.contains(&fluxer_user_id) {
+                            state.hub.set_vowel(&fluxer_user_id, vowel);
+                        }
                     }
                     Ok(FromOverlay::Regrant) => state.fluxer.regrant(),
                     Err(_) => {}
