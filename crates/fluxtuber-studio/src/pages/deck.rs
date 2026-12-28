@@ -79,6 +79,14 @@ pub fn view(app: &App) -> Element<'_, Message> {
                 .on_toggle(|on| msg(DeckMsg::Portal(on))),
         );
     }
+    page = page.push(
+        checkbox(app.prefs.controllers)
+            .label(t!("deck-controllers"))
+            .on_toggle(|on| msg(DeckMsg::Controllers(on))),
+    );
+    if app.prefs.controllers {
+        page = page.push(widgets::muted(t!("deck-controllers-on"), c));
+    }
     page.into()
 }
 
@@ -108,7 +116,11 @@ fn line(app: &App, c: Colors) -> Element<'_, Message> {
     let (words, cancel) = match (&app.deck.listening, &app.deck.said) {
         (Some((_, action)), _) => (
             widgets::status(
-                t!("deck-listening", tile = app.tile_name(action)),
+                if app.prefs.controllers {
+                    t!("deck-listening-controllers", tile = app.tile_name(action))
+                } else {
+                    t!("deck-listening", tile = app.tile_name(action))
+                },
                 Tone::Wait,
                 c,
             ),

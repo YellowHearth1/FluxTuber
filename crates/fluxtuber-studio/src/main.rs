@@ -6,6 +6,7 @@ mod app;
 mod arrange;
 mod avatar_pose;
 mod checklist;
+mod controllers;
 mod costume_edit;
 mod deck;
 mod effect_template;

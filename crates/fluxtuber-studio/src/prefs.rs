@@ -81,6 +81,10 @@ pub struct Prefs {
     /// streamer first. Off until switched on, so no dialog comes unasked.
     #[serde(default)]
     pub keys_portal: bool,
+    /// Gamepad buttons and MIDI pads work the pult's tiles too. Off until switched on, as a
+    /// MIDI device read here is one other programs can not open at the same time.
+    #[serde(default)]
+    pub controllers: bool,
 }
 
 fn yes() -> bool {
@@ -241,6 +245,7 @@ impl Default for Prefs {
             keys: crate::deck::Keys::default(),
             keys_everywhere: true,
             keys_portal: false,
+            controllers: false,
         }
     }
 }

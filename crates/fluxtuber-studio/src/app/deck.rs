@@ -54,6 +54,10 @@ pub enum DeckMsg {
     Everywhere(bool),
     /// Offer the combinations to the desktop's portal on Wayland, or stop.
     Portal(bool),
+    /// Listen to gamepads and MIDI controllers, or stop.
+    Controllers(bool),
+    /// A gamepad button or a MIDI pad went down or up.
+    Controller(crate::global_keys::Heard),
     /// Copy the tile's command, for the desktop's own hotkeys.
     Copy(String, Action),
 }
@@ -138,6 +142,18 @@ impl App {
                 }
                 Task::none()
             }
+            DeckMsg::Controllers(on) => {
+                self.prefs.controllers = on;
+                self.prefs.save();
+                Task::none()
+            }
+            // A controller is heard while a tile waits too, so it can give the tile its input.
+            DeckMsg::Controller(Heard::Down(combo)) => match self.deck.listening.take() {
+                Some((person, action)) => self.bind(person, action, combo),
+                None => self.pressed(&combo),
+            },
+            DeckMsg::Controller(Heard::Up(key)) => self.key_up(&key),
+            DeckMsg::Controller(_) => Task::none(),
             DeckMsg::Copy(person, action) => {
                 let hold = (t!("hotkeys-mic-hold"), t!("hotkeys-mic-release"));
                 let command =

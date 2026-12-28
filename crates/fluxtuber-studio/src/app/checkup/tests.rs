@@ -13,7 +13,10 @@ fn with_the_server_off_only_this_computer_is_told() {
         ..Found::default()
     };
     let lines = lines(&found, None);
-    assert_eq!(tones(&lines), [Tone::Bad, Tone::Quiet, Tone::Good]);
+    assert_eq!(
+        tones(&lines),
+        [Tone::Bad, Tone::Quiet, Tone::Good, Tone::Quiet]
+    );
 }
 
 #[test]
@@ -68,15 +71,17 @@ fn every_part_is_looked_at_and_the_report_keeps_secrets_out() {
         face: Some(face),
         cameras: Some(2),
         overlay: true,
+        pads: 1,
         ..Found::default()
     };
     let shown = lines(&found, Some(&data));
-    // FluxTuber, desktop, keys, OBS, microphone, Fluxer, key link, camera, models.
+    // FluxTuber, desktop, keys, controllers, OBS, microphone, Fluxer, key link, camera, models.
     assert_eq!(
         tones(&shown),
         [
             Tone::Good,
             Tone::Quiet,
+            Tone::Good,
             Tone::Good,
             Tone::Good,
             Tone::Bad,

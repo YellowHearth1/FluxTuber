@@ -131,7 +131,8 @@ no domain.
 - The **control deck** («Пульт»): a tile for each expression, toggle, effect and the microphone,
   with a key combination you set. The keys also work while another window is in front: on X11, and on
   Wayland through the desktop's portal (KDE, GNOME 48 and later, Hyprland); elsewhere a tile
-  gives a command for the desktop's own hotkeys.
+  gives a command for the desktop's own hotkeys. Gamepad buttons and MIDI pads can work the
+  tiles too.
 - **Camera**: FluxTuber follows your face itself with OpenSeeFace's models, or OpenSeeFace
   beside it does (OBS's virtual camera included either way), and the avatar blinks, opens its mouth and leans with your head. Parts with a "look" follow your head, your eyes or
   the mouse pointer.

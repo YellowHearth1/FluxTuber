@@ -115,6 +115,9 @@ impl Combo {
 
 /// A key's name without the keyboard's prefixes: `KeyQ` is `Q`, `Numpad1` is `Num 1`.
 fn key_label(key: &str) -> String {
+    if let Some(named) = crate::controllers::label(key) {
+        return named;
+    }
     if let Some(rest) = key.strip_prefix("Key") {
         return rest.to_owned();
     }

@@ -65,6 +65,13 @@ impl App {
                 );
             }
         }
+        // Gamepads and MIDI controllers, on any desktop, also while a tile waits for its input.
+        if self.prefs.controllers {
+            subs.push(
+                Subscription::run_with((), crate::controllers::listen)
+                    .map(|h| Message::Deck(DeckMsg::Controller(h))),
+            );
+        }
         // The same on Wayland, through the desktop's portal, once the streamer switched it on.
         if self.prefs.keys_portal
             && self.deck.listening.is_none()

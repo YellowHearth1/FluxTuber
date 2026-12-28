@@ -51,7 +51,10 @@ pub fn goes_far(combo: &Combo) -> bool {
         || key.starts_with("Numpad")
         || key == "Pause"
         || key == "ScrollLock";
-    (combo.ctrl || combo.alt || combo.logo || own_key) && evdev(key).is_some()
+    // A gamepad's or a MIDI controller's input is heard on its own (crate::controllers).
+    (combo.ctrl || combo.alt || combo.logo || own_key)
+        && !crate::controllers::is_controller(key)
+        && evdev(key).is_some()
 }
 
 /// The Linux input code of a key, by the name the window toolkit gives it. X adds 8.

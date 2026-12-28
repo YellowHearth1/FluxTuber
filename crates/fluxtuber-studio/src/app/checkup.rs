@@ -27,6 +27,9 @@ pub struct Found {
     pub cameras: Option<usize>,
     /// The page for OBS opens.
     pub overlay: bool,
+    /// Gamepads and MIDI controllers plugged in.
+    pub pads: usize,
+    pub midi: usize,
 }
 
 /// One line of the checkup: what was looked at, how it went, and in a few words.
@@ -57,6 +60,12 @@ pub async fn look(client: Client) -> Found {
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
     let x11 =
         std::env::var_os("DISPLAY").is_some_and(|d| !d.is_empty()) && x11rb::connect(None).is_ok();
+    let found = crate::controllers::devices();
+    let count = |k| found.iter().filter(|(_, kind)| *kind == k).count();
+    let (pads, midi) = (
+        count(crate::controllers::Kind::Pad),
+        count(crate::controllers::Kind::Midi),
+    );
     let (server, portal, face, cameras, overlay) = futures_util::join!(
         client.health(),
         crate::portal_keys::version(),
@@ -73,6 +82,8 @@ pub async fn look(client: Client) -> Found {
         face: face.ok(),
         cameras: cameras.ok(),
         overlay,
+        pads,
+        midi,
     }
 }
 
@@ -119,6 +130,14 @@ pub fn lines(found: &Found, data: Option<&Snapshot>) -> Vec<Line> {
     };
     out.push(line(t!("pc-session"), Tone::Quiet, session));
     out.push(keys(found));
+    out.push(match (found.pads, found.midi) {
+        (0, 0) => line(t!("pc-controllers"), Tone::Quiet, t!("pc-controllers-none")),
+        (pads, midi) => line(
+            t!("pc-controllers"),
+            Tone::Good,
+            t!("pc-controllers-ok", pads = pads, midi = midi),
+        ),
+    });
     if found.server.is_none() {
         return out;
     }

@@ -69,6 +69,9 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
 - **Desktop portals.** The pult's combinations through the GlobalShortcuts portal on Wayland
   were tried against a pretend portal on a private session bus, and the window's «no portal»
   path on a bus without one; never with KDE Plasma, GNOME or Hyprland.
+- **Gamepads and MIDI controllers.** The pult heard buttons and notes from made-up device files
+  (a pipe in `/dev/input` and one in `/dev/snd`) and played the effects; never a real gamepad or
+  MIDI controller.
 - **Real OBS** and Firefox.
 - **The ways in for friends.** The Caddy, WireGuard, SSH tunnel and Cloudflare Tunnel setups in
   the guides follow the tools' own documentation but were never run on a real VPS or domain;

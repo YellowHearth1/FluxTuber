@@ -34,6 +34,16 @@ copied with the "Command" button under it on the "Control deck" page. "Hold to t
 commands: one for the key going down, one for it coming up (in sway, for example, the second
 goes into `bindsym --release`).
 
+A gamepad or a MIDI controller (a pad box or a keyboard with pads and knobs) can work the tiles
+too, on X11 and on Wayland alike and whichever window is in front: tick "Gamepad and MIDI
+controller buttons work the tiles too" under the tiles, press "Keys" under a tile and press the
+button, the pad or the key on the controller. A knob or a fader counts as pressed past half way,
+a stick or a d-pad once pushed most of the way. FluxTuber reads them from `/dev/input/js*` and
+`/dev/snd/midiC*D*`; if it hears nothing, see whether your user may read them (on most desktops
+the person at the computer may; otherwise the `input` group for a gamepad and `audio` for MIDI).
+While the box is ticked, another program may not be able to open the same MIDI controller, so
+untick it when you want it elsewhere. "Settings" → "Check this computer" says how many it found.
+
 All examples below use `curl` on the same computer as FluxTuber, at `http://127.0.0.1:7878`.
 If FluxTuber runs with another `--listen`, use your address.
 
