@@ -311,33 +311,6 @@ struct StateReply {
 
 /// A person on `/api/state`: this server's own, or from a linked room when `via` names it.
 #[derive(Deserialize)]
-struct Listed {
-    #[serde(flatten)]
-    person: Participant,
-    #[serde(default)]
-    via: Option<String>,
-    /// For someone from a linked room: the link's key and their full id there.
-    #[serde(default)]
-    link: String,
-    #[serde(default, rename = "person")]
-    person_id: Option<String>,
-}
-
-/// Someone a linked room shows on this stream; not on this server's own list.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LinkedPerson {
-    pub display_name: String,
-    /// The linked room's name.
-    pub via: String,
-    /// The link's key.
-    pub link: String,
-    /// Their full id in that room.
-    pub person: String,
-    /// Shown on this stream.
-    pub visible: bool,
-}
-
-#[derive(Deserialize)]
 struct ErrorReply {
     error: String,
     #[serde(default)]
@@ -461,6 +434,8 @@ impl Client {
             linked_people: linked
                 .into_iter()
                 .map(|l| LinkedPerson {
+                    id: l.person.fluxer_user_id,
+                    avatar: l.person.avatar,
                     visible: l.person.visible,
                     display_name: l.person.display_name,
                     via: l.via.unwrap_or_default(),
@@ -572,6 +547,7 @@ mod collab;
 mod community;
 mod effects;
 mod face;
+mod linked;
 mod local_mic;
 mod member_link;
 mod moods;
@@ -584,6 +560,8 @@ pub use collab::{CollabView, LinkView, P2pMode, P2pSettings, RoomLook};
 pub use community::{Community, Members};
 pub use effects::{CostumeChoice, EffectSummary, Force};
 pub use face::{CameraInfo, FaceSettings, FaceView, LookAt, Source as FaceSource};
+pub use linked::LinkedPerson;
+use linked::Listed;
 pub use local_mic::{LocalMicSettings, LocalMicView};
 pub use member_link::{JoinState, JoinView};
 pub use moods::{CommandNames, Look, Mood, ToggleLook, commands as mood_commands};

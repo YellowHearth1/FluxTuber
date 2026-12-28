@@ -33,25 +33,38 @@ struct Figure {
     aspect: f32,
 }
 
-/// The people on the list who show on stream, with their avatars' shape.
+/// The people who show on stream, with their avatars' shape: the list's own, then the people
+/// linked rooms show here, named with their room.
 fn figures(data: &Snapshot) -> Vec<Figure> {
-    data.participants
+    let aspect = |avatar: &str| {
+        data.avatars
+            .iter()
+            .find(|a| a.id == avatar)
+            .and_then(|a| a.canvas.as_ref())
+            .map_or(1.0, |c| c.width as f32 / (c.height as f32).max(1.0))
+    };
+    let own = data
+        .participants
         .iter()
         .filter(|p| p.visible)
-        .map(|p| {
-            let aspect = data
-                .avatars
-                .iter()
-                .find(|a| a.id == p.avatar)
-                .and_then(|a| a.canvas.as_ref())
-                .map_or(1.0, |c| c.width as f32 / (c.height as f32).max(1.0));
-            Figure {
-                id: p.fluxer_user_id.clone(),
-                name: widgets::short(&p.display_name, widgets::NAME_CHARS),
-                aspect,
-            }
-        })
-        .collect()
+        .map(|p| Figure {
+            id: p.fluxer_user_id.clone(),
+            name: widgets::short(&p.display_name, widgets::NAME_CHARS),
+            aspect: aspect(&p.avatar),
+        });
+    let linked = data
+        .linked_people
+        .iter()
+        .filter(|p| p.visible)
+        .map(|p| Figure {
+            id: p.id.clone(),
+            name: widgets::short(
+                &format!("{} ({})", p.display_name, p.via),
+                widgets::NAME_CHARS,
+            ),
+            aspect: aspect(&p.avatar),
+        });
+    own.chain(linked).collect()
 }
 
 /// Where a box is on the picture, in picture pixels.
@@ -303,4 +316,38 @@ pub fn part<'a>(app: &'a App, data: &'a Snapshot) -> Element<'a, Message> {
         part = part.push(widgets::status(t!("scenes-unsaved"), Tone::Wait, c));
     }
     widgets::card(part, c)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::{LinkedPerson, Participant};
+
+    fn person(id: &str, name: &str, visible: bool) -> Participant {
+        serde_json::from_value(serde_json::json!({
+            "fluxer_user_id": id, "display_name": name, "avatar": "a", "visible": visible,
+        }))
+        .expect("participant")
+    }
+
+    #[test]
+    fn people_from_a_collab_get_places_too() {
+        let linked = |id: &str, visible| LinkedPerson {
+            id: id.into(),
+            display_name: "Ola".into(),
+            avatar: "linked-ab".into(),
+            via: "Cozy room".into(),
+            link: "k".into(),
+            person: format!("{id}@chat.example.org"),
+            visible,
+        };
+        let data = Snapshot {
+            participants: vec![person("1", "Mira", true), person("2", "Off", false)],
+            linked_people: vec![linked("77@chat.example.org", true), linked("78", false)],
+            ..Snapshot::default()
+        };
+        let ids: Vec<String> = figures(&data).into_iter().map(|f| f.id).collect();
+        assert_eq!(ids, ["1", "77@chat.example.org"]);
+        assert_eq!(figures(&data)[1].name, "Ola (Cozy room)");
+    }
 }

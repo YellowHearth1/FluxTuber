@@ -108,8 +108,9 @@ with a name in Latin letters, drag each person into place on the 16:9 picture of
 turn the mouse wheel over them to make them bigger or smaller, then press "Save". Tick "The OBS
 link puts people as in …" and copy the link again; it now ends with `&layout=` and the name. A
 change to the layout shows in OBS at once, without a new link. Sizes count from the avatar
-height in the link (`size`, 240 by default) on a 1920 × 1080 source. People from a linked room
-stand in the row for now.
+height in the link (`size`, 240 by default) on a 1920 × 1080 source. People a linked room shows
+on your stream are on the picture too, with that room's name after theirs; anyone without a
+place stands in the row.
 
 ## When FluxTuber runs on another computer
 
