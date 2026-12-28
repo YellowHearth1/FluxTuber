@@ -4,31 +4,35 @@
 //! used. A newer file (`updated_follow_movement` on the sprite) keeps each way's limits as
 //! `pos_x_min` / `pos_x_max`, `pos_y_min` / `pos_y_max` and `rot_min` / `rot_max`, and what drives
 //! them in `follow_type` (position) and `follow_type2` (turning): 0 the mouse, 17 the face
-//! tracker, other numbers a gamepad or keys. With the mouse on the right the part goes to the
+//! tracker, 1 a gamepad's left stick, other numbers another stick, the shoulder buttons or keys. With the mouse on the right the part goes to the
 //! `max` limit, on the left to the `min` one, so a negative `max` follows the other way. An
 //! older file keeps one signed number each way, `look_at_mouse_pos` and `look_at_mouse_pos_y`,
 //! with the turn in `mouse_rotation` / `mouse_rotation_max`, and always follows the mouse.
 //!
 //! FluxTuber's look is the same both ways round, so the `max` limit is taken, or minus the
-//! `min` one when `max` is 0.
+//! `min` one when `max` is 0. What a look follows is one setting for the whole avatar in
+//! FluxTuber (the head, the eyes, the mouse or a gamepad's left stick), so the mouse, the tracker
+//! and the left stick all become a look.
 
 use fluxtuber_format::{Look, MAX_LOOK_TURN};
 
 use crate::godot::Variant;
 
-/// The mouse and the face tracker, which FluxTuber's look follows.
+/// The mouse, the face tracker and a gamepad's left stick, which FluxTuber's look follows.
 const MOUSE: i64 = 0;
 const TRACKER: i64 = 17;
+const LEFT_STICK: i64 = 1;
 /// Nothing follows (Remix's default).
 const NOTHING: i64 = 15;
 
-/// The part's look, and whether it followed a gamepad or keys, which FluxTuber leaves out.
+/// The part's look, and whether it followed another stick, the shoulder buttons or keys, which
+/// FluxTuber leaves out.
 pub(super) fn of(st: &Variant, updated: bool) -> (Option<Look>, bool) {
     let num = |key: &str| st.get(key).and_then(Variant::as_f64).unwrap_or(0.0);
     let one_way = |max: f64, min: f64| if max != 0.0 { max } else { -min };
     let (x, y, turn, other) = if updated {
         let kind = |key: &str| st.get(key).and_then(Variant::as_i64).unwrap_or(NOTHING);
-        let follows = |k: i64| k == MOUSE || k == TRACKER;
+        let follows = |k: i64| k == MOUSE || k == TRACKER || k == LEFT_STICK;
         let (moves, turns) = (kind("follow_type"), kind("follow_type2"));
         let (x, y) = if follows(moves) {
             (
@@ -97,7 +101,7 @@ mod tests {
     }
 
     #[test]
-    fn newer_files_follow_the_mouse_or_the_tracker_only() {
+    fn newer_files_follow_the_mouse_the_tracker_or_the_left_stick() {
         let limits = [
             ("pos_x_min", Variant::Float(-8.0)),
             ("pos_x_max", Variant::Float(8.0)),
@@ -129,8 +133,14 @@ mod tests {
             Some(0.0),
             "the tracker moves it"
         );
-        // A gamepad drives it: it stands still, with a warning.
+        assert_eq!(
+            with(1, 1),
+            mouse,
+            "the left stick moves it as the mouse would"
+        );
+        // Keys or the right stick drive it: it stands still, with a warning.
         assert_eq!(with(3, 15), (None, true));
+        assert_eq!(with(2, 15), (None, true));
         assert_eq!(with(15, 15), (None, false), "nothing drives it");
     }
 }

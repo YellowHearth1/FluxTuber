@@ -139,8 +139,9 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   pupils were found where they are on real photos, and the download from GitHub and the settings
   window were tried on Xvfb, but not yet with a real camera; the head angles from the points are
   rough and how far the pupils move for a full look is a first guess. Parts with a `look` (from
-  PNGTuber Remix avatars that follow the mouse or the tracker) follow the head, the eyes, or the
-  mouse pointer on X11; the Remix demo that follows the mouse was tried that way in Chromium on Xvfb.
+  PNGTuber Remix avatars that follow the mouse, the tracker or a gamepad's left stick) follow the
+  head, the eyes, the mouse pointer on X11, or a gamepad's left stick on X11 and Wayland alike
+  (tried with a made-up device file, not a real gamepad); the Remix demo that follows the mouse was tried that way in Chromium on Xvfb.
 - **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
   tinted or go round the rainbow, and sprite sheets play, from the start each time a part appears if wanted (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).
