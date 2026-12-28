@@ -235,6 +235,23 @@ mod tests {
     }
 
     #[test]
+    fn a_part_that_stays_is_drawn_where_it_belongs() {
+        let mut d = springy(0.0);
+        assert_eq!(d.shift((3.0, -2.0)), (3.0, -2.0));
+        d.stay = true;
+        assert_eq!(d.shift((3.0, -2.0)), (0.0, 0.0));
+        let json = serde_json::to_value(d).expect("json");
+        assert_eq!(json["stay"], true);
+        let back: Drag = serde_json::from_value(json).expect("reads back");
+        assert_eq!(back, d);
+        let plain = serde_json::to_value(springy(0.0)).expect("json");
+        assert!(
+            plain.get("stay").is_none(),
+            "not written when false: {plain}"
+        );
+    }
+
+    #[test]
     fn numbers_out_of_range_are_refused() {
         let turning = Drag {
             follow_ms: 150,

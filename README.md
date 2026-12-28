@@ -80,8 +80,9 @@ no domain.
   hide them, upload avatar files, try everything with "hold to talk" test buttons.
 - Import avatars from PNGTuber Remix (`.pngRemix`), PNGTuber Plus (`.save`) and RahiTuber (the
   `.xml` file together with its pictures) with the **Import an avatar** button. Their states
-  become expressions and toggles, sprite sheets keep playing, and parts that drag behind keep
-  trailing. The page tells you what could not be carried over. An avatar you no longer need
+  become expressions and toggles, sprite sheets keep playing, parts that drag behind keep
+  trailing, hair that flaps with the avatar's speed keeps flapping, and lip sync mouths become
+  mouths for vowels. The page tells you what could not be carried over. An avatar you no longer need
   can be deleted, and brought back with one press.
 - **Remove background** (chroma key) for any avatar, in the window or on the control page (which
   also lets you click the background on a preview): pick the colour, move the sliders, save.
@@ -134,8 +135,8 @@ no domain.
   gives a command for the desktop's own hotkeys. Gamepad buttons and MIDI pads can work the
   tiles too.
 - **Camera**: FluxTuber follows your face itself with OpenSeeFace's models, or OpenSeeFace
-  beside it does (OBS's virtual camera included either way), and the avatar blinks, opens its mouth and leans with your head. Parts with a "look" follow your head, your eyes or
-  the mouse pointer.
+  beside it does (OBS's virtual camera included either way), and the avatar blinks, opens its mouth and leans with your head. Parts with a "look" follow your head, your eyes,
+  the mouse pointer, W A S D and the arrow keys as in a game, or a gamepad's left stick.
 - **The microphone inside the program**, with no browser page, and built-in effect sounds under
   a free licence.
 - Two example avatars, so you see it working before you draw anything.

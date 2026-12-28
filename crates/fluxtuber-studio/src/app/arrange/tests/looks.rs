@@ -216,6 +216,38 @@ fn a_trailing_part_falls_behind_the_jump_in_the_live_preview_and_catches_up() {
 }
 
 #[test]
+fn a_part_that_stays_only_turns_in_the_live_preview() {
+    let mut a = opened();
+    a.chosen = Some("body".into());
+    edit(&mut a, ArrangeMsg::Trail(true));
+    edit(&mut a, ArrangeMsg::TrailTurn(30.0));
+    edit(&mut a, ArrangeMsg::TrailStay(true));
+    let drag = a.chosen_part().expect("body").drag.expect("trails");
+    assert!(drag.stay);
+    let still = a
+        .pose()
+        .into_iter()
+        .find(|p| p.id == "body")
+        .expect("drawn");
+    a.preview = true;
+    for ms in (0..=100).step_by(20) {
+        a.clock_ms = ms;
+        a.follow_trails();
+    }
+    assert!(a.trails["body"].lag.1 > 5.0, "it would be behind the jump");
+    let body = a
+        .pose()
+        .into_iter()
+        .find(|p| p.id == "body")
+        .expect("drawn");
+    assert!(body.angle_deg > 0.0, "so it turns");
+    // It is drawn where it belongs, not left below the jump.
+    assert_eq!((body.x, body.y), (still.x, still.y));
+    edit(&mut a, ArrangeMsg::TrailStay(false));
+    assert!(!a.chosen_part().expect("body").drag.expect("trails").stay);
+}
+
+#[test]
 fn a_springy_part_swings_past_in_the_live_preview_and_settles() {
     let mut a = opened();
     a.chosen = Some("body".into());
