@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use std::io::{Cursor, Read};
 
 use fluxtuber_format::archive::MAX_TOTAL_BYTES;
-use fluxtuber_format::builder::{LayerRole, guess_sway, sway};
-use fluxtuber_format::manifest::{MAX_CANVAS_SIDE, MAX_PARTS};
+use fluxtuber_format::builder::{LayerRole, guess_sway, guess_tail, sway};
+use fluxtuber_format::manifest::{Bend, MAX_CANVAS_SIDE, MAX_PARTS, Wag};
 use fluxtuber_format::{
     AvatarArchive, AvatarBody, Blend, Canvas, Effects, FORMAT_ID, FORMAT_VERSION, Manifest, Part,
     Rig, Visibility,
@@ -19,6 +19,20 @@ use zip::ZipArchive;
 use crate::Imported;
 use crate::error::{ImportError, WarningCode, Warnings};
 
+/// How a tail drawn on its own bends: as a bend's defaults, with a soft wag and a little sag, so
+/// it moves about as gently as the sway it takes the place of.
+const TAIL: Bend = Bend {
+    segments: 6,
+    stiffness: 20.0,
+    damping: 0.5,
+    gravity: 0.15,
+    max_deg: 45.0,
+    curl_deg: 0.0,
+    wag: Some(Wag {
+        deg: 8.0,
+        period_ms: 2_000,
+    }),
+};
 /// Whether a group's `opacity` attribute (out of `full`) makes it see-through: FluxTuber
 /// draws groups fully, so the importer warns.
 pub(crate) fn see_through(opacity: Option<&str>, full: f64) -> bool {
@@ -222,6 +236,9 @@ impl Layered {
         part.pivot_y = cy as f32;
         part.x = (x + cx) as f32;
         part.y = (y + cy) as f32;
+        if guess_tail(name) {
+            self.bend_tail(&mut part, (x, y), (w, h));
+        }
         part.image = Some(path.clone());
         part.opacity = mix.opacity;
         part.blend = mix.blend;
@@ -243,6 +260,34 @@ impl Layered {
         self.images.insert(path, png);
         self.parts.push(part);
         Ok(())
+    }
+
+    /// A tail drawn on a layer of its own bends along its length instead of swaying, with a
+    /// soft wag and a little sag in place of the sway ([`TAIL`]). It bends
+    /// from its root, taken as the middle of the picture's edge nearest the middle of the
+    /// canvas, where a tail usually meets the body; the pivot can be moved in the studio. A
+    /// layer drawn over the whole canvas has no edge to start from and keeps its sway.
+    fn bend_tail(&self, part: &mut Part, (x, y): (f64, f64), (w, h): (u32, u32)) {
+        let (cw, ch) = (f64::from(self.canvas.width), f64::from(self.canvas.height));
+        if (w, h) == (self.canvas.width, self.canvas.height) {
+            return;
+        }
+        let (w, h) = (f64::from(w), f64::from(h));
+        let middle = (cw / 2.0, ch / 2.0);
+        let away = |(px, py): (f64, f64)| (x + px - middle.0).hypot(y + py - middle.1);
+        let edges = [(0.0, h / 2.0), (w, h / 2.0), (w / 2.0, 0.0), (w / 2.0, h)];
+        let Some(root) = edges
+            .into_iter()
+            .min_by(|a, b| away(*a).total_cmp(&away(*b)))
+        else {
+            return;
+        };
+        part.pivot_x = root.0 as f32;
+        part.pivot_y = root.1 as f32;
+        part.x = (x + root.0) as f32;
+        part.y = (y + root.1) as f32;
+        part.wobble = None;
+        part.bend = Some(TAIL);
     }
 
     /// The finished avatar, checked like any `.fluxtuber` file.

@@ -148,6 +148,14 @@ impl LayerRole {
     }
 }
 
+/// Whether a layer's name says it is a tail, as a word of its own ("tail", "хвіст", "fox tail 2",
+/// but not "details" or "ponytail"), so a tail drawn on its own can bend along its length.
+pub fn guess_tail(name: &str) -> bool {
+    name.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|w| w.starts_with("tail") || w.starts_with("хвіст") || w.starts_with("хвост"))
+}
+
 /// Whether a file name hints at hair, ears or a tail, which look good swaying.
 pub fn guess_sway(file_name: &str) -> bool {
     let name = file_name.to_lowercase();

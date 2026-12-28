@@ -20,21 +20,23 @@ pub const TEMPLATE_SIDES: [u32; 5] = [720, 1080, 1440, 2160, 4320];
 
 /// Layer names from the top down, in Ukrainian and English. The importer guesses each part's
 /// role from these words, so they must stay recognisable to `LayerRole::guess`.
-const UK: [&str; 6] = [
+const UK: [&str; 7] = [
     "рот відкритий",
     "рот закритий",
     "очі заплющені",
     "очі відкриті",
     "волосся",
     "тіло",
+    "хвіст",
 ];
-const EN: [&str; 6] = [
+const EN: [&str; 7] = [
     "mouth open",
     "mouth closed",
     "eyes closed",
     "eyes open",
     "hair",
     "body",
+    "tail",
 ];
 
 /// An empty, see-through picture of the canvas size.
@@ -56,7 +58,7 @@ fn attr(text: &str) -> String {
 }
 
 /// The template's layer names, by language code ("uk" or anything else for English).
-pub fn template_layers(lang: &str) -> [&'static str; 6] {
+pub fn template_layers(lang: &str) -> [&'static str; 7] {
     if lang.starts_with("uk") { UK } else { EN }
 }
 
@@ -125,10 +127,13 @@ mod tests {
                     LayerRole::EyesOpen,
                     LayerRole::Always,
                     LayerRole::Always,
+                    LayerRole::Always,
                 ],
                 "{lang}"
             );
             assert!(fluxtuber_format::builder::guess_sway(names[4]), "{lang}");
+            // The tail at the bottom, behind the body, bends once something is drawn on it.
+            assert!(fluxtuber_format::builder::guess_tail(names[6]), "{lang}");
         }
     }
 

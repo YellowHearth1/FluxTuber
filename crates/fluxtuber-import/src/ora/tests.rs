@@ -201,3 +201,49 @@ fn canvas_sized_layers_are_trimmed_to_what_is_drawn_and_empty_ones_dropped() {
     // Its middle on the canvas: layer offset 5 + dot left 40 + half width 5.
     assert_eq!((dot.x, dot.y), (50.0, 33.0));
 }
+
+#[test]
+fn a_tail_drawn_on_its_own_layer_bends_from_the_side_of_the_body() {
+    let stack = r#"<?xml version="1.0" encoding="UTF-8"?>
+<image w="1000" h="800" version="0.0.5">
+  <stack>
+    <layer name="Тіло" src="data/body.png" x="300" y="200"/>
+    <layer name="Хвіст" src="data/tail.png" x="700" y="500"/>
+    <layer name="Tail on the left" src="data/left.png" x="50" y="350"/>
+    <layer name="Details" src="data/details.png" x="400" y="100"/>
+  </stack>
+</image>"#;
+    let bytes = ora(
+        stack,
+        &[
+            ("data/body.png", sized(400, 400)),
+            ("data/tail.png", sized(250, 60)),
+            ("data/left.png", sized(200, 40)),
+            ("data/details.png", sized(50, 50)),
+        ],
+    );
+    let (_, imported) = import_any(&bytes, "Лис").expect("imported");
+    let AvatarBody::Rig(rig) = &imported.archive.manifest.avatar else {
+        panic!("a rig");
+    };
+    let by = |n: &str| rig.parts.iter().find(|p| p.name == n).expect(n);
+    let tail = by("Хвіст");
+    assert!(tail.wobble.is_none(), "it bends, not sways");
+    assert!(
+        tail.bend.is_some_and(|b| b.is_valid() && b.wag.is_some()),
+        "and wags softly"
+    );
+    // Its left edge is nearest the middle of the canvas: the root, half way down.
+    assert_eq!(
+        (tail.pivot_x, tail.pivot_y, tail.x, tail.y),
+        (0.0, 30.0, 700.0, 530.0)
+    );
+    let left = by("Tail on the left");
+    assert_eq!(
+        (left.pivot_x, left.pivot_y),
+        (200.0, 20.0),
+        "the root on its right"
+    );
+    assert!(by("Details").bend.is_none(), "«details» is not a tail");
+    assert!(by("Тіло").bend.is_none());
+}

@@ -58,7 +58,10 @@ change on their own, and hair or ears can sway. One rule: **every layer is the s
 canvas**, with its part drawn exactly where it sits on the character and the rest transparent.
 The layers then line up by themselves; nothing has to be moved. FluxTuber cuts the empty
 see-through edges off the layers when it adds the avatar, so OBS has less to draw; the avatar
-looks the same.
+looks the same. A layer named "tail" (the empty drawing has one at the bottom, behind the body)
+bends along its length instead of swaying, with a soft wag and a little sag: it bends from the middle of its edge nearest the
+middle of the canvas, where a tail usually meets the body. If the root is elsewhere, move the
+pivot in "Place the parts".
 
 A usual set of layers:
 

@@ -13,7 +13,7 @@ pub struct FoundPart {
     pub name: String,
     /// When it shows, as a [`LayerRole::key`]; `None` for a mix no single role describes.
     pub role: Option<&'static str>,
-    /// Whether it sways, like hair or ears.
+    /// Whether it sways, like hair or ears, or bends and wags, like a tail.
     pub sways: bool,
 }
 
@@ -29,7 +29,7 @@ pub fn found_parts(archive: &AvatarArchive) -> Vec<FoundPart> {
         .map(|p| FoundPart {
             name: p.name.clone(),
             role: LayerRole::of(p).map(LayerRole::key),
-            sways: p.wobble.is_some(),
+            sways: p.wobble.is_some() || p.bend.is_some_and(|b| b.wag.is_some()),
         })
         .collect()
 }
