@@ -42,7 +42,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Clip masks | ◐ (a part can show only on its parent's picture, also from Plus, Remix and PSD clipping layers and Krita's Inherit Alpha; the window cuts it too since 2026-12-27) |
 | Drag / spring / stretch physics, motion parent | ◐ (parts trail behind, stretch, turn and spring, also from Plus, Remix and RahiTuber; no turning without trailing, or copying another layer's turning and size) |
 | Appendages (tails, hair, ropes) | ◐ (a part can bend along its length, swing, sag and wag in OBS; the window draws its curl, sag and wag, only the swing as the avatar moves is OBS's; Remix appendages come in as parts that bend, with their joints, curl and wag) |
-| Follow mouse / keyboard / gamepad | ◐ (part `look` follows the mouse pointer on X11, the head or the eyes; Remix parts that follow the mouse or the tracker come along; no keyboard or gamepad) |
+| Follow mouse / keyboard / gamepad | ◐ (part `look` follows the mouse pointer on X11, the head or the eyes; or a gamepad's left stick, on X11 and Wayland alike, since 2026-12-28; Remix parts that follow the mouse or the tracker come along; no keyboard) |
 | Face tracking (OpenSeeFace) | ◐ (OpenSeeFace over UDP, or FluxTuber itself with OpenSeeFace's models on a V4L2 camera: blink, mouth, lean and tilt, and the eyes' look for own tracking; any camera, also OBS's virtual camera; not yet tried with a real camera) |
 | Normal-map light, meshes | ✘ |
 | Thrown objects hitting the avatar with physics | ◐ (tomato, bonk as drawn effects; parts marked `hit` are knocked back, also from Remix `can_be_hit`; no real physics) |

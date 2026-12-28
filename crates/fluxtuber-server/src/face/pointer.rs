@@ -23,6 +23,13 @@ pub struct Watch {
     stop: Arc<AtomicBool>,
 }
 
+impl Watch {
+    /// A watch that ends when `stop` is set.
+    pub fn new(stop: Arc<AtomicBool>) -> Self {
+        Self { stop }
+    }
+}
+
 impl Drop for Watch {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);

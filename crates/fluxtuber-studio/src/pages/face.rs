@@ -19,6 +19,7 @@ fn look_name(look: LookAt) -> String {
     match look {
         LookAt::Face => t!("face-look-face"),
         LookAt::Mouse => t!("face-look-mouse"),
+        LookAt::Gamepad => t!("face-look-gamepad"),
         LookAt::Eyes => t!("face-look-eyes"),
     }
 }
@@ -258,7 +259,10 @@ pub fn view(app: &App) -> Element<'_, Message> {
         widgets::muted(t!("face-straight-hint"), c),
         widgets::choose(
             t!("face-look"),
-            widgets::picks(&[LookAt::Face, LookAt::Eyes, LookAt::Mouse], look_name),
+            widgets::picks(
+                &[LookAt::Face, LookAt::Eyes, LookAt::Mouse, LookAt::Gamepad],
+                look_name
+            ),
             s.look,
             move |look| msg(FaceMsg::Set(FaceSettings {
                 look,

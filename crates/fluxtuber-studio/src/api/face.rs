@@ -95,6 +95,8 @@ pub enum LookAt {
     Face,
     /// The mouse pointer (X11 only).
     Mouse,
+    /// A gamepad's left stick.
+    Gamepad,
     /// The eyes, as FluxTuber's own tracking sees them.
     Eyes,
 }

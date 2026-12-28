@@ -23,6 +23,7 @@ pub mod models;
 pub mod openseeface;
 pub mod pointer;
 pub mod pose;
+pub mod stick;
 
 pub use follow::{Follow, follow};
 pub use pose::Pose;
@@ -69,7 +70,8 @@ pub struct Settings {
     /// How the streamer sits when they sit straight.
     #[serde(default)]
     pub straight: Pose,
-    /// What parts with a `look` follow: the head, or the mouse pointer (X11 only).
+    /// What parts with a `look` follow: the head, the eyes, the mouse pointer (X11 only) or a
+    /// gamepad's left stick.
     #[serde(default)]
     pub look: LookAt,
     /// Who sees the face: OpenSeeFace beside FluxTuber, or FluxTuber itself from a camera.
@@ -103,6 +105,8 @@ pub enum LookAt {
     Face,
     /// The mouse pointer on an X11 desktop.
     Mouse,
+    /// A gamepad's left stick, on X11 and Wayland alike.
+    Gamepad,
     /// The eyes: from the gaze model in FluxTuber's own tracking, or from the pupils
     /// OpenSeeFace sends.
     Eyes,
@@ -181,12 +185,21 @@ pub fn is_camera_path(path: &str) -> bool {
         .is_some_and(|n| !n.is_empty() && n.len() <= 3 && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
+/// The watch for parts that follow the mouse or a gamepad, when the settings ask for one.
+fn follower(state: &Arc<AppState>, look: LookAt, person: &str) -> Option<pointer::Watch> {
+    match look {
+        LookAt::Mouse => Some(pointer::watch(state.clone(), person.to_owned())),
+        LookAt::Gamepad => Some(stick::watch(state.clone(), person.to_owned())),
+        LookAt::Face | LookAt::Eyes => None,
+    }
+}
+
 struct Running {
     task: AbortHandle,
     /// The camera being read, while FluxTuber sees the face itself.
     #[cfg(feature = "camera")]
     camera: Option<camera::Reading>,
-    /// The mouse pointer's watch, while parts follow the mouse.
+    /// The mouse pointer's or the gamepad's watch, while parts follow either.
     pointer: Option<pointer::Watch>,
 }
 
@@ -318,8 +331,7 @@ pub async fn apply(state: &Arc<AppState>) {
                 listening: true,
                 ..Status::default()
             });
-            let pointer = (settings.look == LookAt::Mouse)
-                .then(|| pointer::watch(state.clone(), person.clone()));
+            let pointer = follower(state, settings.look, &person);
             let task = tokio::spawn(listen(state.clone(), person, socket));
             *lock(&face.running) = Some(Running {
                 task: task.abort_handle(),
@@ -365,8 +377,7 @@ fn watch_camera(state: &Arc<AppState>, settings: &Settings, person: String) {
         listening: true,
         ..Status::default()
     });
-    let pointer =
-        (settings.look == LookAt::Mouse).then(|| pointer::watch(state.clone(), person.clone()));
+    let pointer = follower(state, settings.look, &person);
     let (reading, task) = camera::start(
         state.clone(),
         person,

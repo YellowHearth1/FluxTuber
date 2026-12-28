@@ -1323,4 +1323,5 @@ face-look = Where parts with a «look» look
 face-look-face = Where the head turns
 face-look-eyes = Where the eyes look
 face-look-mouse = At the mouse pointer (X11 only)
-face-look-hint = Parts with a «look» (pupils that follow the mouse in PNGTuber Remix, say) move where you look. While the camera sees the face, they follow the head, or the eyes if you chose the eyes: FluxTuber itself can do that once the gaze model is downloaded, and OpenSeeFace beside it unless it was started with --gaze-tracking 0. When no face is seen and you chose the mouse, they follow the pointer. On Wayland the program does not know where the pointer is outside its windows.
+face-look-gamepad = Where a gamepad's left stick points
+face-look-hint = Parts with a «look» (pupils that follow the mouse in PNGTuber Remix, say) move where you look. While the camera sees the face, they follow the head, or the eyes if you chose the eyes: FluxTuber itself can do that once the gaze model is downloaded, and OpenSeeFace beside it unless it was started with --gaze-tracking 0. When no face is seen and you chose the mouse, they follow the pointer, or the left stick of the first gamepad plugged in if you chose the gamepad. On Wayland the program does not know where the pointer is outside its windows; the gamepad works on X11 and Wayland alike.

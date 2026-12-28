@@ -96,6 +96,10 @@ along with PNGTuber Remix avatars that follow the mouse or the camera. In "Where
 - "At the mouse pointer (X11 only)": they follow the mouse when no face is seen, and no camera is
   needed for it, only the "Follow the face" box ticked. The mouse works on X11 only: Wayland does
   not tell programs where the pointer is outside their windows.
+- "Where a gamepad's left stick points": they follow the left stick of the first gamepad plugged
+  in when no face is seen, with no camera needed either. A stick near the middle counts as let
+  go, so a worn stick that drifts a little leaves them still. It works on X11 and Wayland alike,
+  as FluxTuber reads the gamepad's device file (`/dev/input/js0` and on) itself.
 
 ## For OpenSeeFace beside FluxTuber
 
