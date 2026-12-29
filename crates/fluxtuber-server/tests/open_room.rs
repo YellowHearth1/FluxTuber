@@ -22,21 +22,39 @@ async fn open_as(state: &fluxtuber_server::http::AppState, access: AccessMode) -
 async fn a_private_room_has_no_join_page() {
     let dir = tempfile::tempdir().expect("tempdir");
     let (api, _fake) = fake_fluxer().await;
-    let (_inside, door, _state) = start(dir.path(), &api).await;
+    let (inside, door, _state) = start(dir.path(), &api).await;
     let r = via_caddy(client().get(format!("{door}/join")))
         .send()
         .await
         .expect("get");
     assert_eq!(r.status(), StatusCode::NOT_FOUND);
+    let view: serde_json::Value = client()
+        .get(format!("{inside}/api/room"))
+        .send()
+        .await
+        .expect("room")
+        .json()
+        .await
+        .expect("json");
+    assert!(view["door"]["join_page"].is_null());
 }
 
 #[tokio::test]
 async fn in_a_moderated_room_anyone_signs_in_on_the_join_page_and_waits() {
     let dir = tempfile::tempdir().expect("tempdir");
     let (api, fake) = fake_fluxer().await;
-    let (_inside, door, state) = start(dir.path(), &api).await;
+    let (inside, door, state) = start(dir.path(), &api).await;
     let token = open_as(&state, AccessMode::Moderated).await;
     let http = client();
+    let view: serde_json::Value = http
+        .get(format!("{inside}/api/room"))
+        .send()
+        .await
+        .expect("room")
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(view["door"]["join_page"], "https://tuber.example/join");
     let r = via_caddy(http.get(format!("{door}/join")))
         .send()
         .await

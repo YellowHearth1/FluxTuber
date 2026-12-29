@@ -24,6 +24,9 @@ pub struct Door {
     /// The client secret is set.
     #[serde(default)]
     pub has_secret: bool,
+    /// The page for everyone of an open or moderated room.
+    #[serde(default)]
+    pub join_page: Option<String>,
 }
 
 /// The host's choices.

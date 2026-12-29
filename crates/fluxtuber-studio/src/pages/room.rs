@@ -259,6 +259,19 @@ fn invites<'a>(room: &'a RoomView, c: Colors) -> Option<Element<'a, Message>> {
             .spacing(size::M)
             .align_y(Alignment::Center),
         );
+        if invite.id == DOOR_INVITE
+            && invite.open
+            && let Some(page) = &room.door.join_page
+        {
+            list = list.push(
+                row![
+                    text_input("", page).padding(size::S).size(size::TEXT_S),
+                    widgets::secondary(t!("room-copy"), Some(Message::CopyText(page.clone())), c),
+                ]
+                .spacing(size::S)
+                .align_y(Alignment::Center),
+            );
+        }
     }
     Some(widgets::card(list, c))
 }

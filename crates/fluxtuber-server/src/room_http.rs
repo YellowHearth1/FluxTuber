@@ -81,6 +81,8 @@ fn room_view(state: &AppState, room: &Room) -> Value {
             "redirect_uri": state.public_host.as_ref().map(|h| format!("https://{h}/auth/fluxer/callback")),
             "ready": state.fluxer.oauth().is_some(),
             "has_secret": state.fluxer.has_oauth_secret(),
+            // The lasting page of an open or moderated room.
+            "join_page": state.public.door().and(state.public_host.as_ref()).map(|h| format!("https://{h}/join")),
         },
         "settings": room.settings,
         "invites": room.invites.iter().map(|i| invite_view(i, at)).collect::<Vec<_>>(),

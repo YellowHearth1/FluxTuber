@@ -82,7 +82,8 @@ links for each person. Add one of these to the start command from step 3:
   Fluxer, and then waits under "Waiting for you" until you let them in.
 - `--access open`: anyone who signs in there comes straight in.
 
-The page leads to an invite named "The join page for everyone (/join)" on the "Room" page.
+The page leads to an invite named "The join page for everyone (/join)" on the "Room" page, with
+the address under it and "Copy".
 "Take back" closes the page until FluxTuber starts again; each start makes it anew, so an old
 copy of its long address stops working. "Most people in the room" still holds, and in an open
 room keep "New guest avatars wait for my check" on, since anyone can send one.
