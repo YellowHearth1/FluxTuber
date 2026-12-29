@@ -14,7 +14,7 @@ Thank you for helping. Issues and pull requests are welcome in Ukrainian or Engl
 
 - Rust for the programs; plain JavaScript (no build step) for the browser pages.
 - Code, comments and commit messages are in English. Every text a user sees exists in Ukrainian
-  and English (`crates/fluxtuber-server/assets/i18n.js`, `crates/fluxtuber-studio/i18n/`), never
+  and English (`crates/fluxtuber-server/assets/i18n/`, `crates/fluxtuber-studio/i18n/`), never
   in Russian.
 - No `unwrap` on paths that user data can reach. Named constants explain their values.
 - Dependencies are pinned with `=` and `Cargo.lock` is committed. Do not add or update a

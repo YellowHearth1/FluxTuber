@@ -21,7 +21,16 @@ const FILES: &[(&str, &str, &str)] = &[
         JS,
     ),
     ("control.js", include_str!("../assets/control.js"), JS),
-    ("i18n.js", include_str!("../assets/i18n.js"), JS),
+    (
+        "i18n.js",
+        // One file for the pages; kept as three so each stays short.
+        concat!(
+            include_str!("../assets/i18n/uk.js"),
+            include_str!("../assets/i18n/en.js"),
+            include_str!("../assets/i18n.js")
+        ),
+        JS,
+    ),
     ("zip.js", include_str!("../assets/zip.js"), JS),
     ("chroma.js", include_str!("../assets/chroma.js"), JS),
     ("effects.js", include_str!("../assets/effects.js"), JS),

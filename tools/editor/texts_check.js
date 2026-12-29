@@ -2,7 +2,8 @@
 // Usage: node tools/editor/texts_check.js crates/fluxtuber-server/assets
 const fs = require("fs"), vm = require("vm"), path = process.argv[2];
 const ctx = { console, module: {}, document: undefined, window: {} }; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path + "/i18n.js", "utf8") + "\n;this.FT_TEXTS = FT_TEXTS;", ctx);
+const texts = ["/i18n/uk.js", "/i18n/en.js", "/i18n.js"].map((f) => fs.readFileSync(path + f, "utf8")).join("\n");
+vm.runInContext(texts + "\n;this.FT_TEXTS = FT_TEXTS;", ctx);
 vm.runInContext(fs.readFileSync(path + "/editor-texts.js", "utf8"), ctx);
 const uk = Object.keys(ctx.FT_TEXTS.uk), en = Object.keys(ctx.FT_TEXTS.en);
 const miss = uk.filter(k => !en.includes(k)).concat(en.filter(k => !uk.includes(k)));
