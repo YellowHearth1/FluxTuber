@@ -144,8 +144,9 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   each of these with a key combination the streamer sets; the combinations work while the
   FluxTuber window is in front, and on X11 those with Ctrl, Alt, Super, F1 to F24 or the number
   pad also while another window is in front; tried on X11 (Xvfb) on 2026-12-26, push-to-talk
-  included. On Wayland no program hears keys outside its window, so each tile copies its own
-  command («Команда») for the compositor's hotkeys.
+  included. On Wayland a desktop with the GlobalShortcuts portal (KDE Plasma, GNOME 48 and
+  newer, Hyprland) can take the combinations when the streamer ticks it; elsewhere each tile
+  copies its own command («Команда») for the compositor's hotkeys.
 - **Camera:** OpenSeeFace's tracking over UDP moves one person's avatar: it blinks, opens its
   mouth if chosen, leans and tilts with the head, counted from «Сиджу прямо» (2026-12-26). It was
   tried with tracker packets made by a script and in Chromium, not with OpenSeeFace and a real
@@ -166,8 +167,8 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   tinted or go round the rainbow, and sprite sheets play, from the start each time a part appears if wanted (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).
   Parts trail behind, stretch, turn and spring, and mouths can be drawn for the vowels a, i, u,
   e, o, which the microphone page hears, and the overlay hears in Fluxer voice, with each speaker's
-  loudness, where the channel is not end-to-end encrypted (tried with a LiveKit server of our own and a made-up voice, not
-  with Fluxer). Parts can be knocked back when a thrown effect hits, and tails, hair and
+  loudness, where the channel is not end-to-end encrypted (tried with a LiveKit server of our own and a made-up voice, also
+  the whole way with a pretend Fluxer whose bot joins it, not with a real Fluxer instance). Parts can be knocked back when a thrown effect hits, and tails, hair and
   ropes bend, sag and wag in OBS (the window shows the curl, sag and wag too).
 - Viewers on everyone's avatar (an effect can already move one part, and a rule can limit each
   viewer), rooms with guests' own microphones, physics, a full editor.
