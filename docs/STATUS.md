@@ -15,8 +15,10 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
 - Damaged and cut-off files (since 2026-12-29): every import test file (PNGTuber Plus, Remix,
   RahiTuber, `.fluxtuber`) and made-up Krita, OpenRaster and PSD drawings are cut short and have
   bytes changed at random, also inside their zip files; each import must end with an avatar or
-  an error. `check.sh` runs 60 copies of each; once, 40 000 to 60 000 copies of each were run
-  with `FT_DAMAGED_ROUNDS`, and none crashed.
+  an error. The same goes for avatar, effect and backup files as FluxTuber reads them, and for
+  the picture headers it reads an effect's weight from. `check.sh` runs 60 copies of each;
+  once, 20 000 to 60 000 copies of each were run with `FT_DAMAGED_ROUNDS` (3000 also in a debug
+  build, which stops at any number that runs over), and none crashed.
 - Import tried on real files on 2026-12-26: the twelve demo avatars in the PNGTuber Remix
   repository (seven of today's format, five older ones that keep pictures inside the sprites,
   which needed a fix that day) and real PNGTuber Plus avatars from about 1000 px up to a 4K
