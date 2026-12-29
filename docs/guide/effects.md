@@ -83,8 +83,8 @@ draws their own costume, and the effect asks for it by name.
 Avatars without that costume show the picture you chose on the wizard's last step, or stay as
 they are. A costume set to "until I take it off" stays on until you press "Stop all effects" on
 the "Rewards" page, or until a rule that does "take off the costume worn now" plays. You decide
-who may take it off: make such a rule for a reward, a chat command or a SyrnykCast donation,
-or make none and only you can. For a hotkey, the same takes it off one person:
+who may take it off: make such a rule for a reward, a chat command, bits on Twitch ("At least this
+many bits at once" sets how many) or a SyrnykCast donation, or make none and only you can. For a hotkey, the same takes it off one person:
 `curl -X POST http://127.0.0.1:7878/api/people/<Fluxer ID>/costume/off`.
 
 ### A choice for each person
