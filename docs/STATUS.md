@@ -47,7 +47,13 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   sends) were added and passed. `sheet_check.js` now also checks a mouth sheet that starts over.
   On 2026-12-28 `voice_vowels_check.js` was added and passed: one page publishes a made-up
   voice to a LiveKit server in development mode built from its source, and the overlay page
-  hears "a" and "i" in it, and since 2026-12-29 its loudness too.
+  hears "a" and "i" in it, and since 2026-12-29 its loudness too. On 2026-12-29
+  `fluxer_voice_check.js` was added and passed: it goes the whole way, with a pretend Fluxer
+  (`fake_fluxer_voice.py`) whose voice grant points at that LiveKit server. FluxTuber's bot
+  joins the followed person's channel, the overlay opened with `?voice=` listens, and the event
+  stream says when the person speaks, both vowels, their loudness and that they stop on leaving.
+  Its first run found two faults that the other checks had missed (no vowel or loudness ever
+  left the overlay, and a person who left while speaking kept talking); both are fixed.
 - What each kind of movement costs the overlay (`tools/browser/overlay_cost.js`, 2026-12-25):
   three people with a 512 × 512 avatar, each with one moving part, in headless Chromium 124 in a
   container with 4 cores and no GPU, at 1920 × 1080. Share of the page's main thread: still or
