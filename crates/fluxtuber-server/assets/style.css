@@ -72,6 +72,7 @@ label.row { flex-wrap: nowrap; align-items: flex-start; }
 .pair-code { font: 600 2rem/1.2 ui-monospace, monospace; letter-spacing: 0.15em; }
 .mic-meter { position: relative; height: 14px; border-radius: 7px; background: var(--border); overflow: hidden; }
 #mic-bar, #guest-mic-bar { height: 100%; width: 0; background: var(--accent); transition: width 60ms linear; }
+@media (prefers-reduced-motion: reduce) { #mic-bar, #guest-mic-bar { transition: none; } }
 #mic-mark, #guest-mic-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: currentColor; }
 
 /* The host's look at a guest's avatar: every picture on a checkerboard, so see-through parts

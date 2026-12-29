@@ -129,10 +129,10 @@ A friend wants to pick an avatar once and appear on every streamer's stream. Opt
 | Undo for deletions | Beginners make mistakes | done for people, reward rules and avatars (2026-12-22) |
 | Redeem rate limits, cooldowns, a "stop all effects" button | Raids and spam | **now**, per-viewer cooldowns too |
 | Offline behaviour: keep the last state, show a quiet "Fluxer is unreachable" note on the control page only | Fluxer outages must not break the stream | done (2026-12-28): the bot keeps trying, and the window's «Голос Fluxer» page and its checkup say Fluxer does not answer |
-| Log of who joined, approvals, bans (moderated mode) | Moderation | with open mode |
-| Sign-in sessions, CSRF tokens, HTTPS-only cookies, per-account rate limits | Open mode safety | with open mode |
+| Log of who joined, approvals, bans (moderated mode) | Moderation | in: the room log (`room-log.jsonl`) |
+| Sign-in sessions, CSRF tokens, HTTPS-only cookies, per-account rate limits | Open mode safety | in: `__Host-` session cookies (HttpOnly, Secure), forms only from the door's own origin, limits per address and per guest |
 | Update check (only shows a note, never downloads by itself) | Maintainer's update channel | later |
-| Accessibility: keyboard control, focus rings, reduced motion option | Everyone | partly now |
+| Accessibility: keyboard control, focus rings, reduced motion option | Everyone | partly now (the browser pages pass axe-core's WCAG 2 A and AA checks, 2026-12-29; their only motion, the loudness bar, stops sliding for reduced motion) |
 
 ## 8. Security and privacy defaults
 
