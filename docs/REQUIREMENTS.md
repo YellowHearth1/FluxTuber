@@ -37,7 +37,7 @@ Source: the maintainer's requests, from 2026-12-17 on.
 |---|---|---|
 | R22 | **Private mode** (no public address or VPS): the streamer runs the server and sets everything up alone: gives each friend an avatar and redeems. | done (avatars and rewards)  |
 | R23 | In private mode a friend is chosen by typing the Fluxer ID, **or by picking from the icons of people in the voice channel now, or from the member list of a server**. | done: typing the ID, people in voice now («Друзі в голосі»), and a community's member list, read by the bot (up to 5000 people); not yet tried with the real Fluxer |
-| R24 | With a public address or VPS the host chooses: **open** (anyone signs in with Fluxer and sets their own PNGTuber avatar for shared streams) or **moderated** (the host decides who is let in). | planned; the server refuses these modes until sign-in exists |
+| R24 | With a public address or VPS the host chooses: **open** (anyone signs in with Fluxer and sets their own PNGTuber avatar for shared streams) or **moderated** (the host decides who is let in). | done 2026-12-29: `--access open` or `moderated` gives the public door a lasting page `/join` (room guide, section 5) |
 | R25 | Redeem effects (Twitch or SyrnykCast) target a person **by Fluxer ID**. | done (fixed ID, everyone, or the name/ID the viewer types, with a fallback) |
 | R26 | Add, on our own judgement, the pieces the maintainer did not think of so the single program is complete. | list in ARCHITECTURE §7 |
 

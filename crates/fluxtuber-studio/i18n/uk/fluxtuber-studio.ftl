@@ -1114,6 +1114,7 @@ room-invite-make = Створити й скопіювати посилання
 room-invite-made = Посилання скопійовано. Надішліть його другові: FluxTuber більше його не покаже.
 room-invites = Запрошення
 room-invite-unnamed = Без назви
+room-invite-door = Сторінка входу для всіх (/join)
 room-invite-open = діє, увійшли { $used }
 room-invite-closed = не діє, увійшли { $used }
 room-invite-revoke = Скасувати

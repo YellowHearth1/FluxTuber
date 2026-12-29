@@ -49,6 +49,8 @@ pub struct Public {
     api_failed: Mutex<Option<(String, u64)>>,
     /// Guests' programs being paired (`pairing.rs`).
     pub(crate) pairs: crate::pairing::Pairs,
+    /// The token behind `/join` in an open or moderated room (`open_door.rs`).
+    door: Mutex<Option<String>>,
 }
 
 /// How long a failed look for the Fluxer API is remembered, in seconds.
@@ -167,6 +169,16 @@ impl Public {
     }
 
     /// Keeps the Fluxer API address of `instance`.
+    /// Sets the token behind `/join` for this run; `None` closes the page.
+    pub fn set_door(&self, token: Option<String>) {
+        *self.door.lock().unwrap_or_else(|p| p.into_inner()) = token;
+    }
+
+    /// The token behind `/join`, in an open or moderated room.
+    pub fn door(&self) -> Option<String> {
+        self.door.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
     pub fn keep_api(&self, instance: &str, api: &str) {
         *self.api.lock().unwrap_or_else(|p| p.into_inner()) =
             Some((instance.to_owned(), api.to_owned()));

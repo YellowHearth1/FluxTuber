@@ -74,8 +74,8 @@ pass WebSocket upgrades. Tests use a pretend instance (`fluxtuber-fluxer/tests/g
 | Mode | Who sets avatars | Needs | State |
 |---|---|---|---|
 | `private` (default) | The streamer, for everybody. Friends are picked by Fluxer ID, from the voice channel, or from a server's member list. | Nothing open to the internet. | works (the ID, voice, a member list) |
-| `open` | Each person signs in with Fluxer and sets their own avatar. | Public address or VPS, HTTPS. | refused until sign-in exists |
-| `moderated` | Like `open`, but the host approves each new person. | Same as `open`. | refused until sign-in exists |
+| `open` | Each person signs in with Fluxer on the public door's page `/join` and sets their own avatar. | Public address or VPS, HTTPS (the public door). | works since 2026-12-29 (one lasting invite that lets people in, new on each start) |
+| `moderated` | Like `open`, but the host approves each new person. | Same as `open`. | works since 2026-12-29 (the same invite, whose people wait for the host) |
 
 Roles: **host** (owns the server, sees everything), **streamer** (has an overlay link, chooses
 who appears on their stream, sets up redeems paid with their own channel points), **guest**

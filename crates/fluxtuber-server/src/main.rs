@@ -96,11 +96,11 @@ fn autostart(args: &Args, action: AutostartAction) -> Result<(), String> {
 }
 
 async fn serve(args: Args) -> Result<(), String> {
-    if args.access != AccessMode::Private {
-        // Sign-in with Fluxer is not built yet; refusing is safer than an open server where
-        // anyone could change anyone's avatar.
+    if args.access != AccessMode::Private && args.public_listen.is_none() {
+        // Open and moderated rooms are reached through the public door only.
         return Err(
-            "only --access private works in this version; open and moderated come later".into(),
+            "--access open and --access moderated need the public door: --public-listen, --public-host and --trusted-proxy"
+                .into(),
         );
     }
     let data_dir = args.resolved_data_dir();
@@ -156,6 +156,7 @@ async fn serve(args: Args) -> Result<(), String> {
     fluxtuber_server::federation::start(&state).await;
     state.fluxer.start();
     fluxtuber_server::presence::start(&state);
+    fluxtuber_server::open_door::start(&state)?;
     if let Some(public) = args.public_listen {
         start_public_door(&state, public, &args).await?;
     }

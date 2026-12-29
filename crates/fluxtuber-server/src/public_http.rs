@@ -42,6 +42,7 @@ const GUEST_HTML: &str = include_str!("../assets/guest.html");
 /// Every route of the public door, for the test that keeps the list short.
 pub const ROUTES: &[&str] = &[
     "/api/health",
+    "/join",
     "/join/{token}",
     "/guest",
     "/guest/api/invite/{token}",
@@ -72,6 +73,7 @@ pub const ROUTES: &[&str] = &[
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/api/health", get(|| async { Json(json!({ "ok": true })) }))
+        .route("/join", get(lasting_door))
         .route("/join/{token}", get(page))
         .route("/guest", get(page))
         .route("/guest/api/invite/{token}", get(invite))
@@ -120,6 +122,15 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/fed/ws", get(crate::federation::socket))
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .with_state(state)
+}
+
+/// `GET /join`: in an open or moderated room, the page of the invite every visitor may use;
+/// otherwise there is no such page.
+async fn lasting_door(State(state): State<Arc<AppState>>) -> Response {
+    match state.public.door() {
+        Some(token) => axum::response::Redirect::to(&format!("/join/{token}")).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 /// Accepts only the public host name, refuses a cross-site form, and sets the headers every

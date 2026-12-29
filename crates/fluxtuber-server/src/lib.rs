@@ -32,6 +32,7 @@ pub mod member_link_http;
 pub mod mic_http;
 pub mod moods;
 pub mod moods_http;
+pub mod open_door;
 pub mod p2p;
 pub mod p2p_http;
 pub mod pairing;

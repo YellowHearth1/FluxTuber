@@ -1109,6 +1109,7 @@ room-invite-make = Make and copy the link
 room-invite-made = The link is copied. Send it to your friend: FluxTuber will not show it again.
 room-invites = Invites
 room-invite-unnamed = Unnamed
+room-invite-door = The join page for everyone (/join)
 room-invite-open = works, { $used } came in
 room-invite-closed = closed, { $used } came in
 room-invite-revoke = Take back

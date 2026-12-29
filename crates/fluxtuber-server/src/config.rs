@@ -19,7 +19,8 @@ pub enum AccessMode {
     /// Only the streamer. They add friends by Fluxer ID or from the voice channel and give
     /// them avatars and redeems. Works on a home computer with no open ports.
     Private,
-    /// Anyone who signs in with Fluxer can set their own avatar. Needs a public address.
+    /// Anyone who signs in with Fluxer on the public door's page `/join` comes into the room
+    /// and can set their own avatar. Needs the public door.
     Open,
     /// Like `Open`, but the host approves every new person first.
     Moderated,

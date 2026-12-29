@@ -221,8 +221,13 @@ fn new_invite<'a>(app: &'a App, c: Colors) -> Element<'a, Message> {
     )
 }
 
+/// The server's invite behind `/join` in an open or moderated room.
+const DOOR_INVITE: &str = "door";
+
 fn invite_line(invite: &InviteView) -> String {
-    let label = if invite.label.is_empty() {
+    let label = if invite.id == DOOR_INVITE {
+        t!("room-invite-door")
+    } else if invite.label.is_empty() {
         t!("room-invite-unnamed")
     } else {
         widgets::short(&invite.label, widgets::NAME_CHARS)
