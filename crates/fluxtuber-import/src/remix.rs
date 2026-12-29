@@ -15,7 +15,6 @@
 //! `(width / 2 - offset.x, height / 2 - offset.y)`. Draw order is the sum of `z_index` values
 //! down the tree; ties keep tree order, as in Godot.
 
-use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::f64::consts::TAU;
 
@@ -35,10 +34,12 @@ mod hit;
 mod lips;
 mod look;
 mod rainbow;
+mod read;
 mod sheet;
 mod spin;
 mod states;
 
+use read::{Picture, Sprite, read_pictures, read_sprites};
 use states::state_expressions;
 pub(crate) use states::visibility_expressions;
 
@@ -57,23 +58,6 @@ pub fn looks_like_remix(bytes: &[u8]) -> bool {
         .get(4..8)
         .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
     (len as usize).saturating_add(4) <= bytes.len() && header.is_some_and(|h| h & 0xFF == 27)
-}
-
-/// One Remix sprite with the values the importer uses.
-struct Sprite<'a> {
-    id: i64,
-    parent: i64,
-    name: String,
-    image_id: i64,
-    kind: &'a str,
-    flip_h: bool,
-    flip_v: bool,
-    quarter_turns: i64,
-    /// Follow limits in the newer layout (see [`follow`]).
-    follows_new: bool,
-    state: &'a Variant,
-    /// Every state of the sprite; the first is `state`.
-    states: &'a [Variant],
 }
 
 /// Converts a `.pngRemix` file. `name` becomes the avatar name, usually the file name.
@@ -130,144 +114,6 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
         archive,
         warnings: warnings.into_vec(),
     })
-}
-
-fn read_sprites<'a>(
-    root: &'a Variant,
-    warnings: &mut Warnings,
-) -> Result<Vec<Sprite<'a>>, ImportError> {
-    let Some(Variant::Array(list)) = root.get("sprites_array") else {
-        return Err(ImportError::BadRemix("sprites_array is missing".into()));
-    };
-    let mut out = Vec::with_capacity(list.len());
-    for (index, item) in list.iter().enumerate() {
-        let Some(Variant::Array(states)) = item.get("states") else {
-            return Err(ImportError::BadRemix("a sprite has no states".into()));
-        };
-        let Some(state) = states.first() else {
-            return Err(ImportError::BadRemix(
-                "a sprite has an empty state list".into(),
-            ));
-        };
-        let name = item
-            .get("sprite_name")
-            .and_then(Variant::as_str)
-            .unwrap_or("")
-            .to_owned();
-        if states::changes_more(states) {
-            warnings.add(WarningCode::ExtraStatesIgnored, "");
-        }
-        let id = item.get("sprite_id").and_then(Variant::as_i64);
-        let Some(id) = id else {
-            return Err(ImportError::BadRemix("a sprite has no sprite_id".into()));
-        };
-        out.push(Sprite {
-            id,
-            parent: item.get("parent_id").and_then(Variant::as_i64).unwrap_or(0),
-            name,
-            image_id: item
-                .get("image_id")
-                .and_then(Variant::as_i64)
-                .or_else(|| inline_png(item).map(|_| inline_id(index)))
-                .unwrap_or(0),
-            kind: item
-                .get("sprite_type")
-                .and_then(Variant::as_str)
-                .unwrap_or("Sprite2D"),
-            flip_h: item
-                .get("flipped_h")
-                .and_then(Variant::as_bool)
-                .unwrap_or(false),
-            flip_v: item
-                .get("flipped_v")
-                .and_then(Variant::as_bool)
-                .unwrap_or(false),
-            quarter_turns: item.get("rotated").and_then(Variant::as_i64).unwrap_or(0),
-            follows_new: item
-                .get("updated_follow_movement")
-                .and_then(Variant::as_bool)
-                .unwrap_or(false),
-            state,
-            states,
-        });
-    }
-    Ok(out)
-}
-
-/// A picture from `image_manager_data`, or from an older file's sprite.
-struct Picture<'a> {
-    png: Cow<'a, [u8]>,
-    name: &'a str,
-    animated: bool,
-}
-
-/// The PNG an older file keeps inside the sprite, if it has one.
-fn inline_png(item: &Variant) -> Option<Cow<'_, [u8]>> {
-    match item.get("img") {
-        Some(Variant::Bytes(png)) if !png.is_empty() => Some(Cow::Borrowed(png)),
-        Some(Variant::String(text)) if !text.is_empty() => {
-            crate::pngtuber_plus::base64(text).map(Cow::Owned)
-        }
-        _ => None,
-    }
-}
-
-/// The picture id of an older file's sprite at this position.
-fn inline_id(index: usize) -> i64 {
-    -1 - i64::try_from(index).unwrap_or(i64::MAX - 1)
-}
-
-fn read_pictures(root: &Variant) -> HashMap<i64, Picture<'_>> {
-    let mut out = HashMap::new();
-    if let Some(Variant::Array(sprites)) = root.get("sprites_array") {
-        for (index, item) in sprites.iter().enumerate() {
-            if item.get("image_id").is_some() {
-                continue;
-            }
-            if let Some(png) = inline_png(item) {
-                let animated = item
-                    .get("img_animated")
-                    .and_then(Variant::as_bool)
-                    .unwrap_or(false);
-                let name = item
-                    .get("sprite_name")
-                    .and_then(Variant::as_str)
-                    .unwrap_or("");
-                out.insert(
-                    inline_id(index),
-                    Picture {
-                        png,
-                        name,
-                        animated,
-                    },
-                );
-            }
-        }
-    }
-    let Some(Variant::Array(list)) = root.get("image_manager_data") else {
-        return out;
-    };
-    for item in list {
-        let (Some(id), Some(Variant::Bytes(png))) = (
-            item.get("id").and_then(Variant::as_i64),
-            item.get("runtime_texture"),
-        ) else {
-            continue;
-        };
-        let flag = |key| item.get(key).and_then(Variant::as_bool).unwrap_or(false);
-        out.insert(
-            id,
-            Picture {
-                png: Cow::Borrowed(png),
-                name: item
-                    .get("image_name")
-                    .and_then(Variant::as_str)
-                    .unwrap_or(""),
-                animated: flag("is_apng") || flag("img_animated"),
-            },
-        );
-    }
-    out
 }
 
 struct Builder<'s, 'w> {
