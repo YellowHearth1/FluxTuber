@@ -1,8 +1,8 @@
 //! «Мікрофон»: the program listens to the microphone itself, so the avatar talks with no
 //! browser page open; or the microphone page in the browser, as before.
 
-use iced::widget::{checkbox, column, progress_bar, slider};
-use iced::{Element, Length};
+use iced::widget::{checkbox, column, progress_bar, row, slider};
+use iced::{Alignment, Element, Length};
 
 use crate::api::{LocalMicSettings, LocalMicView};
 use crate::app::{App, LocalMicMsg, Message};
@@ -138,6 +138,7 @@ fn program<'a>(app: &App, view: &LocalMicView, c: Colors) -> Element<'a, Message
             .step(0.01)
             .on_release(release.clone()),
         )
+        .push(quiet(view, c))
         .push(widgets::muted(t!("mic-hold", ms = s.hold_ms), c))
         .push(
             slider(100.0..=1500.0, f64::from(s.hold_ms), move |v| {
@@ -162,6 +163,32 @@ fn program<'a>(app: &App, view: &LocalMicView, c: Colors) -> Element<'a, Message
         .push(widgets::muted(t!("mic-ptt-hint"), c))
         .push(vowels(view, c));
     widgets::card(part, c)
+}
+
+/// Measuring the quiet: say nothing for a few seconds, and the threshold goes a little above
+/// the room's own sound.
+fn quiet<'a>(view: &LocalMicView, c: Colors) -> Element<'a, Message> {
+    let q = &view.quiet;
+    let press = (view.status.listening && !q.measuring).then_some(msg(LocalMicMsg::MeasureQuiet));
+    let line = if q.measuring {
+        Some((t!("mic-quiet-listening"), Tone::Wait))
+    } else {
+        q.last.map(|last| {
+            let pct = (last.threshold * 100.0).round() as u32;
+            (t!("mic-quiet-done", pct = pct), Tone::Good)
+        })
+    };
+    column![
+        row![
+            widgets::secondary(t!("mic-quiet"), press, c),
+            widgets::muted(t!("mic-quiet-hint"), c),
+        ]
+        .spacing(size::S)
+        .align_y(Alignment::Center)
+    ]
+    .push(line.map(|(text, tone)| widgets::status(text, tone, c)))
+    .spacing(size::S)
+    .into()
 }
 
 /// The streamer's own vowels: press one, say it long, and the program keeps how you say it.

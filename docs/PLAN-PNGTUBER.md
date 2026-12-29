@@ -219,8 +219,9 @@ Goal: a streamer with no Fluxer gets a talking avatar in OBS in a few clicks.
 - New deps (ask): `cpal`; FFT can wait for Stage D. Done 2026-12-25 with `cpal` 0.18.2 (ALSA):
   `src/local_mic.rs` listens on its own thread, counts as a microphone page (hotkeys,
   push-to-talk, "own microphone wins"), settings in `local-mic.json`, the studio's «Мікрофон»
-  page; the container image is built without it. Not yet: vowels, noise gate and mute after N s
-  beyond the threshold and hold, CPU and memory measured on a real microphone.
+  page; the container image is built without it. Done since: vowels (2026-12-26), and the threshold set from
+  3 seconds of quiet, «Виміряти тишу» (2026-12-29). Not yet: mute after N s, CPU and memory
+  measured on a real microphone.
 
 ### Stage B — Expressions, toggles and triggers (M)
 

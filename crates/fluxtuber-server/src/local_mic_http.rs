@@ -17,6 +17,7 @@ pub fn routes() -> Router<Arc<AppState>> {
     Router::new()
         .route("/api/local-mic", get(view).put(change))
         .route("/api/local-mic/vowels", axum::routing::delete(clear_vowels))
+        .route("/api/local-mic/quiet", axum::routing::post(measure_quiet))
         .route(
             "/api/local-mic/vowels/{vowel}",
             axum::routing::post(store_vowel),
@@ -32,6 +33,7 @@ fn summary(state: &AppState) -> Value {
         "status": mic.status(),
         "level": mic.level(),
         "vowels": mic.vowel_view(),
+        "quiet": mic.quiet_view(),
     })
 }
 
@@ -52,6 +54,19 @@ async fn store_vowel(
         );
     }
     state.local_mic.store_vowel(vowel);
+    Json(summary(&state)).into_response()
+}
+
+/// `POST /api/local-mic/quiet`: sets the threshold from the next seconds of quiet.
+async fn measure_quiet(State(state): State<Arc<AppState>>) -> Response {
+    if !state.local_mic.status().listening {
+        return api_error(
+            StatusCode::CONFLICT,
+            "not_listening",
+            "switch the microphone on first",
+        );
+    }
+    state.local_mic.measure_quiet(std::time::Instant::now());
     Json(summary(&state)).into_response()
 }
 

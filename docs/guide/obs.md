@@ -68,6 +68,9 @@ same as on the browser page, and the bar shows the loudness. The program listens
 after a restart too. The sound goes nowhere; only the loudness counts. Hotkeys and push-to-talk
 from the person's card work with it too.
 
+If a fan or the street opens the mouth while you say nothing, press "Measure the quiet" and keep
+quiet for 3 seconds: the threshold goes a little above the loudest sound the microphone heard.
+
 On Linux the program listens through ALSA. With PipeWire you need the `pipewire-alsa` package,
 with PulseAudio `pulseaudio-alsa`, or the list shows few microphones. This microphone hears
 vowels too, the same way as the browser page. Under "Your own vowels", press each vowel and hold

@@ -18,6 +18,7 @@ use crate::library::LibraryError;
 use crate::store::{read_json, write_json};
 
 pub mod gate;
+pub mod quiet;
 
 #[cfg(feature = "local-mic")]
 mod capture;
@@ -177,6 +178,10 @@ pub struct LocalMic {
     storing: Mutex<Option<mine::Storing>>,
     /// How the last vowel storing ended.
     last_stored: Mutex<Option<mine::Stored>>,
+    /// The quiet being measured now.
+    quiet: Mutex<Option<quiet::Measuring>>,
+    /// How the last measuring of the quiet ended.
+    last_quiet: Mutex<Option<quiet::Measured>>,
 }
 
 impl LocalMic {
@@ -329,7 +334,7 @@ async fn listen(
     let speaking = Speaking::new(state.clone(), person.clone());
     let hub = &speaking.state.hub;
     let mut events = hub.subscribe();
-    let threshold = settings.threshold as f32;
+    let mut threshold = settings.threshold as f32;
     let mut gate = gate::Gate::new(
         threshold,
         u64::from(settings.hold_ms),
@@ -344,6 +349,10 @@ async fn listen(
                 let Some(window) = window else { break };
                 let value = gate::level(window.rms);
                 state.local_mic.level.store(value.to_bits(), Ordering::Relaxed);
+                if let Some(measured) = state.local_mic.hear_quiet(value, Instant::now()) {
+                    threshold = measured as f32;
+                    gate.threshold = threshold;
+                }
                 let now_ms = started.elapsed().as_millis() as u64;
                 if let Some(on) = gate.feed(value, now_ms) {
                     hub.own_says(&person, on);

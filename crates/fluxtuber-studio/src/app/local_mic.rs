@@ -25,6 +25,8 @@ pub enum LocalMicMsg {
     StoreVowel(fluxtuber_format::Vowel),
     /// Back to the usual vowels.
     ClearVowels,
+    /// Set the threshold from the next seconds of quiet.
+    MeasureQuiet,
     /// Time to read the loudness again.
     Tick,
     /// The server answered.
@@ -59,6 +61,10 @@ impl App {
             },
             LocalMicMsg::StoreVowel(vowel) => self.act(client.store_vowel(vowel)),
             LocalMicMsg::ClearVowels => self.act(client.clear_vowels()),
+            LocalMicMsg::MeasureQuiet => {
+                self.local_mic.draft = None;
+                self.act(client.measure_quiet())
+            }
             LocalMicMsg::Tick => Task::perform(client.local_mic(), |r| {
                 Message::LocalMic(LocalMicMsg::Read(r))
             }),

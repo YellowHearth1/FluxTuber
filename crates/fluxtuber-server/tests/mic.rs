@@ -213,4 +213,15 @@ async fn the_program_microphone_checks_its_settings() {
     assert_eq!(view["settings"]["threshold"], 0.5);
     assert_eq!(view["status"]["listening"], false);
     assert_eq!(view["available"], cfg!(feature = "local-mic"));
+    assert_eq!(view["quiet"]["measuring"], false);
+    let r = http
+        .post(format!("http://{host}/api/local-mic/quiet"))
+        .send()
+        .await
+        .expect("post");
+    assert_eq!(
+        r.status(),
+        409,
+        "the quiet is measured only while the microphone listens"
+    );
 }

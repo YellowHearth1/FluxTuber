@@ -79,6 +79,25 @@ pub struct LocalMicView {
     /// The streamer's own vowels.
     #[serde(default)]
     pub vowels: VowelView,
+    /// Measuring the quiet for the threshold.
+    #[serde(default)]
+    pub quiet: QuietView,
+}
+
+/// Measuring the quiet: a few seconds of silence set the threshold.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct QuietView {
+    #[serde(default)]
+    pub measuring: bool,
+    /// How the last measuring ended.
+    #[serde(default)]
+    pub last: Option<QuietMeasured>,
+}
+
+/// The threshold one measuring gave.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct QuietMeasured {
+    pub threshold: f64,
 }
 
 /// Storing the streamer's own vowels.
@@ -113,6 +132,13 @@ impl Client {
     pub async fn store_vowel(self, vowel: fluxtuber_format::Vowel) -> Result<(), ApiError> {
         let path = format!("/api/local-mic/vowels/{}", vowel.letter());
         self.post::<Value>(&path, Value::Null).await.map(|_| ())
+    }
+
+    /// Sets the threshold from the next seconds of quiet.
+    pub async fn measure_quiet(self) -> Result<(), ApiError> {
+        self.post::<Value>("/api/local-mic/quiet", Value::Null)
+            .await
+            .map(|_| ())
     }
 
     /// Back to the usual vowels.
