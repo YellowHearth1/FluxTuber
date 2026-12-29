@@ -1,6 +1,7 @@
-// Checks that the overlay hears vowels in Fluxer voice (assets/voice-vowels.js) the way it would
-// in a real voice channel: one page publishes a made-up voice ("a" for three seconds, then "i")
-// to a LiveKit server, and the overlay page subscribes to it and must hear both vowels.
+// Checks that the overlay hears vowels and loudness in Fluxer voice (assets/voice-ears.js) the
+// way it would in a real voice channel: one page publishes a made-up voice ("a" for three
+// seconds, then "i") to a LiveKit server, and the overlay page subscribes to it and must hear
+// both vowels and a loudness well above silence.
 // Not part of check.sh: it needs a LiveKit server.
 //
 // Needs a running FluxTuber and a LiveKit server in development mode (`livekit-server --dev`,
@@ -52,10 +53,12 @@ function token(identity) {
   try {
     await listener.evaluate(async ([url, t]) => {
       window.heard = [];
+      window.levels = [];
       const LK = window.LivekitClient;
       const room = new LK.Room({ adaptiveStream: false, dynacast: false });
       room.on(LK.RoomEvent.TrackSubscribed, (track, _p, who) => {
-        if (track.kind === "audio") ftVoiceVowels.listen(who.identity, track.mediaStreamTrack, (v) => window.heard.push(v));
+        if (track.kind !== "audio") return;
+        ftVoiceEars.listen(who.identity, track.mediaStreamTrack, (v) => window.heard.push(v), (l) => window.levels.push(l));
       });
       await room.connect(url, t, { autoSubscribe: true });
       window.room = room;
@@ -96,11 +99,16 @@ function token(identity) {
       window.room = room;
     }, [liveKit, token("user_990039_1")]);
     await listener.waitForTimeout(9000);
-    const heard = await listener.evaluate(() => window.heard);
-    console.log(`heard: ${heard.join(" ")}`);
+    const { heard, levels } = await listener.evaluate(() => ({ heard: window.heard, levels: window.levels }));
+    const loudest = Math.max(0, ...levels);
+    console.log(`heard: ${heard.join(" ")}; loudest ${loudest} in ${levels.length} loudness messages`);
     assert.ok(heard.includes("a") && heard.includes("i"), `both vowels should be heard: ${heard}`);
+    // The made-up voice peaks at 0.3 of full scale: about −20 dB on average, 0.6 or so.
+    assert.ok(loudest > 0.4, `the voice should be heard loud: ${loudest}`);
+    // At most 20 a second over 9 seconds.
+    assert.ok(levels.length <= 9 * 20 + 2, `too many loudness messages: ${levels.length}`);
     assert.deepStrictEqual(errors, []);
-    console.log("ok   the overlay hears vowels in a LiveKit room");
+    console.log("ok   the overlay hears vowels and loudness in a LiveKit room");
   } finally {
     await speaker.evaluate(() => window.room && window.room.disconnect()).catch(() => {});
     await listener.evaluate(() => window.room && window.room.disconnect()).catch(() => {});

@@ -185,6 +185,15 @@ async fn next_json(ws: &mut Ws) -> Value {
 }
 
 /// The next speaking event on the overlay stream, skipping snapshots and roster reloads.
+async fn next_of(ws: &mut Ws, kind: &str) -> Value {
+    loop {
+        let event = next_json(ws).await;
+        if event["t"] == kind {
+            return event;
+        }
+    }
+}
+
 async fn next_speaking(ws: &mut Ws) -> Value {
     loop {
         let event = next_json(ws).await;
@@ -461,6 +470,29 @@ async fn one_overlay_gets_the_grant_and_reports_who_speaks() {
     };
     assert_eq!(vowel["fluxer_user_id"], STREAMER);
     assert_eq!(vowel["vowel"], "a");
+    // So does the loudness, for jumps and screams; it drops to 0 when the streamer stops.
+    send_json(
+        &mut first,
+        json!({"t": "level", "fluxer_user_id": STREAMER, "level": 0.8}),
+    )
+    .await;
+    let level = next_of(&mut overlay, "level").await;
+    assert_eq!(
+        (level["fluxer_user_id"].clone(), level["level"].clone()),
+        (json!(STREAMER), json!(0.8))
+    );
+
+    send_json(
+        &mut first,
+        json!({"t": "speaking", "fluxer_user_id": STREAMER, "speaking": false}),
+    )
+    .await;
+    assert_eq!(next_of(&mut overlay, "level").await["level"], json!(0.0));
+    send_json(
+        &mut first,
+        json!({"t": "speaking", "fluxer_user_id": STREAMER, "speaking": true}),
+    )
+    .await;
 
     // When the listening overlay closes, the mouth closes and the waiting one takes over.
     first.close(None).await.expect("close");

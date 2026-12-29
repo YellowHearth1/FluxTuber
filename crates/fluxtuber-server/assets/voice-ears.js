@@ -1,15 +1,16 @@
-// Hears which vowel each person in the Fluxer voice channel makes, for avatars with mouths
-// drawn for vowels, the same way the microphone page hears the streamer (vowel-ear.js in
-// mic-worklet.js on the browser's audio thread). voice.js hands it each person's audio track
+// Hears how loud each person in the Fluxer voice channel is and which vowel they make, for
+// jumps and screams by loudness and for avatars with mouths drawn for vowels, the same way the
+// microphone page hears the streamer (vowel-ear.js in mic-worklet.js on the browser's audio
+// thread). voice.js hands it each person's audio track
 // as LiveKit delivers it. Nothing is played: the sound goes into the measuring node only, and
 // the element Chrome needs to start a remote track is muted. Channels whose sound is end-to-end
 // encrypted are not listened to, as the page could not read them.
 "use strict";
 
-const ftVoiceVowels = (() => {
+const ftVoiceEars = (() => {
   let context = null;
   let ready = null;
-  // Fluxer ID → { node, source, element, recent, heard }.
+  // Fluxer ID → { node, source, element, recent, heard, level, levelAt }.
   const ears = new Map();
 
   async function start() {
@@ -36,8 +37,26 @@ const ftVoiceVowels = (() => {
     return false;
   }
 
-  // Starts hearing one person's track; `told(vowel)` gets each change, `null` for none.
-  async function listen(id, mediaStreamTrack, told) {
+  // Loudness as 0 (−60 dB and below) to 1 (full scale), as the microphone page counts it.
+  function loudness(rms) {
+    const db = 20 * Math.log10(Math.max(rms || 0, 1e-6));
+    return Math.min(1, Math.max(0, (db + 60) / 60));
+  }
+
+  // A new loudness worth sending: a fiftieth or more away from the last one sent, and not
+  // sooner than LEVEL_GAP_MS after it, so a speaker sends at most 20 a second.
+  const LEVEL_GAP_MS = 50;
+  function louder(ear, rms, now) {
+    const level = Math.round(loudness(rms) * 50) / 50;
+    if (level === ear.level || now - ear.levelAt < LEVEL_GAP_MS) return false;
+    ear.level = level;
+    ear.levelAt = now;
+    return true;
+  }
+
+  // Starts hearing one person's track; `told(vowel)` gets each change of vowel, `null` for
+  // none, and `loud(level)` each change of loudness, 0 to 1.
+  async function listen(id, mediaStreamTrack, told, loud) {
     forget(id);
     try {
       await start();
@@ -53,9 +72,11 @@ const ftVoiceVowels = (() => {
     element.play().catch(() => {});
     const source = context.createMediaStreamSource(stream);
     const node = new AudioWorkletNode(context, "ft-level");
-    const ear = { node, source, element, recent: [], heard: null };
+    const ear = { node, source, element, recent: [], heard: null, level: 0, levelAt: 0 };
     node.port.onmessage = (e) => {
-      if (ears.get(id) === ear && heard(ear, e.data && e.data.formants)) told(ear.heard);
+      if (ears.get(id) !== ear || !e.data) return;
+      if (heard(ear, e.data.formants)) told(ear.heard);
+      if (loud && louder(ear, e.data.rms, performance.now())) loud(ear.level);
     };
     source.connect(node);
     ears.set(id, ear);

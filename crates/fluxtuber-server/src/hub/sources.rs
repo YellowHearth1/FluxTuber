@@ -93,6 +93,29 @@ impl Hub {
         self.rule(fluxer_user_id) != VoiceFrom::Fluxer
     }
 
+    /// How loud someone is in Fluxer voice, from 0 to 1, as the listening overlay hears it;
+    /// dropped while their own microphone is what makes them talk.
+    pub fn fluxer_level(&self, fluxer_user_id: &str, level: f32) {
+        if self.fluxer_counts(fluxer_user_id) {
+            self.set_level(fluxer_user_id, level);
+        }
+    }
+
+    /// The vowel heard in someone's Fluxer voice; dropped like [`Hub::fluxer_level`].
+    pub fn fluxer_vowel(&self, fluxer_user_id: &str, vowel: Option<Vowel>) {
+        if self.fluxer_counts(fluxer_user_id) {
+            self.set_vowel(fluxer_user_id, vowel);
+        }
+    }
+
+    fn fluxer_counts(&self, fluxer_user_id: &str) -> bool {
+        match self.rule(fluxer_user_id) {
+            VoiceFrom::Auto => !self.has_own_mic(fluxer_user_id),
+            VoiceFrom::Mic => false,
+            VoiceFrom::Fluxer | VoiceFrom::Any => true,
+        }
+    }
+
     pub(super) fn rule(&self, fluxer_user_id: &str) -> VoiceFrom {
         self.voice_rules
             .lock()

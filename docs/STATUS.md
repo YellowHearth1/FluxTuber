@@ -47,7 +47,7 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   sends) were added and passed. `sheet_check.js` now also checks a mouth sheet that starts over.
   On 2026-12-28 `voice_vowels_check.js` was added and passed: one page publishes a made-up
   voice to a LiveKit server in development mode built from its source, and the overlay page
-  hears "a" and "i" in it.
+  hears "a" and "i" in it, and since 2026-12-29 its loudness too.
 - What each kind of movement costs the overlay (`tools/browser/overlay_cost.js`, 2026-12-25):
   three people with a 512 × 512 avatar, each with one moving part, in headless Chromium 124 in a
   container with 4 cores and no GPU, at 1920 × 1080. Share of the page's main thread: still or
@@ -150,8 +150,8 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
   tinted or go round the rainbow, and sprite sheets play, from the start each time a part appears if wanted (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).
   Parts trail behind, stretch, turn and spring, and mouths can be drawn for the vowels a, i, u,
-  e, o, which the microphone page hears, and the overlay hears in Fluxer voice where the channel
-  is not end-to-end encrypted (tried with a LiveKit server of our own and a made-up voice, not
+  e, o, which the microphone page hears, and the overlay hears in Fluxer voice, with each speaker's
+  loudness, where the channel is not end-to-end encrypted (tried with a LiveKit server of our own and a made-up voice, not
   with Fluxer). Parts can be knocked back when a thrown effect hits, and tails, hair and
   ropes bend, sag and wag in OBS (the window shows the curl, sag and wag too).
 - Viewers on everyone's avatar (an effect can already move one part, and a rule can limit each

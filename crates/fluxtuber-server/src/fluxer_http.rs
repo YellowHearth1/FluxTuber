@@ -161,6 +161,8 @@ enum FromOverlay {
         fluxer_user_id: String,
         speaking: bool,
     },
+    /// How loud a speaker is now, from 0 to 1, heard in their sound.
+    Level { fluxer_user_id: String, level: f32 },
     /// The vowel a speaker makes now, heard in their sound; `None` for none.
     Vowel {
         fluxer_user_id: String,
@@ -266,15 +268,21 @@ async fn holding(socket: &mut WebSocket, state: &AppState, speaking: &mut BTreeS
                         }
                         if now {
                             speaking.insert(fluxer_user_id.clone());
-                        } else {
-                            speaking.remove(&fluxer_user_id);
+                        } else if speaking.remove(&fluxer_user_id) {
+                            // Quiet: no loudness left over for jumps or screams.
+                            state.hub.fluxer_level(&fluxer_user_id, 0.0);
                         }
                         state.hub.fluxer_says(&fluxer_user_id, now);
                     }
+                    // Only for someone LiveKit says speaks now.
+                    Ok(FromOverlay::Level { fluxer_user_id, level }) => {
+                        if speaking.contains(&fluxer_user_id) && level.is_finite() {
+                            state.hub.fluxer_level(&fluxer_user_id, level);
+                        }
+                    }
                     Ok(FromOverlay::Vowel { fluxer_user_id, vowel }) => {
-                        // Only for someone LiveKit says speaks now; the hub drops it otherwise.
                         if speaking.contains(&fluxer_user_id) {
-                            state.hub.set_vowel(&fluxer_user_id, vowel);
+                            state.hub.fluxer_vowel(&fluxer_user_id, vowel);
                         }
                     }
                     Ok(FromOverlay::Regrant) => state.fluxer.regrant(),

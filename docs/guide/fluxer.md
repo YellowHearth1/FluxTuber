@@ -43,10 +43,11 @@ address". For the main Fluxer, leave it empty.
    the bot is in and press "Show members". The search looks for part of a name or the start of a
    Fluxer ID. The bot reads the list only when you press the button, and no more than 5000
    people of a community.
-5. Avatars with mouths drawn for vowels show them for people in voice too: the overlay hears
-   which vowel each speaker makes in their sound, the same way the microphone page hears you.
-   Nothing is played or kept. In a channel whose sound is end-to-end encrypted the overlay
-   cannot read the sound, so the plain talking mouth shows there.
+5. Jumps and screams by loudness, and mouths drawn for vowels, work for people in voice too:
+   the overlay hears how loud each speaker is and which vowel they make in their sound, the
+   same way the microphone page hears you. Nothing is played or kept. In a channel whose sound
+   is end-to-end encrypted the overlay cannot read the sound, so avatars there only talk and
+   stop.
 
 ## If something is wrong
 

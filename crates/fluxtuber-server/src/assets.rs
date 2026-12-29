@@ -57,11 +57,7 @@ const FILES: &[(&str, &str, &str)] = &[
     ("redeems.js", include_str!("../assets/redeems.js"), JS),
     ("editor.js", include_str!("../assets/editor.js"), JS),
     ("voice.js", include_str!("../assets/voice.js"), JS),
-    (
-        "voice-vowels.js",
-        include_str!("../assets/voice-vowels.js"),
-        JS,
-    ),
+    ("voice-ears.js", include_str!("../assets/voice-ears.js"), JS),
     // The official LiveKit browser client, unchanged (see `assets/vendor/README.md`).
     (
         "vendor/livekit-client.umd.js",
