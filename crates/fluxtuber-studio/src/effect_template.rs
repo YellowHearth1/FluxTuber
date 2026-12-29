@@ -10,6 +10,10 @@ use fluxtuber_format::effect::container::{MAX_PICTURE_BYTES, MAX_SOUND_BYTES};
 use fluxtuber_format::effect::{self, EffectFile, EffectFileError, read_manifest};
 use serde_json::{Value, json};
 
+mod names;
+
+pub use names::{costume_name, id_from_name};
+
 /// What the effect does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Kind {
@@ -211,75 +215,6 @@ impl From<EffectFileError> for TemplateError {
     }
 }
 
-/// Latin letters for an id made from a Ukrainian name ("Злива помідорів" → "zlyva-pomidoriv").
-fn latin(c: char) -> &'static str {
-    match c {
-        'а' => "a",
-        'б' => "b",
-        'в' => "v",
-        'г' => "h",
-        'ґ' => "g",
-        'д' => "d",
-        'е' => "e",
-        'є' => "ie",
-        'ж' => "zh",
-        'з' => "z",
-        'и' => "y",
-        'і' => "i",
-        'ї' => "i",
-        'й' => "i",
-        'к' => "k",
-        'л' => "l",
-        'м' => "m",
-        'н' => "n",
-        'о' => "o",
-        'п' => "p",
-        'р' => "r",
-        'с' => "s",
-        'т' => "t",
-        'у' => "u",
-        'ф' => "f",
-        'х' => "kh",
-        'ц' => "ts",
-        'ч' => "ch",
-        'ш' => "sh",
-        'щ' => "shch",
-        'ь' => "",
-        'ю' => "iu",
-        'я' => "ia",
-        _ => "-",
-    }
-}
-
-/// An effect id from a name: lower-case latin letters, digits and dashes, at most 48 long so
-/// the server can still add a number.
-pub fn id_from_name(name: &str) -> String {
-    let mut id = String::new();
-    for c in name.to_lowercase().chars() {
-        if c.is_ascii_alphanumeric() {
-            id.push(c);
-        } else {
-            id.push_str(latin(c));
-        }
-    }
-    let mut tidy = String::new();
-    for part in id.split('-').filter(|p| !p.is_empty()) {
-        if !tidy.is_empty() {
-            tidy.push('-');
-        }
-        tidy.push_str(part);
-    }
-    let mut tidy: String = tidy.chars().take(48).collect();
-    while tidy.ends_with('-') {
-        tidy.pop();
-    }
-    if tidy.is_empty() {
-        "effect".to_owned()
-    } else {
-        tidy
-    }
-}
-
 /// Where the picture lives in the file, and checks that it is one.
 fn picture_entry(picture: &Picture) -> Result<(String, Option<Vec<u8>>), TemplateError> {
     match picture {
@@ -436,20 +371,6 @@ fn sound_entry(bytes: &[u8]) -> Result<String, TemplateError> {
         SoundKind::Wav => "wav",
     };
     Ok(format!("sounds/sound.{ext}"))
-}
-
-/// The name avatar files give the costume, from what was typed: Latin letters, digits and
-/// dashes, like `frog`. Empty when nothing usable was typed.
-pub fn costume_name(typed: &str) -> String {
-    // id_from_name gives a stand-in for names with no letters; a costume needs a real one.
-    if !typed.chars().any(char::is_alphanumeric) {
-        return String::new();
-    }
-    let mut name: String = id_from_name(typed).chars().take(32).collect();
-    while name.ends_with('-') {
-        name.pop();
-    }
-    name
 }
 
 /// The costume layer: the avatar's own costume by name, and the picture (when one was
