@@ -83,6 +83,7 @@ pub enum RoomMsg {
     ReviewAvatars(bool),
     MaxMembers(usize),
     GuestMics(bool),
+    Door(crate::api::DoorMode),
 }
 
 impl App {
@@ -151,6 +152,7 @@ impl App {
             RoomMsg::ReviewAvatars(on) => self.set_room(|s| s.review_avatars = on),
             RoomMsg::MaxMembers(n) => self.set_room(|s| s.max_members = n),
             RoomMsg::GuestMics(on) => self.set_room(|s| s.guest_mics = on),
+            RoomMsg::Door(mode) => self.set_room(|s| s.door = mode),
         }
     }
 

@@ -76,16 +76,19 @@ With "Let people in without asking me", a friend with that link comes in at once
 ### A page for everyone: open and moderated rooms
 
 For a group, a community or a shared server, the room can have one lasting page instead of
-links for each person. Add one of these to the start command from step 3:
+links for each person. On the "Room" page choose it in "A join page for everyone (/join)":
 
-- `--access moderated`: anyone who opens `https://tuber.example.org/join` can sign in with
-  Fluxer, and then waits under "Waiting for you" until you let them in.
-- `--access open`: anyone who signs in there comes straight in.
+- "Yes, and I let each one in": anyone who opens `https://tuber.example.org/join` can sign in
+  with Fluxer, and then waits under "Waiting for you" until you let them in.
+- "Yes, and everyone comes straight in": anyone who signs in there comes in at once.
+
+On a server without the window, start FluxTuber with `--access moderated` or `--access open`
+instead; while it runs, that wins over the choice on the "Room" page.
 
 The page leads to an invite named "The join page for everyone (/join)" on the "Room" page, with
 the address under it and "Copy".
-"Take back" closes the page until FluxTuber starts again; each start makes it anew, so an old
-copy of its long address stops working. "Most people in the room" still holds, and in an open
+"Take back" closes the page until FluxTuber starts again, and "None" closes it for good. Each
+start makes it anew, so an old copy of its long address stops working. "Most people in the room" still holds, and in an open
 room keep "New guest avatars wait for my check" on, since anyone can send one.
 
 ## 6. Your friend's avatar

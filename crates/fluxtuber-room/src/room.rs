@@ -145,6 +145,28 @@ pub struct Settings {
     /// What other hosts see this room called in a collab; the public address when empty.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub name: String,
+    /// The public door's page for everyone, `/join`.
+    #[serde(default, skip_serializing_if = "DoorMode::is_off")]
+    pub door: DoorMode,
+}
+
+/// Whether the room has a page anyone may sign in on, and what happens to who does.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DoorMode {
+    /// No such page: only people with an invite link come in.
+    #[default]
+    Off,
+    /// People who sign in there wait for the host.
+    Moderated,
+    /// People who sign in there come straight in.
+    Open,
+}
+
+impl DoorMode {
+    pub fn is_off(&self) -> bool {
+        *self == Self::Off
+    }
 }
 
 fn yes() -> bool {
@@ -162,6 +184,7 @@ impl Default for Settings {
             max_members: max_members(),
             guest_mics: true,
             name: String::new(),
+            door: DoorMode::Off,
         }
     }
 }

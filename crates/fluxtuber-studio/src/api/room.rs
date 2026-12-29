@@ -24,6 +24,9 @@ pub struct Door {
     /// The client secret is set.
     #[serde(default)]
     pub has_secret: bool,
+    /// `--access` chose the page for everyone, so it can not be changed here.
+    #[serde(default)]
+    pub door_from_command_line: bool,
     /// The page for everyone of an open or moderated room.
     #[serde(default)]
     pub join_page: Option<String>,
@@ -36,6 +39,23 @@ pub struct RoomSettings {
     pub max_members: usize,
     #[serde(default = "yes")]
     pub guest_mics: bool,
+    /// The page for everyone, `/join`.
+    #[serde(default)]
+    pub door: DoorMode,
+}
+
+/// Whether the room has a page anyone may sign in on, and what happens to who does.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DoorMode {
+    #[default]
+    Off,
+    Moderated,
+    Open,
+}
+
+impl DoorMode {
+    pub const ALL: [Self; 3] = [Self::Off, Self::Moderated, Self::Open];
 }
 
 fn yes() -> bool {
@@ -48,6 +68,7 @@ impl Default for RoomSettings {
             review_avatars: true,
             max_members: 25,
             guest_mics: true,
+            door: DoorMode::Off,
         }
     }
 }
@@ -273,6 +294,7 @@ impl Client {
             "review_avatars": settings.review_avatars,
             "max_members": settings.max_members,
             "guest_mics": settings.guest_mics,
+            "door": settings.door,
         });
         self.put::<Value>("/api/room/settings", body)
             .await

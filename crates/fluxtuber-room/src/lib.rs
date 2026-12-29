@@ -13,6 +13,6 @@ pub mod sha256;
 pub use avatar::{GuestAvatar, Review};
 pub use devices::Device;
 pub use room::{
-    Ban, Invite, Member, NewInvite, PersonId, Profile, Refused, Request, Room, Session, Settings,
-    Standing, token_hash,
+    Ban, DoorMode, Invite, Member, NewInvite, PersonId, Profile, Refused, Request, Room, Session,
+    Settings, Standing, token_hash,
 };

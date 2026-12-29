@@ -83,6 +83,8 @@ fn room_view(state: &AppState, room: &Room) -> Value {
             "has_secret": state.fluxer.has_oauth_secret(),
             // The lasting page of an open or moderated room.
             "join_page": state.public.door().and(state.public_host.as_ref()).map(|h| format!("https://{h}/join")),
+            // `--access` chose the page, so the Room page can not change it.
+            "door_from_command_line": state.access != crate::config::AccessMode::Private,
         },
         "settings": room.settings,
         "invites": room.invites.iter().map(|i| invite_view(i, at)).collect::<Vec<_>>(),
@@ -135,13 +137,41 @@ struct SettingsBody {
     /// What other hosts see this room called in a collab; left out, it stays.
     #[serde(default)]
     name: Option<String>,
+    /// The page for everyone, `/join`; left out, it stays.
+    #[serde(default)]
+    door: Option<fluxtuber_room::DoorMode>,
 }
 
 async fn settings(State(state): State<Arc<AppState>>, Json(body): Json<SettingsBody>) -> Response {
     if !(1..=MAX_MEMBERS).contains(&body.max_members) {
         return api_error(StatusCode::BAD_REQUEST, "bad_max_members", "1 to 100");
     }
+    let door = body
+        .door
+        .filter(|d| *d != state.room.read(|r| r.settings.door));
+    if let Some(mode) = door {
+        if !mode.is_off() && state.public.listening.is_none() {
+            return api_error(
+                StatusCode::CONFLICT,
+                "no_public_door",
+                "the page for everyone needs the public door",
+            );
+        }
+        if state.access != crate::config::AccessMode::Private {
+            return api_error(
+                StatusCode::CONFLICT,
+                "access_from_command_line",
+                "--access sets the page for everyone while FluxTuber runs",
+            );
+        }
+        if let Err(e) = crate::open_door::apply(&state, mode) {
+            return api_error(StatusCode::INTERNAL_SERVER_ERROR, "server", &e);
+        }
+    }
     answer(state.room.change(|room| {
+        if let Some(mode) = door {
+            room.settings.door = mode;
+        }
         room.settings.review_avatars = body.review_avatars;
         room.settings.max_members = body.max_members;
         if let Some(on) = body.guest_mics {

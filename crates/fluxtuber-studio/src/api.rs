@@ -570,7 +570,8 @@ pub use member_link::{JoinState, JoinView};
 pub use moods::{CommandNames, Look, Mood, ToggleLook, commands as mood_commands};
 pub use rewards::{Platform, RewardLog, RewardOutcome, Rewards};
 pub use room::{
-    DeviceView, Guest, InviteChoice, InviteView, PersonAction, Review, RoomSettings, RoomView,
+    DeviceView, DoorMode, Guest, InviteChoice, InviteView, PersonAction, Review, RoomSettings,
+    RoomView,
 };
 pub use scenes::{Layout, Place, SIZES as PLACE_SIZES, name_from as layout_name_from};
 

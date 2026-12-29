@@ -4,7 +4,7 @@
 use iced::widget::{Column, checkbox, column, row, text_input};
 use iced::{Alignment, Element, Length};
 
-use crate::api::{DeviceView, Guest, InviteView, PersonAction, Review, RoomView};
+use crate::api::{DeviceView, DoorMode, Guest, InviteView, PersonAction, Review, RoomView};
 use crate::app::{App, Lasts, Message, RoomMsg};
 use crate::i18n::t;
 use crate::theme::{Colors, size};
@@ -353,6 +353,36 @@ fn people<'a>(app: &App, room: &'a RoomView, c: Colors) -> Vec<Element<'a, Messa
     cards
 }
 
+fn door_name(mode: DoorMode) -> String {
+    match mode {
+        DoorMode::Off => t!("room-door-off"),
+        DoorMode::Moderated => t!("room-door-moderated"),
+        DoorMode::Open => t!("room-door-open"),
+    }
+}
+
+/// The page for everyone: off, with the host's approval, or straight in.
+fn door<'a>(room: &'a RoomView, c: Colors) -> Element<'a, Message> {
+    let s = room.settings;
+    let mut part = column![].spacing(size::S);
+    if room.door.door_from_command_line {
+        part = part
+            .push(widgets::muted(t!("room-door"), c))
+            .push(widgets::body(door_name(s.door)))
+            .push(widgets::muted(t!("room-door-command-line"), c));
+    } else {
+        part = part
+            .push(widgets::choose(
+                t!("room-door"),
+                widgets::picks(&DoorMode::ALL, door_name),
+                s.door,
+                |m| Message::Room(RoomMsg::Door(m)),
+            ))
+            .push(widgets::muted(t!("room-door-hint"), c));
+    }
+    part.into()
+}
+
 fn settings<'a>(room: &'a RoomView, c: Colors) -> Element<'a, Message> {
     let s = room.settings;
     widgets::card(
@@ -370,6 +400,7 @@ fn settings<'a>(room: &'a RoomView, c: Colors) -> Element<'a, Message> {
                 s.max_members,
                 |n| Message::Room(RoomMsg::MaxMembers(n)),
             ),
+            door(room, c),
         ]
         .spacing(size::S),
         c,
