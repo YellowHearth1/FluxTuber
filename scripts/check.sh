@@ -36,6 +36,7 @@ if command -v node >/dev/null 2>&1; then
     node tools/effects/costumes_check.js
     node tools/editor/texts_check.js crates/fluxtuber-server/assets
     node tools/overlay/voice_check.js crates/fluxtuber-server/assets >/dev/null
+    node tools/overlay/voice_room_check.js crates/fluxtuber-server/assets >/dev/null
     node tools/overlay/expressions_check.js crates/fluxtuber-server/assets >/dev/null
     node tools/overlay/sheets_check.js crates/fluxtuber-server/assets
     node tools/overlay/rainbow_check.js crates/fluxtuber-server/assets

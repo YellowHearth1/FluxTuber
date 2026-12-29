@@ -20,6 +20,8 @@
   let botId = null;
   let speakingNow = new Set();
   let liveKitLoaded = null;
+  // voice-ears.js, when the page loaded it: a top-level const is no property of the window.
+  const ears = typeof ftVoiceEars === "object" ? ftVoiceEars : null;
 
   function send(message) {
     if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
@@ -48,9 +50,17 @@
     return match ? match[1] : null;
   }
 
+  // Whether someone is still in the room: LiveKit can send a list of speakers a moment after
+  // one of them left, which would open their mouth again for good.
+  function present(participant) {
+    const people = room && room.remoteParticipants;
+    return !people || typeof people.has !== "function" || people.has(participant.identity);
+  }
+
   function report(speakers) {
     const next = new Set();
     for (const participant of speakers) {
+      if (!present(participant)) continue;
       const id = fluxerId(participant);
       if (id && id !== botId) next.add(id);
     }
@@ -58,7 +68,7 @@
       if (speakingNow.has(id)) continue;
       send({ t: "speaking", fluxer_user_id: id, speaking: true });
       // The vowel heard so far goes along, as the server forgets it when someone stops.
-      const vowel = globalThis.ftVoiceEars ? ftVoiceEars.now(id) : null;
+      const vowel = ears ? ears.now(id) : null;
       if (vowel) send({ t: "vowel", fluxer_user_id: id, vowel });
     }
     for (const id of speakingNow) {
@@ -71,7 +81,7 @@
     const old = room;
     room = null;
     report([]);
-    if (globalThis.ftVoiceEars) ftVoiceEars.stopAll();
+    if (ears) ears.stopAll();
     if (old) await old.disconnect();
   }
 
@@ -95,11 +105,11 @@
     });
     // Each person's sound, for their loudness and the vowel their mouth shows; not for
     // encrypted channels.
-    if (!grant.encrypted && globalThis.ftVoiceEars) {
+    if (!grant.encrypted && ears) {
       current.on(LK.RoomEvent.TrackSubscribed, (track, _publication, participant) => {
         const id = fluxerId(participant);
         if (room !== current || track.kind !== "audio" || !id || id === botId) return;
-        ftVoiceEars.listen(
+        ears.listen(
           id,
           track.mediaStreamTrack,
           (vowel) => { if (room === current) send({ t: "vowel", fluxer_user_id: id, vowel }); },
@@ -108,9 +118,17 @@
       });
       current.on(LK.RoomEvent.TrackUnsubscribed, (track, _publication, participant) => {
         const id = fluxerId(participant);
-        if (id && track.kind === "audio") ftVoiceEars.forget(id);
+        if (id && track.kind === "audio") ears.forget(id);
       });
     }
+    // Someone who leaves while speaking gets no new list of speakers from LiveKit, so their
+    // mouth would stay open: they stop here.
+    current.on(LK.RoomEvent.ParticipantDisconnected, (participant) => {
+      const id = fluxerId(participant);
+      if (room !== current || !id || !speakingNow.has(id)) return;
+      speakingNow.delete(id);
+      send({ t: "speaking", fluxer_user_id: id, speaking: false });
+    });
     current.on(LK.RoomEvent.Disconnected, () => {
       if (room !== current) return;
       room = null;
