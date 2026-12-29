@@ -20,6 +20,11 @@ const FILES: &[(&str, &str, &str)] = &[
         include_str!("../assets/overlay-options.js"),
         JS,
     ),
+    (
+        "overlay-view.js",
+        include_str!("../assets/overlay-view.js"),
+        JS,
+    ),
     ("control.js", include_str!("../assets/control.js"), JS),
     (
         "i18n.js",
