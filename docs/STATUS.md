@@ -80,7 +80,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   services, and Twitch chat commands (`!hat`) only against messages shaped as Twitch documents
   them. Sign-in with Fluxer was tested only against a stand-in API built from Fluxer's
   documentation, and the public door never behind a real Caddy. Fluxer voice was tested only
-  against a pretend instance; a real LiveKit room was never joined. A community's member list
+  against a pretend instance whose voice grant points at a LiveKit server in development mode
+  built from LiveKit's source; a real Fluxer voice room was never joined. A community's member list
   was read only from a pretend instance built from Fluxer's source.
 - **Desktop portals.** The pult's combinations through the GlobalShortcuts portal on Wayland
   were tried against a pretend portal on a private session bus, and the window's «no portal»
