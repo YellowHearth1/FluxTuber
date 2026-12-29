@@ -19,6 +19,7 @@ mod import_report;
 mod join;
 mod links;
 mod local_mic;
+mod nav;
 mod open;
 mod options;
 mod picture;
@@ -346,23 +347,7 @@ impl App {
     /// Routes a message to its handler.
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
-            Message::Go(page) => {
-                self.page = page;
-                self.error = None;
-                self.notice = None;
-                self.undo = None;
-                self.room.link = None;
-                self.room.qr = None;
-                self.collab.made = None;
-                self.collab.look = None;
-                self.deck.listening = None;
-                let face = if page == Page::Face {
-                    self.update_face(FaceMsg::Tick)
-                } else {
-                    Task::none()
-                };
-                Task::batch([self.refresh(), to_top(), face])
-            }
+            Message::Go(page) => self.go(page),
             Message::SetMode(mode) => {
                 self.prefs.mode = mode;
                 self.prefs.save();
@@ -445,70 +430,14 @@ impl App {
             Message::Points(m) => self.update_points(m),
             Message::Arrange(m) => self.update_arrange(m),
             Message::Costumes(m) => self.update_costumes(m),
-            Message::History(redo) => match self.page {
-                Page::Effects if self.fx.is_some() => {
-                    self.update_fx(if redo { FxMsg::Redo } else { FxMsg::Undo })
-                }
-                Page::Avatars if self.arrange.is_some() => self.update_arrange(if redo {
-                    ArrangeMsg::Redo
-                } else {
-                    ArrangeMsg::Undo
-                }),
-                Page::Avatars if self.points.is_some() => self.update_points(if redo {
-                    PointsMsg::Redo
-                } else {
-                    PointsMsg::Undo
-                }),
-                _ => Task::none(),
-            },
+            Message::History(redo) => self.history(redo),
             Message::Editor(m) => {
                 let was_open = self.editor.is_some();
                 let task = self.update_editor(m);
                 Task::batch([task, self.editor_scroll(was_open)])
             }
-            Message::Escape if self.deck.listening.is_some() => {
-                self.deck.listening = None;
-                Task::none()
-            }
-            Message::Escape if self.fx.is_some() && self.page == Page::Effects => {
-                self.fx_escape();
-                Task::none()
-            }
-            Message::Escape if self.wizard.is_some() && self.page == Page::Effects => {
-                self.wizard = None;
-                to_top()
-            }
-            Message::Escape => {
-                let was_open = self.editor.is_some();
-                if !self.editor_escape() {
-                    self.rules.open = None;
-                    self.chroma = None;
-                    self.points = None;
-                    self.costumes = None;
-                    // Unsaved placing is not thrown away by a stray Escape.
-                    if !self.arrange.as_ref().is_some_and(|a| a.changed()) {
-                        self.arrange = None;
-                    }
-                }
-                self.editor_scroll(was_open)
-            }
-            Message::CopyObs => {
-                let Some(data) = &self.data else {
-                    return Task::none();
-                };
-                let layout = self
-                    .prefs
-                    .obs_layout
-                    .as_deref()
-                    .filter(|n| data.layouts.contains_key(*n));
-                let link = self
-                    .client
-                    .obs_url_with(&data.fluxer.voice_key, self.prefs.obs, layout);
-                self.prefs.obs_link_copied = true;
-                self.prefs.save();
-                self.notice = Some(t!("notice-copied"));
-                iced::clipboard::write(link)
-            }
+            Message::Escape => self.escape(),
+            Message::CopyObs => self.copy_obs(),
             Message::ObsOptions(options) => {
                 self.prefs.obs = options;
                 self.prefs.save();
