@@ -124,7 +124,8 @@ no domain.
   works on this computer, with a report to copy.
 - A **room for friends**: friends come in with an invite link through a public door (your own
   Caddy, a VPS or a tunnel), sign in with Fluxer and talk into their microphone right in the
-  browser. You decide who comes in ([guide](docs/guide/room.md)).
+  browser. You decide who comes in, or give a group one page for everyone, open or with your
+  approval ([guide](docs/guide/room.md)).
 - A **collab with another streamer who has FluxTuber too**: two rooms link, and both streams show
   the people of both, with their expressions, their voice and, if you allow it, the viewers'
   effects. With no domain too: a link by key connects the computers directly or through a relay
