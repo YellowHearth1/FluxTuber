@@ -435,3 +435,31 @@ fn blend_modes_and_opacity_come_along() {
         "difference is not drawn"
     );
 }
+
+#[test]
+fn a_damaged_psd_never_crashes_the_import() {
+    let mut dice = crate::damaged::Dice(0x0070_7364);
+    let base = psd(
+        64,
+        48,
+        &[
+            pixels("Тіло", (4, 6), (20, 10), [200, 0, 0, 255]),
+            Layer::Pixels {
+                name: "Рот",
+                at: (8, 8),
+                size: (12, 6),
+                colour: [0, 0, 0, 255],
+                hidden: false,
+                packed: true,
+            },
+            Layer::Divider,
+            pixels("Очі", (2, 2), (4, 4), [4, 5, 6, 255]),
+            Layer::Folder("Голова"),
+        ],
+    );
+    for round in 0..crate::damaged::rounds() * 4 {
+        let mut bytes = base.clone();
+        dice.damage(&mut bytes);
+        crate::damaged::survives(&bytes, &format!("PSD round {round}"));
+    }
+}

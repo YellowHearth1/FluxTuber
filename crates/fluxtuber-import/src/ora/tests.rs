@@ -247,3 +247,24 @@ fn a_tail_drawn_on_its_own_layer_bends_from_the_side_of_the_body() {
     assert!(by("Details").bend.is_none(), "«details» is not a tail");
     assert!(by("Тіло").bend.is_none());
 }
+
+#[test]
+fn a_damaged_openraster_drawing_never_crashes_the_import() {
+    let mut dice = crate::damaged::Dice(0x006f_7261);
+    let names = ["sketch", "open", "shut", "blink", "hair", "body"];
+    let picture = sized(12, 8);
+    for round in 0..crate::damaged::rounds() {
+        let mut stack = STACK.as_bytes().to_vec();
+        let mut pictures: Vec<Vec<u8>> = names.iter().map(|_| picture.clone()).collect();
+        if dice.below(2) == 0 {
+            dice.damage(&mut stack);
+        } else {
+            let pick = dice.below(pictures.len());
+            dice.damage(&mut pictures[pick]);
+        }
+        let paths: Vec<String> = names.iter().map(|n| format!("data/{n}.png")).collect();
+        let files: Vec<(&str, Vec<u8>)> = paths.iter().map(String::as_str).zip(pictures).collect();
+        let bytes = ora(&String::from_utf8_lossy(&stack), &files);
+        crate::damaged::survives(&bytes, &format!("OpenRaster round {round}"));
+    }
+}

@@ -12,6 +12,11 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   (`scripts/window-check.sh`: every page is compared with a full repaint, light and dark).
 - Avatar files (`.fluxtuber`), Remix, PNGTuber Plus and RahiTuber import, chroma key, the avatar editors, the
   rewards rules and the overlay logic have unit and integration tests.
+- Damaged and cut-off files (since 2026-12-29): every import test file (PNGTuber Plus, Remix,
+  RahiTuber, `.fluxtuber`) and made-up Krita, OpenRaster and PSD drawings are cut short and have
+  bytes changed at random, also inside their zip files; each import must end with an avatar or
+  an error. `check.sh` runs 60 copies of each; once, 40 000 to 60 000 copies of each were run
+  with `FT_DAMAGED_ROUNDS`, and none crashed.
 - Import tried on real files on 2026-12-26: the twelve demo avatars in the PNGTuber Remix
   repository (seven of today's format, five older ones that keep pictures inside the sprites,
   which needed a fix that day) and real PNGTuber Plus avatars from about 1000 px up to a 4K
@@ -127,7 +132,9 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
 - **The streamer's own microphone:** the browser page at `/mic` is in (loudness, screaming,
   mute with M, works behind another tab), and so is the microphone inside the program (ALSA,
   the «Мікрофон» page, vowels, with the streamer's own stored the same way as on the page), which was tried only with an ALSA test
-  device that plays a file.
+  device that plays a file. Both have «Виміряти тишу» since 2026-12-29: tried in the program
+  with an ALSA device fed room noise in real time through a pipe, and on the page with a
+  Chromium whose fake microphone played room noise.
 - **Expressions:** expressions, toggles, rewards that switch them, Remix states, PNGTuber Plus
   costumes and control by HTTP from hotkeys or a Stream Deck ([guide](guide/control.md)) are
   in, and RahiTuber states come along as toggles and expressions. A rule can also play by itself

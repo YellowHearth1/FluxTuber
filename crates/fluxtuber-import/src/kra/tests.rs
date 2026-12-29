@@ -205,3 +205,33 @@ fn unsafe_layer_paths_are_refused() {
     let bytes = kra(&doc, &files());
     assert!(import_any(&bytes, "Кіт").is_err());
 }
+
+#[test]
+fn a_damaged_krita_drawing_never_crashes_the_import() {
+    let mut dice = crate::damaged::Dice(0x006b_7261);
+    let base = files();
+    for round in 0..crate::damaged::rounds() {
+        let mut files = base.clone();
+        let mut maindoc = MAINDOC.as_bytes().to_vec();
+        match dice.below(3) {
+            0 => dice.damage(&mut maindoc),
+            1 => {
+                // A tile that says it is compressed, which sends its bytes through LZF.
+                let pick = dice.below(files.len());
+                let layer = &mut files[pick].1;
+                if let Some(at) = layer.windows(4).position(|w| w == b"LZF,")
+                    && let Some(nl) = layer[at..].iter().position(|b| *b == b'\n')
+                {
+                    layer[at + nl + 1] = 1;
+                }
+                dice.damage(layer);
+            }
+            _ => {
+                let pick = dice.below(files.len());
+                dice.damage(&mut files[pick].1);
+            }
+        }
+        let bytes = kra(&String::from_utf8_lossy(&maindoc), &files);
+        crate::damaged::survives(&bytes, &format!("Krita round {round}"));
+    }
+}

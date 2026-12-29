@@ -25,6 +25,8 @@ mod rig;
 pub mod shrink;
 pub mod trim;
 
+#[cfg(test)]
+mod damaged;
 pub use bundle::{Source, import_any};
 pub use error::{ImportError, Warning, WarningCode};
 pub use report::{FoundPart, found_parts};
