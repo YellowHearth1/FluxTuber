@@ -45,6 +45,9 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   public door, from signing in through a stand-in Fluxer to a sent avatar the host shows) and
   `guest_mic_check.js` (the guest's microphone with a made-up voice, every frame the page
   sends) were added and passed. `sheet_check.js` now also checks a mouth sheet that starts over.
+  On 2026-12-28 `voice_vowels_check.js` was added and passed: one page publishes a made-up
+  voice to a LiveKit server in development mode built from its source, and the overlay page
+  hears "a" and "i" in it.
 - What each kind of movement costs the overlay (`tools/browser/overlay_cost.js`, 2026-12-25):
   three people with a 512 × 512 avatar, each with one moving part, in headless Chromium 124 in a
   container with 4 cores and no GPU, at 1920 × 1080. Share of the page's main thread: still or
