@@ -42,8 +42,9 @@ without Fluxer": the steps there are then just for this, with no bot. Then:
 2. In "Who talks into this microphone" choose yourself, in "Microphone" the microphone you use.
 3. Press "Listen to the microphone" and let the browser use the microphone.
 4. Talk and watch the loudness bar. Move "Loudness that counts as talking" so the bar reaches
-   the mark only while you talk. "How long to wait after words" keeps the mouth from closing
-   between words.
+   the mark only while you talk, or press "Measure the quiet" and say nothing for 3 seconds:
+   the page puts the threshold a little above your room's sound. "How long to wait after
+   words" keeps the mouth from closing between words.
 
 Keep this tab open for the whole stream; it keeps working behind other tabs. "Turn the
 microphone off" or the M key on this page switches the microphone off: the avatar is quiet and

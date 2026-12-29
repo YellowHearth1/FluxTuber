@@ -83,8 +83,37 @@ function setTalking(on, value = 0) {
   send($("mic-who").value, on, aboveThreshold(value));
 }
 
+// Measuring the quiet, as the microphone in the program does (local_mic/quiet.rs): 3 seconds
+// of silence, and the threshold goes 0.1 (6 dB) above the loudest sound heard, between 10 and 85.
+const QUIET_MS = 3000;
+let quiet = null;
+
+function thresholdFor(loudest) {
+  return Math.min(85, Math.max(10, Math.round((loudest + 0.1) * 100)));
+}
+
+function measureQuiet() {
+  quiet = { loudest: 0, until: performance.now() + QUIET_MS };
+  $("mic-quiet-measure").disabled = true;
+  $("mic-quiet-status").textContent = t("micQuietListening");
+}
+
+function hearQuiet(value) {
+  if (!quiet) return;
+  quiet.loudest = Math.max(quiet.loudest, value);
+  if (performance.now() < quiet.until) return;
+  const pct = thresholdFor(quiet.loudest);
+  quiet = null;
+  $("mic-threshold").value = String(pct);
+  store("threshold", String(pct));
+  showSliders();
+  $("mic-quiet-measure").disabled = !context;
+  $("mic-quiet-status").textContent = t("micQuietDone").replace("{pct}", pct);
+}
+
 function onLevel({ rms, formants }) {
   const value = level(rms);
+  hearQuiet(value);
   $("mic-bar").style.width = `${Math.round(value * 100)}%`;
   if (muted) return;
   const now = performance.now();
@@ -151,6 +180,7 @@ async function start() {
     $("mic-start").hidden = true;
     $("mic-stop").hidden = false;
     $("mic-mute").hidden = false;
+    $("mic-quiet-measure").disabled = false;
     await listDevices();
   } catch (e) {
     $("mic-status").textContent = `${t("micFailed")} ${e.message}`;
@@ -185,6 +215,8 @@ async function stop() {
   $("mic-start").hidden = false;
   $("mic-stop").hidden = true;
   $("mic-mute").hidden = true;
+  quiet = null;
+  $("mic-quiet-measure").disabled = true;
   muted = false;
   $("mic-mute").textContent = t("micMute");
   $("mic-mute").setAttribute("aria-pressed", "false");
@@ -220,6 +252,7 @@ async function init() {
   $("mic-start").addEventListener("click", start);
   $("mic-stop").addEventListener("click", stop);
   $("mic-mute").addEventListener("click", () => setMuted(!muted));
+  $("mic-quiet-measure").addEventListener("click", measureQuiet);
   const ptt = $("mic-ptt");
   ptt.checked = stored("ptt") === "1";
   const showPtt = () => { $("mic-hold-button").hidden = !ptt.checked; };

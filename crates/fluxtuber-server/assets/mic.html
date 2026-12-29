@@ -43,6 +43,11 @@
       <input id="mic-hold" type="range" min="100" max="1500" step="50" value="300">
     </label>
     <p class="muted" data-t="micHint"></p>
+    <div class="row">
+      <button id="mic-quiet-measure" data-t="micQuietMeasure" disabled></button>
+      <span class="muted" data-t="micQuietHint"></span>
+    </div>
+    <p id="mic-quiet-status" role="status"></p>
     <label><input type="checkbox" id="mic-ptt"> <span data-t="micPtt"></span></label>
     <p class="muted" data-t="micPttHint"></p>
     <button id="mic-hold-button" data-t="micHoldButton" aria-pressed="false" hidden></button>
