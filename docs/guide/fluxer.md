@@ -55,6 +55,12 @@ address". For the main Fluxer, leave it empty.
   again.
 - **"Fluxer did not let the bot join voice".** In the channel's settings, check that the bot may
   see and join that channel.
+- **"This call goes straight between people".** Some Fluxer servers allow small calls where
+  people connect to each other directly, without the voice servers. The bot cannot join such a
+  call. Someone in the call can move it to the voice servers; until then the microphone inside
+  the program (the "Microphone" page) can listen to your voice.
+- **"The voice channel is full".** There is no room for the bot in the channel. It tries again
+  in a minute.
 - **You do not show up in the list.** The bot has to be in the same community as your voice
   channel.
 - **A call in direct messages.** For now the bot only sees community voice channels.

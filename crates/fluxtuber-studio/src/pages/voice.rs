@@ -22,11 +22,24 @@ fn person_name(p: &Person) -> String {
     )
 }
 
+/// What Fluxer's refusal code means for the streamer. Codes the gateway gives a bot that have a
+/// plain answer get their own words; any other code is shown as it came.
+fn refusal_text(code: &str) -> String {
+    match code {
+        // A peer-to-peer call has no voice server for the bot to sit on.
+        "VOICE_P2P_CONSENT_REQUIRED" | "VOICE_P2P_UNAVAILABLE" | "PEER_TO_PEER" => {
+            t!("bot-refused-p2p")
+        }
+        "VOICE_CHANNEL_FULL" => t!("bot-refused-full"),
+        other => t!("bot-refused", reason = other.to_owned()),
+    }
+}
+
 /// How the bot stands, in one coloured line.
 fn bot_status<'a>(f: &Fluxer, app: &'a App) -> Element<'a, Message> {
     let c = app.colors();
-    if let Some(reason) = &f.bot.refused {
-        return widgets::status(t!("bot-refused", reason = reason.clone()), Tone::Bad, c);
+    if let Some(code) = &f.bot.refused {
+        return widgets::status(refusal_text(code), Tone::Bad, c);
     }
     match &f.bot.link {
         Link::Off => widgets::status(t!("bot-off"), Tone::Quiet, c),
@@ -359,7 +372,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
 
 #[cfg(test)]
 mod tests {
-    use super::fits;
+    use super::{fits, refusal_text};
     use crate::api::Person;
 
     fn person(id: &str, name: Option<&str>) -> Person {
@@ -383,5 +396,29 @@ mod tests {
         assert!(!fits(&p, "Марко"));
         assert!(fits(&person("99", None), "9"));
         assert!(!fits(&person("99", None), "Марко"));
+    }
+
+    /// A peer-to-peer call and a full channel get their own advice; an unknown code is shown
+    /// as it came so it can still be looked up.
+    #[test]
+    fn refusals_with_a_plain_answer_get_their_own_words() {
+        let unknown = refusal_text("VOICE_SOMETHING_NEW");
+        assert!(unknown.contains("VOICE_SOMETHING_NEW"));
+        for code in [
+            "VOICE_P2P_CONSENT_REQUIRED",
+            "PEER_TO_PEER",
+            "VOICE_CHANNEL_FULL",
+        ] {
+            let text = refusal_text(code);
+            assert!(
+                !text.contains(code),
+                "{code} should be explained, not shown"
+            );
+            assert_ne!(text, unknown);
+        }
+        assert_eq!(
+            refusal_text("VOICE_P2P_UNAVAILABLE"),
+            refusal_text("VOICE_P2P_CONSENT_REQUIRED")
+        );
     }
 }
