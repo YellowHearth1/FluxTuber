@@ -203,7 +203,8 @@ fn pngtuber_plus_settings_beside_the_save_set_blink_and_jump() {
     let save = plus_bytes();
     // Plus's defaults, but a quicker blink and a higher jump that also comes on costume changes.
     let settings = br#"{"bounce": 400, "gravity": 1000, "blinkSpeed": 0.5,
-        "blinkChance": 120, "bounceOnCostumeChange": true, "costumeKeys": ["1", "2"]}"#;
+        "blinkChance": 120, "bounceOnCostumeChange": true, "filtering": false,
+        "costumeKeys": ["1", "2"]}"#;
     let bytes = zip_of(&[("avatar.save", &save), ("settings.pngtp", settings)]);
     let (source, imported) = fluxtuber_import::import_any(&bytes, "").expect("imports");
     assert_eq!(source, fluxtuber_import::Source::PngtuberPlus);
@@ -214,6 +215,8 @@ fn pngtuber_plus_settings_beside_the_save_set_blink_and_jump() {
     let bounce = effects.bounce_on_talk.expect("the avatar jumps");
     assert_eq!((bounce.height_px, bounce.duration_ms), (80.0, 800));
     assert!(effects.bounce_on_mood);
+    // Anti-aliasing off in Plus: sharp square pixels.
+    assert!(effects.pixel_art);
     // The save alone in a zip still opens, with FluxTuber's own blink and jump.
     let alone = zip_of(&[("avatar.save", &save)]);
     let (_, plain) = fluxtuber_import::import_any(&alone, "").expect("imports");

@@ -8,7 +8,9 @@
 //! - the jump on talking: it starts at `bounce` pixels a second upwards and falls back with
 //!   `gravity` pixels a second squared, so it rises `bounce² / (2 · gravity)` pixels and lasts
 //!   `2 · bounce / gravity` seconds;
-//! - `bounceOnCostumeChange`: a jump when the costume changes.
+//! - `bounceOnCostumeChange`: a jump when the costume changes;
+//! - `filtering` ("anti-aliasing" in Plus): off, Plus draws its pictures with sharp square pixels
+//!   (Godot's project default, nearest), which is FluxTuber's `pixel_art`.
 //!
 //! The costume keys are the streamer's settings, never part of an avatar file, so they are
 //! not brought over.
@@ -51,5 +53,8 @@ pub fn apply(archive: &mut AvatarArchive, settings: &[u8]) {
     }
     if let Some(on) = root.get("bounceOnCostumeChange").and_then(Value::as_bool) {
         effects.bounce_on_mood = on;
+    }
+    if let Some(smooth) = root.get("filtering").and_then(Value::as_bool) {
+        effects.pixel_art = !smooth;
     }
 }

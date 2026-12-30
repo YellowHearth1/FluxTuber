@@ -32,7 +32,8 @@ FluxTuber opens the avatar files of these three programs and turns them into its
 - The limits on how far a sprite may turn either way (`rLimitMin`, `rLimitMax`), within
   FluxTuber's own 90 degrees each way.
 
-Plus keeps its blink, its jump and "bounce on costume change" in a separate settings file,
+Plus keeps its blink, its jump, "bounce on costume change" and anti-aliasing (off means sharp
+square pixels, which FluxTuber calls pixel art) in a separate settings file,
 `settings.pngtp` in Plus's own data folder. When you open a `.save` in the FluxTuber window,
 it looks for that file beside the save and then in Plus's folder
 (`~/.local/share/godot/app_userdata/PNGTuberPlus` on Linux) and brings those settings along by
