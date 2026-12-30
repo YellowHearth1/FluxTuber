@@ -31,12 +31,15 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   again on the Control deck page) and the limits on how far a sprite turns. Real saves tried that
   day (not shipped) need a few dozen times fewer pixels once the empty edges are cut, and the
   files come out about a third smaller than the saves. Plus's separate
-  settings file brings the blink, the jump and the jump on a costume change when it is packed in
-  one zip with the save; its costume keys are not read. How to bring an avatar
+  settings file brings the blink, the jump and the jump on a costume change: the window finds it
+  beside the save or in Plus's own data folder, or it can be packed in one zip with the save. Its
+  costume keys are not read; "Digits 1–0 for expressions" on the Control deck gives the looks
+  Plus's default keys. Not tried with a real Plus settings file, only with files made from
+  Plus's source. How to bring an avatar
   over: [guide](guide/bring-avatar.md).
 - PNGTuber Remix import, checked the same day against Remix's own source and its demo models:
-  the turn limits and `ignore_bounce` (the bounce leaves a sprite's trailing alone) come along
-  now. Not brought over: normal-map light, the shader wiggle, appendages fastened to another
+  the turn limits, `ignore_bounce` (the bounce leaves a sprite's trailing alone) and following
+  the mouse the other way (`pos_invert_x`, `pos_invert_y`) come along now. Not brought over: normal-map light, the shader wiggle, appendages fastened to another
   sprite (drawn more simply), and a rotating sway that no demo model uses.
 - RahiTuber import, checked on 2026-12-30 against RahiTuber's own reading and writing of its
   layer files: layers that keep turning and the blend modes Add and Multiply come along now;

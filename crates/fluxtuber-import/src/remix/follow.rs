@@ -46,6 +46,10 @@ pub(super) fn of(st: &Variant, updated: bool) -> (Option<Look>, bool) {
         } else {
             (0.0, 0.0)
         };
+        // `pos_invert_x` and `pos_invert_y` move the sprite the other way along that line.
+        let flag = |key: &str| st.get(key).and_then(Variant::as_bool).unwrap_or(false);
+        let x = if flag("pos_invert_x") { -x } else { x };
+        let y = if flag("pos_invert_y") { -y } else { y };
         let turn = if follows(turns) {
             one_way(num("rot_max"), num("rot_min"))
         } else {
@@ -102,6 +106,19 @@ mod tests {
         );
         assert!(!other);
         assert_eq!(of(&state(&[]), false), (None, false), "nothing to follow");
+    }
+
+    #[test]
+    fn an_inverted_follow_moves_the_other_way() {
+        let st = state(&[
+            ("follow_type", Variant::Int(MOUSE)),
+            ("pos_x_max", Variant::Float(12.0)),
+            ("pos_y_max", Variant::Float(5.0)),
+            ("pos_invert_x", Variant::Bool(true)),
+        ]);
+        let (look, _) = of(&st, true);
+        let look = look.expect("follows");
+        assert_eq!((look.x_px, look.y_px), (-12.0, 5.0));
     }
 
     #[test]

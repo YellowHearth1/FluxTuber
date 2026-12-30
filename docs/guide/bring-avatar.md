@@ -47,7 +47,7 @@ as drawn, 2 to 9 and 0 the costumes in order.
 The tree and places of the sprites, states as expressions `state-2`, `state-3`…, talking and
 blinking, swaying, trailing and stretching, spinning, rainbow colours, sprite sheets, tints and
 blend modes, clipping, sprites that follow the mouse, the camera, a gamepad's left stick or
-W A S D and the arrows, sprites that react to thrown things, and appendages such as a tail as
+W A S D and the arrows (also the other way round), sprites that react to thrown things, and appendages such as a tail as
 parts that bend and wag, with the limits on how far a sprite may turn and
 whether the avatar's bounce moves its trailing. The mouths of the
 advanced lip sync come in as mouths for vowels.
