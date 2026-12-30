@@ -37,8 +37,9 @@ mod defaults {
     pub const BLINK_DURATION_S: f64 = 0.2;
     pub const BOUNCE_HEIGHT_PX: f64 = 80.0;
     pub const BOUNCE_TIME_S: f64 = 0.333;
-    /// Screaming for a layer with a scream picture: FluxTuber's usual level and shake, because
-    /// the scream threshold is not read from the file.
+    /// Screaming for a layer with a scream picture: FluxTuber's usual level, because RahiTuber
+    /// counts its scream threshold against the streamer's own loudest level, and the usual
+    /// shake when the layer does not say how it shakes (see `paint::scream`).
     pub const SCREAM: fluxtuber_format::Scream = fluxtuber_format::Scream {
         level: 0.75,
         shake_px: 4.0,
@@ -277,7 +278,7 @@ pub fn import(
         if swaps && scream.is_some() {
             let suffix = " (scream)".into();
             variants.push((scream, mouth_talk, any, Visibility::Open, None, suffix));
-            effects.scream.get_or_insert(defaults::SCREAM);
+            effects.scream.get_or_insert(paint::scream(*layer));
         }
 
         // The first layer is drawn on top; every picture of one layer shares its draw order.
