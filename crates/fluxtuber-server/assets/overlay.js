@@ -199,7 +199,12 @@ function animate(view, id, now) {
       visible = visible && shows(p.mouth, talking) && shows(p.eyes, eyesOpen)
         && shows(p.mic, !muted) && shows(p.sound, !deafened) && shows(p.scream, screaming)
         && ftMouths.shows(p, vowel, screaming) && !(view.hidden && view.hidden.has(p.id));
-      const looked = ftFace.partLook(p.look, lookAt);
+      let at = lookAt;
+      if (p.look && p.look.follow_ms) {
+        at = ftFace.eased(view.looks || (view.looks = new Map()), p, lookAt, now);
+        if (at.moving) next = Math.min(next, now);
+      }
+      const looked = ftFace.partLook(p.look, at);
       const nudge = (view.moves && view.moves.get(p.id)) || null;
       let lx = (p.x || 0) + (looked ? looked.dx : 0) + (nudge ? nudge.dx || 0 : 0);
       let ly = (p.y || 0) + (looked ? looked.dy : 0) + (nudge ? nudge.dy || 0 : 0);

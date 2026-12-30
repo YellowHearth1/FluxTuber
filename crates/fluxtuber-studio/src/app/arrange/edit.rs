@@ -260,6 +260,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                     x_px: (side / 40.0).round(),
                     y_px: (side / 80.0).round(),
                     turn_deg: 0.0,
+                    follow_ms: None,
                 });
             });
         }

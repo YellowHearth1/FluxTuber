@@ -42,6 +42,26 @@ const ftFace = (() => {
     return { dx: at.x * (look.x_px || 0), dy: at.y * (look.y_px || 0), turn: at.x * (look.turn_deg || 0) };
   }
 
+  // Where a part with `look.follow_ms` looks this frame: it gets to `at` a moment later,
+  // closing about two thirds of the way every `follow_ms`, as a trailing part does. `looks`
+  // keeps each part's last point; a part reached through several chains is eased once a frame.
+  function eased(looks, part, at, now) {
+    const target = at || { x: 0, y: 0 };
+    let t = looks.get(part.id);
+    if (!t) {
+      t = { x: target.x, y: target.y, time: now, moving: false };
+      looks.set(part.id, t);
+    } else if (t.time !== now) {
+      const keep = Math.exp(-Math.max(now - t.time, 0) / Math.max(part.look.follow_ms, 1));
+      t.x = target.x + (t.x - target.x) * keep;
+      t.y = target.y + (t.y - target.y) * keep;
+      t.time = now;
+      t.moving = Math.abs(t.x - target.x) + Math.abs(t.y - target.y) > 0.001;
+      if (!t.moving) { t.x = target.x; t.y = target.y; }
+    }
+    return t;
+  }
+
   function of(id, now) {
     const face = faces.get(id);
     return face && now - face.at < FRESH_MS ? face : null;
@@ -56,5 +76,5 @@ const ftFace = (() => {
     return ` translate(${dx}px, ${dy}px) translate(${w / 2}px, ${h}px) rotate(${face.tilt}deg) translate(${-w / 2}px, ${-h}px)`;
   }
 
-  return { heard, pointed, of, lookOf, partLook, transform, FRESH_MS };
+  return { heard, pointed, of, lookOf, partLook, eased, transform, FRESH_MS };
 })();

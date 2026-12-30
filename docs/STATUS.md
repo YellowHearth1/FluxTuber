@@ -39,7 +39,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   over: [guide](guide/bring-avatar.md).
 - PNGTuber Remix import, checked the same day against Remix's own source and its demo models:
   the turn limits, `ignore_bounce` (the bounce leaves a sprite's trailing alone) and following
-  the mouse the other way (`pos_invert_x`, `pos_invert_y`) come along now. Not brought over: normal-map light, the shader wiggle, appendages fastened to another
+  the mouse the other way (`pos_invert_x`, `pos_invert_y`) and the delay with which a sprite
+  follows (`mouse_delay`, as `look.follow_ms`) come along now. Not brought over: normal-map light, the shader wiggle, appendages fastened to another
   sprite (drawn more simply), and a rotating sway that no demo model uses.
 - RahiTuber import, checked on 2026-12-30 against RahiTuber's own reading and writing of its
   layer files: layers that keep turning and the blend modes Add and Multiply come along now;

@@ -17,6 +17,11 @@ pub struct Look {
     /// How far it turns when the point is at the side, in degrees.
     #[serde(default)]
     pub turn_deg: f32,
+    /// The part gets where it looks a moment later: it closes about two thirds of the way
+    /// every `follow_ms` milliseconds (10 to 5000), like a head that turns after the eyes.
+    /// `None` follows at once. Older readers ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub follow_ms: Option<u32>,
 }
 
 /// The most a part turns to look.
@@ -31,6 +36,9 @@ impl Look {
             && self.x_px.abs() <= max_move
             && self.y_px.abs() <= max_move
             && self.turn_deg.abs() <= MAX_LOOK_TURN
+            && self
+                .follow_ms
+                .is_none_or(|ms| super::drag::DRAG_MS.contains(&ms))
     }
 }
 
@@ -44,6 +52,7 @@ mod tests {
             x_px: -12.0,
             y_px: 6.0,
             turn_deg: 0.0,
+            follow_ms: None,
         };
         assert!(eyes.is_valid(256.0));
         assert!(

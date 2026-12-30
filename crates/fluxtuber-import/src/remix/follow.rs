@@ -71,9 +71,23 @@ pub(super) fn of(st: &Variant, updated: bool) -> (Option<Look>, bool) {
         x_px: round(x),
         y_px: round(y),
         turn_deg: round(turn.clamp(-f64::from(MAX_LOOK_TURN), f64::from(MAX_LOOK_TURN))),
+        follow_ms: delay(num("mouse_delay")),
     };
     let moves = look.x_px != 0.0 || look.y_px != 0.0 || look.turn_deg != 0.0;
     (moves.then_some(look), other)
+}
+
+/// Remix moves a following sprite `mouse_delay` of the way a frame (0.1 unless set), at 60
+/// frames a second: the same as closing two thirds of the gap in `-1000 / 60 / ln(1 - delay)`
+/// milliseconds. 1 or more is at once.
+fn delay(share: f64) -> Option<u32> {
+    let share = if share > 0.0 { share } else { 0.1 };
+    if share >= 1.0 {
+        return None;
+    }
+    let ms = -1000.0 / 60.0 / (1.0 - share).ln();
+    ms.is_finite()
+        .then(|| ms.round().clamp(10.0, 5000.0) as u32)
 }
 
 #[cfg(test)]
@@ -101,11 +115,21 @@ mod tests {
             Some(Look {
                 x_px: -11.4,
                 y_px: 6.0,
-                turn_deg: 0.0
+                turn_deg: 0.0,
+                follow_ms: Some(158),
             })
         );
         assert!(!other);
         assert_eq!(of(&state(&[]), false), (None, false), "nothing to follow");
+    }
+
+    #[test]
+    fn the_mouse_delay_becomes_a_catching_up_time() {
+        // 0.1 a frame (Remix's own default) closes two thirds of the way in about 158 ms.
+        assert_eq!(delay(0.1), Some(158));
+        assert_eq!(delay(0.0), Some(158));
+        assert_eq!(delay(0.5), Some(24));
+        assert_eq!(delay(1.0), None);
     }
 
     #[test]
@@ -144,7 +168,8 @@ mod tests {
                 Some(Look {
                     x_px: 8.0,
                     y_px: 3.0,
-                    turn_deg: 10.0
+                    turn_deg: 10.0,
+                    follow_ms: Some(158),
                 }),
                 false
             )
