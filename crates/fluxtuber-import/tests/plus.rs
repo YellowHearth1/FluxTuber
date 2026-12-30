@@ -186,3 +186,40 @@ fn pngtuber_plus_turn_limits_come_along() {
     let hat = drag("hat");
     assert_eq!((hat.turn_min, hat.turn_max), (None, None));
 }
+
+#[test]
+fn pngtuber_plus_settings_beside_the_save_set_blink_and_jump() {
+    use std::io::Write;
+    let zip_of = |files: &[(&str, &[u8])]| {
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        for (name, data) in files {
+            zip.start_file(*name, opts).expect("start entry");
+            zip.write_all(data).expect("write entry");
+        }
+        zip.finish().expect("finish zip").into_inner()
+    };
+    let save = plus_bytes();
+    // Plus's defaults, but a quicker blink and a higher jump that also comes on costume changes.
+    let settings = br#"{"bounce": 400, "gravity": 1000, "blinkSpeed": 0.5,
+        "blinkChance": 120, "bounceOnCostumeChange": true, "costumeKeys": ["1", "2"]}"#;
+    let bytes = zip_of(&[("avatar.save", &save), ("settings.pngtp", settings)]);
+    let (source, imported) = fluxtuber_import::import_any(&bytes, "").expect("imports");
+    assert_eq!(source, fluxtuber_import::Source::PngtuberPlus);
+    let effects = &imported.archive.manifest.effects;
+    let blink = effects.blink.expect("the avatar blinks");
+    // 0.75 · 420 · 0.5 frames of waiting, then 120 frames on average, at 60 a second.
+    assert_eq!((blink.interval_ms, blink.duration_ms), (4625, 200));
+    let bounce = effects.bounce_on_talk.expect("the avatar jumps");
+    assert_eq!((bounce.height_px, bounce.duration_ms), (80.0, 800));
+    assert!(effects.bounce_on_mood);
+    // The save alone in a zip still opens, with FluxTuber's own blink and jump.
+    let alone = zip_of(&[("avatar.save", &save)]);
+    let (_, plain) = fluxtuber_import::import_any(&alone, "").expect("imports");
+    let direct = fluxtuber_import::pngtuber_plus::import(&save, "avatar").expect("imports");
+    assert_eq!(
+        plain.archive.manifest.effects,
+        direct.archive.manifest.effects
+    );
+}

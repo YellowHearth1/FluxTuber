@@ -31,7 +31,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   again on the Control deck page) and the limits on how far a sprite turns. Real saves tried that
   day (not shipped) need a few dozen times fewer pixels once the empty edges are cut, and the
   files come out about a third smaller than the saves. Plus's separate
-  settings file (costume keys, bounce height, blink speed) is not read. How to bring an avatar
+  settings file brings the blink, the jump and the jump on a costume change when it is packed in
+  one zip with the save; its costume keys are not read. How to bring an avatar
   over: [guide](guide/bring-avatar.md).
 - PNGTuber Remix import, checked the same day against Remix's own source and its demo models:
   the turn limits and `ignore_bounce` (the bounce leaves a sprite's trailing alone) come along

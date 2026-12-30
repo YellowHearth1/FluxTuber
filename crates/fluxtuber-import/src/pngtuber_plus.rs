@@ -43,7 +43,10 @@ use crate::png;
 use crate::remix::visibility_expressions;
 use crate::rig::{Draft, StoredPicture, finish, round2};
 
+mod settings;
 mod toggles;
+
+pub use settings::apply as apply_settings;
 
 /// Frames per second the sway counts in.
 const FRAMES_PER_SECOND: f64 = 60.0;

@@ -95,6 +95,9 @@ fn import_zip(bytes: &[u8], name: &str) -> Result<(Source, Imported), ImportErro
             .map_or(file.as_str(), |(s, _)| s)
             .to_owned()
     };
+    if let Some(found) = plus_in_zip(&files, &stem, name)? {
+        return Ok(found);
+    }
     let mut remixes = files.keys().filter(|k| k.ends_with(".pngremix"));
     let mut layer_sets = files.keys().filter(|k| k.ends_with(".xml"));
     match (
@@ -118,6 +121,32 @@ fn import_zip(bytes: &[u8], name: &str) -> Result<(Source, Imported), ImportErro
         (None, None, ..) => Err(ImportError::NotRecognised),
         _ => Err(ImportError::SeveralAvatars),
     }
+}
+
+/// A PNGTuber Plus save packed alone in a zip, with Plus's settings file beside it when there
+/// is one: the save's blink and jump then follow the settings.
+fn plus_in_zip(
+    files: &HashMap<String, Vec<u8>>,
+    stem: &dyn Fn(&String) -> String,
+    name: &str,
+) -> Result<Option<(Source, Imported)>, ImportError> {
+    let mut saves = files
+        .keys()
+        .filter(|k| k.ends_with(".save") && pngtuber_plus::looks_like_pngtuber_plus(&files[*k]));
+    let (Some(file), None) = (saves.next(), saves.next()) else {
+        return Ok(None);
+    };
+    let own = stem(file);
+    let mut imported = pngtuber_plus::import(&files[file], pick_name(name, &own))?;
+    if let Some(settings) = files
+        .iter()
+        .find(|(k, _)| k.rsplit('/').next() == Some("settings.pngtp"))
+        .map(|(_, v)| v)
+    {
+        pngtuber_plus::apply_settings(&mut imported.archive, settings);
+        imported.archive.manifest.validate()?;
+    }
+    Ok(Some((Source::PngtuberPlus, imported)))
 }
 
 fn pick_name<'a>(given: &'a str, from_file: &'a str) -> &'a str {

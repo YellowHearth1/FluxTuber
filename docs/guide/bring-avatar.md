@@ -32,8 +32,10 @@ FluxTuber opens the avatar files of these three programs and turns them into its
 - The limits on how far a sprite may turn either way (`rLimitMin`, `rLimitMax`), within
   FluxTuber's own 90 degrees each way.
 
-Not brought over yet: Plus's own settings file (costume keys, bounce height, blink speed) is not
-read; set those in FluxTuber.
+Plus keeps its blink, its jump and "bounce on costume change" in a separate settings file,
+`settings.pngtp` in Plus's own data folder. To bring them too, pack the `.save` and
+`settings.pngtp` into one zip and open the zip. The costume keys in that file are not brought
+over: keys belong to FluxTuber's settings, so set them on the "Control deck" page.
 
 ## What comes along from PNGTuber Remix
 
