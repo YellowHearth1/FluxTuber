@@ -959,6 +959,7 @@ import-warn-blend-mode-ignored = Some blend modes were not brought over; those l
 arrange-hint-layers = The top layer is drawn over the others. Drag a layer onto another one to put it there.
 import-warn-unsupported-layers-skipped = Layers FluxTuber cannot read (filters, fills, vectors, clones, deeper colour) were left out
 import-warn-masks-ignored = Layer masks were not applied
+import-warn-toggle-keys-not-kept = Parts that a key showed and hid became toggles that start on; set the key again on the Control deck page
 arrange-role-hint-always = Always shown: body, head, hair, clothes. Hair, ears and tails look good swaying, and a head looks good hopping.
 arrange-role-hint-mouth-open = Shown while you talk. Draw it where the closed mouth is; a small hop makes talking livelier.
 arrange-role-hint-mouth-closed = Shown while you are silent. A hop does not show here: when you start talking, this part is already hidden.

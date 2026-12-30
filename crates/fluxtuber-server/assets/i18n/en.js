@@ -186,6 +186,7 @@ const FT_TEXTS_EN = {
   warn_blend_mode_ignored: "Some blend modes were not brought over; those layers are laid normally (multiply, screen, add and overlay were kept)",
   warn_unsupported_layers_skipped: "Layers FluxTuber cannot read (filters, fills, vectors, clones, deeper colour) were left out",
   warn_masks_ignored: "Layer masks were not applied",
+  warn_toggle_keys_not_kept: "Parts that a key showed and hid became toggles that start on; set the key again on the Control deck page of the program window",
   err_not_recognised: "This does not look like a FluxTuber, PNGTuber Remix, PNGTuber Plus or RahiTuber avatar, or a Krita, .ora or .psd drawing.",
   err_several_avatars: "Several avatars were picked. Import them one at a time.",
   err_bad_remix: "The PNGTuber Remix file is damaged.",

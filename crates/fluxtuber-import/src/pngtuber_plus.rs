@@ -18,6 +18,8 @@
 //!   [`sheet`] says;
 //! - `drag`, `stretchAmount` and `rotDrag`: the sprite trails behind, stretches and turns,
 //!   brought over as a FluxTuber `drag` (see [`crate::drag`]);
+//! - `toggle`: a key that shows and hides the sprite with everything under it, brought over as
+//!   a FluxTuber toggle (see [`toggles`]);
 //! - physics that FluxTuber does not have yet (turning without trailing, limits) and clipping
 //!   to the parent (`clipped`), which are reported.
 //!
@@ -39,6 +41,8 @@ use crate::error::{ImportError, WarningCode, Warnings};
 use crate::png;
 use crate::remix::visibility_expressions;
 use crate::rig::{Draft, StoredPicture, finish, round2};
+
+mod toggles;
 
 /// Frames per second the sway counts in.
 const FRAMES_PER_SECOND: f64 = 60.0;
@@ -111,6 +115,7 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
         stored: HashMap::new(),
         done: HashSet::new(),
         shown_in: Vec::new(),
+        toggle_roots: Vec::new(),
     };
     refuse_loops(&sprites)?;
     let known: HashSet<i64> = sprites.iter().map(|s| s.id).collect();
@@ -129,6 +134,14 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
         .iter()
         .any(|d| d.part.eyes == Visibility::Closed);
     let expressions = visibility_expressions(&builder.shown_in, |k| format!("costume-{}", k + 1));
+    let (toggles, cut) = toggles::toggles(&builder.toggle_roots, &builder.drafts);
+    for toggle in &toggles {
+        let key = toggle.label.as_deref().unwrap_or(&toggle.name);
+        builder.warnings.add(WarningCode::ToggleKeysNotKept, key);
+    }
+    if cut {
+        builder.warnings.add(WarningCode::ToggleKeysNotKept, "…");
+    }
     let (drafts, images) = (builder.drafts, builder.images);
     let defaults = Effects::default();
     let effects = Effects {
@@ -143,6 +156,7 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
     };
     let mut archive = finish(name, drafts, images, effects)?;
     archive.manifest.expressions = expressions;
+    archive.manifest.toggles = toggles;
     archive.manifest.validate()?;
     Ok(Imported {
         archive,
@@ -273,6 +287,8 @@ struct Builder<'s, 'w> {
     done: HashSet<usize>,
     /// Every part added, with whether it shows in each costume.
     shown_in: Vec<(String, Vec<bool>)>,
+    /// Parts that a key showed and hid, with the key.
+    toggle_roots: Vec<(String, String)>,
 }
 
 impl<'s> Builder<'s, '_> {
@@ -360,6 +376,9 @@ impl<'s> Builder<'s, '_> {
             bend: None,
             look: None,
         };
+        if let Some(key) = toggles::key_of(sprite.fields.get("toggle").and_then(Value::as_str)) {
+            self.toggle_roots.push((id.clone(), key));
+        }
         self.drafts.push(Draft { part, size });
         self.shown_in.push((id.clone(), shown));
         let children: Vec<usize> = sprites

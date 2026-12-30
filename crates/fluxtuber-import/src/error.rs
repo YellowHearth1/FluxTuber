@@ -114,6 +114,9 @@ pub enum WarningCode {
     UnsupportedLayersSkipped,
     /// Masks on layers were not applied.
     MasksIgnored,
+    /// Parts that a key showed and hid became toggles that start on; the keys themselves are
+    /// the streamer's settings and are set again in the program.
+    ToggleKeysNotKept,
 }
 
 /// One note for the user, with the part or picture it is about.

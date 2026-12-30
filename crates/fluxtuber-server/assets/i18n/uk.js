@@ -186,6 +186,7 @@ const FT_TEXTS_UK = {
   warn_blend_mode_ignored: "Деякі режими змішування не перенесено, ці шари накладено звичайно (множення, екран, додавання й перекриття перенесено)",
   warn_unsupported_layers_skipped: "Шари, яких FluxTuber не читає (фільтри, заливки, вектор, клони, глибший колір), пропущено",
   warn_masks_ignored: "Маски шарів не застосовано",
+  warn_toggle_keys_not_kept: "Деталі, які показувала й ховала клавіша, стали перемикачами, увімкненими від початку; саму клавішу призначте знову на сторінці «Пульт» у вікні програми",
   err_not_recognised: "Це не схоже на аватар FluxTuber, PNGTuber Remix, PNGTuber Plus, RahiTuber чи на малюнок Krita, .ora або .psd.",
   err_several_avatars: "Вибрано кілька аватарів. Імпортуйте їх по одному.",
   err_bad_remix: "Файл PNGTuber Remix пошкоджений.",

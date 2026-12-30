@@ -116,3 +116,45 @@ fn damaged_pngtuber_plus_saves_are_refused() {
         "nothing_to_show"
     );
 }
+
+#[test]
+fn pngtuber_plus_keys_that_hide_sprites_become_toggles() {
+    use fluxtuber_import::pngtuber_plus;
+    // The hat and the flower on it hide on G; the glasses and the scarf share F; "null" is no
+    // key at all.
+    let mut save: serde_json::Value = serde_json::from_slice(&plus_bytes()).expect("json");
+    save["1"]["toggle"] = "G".into();
+    save["6"]["toggle"] = "F".into();
+    save["7"]["toggle"] = "F".into();
+    save["0"]["toggle"] = "null".into();
+    let bytes = serde_json::to_vec(&save).expect("json");
+    let imported = pngtuber_plus::import(&bytes, "Plus").expect("imports");
+    let id = |n: &str| {
+        parts(&imported.archive)
+            .iter()
+            .find(|p| p.name == n)
+            .map(|p| p.id.clone())
+            .unwrap_or_else(|| panic!("{n} is missing"))
+    };
+    let toggles = &imported.archive.manifest.toggles;
+    let names: Vec<&str> = toggles.iter().map(|t| t.name.as_str()).collect();
+    assert_eq!(names, ["key-g", "key-f"]);
+    assert!(
+        toggles.iter().all(|t| t.on),
+        "Plus shows every sprite at first"
+    );
+    assert_eq!(toggles[0].label.as_deref(), Some("G"));
+    assert_eq!(toggles[0].parts, [id("hat"), id("flower")]);
+    assert_eq!(toggles[1].parts, [id("glasses"), id("scarf")]);
+    let codes: Vec<WarningCode> = imported.warnings.iter().map(|w| w.code.clone()).collect();
+    assert!(codes.contains(&WarningCode::ToggleKeysNotKept), "{codes:?}");
+    // A save with no keys gets no toggles and no note.
+    let plain = pngtuber_plus::import(&plus_bytes(), "Plus").expect("imports");
+    assert!(plain.archive.manifest.toggles.is_empty());
+    assert!(
+        !plain
+            .warnings
+            .iter()
+            .any(|w| w.code == WarningCode::ToggleKeysNotKept)
+    );
+}
