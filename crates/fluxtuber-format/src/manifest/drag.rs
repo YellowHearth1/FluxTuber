@@ -34,6 +34,10 @@ pub struct Drag {
     pub turn_min: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn_max: Option<f32>,
+    /// The avatar's jump does not make the part trail: it moves up and down with the avatar
+    /// as if it were fixed, and only shaking and its parents' sway leave it behind.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub ignore_jump: bool,
 }
 
 fn is_false(value: &bool) -> bool {
@@ -174,6 +178,7 @@ mod tests {
             stay: false,
             turn_min: None,
             turn_max: None,
+            ignore_jump: false,
         }
     }
 
@@ -244,6 +249,7 @@ mod tests {
             stay: false,
             turn_min: None,
             turn_max: None,
+            ignore_jump: false,
         };
         assert_eq!(d.stretch_at(0.0), 0.0);
         assert!((d.stretch_at(-40.0) - 0.2).abs() < 1e-6);
@@ -260,6 +266,7 @@ mod tests {
             stay: false,
             turn_min: None,
             turn_max: None,
+            ignore_jump: false,
         };
         assert_eq!(d.turn_at((0.0, 0.0)), 0.0);
         assert!((d.turn_at((10.0, 30.0)) - 12.0).abs() < 1e-5);
@@ -331,6 +338,7 @@ mod tests {
             stay: false,
             turn_min: None,
             turn_max: None,
+            ignore_jump: false,
         };
         assert!(!turning.is_valid());
         assert!(
@@ -346,6 +354,7 @@ mod tests {
                 stay: false,
                 turn_min: None,
                 turn_max: None,
+                ignore_jump: false,
             }
             .is_valid()
         );
@@ -358,6 +367,7 @@ mod tests {
                 stay: false,
                 turn_min: None,
                 turn_max: None,
+                ignore_jump: false,
             }
             .is_valid()
         );
@@ -370,6 +380,7 @@ mod tests {
                 stay: false,
                 turn_min: None,
                 turn_max: None,
+                ignore_jump: false,
             }
             .is_valid()
         );
@@ -382,6 +393,7 @@ mod tests {
                 stay: false,
                 turn_min: None,
                 turn_max: None,
+                ignore_jump: false,
             }
             .is_valid()
         );

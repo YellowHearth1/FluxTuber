@@ -215,7 +215,7 @@ function animate(view, id, now) {
       scale *= (p.scale ?? 1) * ftMotion.breath(p.breathe, seconds);
       if (p.drag && view.trails) {
         // Where the part would be on screen, in canvas pixels, with the whole avatar's move.
-        const wx = x + loud.dx, wy = y + loud.dy - (stays ? 0 : jump);
+        const wx = x + loud.dx, wy = y + loud.dy - (stays || p.drag.ignore_jump === true ? 0 : jump);
         lag = ftMotion.trail(view.trails, p, wx, wy, now);
         // A part that stays only turns and stretches by its lag.
         if (!p.drag.stay) {

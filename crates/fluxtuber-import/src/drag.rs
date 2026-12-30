@@ -61,6 +61,7 @@ pub(crate) fn of(drag: f64, stretch_amount: f64, turn: f64, efficiency: f64) -> 
         stay: false,
         turn_min: None,
         turn_max: None,
+        ignore_jump: false,
     })
 }
 
@@ -90,6 +91,7 @@ fn by_speed(stretch_amount: f64, turn: f64, efficiency: f64) -> Option<Drag> {
         stay: true,
         turn_min: None,
         turn_max: None,
+        ignore_jump: false,
     })
 }
 

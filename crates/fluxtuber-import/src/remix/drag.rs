@@ -1,6 +1,7 @@
 //! Remix sprites that trail behind, stretch and turn (`dragSpeed`, `stretchAmount`, `rdragStr`),
 //! as a FluxTuber `drag`; see [`crate::drag`]. Remix weakens the stretch by the sprite's `phys_eff` out of 200,
-//! and keeps the turn between `rLimitMin` and `rLimitMax`.
+//! keeps the turn between `rLimitMin` and `rLimitMax`, and with `ignore_bounce` lets the avatar's
+//! bounce leave the drag alone.
 
 use fluxtuber_format::manifest::Drag;
 
@@ -19,11 +20,16 @@ pub(super) fn of(st: &Variant) -> Option<Drag> {
         num("phys_eff").unwrap_or(DEFAULT_EFFICIENCY) / 200.0,
     );
     // Remix keeps the turn between `rLimitMin` and `rLimitMax` degrees, as Plus does.
-    crate::drag::with_limits(
+    let mut drag = crate::drag::with_limits(
         drag,
         num("rLimitMin").unwrap_or(-180.0),
         num("rLimitMax").unwrap_or(180.0),
-    )
+    )?;
+    // Remix's `ignore_bounce` takes the avatar's bounce out of what moves the sprite's drag
+    // (unless the sprite is static, which moves nothing anyway).
+    let flag = |key: &str| st.get(key).and_then(Variant::as_bool).unwrap_or(false);
+    drag.ignore_jump = flag("ignore_bounce") && !flag("static_obj");
+    Some(drag)
 }
 
 #[cfg(test)]
@@ -49,6 +55,16 @@ mod tests {
         ]))
         .expect("trails");
         assert_eq!((d.turn_min, d.turn_max), (Some(-30.0), None));
+    }
+
+    #[test]
+    fn a_sprite_that_ignores_the_bounce_does_not_trail_after_it() {
+        let mut st = state(&[("dragSpeed", 10.0)]);
+        assert!(!of(&st).expect("trails").ignore_jump);
+        if let Variant::Dictionary(pairs) = &mut st {
+            pairs.push((Variant::String("ignore_bounce".into()), Variant::Bool(true)));
+        }
+        assert!(of(&st).expect("trails").ignore_jump);
     }
 
     #[test]

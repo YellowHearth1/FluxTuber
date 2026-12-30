@@ -58,7 +58,7 @@ impl Arrange {
             let stays = chain.iter().any(|p| p.ignore_bounce);
             let target = (
                 w.x + shake_x,
-                w.y + shake_y - if stays { 0.0 } else { lift },
+                w.y + shake_y - if stays || drag.ignore_jump { 0.0 } else { lift },
             );
             let trail = match self.trails.get(&part.id) {
                 Some(old) => {
