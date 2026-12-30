@@ -23,6 +23,7 @@ mod nav;
 mod open;
 mod options;
 mod picture;
+mod plus_settings;
 mod points;
 mod preview;
 mod room;

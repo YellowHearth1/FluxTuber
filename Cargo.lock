@@ -1802,6 +1802,7 @@ dependencies = [
  "tokio-tungstenite 0.30.0",
  "x11rb",
  "zbus",
+ "zip",
 ]
 
 [[package]]

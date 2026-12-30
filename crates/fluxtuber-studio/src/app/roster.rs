@@ -191,12 +191,15 @@ impl App {
         self.error = None;
         self.notice = None;
         let import = async move {
-            let bytes = tokio::task::spawn_blocking(move || read_limited(&path, MAX_IMPORT_BYTES))
-                .await
-                .map_err(|e| ApiError {
-                    code: "read_failed".into(),
-                    detail: e.to_string(),
-                })??;
+            let bytes = tokio::task::spawn_blocking(move || {
+                read_limited(&path, MAX_IMPORT_BYTES)
+                    .map(|bytes| super::plus_settings::with_settings(&path, bytes))
+            })
+            .await
+            .map_err(|e| ApiError {
+                code: "read_failed".into(),
+                detail: e.to_string(),
+            })??;
             client.import(bytes, name).await
         };
         Task::perform(import, Message::Imported)

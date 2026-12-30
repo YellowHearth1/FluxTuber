@@ -33,8 +33,11 @@ FluxTuber opens the avatar files of these three programs and turns them into its
   FluxTuber's own 90 degrees each way.
 
 Plus keeps its blink, its jump and "bounce on costume change" in a separate settings file,
-`settings.pngtp` in Plus's own data folder. To bring them too, pack the `.save` and
-`settings.pngtp` into one zip and open the zip. The costume keys in that file are not brought
+`settings.pngtp` in Plus's own data folder. When you open a `.save` in the FluxTuber window,
+it looks for that file beside the save and then in Plus's folder
+(`~/.local/share/godot/app_userdata/PNGTuberPlus` on Linux) and brings those settings along by
+itself. On another computer, pack the `.save` and `settings.pngtp` into one zip and open the
+zip. The costume keys in that file are not brought
 over: keys belong to FluxTuber's settings. On the "Control deck" page, "Digits 1–0 for
 expressions" gives the number keys to the looks as Plus gives them by default: 1 is the avatar
 as drawn, 2 to 9 and 0 the costumes in order.

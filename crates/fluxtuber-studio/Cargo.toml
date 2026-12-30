@@ -14,6 +14,7 @@ name = "fluxtuber-studio"
 path = "src/main.rs"
 
 [dependencies]
+zip.workspace = true
 # CPU drawing only (tiny-skia): the window never competes with the game or OBS for the GPU.
 iced = { version = "=0.14.0", default-features = false, features = ["tiny-skia", "x11", "wayland", "tokio", "image-without-codecs", "canvas"] }
 qrcode.workspace = true
