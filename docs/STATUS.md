@@ -33,6 +33,10 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   files come out about a third smaller than the saves. Plus's separate
   settings file (costume keys, bounce height, blink speed) is not read. How to bring an avatar
   over: [guide](guide/bring-avatar.md).
+- PNGTuber Remix import, checked the same day against Remix's own source and its demo models:
+  the turn limits and `ignore_bounce` (the bounce leaves a sprite's trailing alone) come along
+  now. Not brought over: normal-map light, the shader wiggle, appendages fastened to another
+  sprite (drawn more simply), and a rotating sway that no demo model uses.
 - The overlay, the control page and the web editor were driven in headless Chromium 124
   (`tools/browser/pages_check.js`, `tools/editor/browser_check.js`), last on 2026-12-21.
   `tools/browser/moods_check.js` switches every expression and toggle through the local API
