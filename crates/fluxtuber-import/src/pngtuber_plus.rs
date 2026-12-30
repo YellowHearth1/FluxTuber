@@ -20,8 +20,9 @@
 //!   brought over as a FluxTuber `drag` (see [`crate::drag`]);
 //! - `toggle`: a key that shows and hides the sprite with everything under it, brought over as
 //!   a FluxTuber toggle (see [`toggles`]);
-//! - physics that FluxTuber does not have yet (turning without trailing, limits) and clipping
-//!   to the parent (`clipped`), which are reported.
+//! - `rLimitMin` and `rLimitMax`: how far the sprite may turn either way, kept as the drag's
+//!   `turn_min` and `turn_max` within FluxTuber's own 90 degrees;
+//! - `clipped`: drawn only inside the parent, reported for a sprite with no parent.
 //!
 //! Placement: a sprite's origin sits at `pos` from its parent's origin, and its picture is drawn
 //! centred at `offset` from its own origin. FluxTuber puts the pivot on that origin, so the
@@ -355,11 +356,23 @@ impl<'s> Builder<'s, '_> {
             hop: None,
             spin: None,
             breathe: None,
-            drag: crate::drag::of(
-                sprite.num("drag"),
-                sprite.num("stretchAmount"),
-                sprite.num("rotDrag"),
-                1.0,
+            drag: crate::drag::with_limits(
+                crate::drag::of(
+                    sprite.num("drag"),
+                    sprite.num("stretchAmount"),
+                    sprite.num("rotDrag"),
+                    1.0,
+                ),
+                sprite
+                    .fields
+                    .get("rLimitMin")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(-180.0),
+                sprite
+                    .fields
+                    .get("rLimitMax")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(180.0),
             ),
             flip_x: false,
             flip_y: false,

@@ -73,7 +73,9 @@ const ftMotion = (() => {
   // How far a trailing part turns while `lag` behind, across and down, in degrees.
   function turnAt(drag, lag) {
     const t = ((drag && drag.turn) || 0) * (lag[0] + lag[1]) / 100;
-    return Math.min(Math.max(t, -90), 90);
+    const least = drag && typeof drag.turn_min === "number" ? drag.turn_min : -90;
+    const most = drag && typeof drag.turn_max === "number" ? drag.turn_max : 90;
+    return Math.min(Math.max(t, Math.max(least, -90)), Math.min(most, 90));
   }
 
   // A trailing part this close to where it belongs, in canvas pixels, and slower than this,

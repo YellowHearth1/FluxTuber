@@ -347,6 +347,40 @@ Split into stages A1 to A5 and moved earlier in [editor/ASSEMBLY-EDITOR.md](edit
 - Other voice sources for rooms: Mumble (research first). No Discord integration at all
   (maintainer, 2026-12-26).
 
+### Stage I — A version for Windows (L, planned 2026-12-30)
+
+For streamers who use PNGTuber Plus on Windows today and want to move: their `.save` files
+already open in FluxTuber ([bringing an avatar over](guide/bring-avatar.md)), so the work is
+the program itself. What stands in the way, read from the code on 2026-12-30:
+
+- **Written without Linux calls, so expected to build (not tried):** the server (axum, tokio), the avatar format and the
+  importers, the overlay pages, iroh, the window toolkit (iced with tiny-skia) and the local
+  microphone (`cpal` has a WASAPI backend, not tried). Files that keep secrets are made readable only by
+  their owner with Unix file modes (`store.rs`); on Windows that step is skipped today, so
+  they need an access list for the user first.
+- **Linux-only now, each needs a Windows way:**
+  - Key combinations while another window is in front: an X11 key grab (`global_keys.rs`) and
+    the Wayland portal (`portal_keys.rs`). Windows: `RegisterHotKey`.
+  - Gamepad and MIDI: read from Linux's device files (`controllers.rs`). Windows: XInput or
+    Windows.Gaming.Input for gamepads, the Windows MIDI API.
+  - Parts that follow the mouse and W A S D: read from X11 (`face/pointer.rs`, `face/keys.rs`).
+    Windows: `GetCursorPos` and `GetAsyncKeyState`.
+  - The camera for FluxTuber's own face tracking: V4L2 through `linuxvideo` (`face/camera.rs`).
+    Windows: Media Foundation. OpenSeeFace over UDP needs no change.
+  - Starting with the desktop: XDG autostart (`autostart.rs`). Windows: a shortcut in the
+    Startup folder or the `Run` registry key.
+  - The window starts its own server in a separate process group, so the server outlives the
+    window (`server.rs`, Unix only). Windows: `CREATE_NEW_PROCESS_GROUP`.
+  - Data folders follow XDG; Windows needs `%APPDATA%`.
+- **Packaging:** no installer yet. Plan: a zip with the two programs first, then an MSI or an
+  installer built in CI, signed if that becomes possible. Containers, the PKGBUILD and the
+  dinit/OpenRC/systemd services stay Linux-only.
+- **Checks:** `scripts/check.sh` is a shell script; a Windows CI job runs `cargo test` and the
+  browser checks. Nothing here has been built or run on Windows yet.
+
+Each item gets a small step of its own: first the server and the window start, with keys only
+while the window is in front; then hotkeys; then gamepad, MIDI and camera.
+
 ## 5. Requirement rows to add (for `docs/REQUIREMENTS.md`)
 
 Request: FluxTuber should be a PNGTuber program

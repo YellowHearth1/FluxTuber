@@ -27,6 +27,13 @@ pub struct Drag {
     /// hanging from it stay too.
     #[serde(default, skip_serializing_if = "is_false")]
     pub stay: bool,
+    /// The most the part turns one way (counter-clockwise, negative degrees) and the other
+    /// (clockwise), from −[`MAX_DRAG_TURN_DEG`] to [`MAX_DRAG_TURN_DEG`]; `None` for that cap.
+    /// A tail that may swing far one way and barely the other. Older readers ignore them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_min: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_max: Option<f32>,
 }
 
 fn is_false(value: &bool) -> bool {
@@ -67,6 +74,19 @@ impl Drag {
             && self.turn.abs() <= MAX_DRAG_TURN
             && self.spring.is_finite()
             && (0.0..=MAX_DRAG_SPRING).contains(&self.spring)
+            && self.turn_range().0 <= self.turn_range().1
+            && [self.turn_min, self.turn_max]
+                .iter()
+                .flatten()
+                .all(|d| d.is_finite() && d.abs() <= MAX_DRAG_TURN_DEG)
+    }
+
+    /// The least and the most the part turns, in degrees.
+    pub fn turn_range(&self) -> (f32, f32) {
+        (
+            self.turn_min.unwrap_or(-MAX_DRAG_TURN_DEG),
+            self.turn_max.unwrap_or(MAX_DRAG_TURN_DEG),
+        )
     }
 
     /// How far the part is drawn away from where it belongs when it is `lag` behind: the lag
@@ -78,7 +98,14 @@ impl Drag {
     /// How far the part turns when it is `lag` canvas pixels behind, across and down, in
     /// degrees. The overlay's `motion.js` counts the same.
     pub fn turn_at(&self, lag: (f32, f32)) -> f32 {
-        (self.turn * (lag.0 + lag.1) / 100.0).clamp(-MAX_DRAG_TURN_DEG, MAX_DRAG_TURN_DEG)
+        let (least, most) = self.turn_range();
+        let turn =
+            (self.turn * (lag.0 + lag.1) / 100.0).clamp(-MAX_DRAG_TURN_DEG, MAX_DRAG_TURN_DEG);
+        if least <= most {
+            turn.clamp(least, most)
+        } else {
+            turn
+        }
     }
 
     /// How much longer the picture is when it is `lag_px` canvas pixels behind: a share of its
@@ -145,6 +172,8 @@ mod tests {
             turn: 0.0,
             spring,
             stay: false,
+            turn_min: None,
+            turn_max: None,
         }
     }
 
@@ -213,6 +242,8 @@ mod tests {
             turn: 0.0,
             spring: 0.0,
             stay: false,
+            turn_min: None,
+            turn_max: None,
         };
         assert_eq!(d.stretch_at(0.0), 0.0);
         assert!((d.stretch_at(-40.0) - 0.2).abs() < 1e-6);
@@ -227,11 +258,50 @@ mod tests {
             turn: 30.0,
             spring: 0.0,
             stay: false,
+            turn_min: None,
+            turn_max: None,
         };
         assert_eq!(d.turn_at((0.0, 0.0)), 0.0);
         assert!((d.turn_at((10.0, 30.0)) - 12.0).abs() < 1e-5);
         assert!((d.turn_at((0.0, -20.0)) + 6.0).abs() < 1e-5);
         assert_eq!(d.turn_at((0.0, 1000.0)), MAX_DRAG_TURN_DEG);
+        // Its own limits, one each way, inside the cap.
+        let limited = Drag {
+            turn_min: Some(-76.0),
+            turn_max: Some(6.0),
+            ..d
+        };
+        assert!(limited.is_valid());
+        assert_eq!(limited.turn_at((0.0, 1000.0)), 6.0);
+        assert_eq!(limited.turn_at((0.0, -1000.0)), -76.0);
+        assert!((limited.turn_at((0.0, -20.0)) + 6.0).abs() < 1e-5);
+        let json = serde_json::to_value(limited).expect("json");
+        assert_eq!(
+            (json["turn_min"].as_f64(), json["turn_max"].as_f64()),
+            (Some(-76.0), Some(6.0))
+        );
+        assert!(
+            serde_json::to_value(d)
+                .expect("json")
+                .get("turn_min")
+                .is_none()
+        );
+        // The wrong way round or past the cap is refused.
+        assert!(
+            !Drag {
+                turn_min: Some(10.0),
+                turn_max: Some(-10.0),
+                ..d
+            }
+            .is_valid()
+        );
+        assert!(
+            !Drag {
+                turn_max: Some(120.0),
+                ..d
+            }
+            .is_valid()
+        );
     }
 
     #[test]
@@ -259,6 +329,8 @@ mod tests {
             turn: 400.0,
             spring: 0.0,
             stay: false,
+            turn_min: None,
+            turn_max: None,
         };
         assert!(!turning.is_valid());
         assert!(
@@ -272,6 +344,8 @@ mod tests {
                 turn: 0.0,
                 spring: 0.0,
                 stay: false,
+                turn_min: None,
+                turn_max: None,
             }
             .is_valid()
         );
@@ -282,6 +356,8 @@ mod tests {
                 turn: 0.0,
                 spring: 0.0,
                 stay: false,
+                turn_min: None,
+                turn_max: None,
             }
             .is_valid()
         );
@@ -292,6 +368,8 @@ mod tests {
                 turn: 0.0,
                 spring: 0.0,
                 stay: false,
+                turn_min: None,
+                turn_max: None,
             }
             .is_valid()
         );
@@ -302,6 +380,8 @@ mod tests {
                 turn: 0.0,
                 spring: 0.0,
                 stay: false,
+                turn_min: None,
+                turn_max: None,
             }
             .is_valid()
         );

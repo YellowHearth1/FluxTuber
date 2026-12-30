@@ -14,6 +14,7 @@ say so where it matters.
 7. [Room for friends: letting friends in from the internet](room.md)
 8. [Other ways to open the room's door: a VPS, an SSH tunnel, Cloudflare](room-ways.md)
 9. [Camera: the avatar blinks and leans with you](face.md)
+10. [Bringing an avatar from PNGTuber Plus, PNGTuber Remix or RahiTuber](bring-avatar.md)
 
 Installing the program itself: [install guide](../INSTALL.md). To see what works on a new
 computer (keys outside the window, the microphone, the camera, the page for OBS, Fluxer), open

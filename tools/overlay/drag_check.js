@@ -43,6 +43,10 @@ near(ftMotion.turnAt(turning, [10, 30]), 12, "turns with the lag");
 near(ftMotion.turnAt(turning, [0, -20]), -6, "the other way");
 near(ftMotion.turnAt(turning, [0, 1000]), 90, "the turn's limit");
 near(ftMotion.turnAt(drag, [0, 40]), 0, "no turn asked");
+const limited = { follow_ms: 100, turn: 30, turn_min: -76, turn_max: 6 };
+near(ftMotion.turnAt(limited, [0, 1000]), 6, "its own limit one way");
+near(ftMotion.turnAt(limited, [0, -1000]), -76, "and the other");
+near(ftMotion.turnAt(limited, [0, -20]), -6, "inside the limits as before");
 // The same as `a_swing_looks_the_same_at_any_frame_rate` and `a_springy_part_swings_past_and_settles`.
 const springy = { follow_ms: 150, spring: 0.6 };
 const swung = ftMotion.swing([0, 0], [0, 0], [100, -40], 160, springy);

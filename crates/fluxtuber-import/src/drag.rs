@@ -15,7 +15,9 @@
 //! `100 · rotDrag · frame / EASE_MS` degrees and stretches `stretchAmount · frame / EASE_MS` per
 //! 100 pixels.
 
-use fluxtuber_format::manifest::{DRAG_MS, Drag, MAX_DRAG_STRETCH, MAX_DRAG_TURN};
+use fluxtuber_format::manifest::{
+    DRAG_MS, Drag, MAX_DRAG_STRETCH, MAX_DRAG_TURN, MAX_DRAG_TURN_DEG,
+};
 
 /// Frames a second both programs count their catching up in.
 const FPS: f64 = 60.0;
@@ -57,6 +59,8 @@ pub(crate) fn of(drag: f64, stretch_amount: f64, turn: f64, efficiency: f64) -> 
         turn: ((turn * 100.0).round() / 100.0) as f32,
         spring: 0.0,
         stay: false,
+        turn_min: None,
+        turn_max: None,
     })
 }
 
@@ -84,7 +88,24 @@ fn by_speed(stretch_amount: f64, turn: f64, efficiency: f64) -> Option<Drag> {
         turn,
         spring: 0.0,
         stay: true,
+        turn_min: None,
+        turn_max: None,
     })
+}
+
+/// The drag with the turn kept between `least` and `most` degrees, as PNGTuber Plus keeps it
+/// (`rLimitMin`, `rLimitMax`; −180 and 180 when unset). Limits past FluxTuber's own cap are
+/// left out, and limits the wrong way round are ignored.
+pub(crate) fn with_limits(drag: Option<Drag>, least: f64, most: f64) -> Option<Drag> {
+    let mut drag = drag?;
+    let cap = f64::from(MAX_DRAG_TURN_DEG);
+    if !(least.is_finite() && most.is_finite()) || least > most || drag.turn == 0.0 {
+        return Some(drag);
+    }
+    let round = |d: f64| ((d * 100.0).round() / 100.0) as f32;
+    drag.turn_min = (least > -cap).then(|| round(least.min(cap)));
+    drag.turn_max = (most < cap).then(|| round(most.max(-cap)));
+    Some(drag)
 }
 
 #[cfg(test)]

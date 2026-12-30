@@ -158,3 +158,31 @@ fn pngtuber_plus_keys_that_hide_sprites_become_toggles() {
             .any(|w| w.code == WarningCode::ToggleKeysNotKept)
     );
 }
+
+#[test]
+fn pngtuber_plus_turn_limits_come_along() {
+    use fluxtuber_import::pngtuber_plus;
+    // The scarf may turn far one way and little the other; the hat's limits are Plus's own
+    // defaults, wider than FluxTuber's 90 degrees, so nothing is written.
+    let mut save: serde_json::Value = serde_json::from_slice(&plus_bytes()).expect("json");
+    save["7"]["drag"] = 10.into();
+    save["7"]["rotDrag"] = 2.into();
+    save["7"]["rLimitMin"] = (-76).into();
+    save["7"]["rLimitMax"] = 66.into();
+    save["1"]["rotDrag"] = 2.into();
+    save["1"]["rLimitMin"] = (-180).into();
+    save["1"]["rLimitMax"] = 180.into();
+    let bytes = serde_json::to_vec(&save).expect("json");
+    let imported = pngtuber_plus::import(&bytes, "Plus").expect("imports");
+    let drag = |n: &str| {
+        parts(&imported.archive)
+            .iter()
+            .find(|p| p.name == n)
+            .and_then(|p| p.drag)
+            .unwrap_or_else(|| panic!("{n} should turn"))
+    };
+    let scarf = drag("scarf");
+    assert_eq!((scarf.turn_min, scarf.turn_max), (Some(-76.0), Some(66.0)));
+    let hat = drag("hat");
+    assert_eq!((hat.turn_min, hat.turn_max), (None, None));
+}

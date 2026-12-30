@@ -26,6 +26,13 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   at in the overlay in Chromium; none is shipped. Since 2026-12-27 the demo models' tails come in
   as parts that bend and wag, fastened at their root, and were looked at that way in Chromium. The RahiTuber repository has no sample avatar,
   so RahiTuber import is tried only on the test files made for FluxTuber.
+- PNGTuber Plus import, checked again on 2026-12-30 against Plus's own source: every field of
+  a sprite comes along now, also keys that show and hide sprites (as toggles; the key is set
+  again on the Control deck page) and the limits on how far a sprite turns. Real saves tried that
+  day (not shipped) need a few dozen times fewer pixels once the empty edges are cut, and the
+  files come out about a third smaller than the saves. Plus's separate
+  settings file (costume keys, bounce height, blink speed) is not read. How to bring an avatar
+  over: [guide](guide/bring-avatar.md).
 - The overlay, the control page and the web editor were driven in headless Chromium 124
   (`tools/browser/pages_check.js`, `tools/editor/browser_check.js`), last on 2026-12-21.
   `tools/browser/moods_check.js` switches every expression and toggle through the local API

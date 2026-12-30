@@ -198,6 +198,8 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 turn: 0.0,
                 spring: 0.0,
                 stay: false,
+                turn_min: None,
+                turn_max: None,
             });
         }),
         ArrangeMsg::TrailFollow(seconds) => a.slide(|p| {
