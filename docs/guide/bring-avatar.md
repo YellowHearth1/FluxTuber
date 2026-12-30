@@ -41,7 +41,8 @@ The tree and places of the sprites, states as expressions `state-2`, `state-3`â€
 blinking, swaying, trailing and stretching, spinning, rainbow colours, sprite sheets, tints and
 blend modes, clipping, sprites that follow the mouse, the camera, a gamepad's left stick or
 W A S D and the arrows, sprites that react to thrown things, and appendages such as a tail as
-parts that bend and wag. The mouths of the advanced lip sync come in as mouths for vowels.
+parts that bend and wag, with the limits on how far a sprite may turn. The mouths of the
+advanced lip sync come in as mouths for vowels.
 
 FluxTuber tells you when it changes something: quarter turns of a picture, mirroring together
 with children, following the right stick or shoulder buttons, different stretching across and

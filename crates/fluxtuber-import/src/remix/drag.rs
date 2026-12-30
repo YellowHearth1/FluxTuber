@@ -1,5 +1,6 @@
 //! Remix sprites that trail behind, stretch and turn (`dragSpeed`, `stretchAmount`, `rdragStr`),
-//! as a FluxTuber `drag`; see [`crate::drag`]. Remix weakens the stretch by the sprite's `phys_eff` out of 200.
+//! as a FluxTuber `drag`; see [`crate::drag`]. Remix weakens the stretch by the sprite's `phys_eff` out of 200,
+//! and keeps the turn between `rLimitMin` and `rLimitMax`.
 
 use fluxtuber_format::manifest::Drag;
 
@@ -11,11 +12,17 @@ const DEFAULT_EFFICIENCY: f64 = 25.0;
 /// The trailing of a sprite's state, if it trails.
 pub(super) fn of(st: &Variant) -> Option<Drag> {
     let num = |key: &str| st.get(key).and_then(Variant::as_f64);
-    crate::drag::of(
+    let drag = crate::drag::of(
         num("dragSpeed").unwrap_or(0.0),
         num("stretchAmount").unwrap_or(0.0),
         num("rdragStr").unwrap_or(0.0),
         num("phys_eff").unwrap_or(DEFAULT_EFFICIENCY) / 200.0,
+    );
+    // Remix keeps the turn between `rLimitMin` and `rLimitMax` degrees, as Plus does.
+    crate::drag::with_limits(
+        drag,
+        num("rLimitMin").unwrap_or(-180.0),
+        num("rLimitMax").unwrap_or(180.0),
     )
 }
 
@@ -30,6 +37,18 @@ mod tests {
                 .map(|(k, v)| (Variant::String((*k).into()), Variant::Float(*v)))
                 .collect(),
         )
+    }
+
+    #[test]
+    fn turn_limits_come_along() {
+        let d = of(&state(&[
+            ("dragSpeed", 10.0),
+            ("rdragStr", 4.0),
+            ("rLimitMin", -30.0),
+            ("rLimitMax", 180.0),
+        ]))
+        .expect("trails");
+        assert_eq!((d.turn_min, d.turn_max), (Some(-30.0), None));
     }
 
     #[test]
