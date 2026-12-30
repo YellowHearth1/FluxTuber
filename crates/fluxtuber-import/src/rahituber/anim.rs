@@ -1,6 +1,7 @@
 //! RahiTuber sprite sheets. A picture element carries `<anim gridX gridY fps fCount loop/>`
 //! (older files keep it on the layer as `<idleAnim>`, `<talkAnim>` and so on): a grid of frames
-//! played `fps` times a second, `fCount` of them, again and again unless `loop` is false.
+//! played `fps` times a second, `fCount` of them, again and again unless `loop` is false, and
+//! from the first frame each time the layer shows when the layer has `restartAnimsOnVisible`.
 
 use fluxtuber_format::Sheet;
 use fluxtuber_format::manifest::{MAX_SHEET_FPS, MAX_SHEET_FRAMES, MAX_SHEET_SIDE};
@@ -47,7 +48,8 @@ pub(super) fn of(layer: Node, element: &str) -> (Option<Sheet>, bool) {
         rows,
         fps: if still { 0.0 } else { fps },
         once: !still && !flag(anim, "loop", true),
-        restart: false,
+        // `restartAnimsOnVisible` is the layer's: its sheets start again each time it shows.
+        restart: !still && flag(layer, "restartAnimsOnVisible", false),
         frame: 0,
     };
     (Some(sheet), still)
@@ -62,6 +64,16 @@ mod tests {
     fn sheet_of(xml: &str, element: &str) -> (Option<Sheet>, bool) {
         let doc = Document::parse(xml).expect("test xml");
         of(doc.root_element(), element)
+    }
+
+    #[test]
+    fn a_layer_can_start_its_sheets_again_when_it_shows() {
+        let xml = r#"<layer restartAnimsOnVisible="1"><TalkSprite path="a.png">
+            <anim gridX="2" gridY="1" fps="8" fCount="2"/></TalkSprite></layer>"#;
+        assert!(sheet_of(xml, "TalkSprite").0.expect("a sheet").restart);
+        let xml = r#"<layer><TalkSprite path="a.png">
+            <anim gridX="2" gridY="1" fps="8" fCount="2"/></TalkSprite></layer>"#;
+        assert!(!sheet_of(xml, "TalkSprite").0.expect("a sheet").restart);
     }
 
     #[test]
