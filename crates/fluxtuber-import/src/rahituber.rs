@@ -28,6 +28,7 @@ mod anim;
 mod breath;
 mod look;
 mod motion;
+mod paint;
 mod states;
 
 /// RahiTuber's own defaults for attributes a file leaves out.
@@ -284,6 +285,11 @@ pub fn import(
         let pivot = (number(*layer, "pivotX", 0.5), number(*layer, "pivotY", 0.5));
         let (breathe, sway) = breath::of(*layer);
         let drag = motion::of(*layer);
+        let (blend, blend_ignored) = paint::blend(*layer);
+        if blend_ignored {
+            warnings.add(WarningCode::BlendModeIgnored, &label);
+        }
+        let spin = paint::spin(*layer);
         let first_part = drafts.len();
         for (picture, mouth, eyes, scream, vowel, suffix) in variants {
             let Some(picture) = picture else {
@@ -313,13 +319,13 @@ pub fn import(
                 eyes,
                 wobble: sway,
                 hop: None,
-                spin: None,
+                spin,
                 breathe,
                 drag,
                 flip_x: false,
                 flip_y: false,
                 opacity,
-                blend: fluxtuber_format::Blend::Normal,
+                blend,
                 clip: false,
                 ignore_bounce: false,
                 tint,

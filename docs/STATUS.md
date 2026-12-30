@@ -38,6 +38,9 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   the turn limits and `ignore_bounce` (the bounce leaves a sprite's trailing alone) come along
   now. Not brought over: normal-map light, the shader wiggle, appendages fastened to another
   sprite (drawn more simply), and a rotating sway that no demo model uses.
+- RahiTuber import, checked on 2026-12-30 against RahiTuber's own reading and writing of its
+  layer files: layers that keep turning and the blend modes Add and Multiply come along now;
+  Lighten, Darken, Subtract, Erase and clipping by blend mode are drawn normally, with a note.
 - The overlay, the control page and the web editor were driven in headless Chromium 124
   (`tools/browser/pages_check.js`, `tools/editor/browser_check.js`), last on 2026-12-21.
   `tools/browser/moods_check.js` switches every expression and toggle through the local API
