@@ -13,7 +13,9 @@ expression, a toggle, the next expression or the next toggle in a group, the nex
 now. Under a tile is "Keys": press it, then the combination on the keyboard (Ctrl+1, say), and
 from then on that combination does what the tile does. A combination does one thing: when
 another tile had it, the window says which one lost it. Escape stops waiting, "Remove" takes the
-combination away.
+combination away. "Digits 1–0 for expressions" under the tiles gives the digits to all the looks
+at once: 1 shows the avatar as drawn, 2 to 9 and 0 the expressions in order, like costumes in
+PNGTuber Plus.
 
 Combinations are kept by the place of the key, so they work in any keyboard layout, on X11 and
 on Wayland alike. In the FluxTuber window they all work. On X11, combinations with Ctrl, Alt or

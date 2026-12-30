@@ -1299,6 +1299,13 @@ deck-take-off = Зняти костюм
 deck-mic-flip = Мікрофон вимк. / увімк.
 deck-mic-hold = Тримати, щоб говорити
 deck-stop-effects = Зупинити ефекти
+deck-number-keys = Цифри 1–0 для виразів
+deck-number-keys-hint = Як костюми в PNGTuber Plus: 1 вмикає аватар як намальовано, 2–9 і 0 вмикають вирази по черзі. Клавіші, які ці цифри мали раніше, перейдуть сюди.
+deck-number-keys-done = Цифри тепер вмикають { $count ->
+        [one] { $count } вигляд
+        [few] { $count } вигляди
+       *[other] { $count } виглядів
+    }.
 
 ## «Камера»
 page-face = Камера

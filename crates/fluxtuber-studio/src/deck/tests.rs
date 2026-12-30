@@ -144,3 +144,31 @@ fn a_tile_has_a_command_for_the_desktop_hotkeys() {
     assert_eq!((lines[0], lines[2]), ("# говорити", "# мовчати"));
     assert!(lines[1].contains(r#"{"hold":true}"#) && lines[3].contains(r#"{"hold":false}"#));
 }
+
+#[test]
+fn number_keys_go_to_the_looks_in_order() {
+    let mut keys = Keys::default();
+    let looks: Vec<String> = (2..=12).map(|n| format!("costume-{n}")).collect();
+    // 1 for the avatar as drawn, 2–9 and 0 for the first nine expressions; no eleventh.
+    assert_eq!(keys.number_keys("7", &looks), 10);
+    let digit = |d: &str| Combo {
+        key: format!("Digit{d}"),
+        ctrl: false,
+        shift: false,
+        alt: false,
+        logo: false,
+    };
+    let does = |keys: &Keys, d: &str| keys.find(&digit(d)).map(|b| b.action.clone());
+    assert_eq!(does(&keys, "1"), Some(Action::AsDrawn));
+    assert_eq!(
+        does(&keys, "2"),
+        Some(Action::Expression("costume-2".into()))
+    );
+    assert_eq!(
+        does(&keys, "0"),
+        Some(Action::Expression("costume-10".into()))
+    );
+    // Asked again, nothing doubles: each key still does one thing.
+    keys.number_keys("7", &looks);
+    assert_eq!(keys.0.len(), 10);
+}

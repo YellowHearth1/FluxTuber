@@ -1294,6 +1294,12 @@ deck-take-off = Take costume off
 deck-mic-flip = Microphone off / on
 deck-mic-hold = Hold to talk
 deck-stop-effects = Stop effects
+deck-number-keys = Digits 1–0 for expressions
+deck-number-keys-hint = Like costumes in PNGTuber Plus: 1 shows the avatar as drawn, 2–9 and 0 the expressions in order. Combinations these digits had before move here.
+deck-number-keys-done = The digits now switch { $count ->
+        [one] { $count } look
+       *[other] { $count } looks
+    }.
 
 ## «Камера»
 page-face = Camera

@@ -180,6 +180,29 @@ impl Keys {
             .retain(|b| !(b.person == person && &b.action == action));
     }
 
+    /// Gives the number keys to a person's looks the way PNGTuber Plus gives them to its
+    /// costumes: 1 is the avatar as drawn, 2 to 9 and then 0 are the expressions in their
+    /// order. Combinations the keys had before move here. Returns how many keys were given.
+    pub fn number_keys(&mut self, person: &str, expressions: &[String]) -> usize {
+        const DIGITS: [&str; 10] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+        let looks = std::iter::once(Action::AsDrawn)
+            .chain(expressions.iter().cloned().map(Action::Expression))
+            .take(DIGITS.len());
+        let mut given = 0;
+        for (digit, action) in DIGITS.iter().zip(looks) {
+            let combo = Combo {
+                key: format!("Digit{digit}"),
+                ctrl: false,
+                shift: false,
+                alt: false,
+                logo: false,
+            };
+            self.set(person, action, combo);
+            given += 1;
+        }
+        given
+    }
+
     /// Bindings held down now for the let-go key: push-to-talk lets go when the key does,
     /// whatever modifier came up first.
     pub fn held_by<'a>(&'a self, key: &'a str) -> impl Iterator<Item = &'a Binding> + 'a {

@@ -65,6 +65,19 @@ pub fn view(app: &App) -> Element<'_, Message> {
         .wrap()
         .vertical_spacing(size::M);
     let mut page = page.push(grid);
+    if avatar.as_ref().is_some_and(|a| !a.expressions.is_empty()) {
+        page = page.push(
+            column![
+                widgets::secondary(
+                    t!("deck-number-keys"),
+                    Some(msg(DeckMsg::NumberKeys(person.clone()))),
+                    c
+                ),
+                widgets::muted(t!("deck-number-keys-hint"), c),
+            ]
+            .spacing(size::S),
+        );
+    }
     if crate::global_keys::available() {
         page = page.push(
             checkbox(app.prefs.keys_everywhere)

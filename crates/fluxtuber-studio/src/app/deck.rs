@@ -60,6 +60,8 @@ pub enum DeckMsg {
     Controller(crate::global_keys::Heard),
     /// Copy the tile's command, for the desktop's own hotkeys.
     Copy(String, Action),
+    /// Give the number keys to this person's looks, as PNGTuber Plus does for its costumes.
+    NumberKeys(String),
 }
 
 impl App {
@@ -154,6 +156,16 @@ impl App {
             },
             DeckMsg::Controller(Heard::Up(key)) => self.key_up(&key),
             DeckMsg::Controller(_) => Task::none(),
+            DeckMsg::NumberKeys(person) => {
+                let names: Vec<String> = self
+                    .deck_avatar()
+                    .map(|a| a.expressions.into_iter().map(|e| e.name).collect())
+                    .unwrap_or_default();
+                let given = self.prefs.keys.number_keys(&person, &names);
+                self.prefs.save();
+                self.deck.said = Some((t!("deck-number-keys-done", count = given), Tone::Good));
+                Task::none()
+            }
             DeckMsg::Copy(person, action) => {
                 let hold = (t!("hotkeys-mic-hold"), t!("hotkeys-mic-release"));
                 let command =
