@@ -12,16 +12,19 @@ root=$PWD
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/src" "$work/pkg"
+mkdir -p "$work/src" "$work/pkg" "$work/pkg-studio"
 
+# The PKGBUILD makes two packages; makepkg runs each package_* function with its own pkgdir and
+# pkgname.
 (
-  startdir="$root/packaging/arch" srcdir="$work/src" pkgdir="$work/pkg"
-  export startdir srcdir pkgdir
+  startdir="$root/packaging/arch" srcdir="$work/src"
+  export startdir srcdir
   # shellcheck source=/dev/null
   source "$root/packaging/arch/PKGBUILD"
   prepare
   build
-  package
+  pkgdir="$work/pkg" pkgname=fluxtuber package_fluxtuber
+  pkgdir="$work/pkg-studio" pkgname=fluxtuber-studio package_fluxtuber-studio
 )
 
 expected="etc/dinit.d/fluxtuber
@@ -44,6 +47,18 @@ if [[ $actual != "$expected" ]]; then
 fi
 [[ -x $work/pkg/usr/bin/fluxtuber && -x $work/pkg/etc/init.d/fluxtuber ]]
 "$work/pkg/usr/bin/fluxtuber" --version
+expected_studio="usr/bin/fluxtuber-studio
+usr/share/applications/io.github.yellowhearth1.FluxTuber.desktop
+usr/share/icons/hicolor/scalable/apps/io.github.yellowhearth1.FluxTuber.svg
+usr/share/licenses/fluxtuber-studio/LICENSE
+usr/share/metainfo/io.github.yellowhearth1.FluxTuber.metainfo.xml"
+actual_studio=$(cd "$work/pkg-studio" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
+if [[ $actual_studio != "$expected_studio" ]]; then
+  diff <(echo "$expected_studio") <(echo "$actual_studio") || true
+  echo "PKGBUILD installs other files than expected for the settings window" >&2
+  exit 1
+fi
+[[ -x $work/pkg-studio/usr/bin/fluxtuber-studio ]]
 echo "PKGBUILD: files as expected"
 
 for service in packaging/services/openrc/*; do

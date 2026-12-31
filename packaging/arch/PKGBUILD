@@ -54,17 +54,15 @@ package_fluxtuber() {
 
 # The settings window. It starts `fluxtuber` itself when it is not running, so it depends on it.
 # Libraries it opens at run time (strings in the binary): libxkbcommon for the keyboard,
-# wayland-client and wayland-cursor on Wayland (the main target, Smithay-based compositors
-# included), and libX11, libX11-xcb, libxcb, libXcursor, libXi and libxkbcommon-x11 on X11.
+# wayland-client and wayland-cursor on Wayland (Smithay-based compositors included), and
+# libX11, libX11-xcb, libxcb, libXcursor, libXi and libxkbcommon-x11 on X11. X11 and Wayland
+# are equal here, so both sets are needed, and the window works in either session.
 package_fluxtuber-studio() {
   pkgdesc='Settings window for FluxTuber: avatars, voice bot, rewards and guide'
-  depends=('fluxtuber' 'gcc-libs' 'glibc' 'libxkbcommon' 'wayland' 'hicolor-icon-theme')
-  optdepends=('libx11: X11 sessions'
-              'libxcb: X11 sessions'
-              'libxcursor: X11 sessions'
-              'libxi: X11 sessions'
-              'libxkbcommon-x11: X11 sessions'
-              'zenity: file chooser buttons (on Wayland files can not be dropped on the window)'
+  depends=('fluxtuber' 'gcc-libs' 'glibc' 'libxkbcommon' 'hicolor-icon-theme'
+           'wayland'
+           'libx11' 'libxcb' 'libxcursor' 'libxi' 'libxkbcommon-x11')
+  optdepends=('zenity: file chooser buttons (on Wayland files can not be dropped on the window)'
               'kdialog: file chooser buttons on KDE')
   local root id
   root="$(_root)"
