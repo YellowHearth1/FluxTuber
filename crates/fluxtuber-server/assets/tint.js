@@ -68,3 +68,47 @@ function ftRainbow(img, period, ms) {
 }
 
 if (typeof module !== "undefined") module.exports = { ftTint, ftRainbowAt, ftRainbow };
+
+// The avatar's outline (`effects.outline`): an SVG filter that grows the pictures' shape by
+// `width_px` in every direction, fills it with the colour and lays the pictures over it. One
+// filter is made for each colour and thickness and shared.
+const ftOutlineFilters = new Map();
+function ftOutline(outline) {
+  const m = outline && /^#([0-9a-f]{6})$/i.exec(outline.color || "");
+  const w = outline && Number(outline.width_px);
+  if (!m || !(w > 0)) return "";
+  const id = `ft-outline-${m[1].toLowerCase()}-${String(w).replace(".", "_")}`;
+  if (!ftOutlineFilters.has(id)) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    svg.style.position = "absolute";
+    const filter = document.createElementNS(ns, "filter");
+    filter.id = id;
+    // Room round the shape for the line.
+    for (const [k, v] of [["x", "-20%"], ["y", "-20%"], ["width", "140%"], ["height", "140%"]]) filter.setAttribute(k, v);
+    filter.setAttribute("color-interpolation-filters", "sRGB");
+    const grow = document.createElementNS(ns, "feMorphology");
+    grow.setAttribute("in", "SourceAlpha");
+    grow.setAttribute("operator", "dilate");
+    grow.setAttribute("radius", String(w));
+    grow.setAttribute("result", "grown");
+    const flood = document.createElementNS(ns, "feFlood");
+    flood.setAttribute("flood-color", outline.color);
+    const fill = document.createElementNS(ns, "feComposite");
+    fill.setAttribute("in2", "grown");
+    fill.setAttribute("operator", "in");
+    const merge = document.createElementNS(ns, "feMerge");
+    for (const input of ["", "SourceGraphic"]) {
+      const node = document.createElementNS(ns, "feMergeNode");
+      if (input) node.setAttribute("in", input);
+      merge.append(node);
+    }
+    filter.append(grow, flood, fill, merge);
+    svg.append(filter);
+    document.body.append(svg);
+    ftOutlineFilters.set(id, `url(#${id})`);
+  }
+  return ftOutlineFilters.get(id);
+}

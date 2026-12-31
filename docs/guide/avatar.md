@@ -215,7 +215,9 @@ files" card, press "Place the parts" next to the avatar.
    toggle changes" adds one small jump each time the mood changes, by hand, by a key or by a
    reward. "Squashes and springs back when blinking" squeezes the whole avatar down a little at
    every blink, as much as you set; "Live preview" shows it too. "Pixel art" keeps the pictures' square pixels sharp when the avatar is shown bigger
-   or smaller, in the window and in OBS.
+   or smaller, in the window and in OBS. "A line round the whole avatar" draws an outline, like
+   a sticker's edge, in white, black, yellow or pink and as thick as you set; it stays bright
+   while the avatar is dimmed, and it shows in OBS, not in the window's preview.
 6. "Live preview" shows how the avatar will talk, blink and hop.
 7. "Undo" and "Redo" step through changes, and "Save placing" writes them into the avatar.
 

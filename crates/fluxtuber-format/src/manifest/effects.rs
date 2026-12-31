@@ -38,6 +38,32 @@ pub struct Effects {
     /// written when there is none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub light: Option<super::Light>,
+    /// A line drawn round the whole avatar, like a sticker's edge. Not written when there is
+    /// none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outline: Option<Outline>,
+}
+
+/// A line round the whole avatar.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Outline {
+    /// Its colour, `#rrggbb`.
+    #[serde(default = "white")]
+    pub color: String,
+    /// How thick it is, in canvas pixels.
+    #[serde(default = "outline_px")]
+    pub width_px: f32,
+}
+
+/// Thinnest and thickest outline, in canvas pixels.
+pub const OUTLINE_PX: std::ops::RangeInclusive<f32> = 0.5..=50.0;
+
+fn white() -> String {
+    "#ffffff".into()
+}
+
+fn outline_px() -> f32 {
+    4.0
 }
 
 /// Strongest squish on a blink, as a share of the avatar's height.
@@ -65,6 +91,7 @@ impl Default for Effects {
             bounce_on_mood: false,
             squish_on_blink: None,
             light: None,
+            outline: None,
         }
     }
 }
@@ -146,6 +173,13 @@ impl Effects {
         let bad = |msg: &str| Err(FormatError::InvalidValue(msg.to_owned()));
         if self.light.as_ref().is_some_and(|l| !l.is_valid()) {
             return bad("the light is out of range or its colour is not #rrggbb");
+        }
+        if self.outline.as_ref().is_some_and(|o| {
+            !o.width_px.is_finite()
+                || !OUTLINE_PX.contains(&o.width_px)
+                || super::parse_tint(&o.color).is_none()
+        }) {
+            return bad("the outline is 0.5 to 50 pixels thick and its colour is #rrggbb");
         }
         if let Some(b) = self.bounce_on_talk
             && (!(0.0..=1000.0).contains(&b.height_px)

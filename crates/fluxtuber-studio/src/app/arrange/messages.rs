@@ -126,6 +126,10 @@ pub enum ArrangeMsg {
     /// The whole avatar squashes when it blinks, and by how much (a share of its height).
     SquishOnBlink(bool),
     SquishAmount(f32),
+    /// A line round the whole avatar, its colour and how thick it is.
+    Outline(bool),
+    OutlineColor(&'static str),
+    OutlineWidth(f32),
     /// Moves the chosen part by this many canvas pixels (arrow keys).
     Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.

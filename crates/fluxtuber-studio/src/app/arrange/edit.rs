@@ -391,6 +391,25 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 fx.squish_on_blink = Some(v.clamp(0.01, MAX_SQUISH));
             }
         }),
+        ArrangeMsg::Outline(on) => {
+            a.remember();
+            a.fx.outline = on.then(|| fluxtuber_format::manifest::Outline {
+                color: "#ffffff".to_owned(),
+                width_px: (a.canvas_side() as f32 / 200.0).clamp(1.0, 20.0).round(),
+            });
+        }
+        ArrangeMsg::OutlineColor(color) => {
+            a.remember();
+            if let Some(o) = a.fx.outline.as_mut() {
+                color.clone_into(&mut o.color);
+            }
+        }
+        ArrangeMsg::OutlineWidth(px) => a.slide_fx(|fx| {
+            if let Some(o) = fx.outline.as_mut() {
+                let range = fluxtuber_format::manifest::OUTLINE_PX;
+                o.width_px = px.clamp(*range.start(), *range.end());
+            }
+        }),
         ArrangeMsg::Toggle(_)
         | ArrangeMsg::Loaded(_)
         | ArrangeMsg::Save

@@ -153,8 +153,9 @@ function animate(view, id, now) {
   put(view.canvas, "transform", `translate(${(loud.dx + sway.dx) * s}px, ${(loud.dy - jump) * s}px) scale(${s})${sway.turn}${squash}${ftFace.transform(face, view.manifest.canvas)}`);
   const brightness = talking ? (fx.brighten_on_talk ?? 1) : (fx.dim_when_silent ?? 1);
   const costume = view.costume;
-  const filters = [brightness === 1 ? "" : `brightness(${brightness})`, costume ? costume.filter : ""];
-  // Only the avatar's own pictures: effect pieces and the name stay as they are drawn.
+  const filters = [brightness === 1 ? "" : `brightness(${brightness})`, costume ? costume.filter : "", ftOutline(fx.outline)];
+  // Only the avatar's own pictures: effect pieces and the name stay as they are drawn. The
+  // outline comes last, so a dimmed avatar keeps a bright line.
   const filter = filters.filter(Boolean).join(" ");
   put(view.canvas, "filter", filter);
   if (costume && costume.holder && costume.holder.parentNode === view.root) put(costume.holder, "filter", filter);

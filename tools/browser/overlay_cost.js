@@ -39,6 +39,8 @@ const FEATURES = [
   { name: "sheet (8 fps)", part: { sheet: { columns: 4, fps: 8 } }, sheet: true },
   { name: "rainbow", part: { rainbow_ms: 3000 } },
   { name: "clip", part: { clip: true } },
+  { name: "outline (talking)", part: {}, talks: true, effects: { bounce_on_talk: { height_px: 12, duration_ms: 250 }, outline: { color: "#ffffff", width_px: 4 } } },
+  { name: "light (talking)", part: {}, talks: true, effects: { bounce_on_talk: { height_px: 12, duration_ms: 250 }, light: { x: 0, y: 0, radius_px: 600, color: "#ffffff", energy: 1 } } },
 ];
 
 async function api(method, route, body, type = "application/json") {

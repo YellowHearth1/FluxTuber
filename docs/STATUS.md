@@ -50,6 +50,8 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   documentation goes. Checked in node and headless Chromium 124 on a made-up avatar and by eye on
   Remix's normal-map demo, but never next to Remix itself, as Godot can't run here. The window's
   preview draws parts unlit.
+  Remix's whole-model outline (`model_effects.effect_type` 1) comes along as `effects.outline`;
+  its aura, CRT screen, hatches and "hyper" effects do not.
 - RahiTuber import, checked on 2026-12-30 against RahiTuber's own reading and writing of its
   layer files: layers that keep turning and the blend modes Add and Multiply come along now;
   Lighten, Darken, Subtract, Erase and clipping by blend mode are drawn normally, with a note.
@@ -113,7 +115,11 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   clipped 0.02 %, talking with a jump 2.0 %, a sprite sheet at 8 frames a second 1.9 %,
   swaying, spinning, breathing or a rainbow 3.5 to 4.0 %, a part that trails behind while
   talking 5.9 %, a wagging tail that bends 11 % (17 % before it was drawn at 30 frames a
-  second like the sways). A browser with a GPU, as in OBS, should need less; not measured.
+  second like the sways). Added 2026-12-31: a leaning part 11 %, a light while talking 2.5 %
+  (the lit pictures are worked out again only after a part moves well away), an outline while
+  talking 17 % (the outline filter is redrawn on every frame the avatar moves; 29 % with drop
+  shadows, so an SVG filter is used). A browser with a GPU, as in OBS, should need less; not
+  measured.
 - The room for friends: invites, sign-in with Fluxer (PKCE, one-time state, a refused bot, the
   token revoked) and the host's buttons are tested against a stand-in Fluxer API
   (`crates/fluxtuber-server/tests/room.rs`), and the «Кімната» page was clicked through on X11.

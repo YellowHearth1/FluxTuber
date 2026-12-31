@@ -516,6 +516,7 @@ fn assemble(
                 duration_ms: BLINK_MS,
             }),
             light: None,
+            outline: None,
         },
         chroma_key: None,
         costumes: Vec::new(),

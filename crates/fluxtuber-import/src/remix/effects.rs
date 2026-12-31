@@ -63,7 +63,32 @@ pub(super) fn read(root: &Variant) -> Effects {
             duration_ms: 150,
         }),
         light: None,
+        outline: first_state.and_then(outline),
     }
+}
+
+/// Remix's outline round the whole model (`model_effects.effect_type` 1), in `effect_color`,
+/// `effect_size` pixels thick. Its other whole-model effects (an aura, a CRT screen, hatches and
+/// the "hyper" one) are left out.
+fn outline(state: &Variant) -> Option<fluxtuber_format::manifest::Outline> {
+    let effects = state.get("model_effects")?;
+    if effects.get("effect_type").and_then(Variant::as_i64) != Some(1) {
+        return None;
+    }
+    let size = effects
+        .get("effect_size")
+        .and_then(Variant::as_f64)
+        .unwrap_or(1.0);
+    let [r, g, b, _] = match effects.get("effect_color") {
+        Some(Variant::Color(c)) => *c,
+        _ => [1.0; 4],
+    };
+    let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let px = fluxtuber_format::manifest::OUTLINE_PX;
+    Some(fluxtuber_format::manifest::Outline {
+        color: format!("#{:02x}{:02x}{:02x}", byte(r), byte(g), byte(b)),
+        width_px: (size as f32).clamp(*px.start(), *px.end()),
+    })
 }
 
 /// Remix's squash on blinking: the avatar's height drops to 1 / `squish_amount`, rises to
