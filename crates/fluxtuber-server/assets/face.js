@@ -38,7 +38,8 @@ const ftFace = (() => {
 
   // One part's move and turn for where the avatar looks.
   // A `round` look keeps the point inside a circle; `tilt_deg` turns the part as the point goes
-  // down (and the other way as it goes up), on top of `turn_deg` for the sides.
+  // down (and the other way as it goes up), on top of `turn_deg` for the sides; `grow_x` and
+  // `grow_y` make it bigger to the right and at the bottom, smaller the other way.
   function partLook(look, at) {
     if (!look || !at) return null;
     let { x, y } = at;
@@ -46,7 +47,12 @@ const ftFace = (() => {
       const far = Math.hypot(x, y);
       if (far > 1) { x /= far; y /= far; }
     }
-    return { dx: x * (look.x_px || 0), dy: y * (look.y_px || 0), turn: x * (look.turn_deg || 0) + y * (look.tilt_deg || 0) };
+    return {
+      dx: x * (look.x_px || 0),
+      dy: y * (look.y_px || 0),
+      turn: x * (look.turn_deg || 0) + y * (look.tilt_deg || 0),
+      grow: Math.max(-0.9, x * (look.grow_x || 0) + y * (look.grow_y || 0)),
+    };
   }
 
   // Where a part with `look.follow_ms` looks this frame: it gets to `at` a moment later,

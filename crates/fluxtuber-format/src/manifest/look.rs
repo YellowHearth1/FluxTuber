@@ -30,7 +30,17 @@ pub struct Look {
     /// part moves round, not to the corners of a square. Not written when off.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub round: bool,
+    /// How much bigger the part gets when the point is at the right side (smaller at the left)
+    /// and at the bottom (smaller at the top), as a share of its size, −0.9 to 2 each. Not
+    /// written when 0; older readers ignore them.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub grow_x: f32,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub grow_y: f32,
 }
+
+/// The most a look shrinks or grows a part, as a share of its size.
+pub const LOOK_GROW: std::ops::RangeInclusive<f32> = -0.9..=2.0;
 
 fn is_zero(value: &f32) -> bool {
     *value == 0.0
@@ -49,6 +59,8 @@ impl Look {
             && self.y_px.abs() <= max_move
             && self.turn_deg.abs() <= MAX_LOOK_TURN
             && self.tilt_deg.abs() <= MAX_LOOK_TURN
+            && LOOK_GROW.contains(&self.grow_x)
+            && LOOK_GROW.contains(&self.grow_y)
             && self
                 .follow_ms
                 .is_none_or(|ms| super::drag::DRAG_MS.contains(&ms))
@@ -68,6 +80,8 @@ mod tests {
             follow_ms: None,
             round: false,
             tilt_deg: 0.0,
+            grow_x: 0.0,
+            grow_y: 0.0,
         };
         assert!(eyes.is_valid(256.0));
         assert!(

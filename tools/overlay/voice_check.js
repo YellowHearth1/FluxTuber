@@ -148,10 +148,11 @@ rigCase("rig deafened counts as muted", { deafened: ["1"] }, "body,mic_off,deaf"
 // A look that tilts as the point goes down, and one that keeps the point inside a circle.
 {
   const look = (l, at) => JSON.stringify(t.ftFace.partLook(l, at));
-  say("look: a tilt turns the part as the point goes down", look({ turn_deg: 10, tilt_deg: 20 }, { x: 0.5, y: 0.5 }), JSON.stringify({ dx: 0, dy: 0, turn: 15 }));
+  say("look: a tilt turns the part as the point goes down", look({ turn_deg: 10, tilt_deg: 20 }, { x: 0.5, y: 0.5 }), JSON.stringify({ dx: 0, dy: 0, turn: 15, grow: 0 }));
   const corner = t.ftFace.partLook({ x_px: 10, y_px: 10, round: true }, { x: 1, y: 1 });
   say("look: round keeps a corner as far out as a side", Math.hypot(corner.dx, corner.dy).toFixed(3), "10.000");
-  say("look: inside the circle round changes nothing", look({ x_px: 10, round: true }, { x: 0.5, y: 0 }), JSON.stringify({ dx: 5, dy: 0, turn: 0 }));
+  say("look: bigger to the right and at the bottom", t.ftFace.partLook({ grow_x: 0.2, grow_y: -0.1 }, { x: 1, y: 0.5 }).grow.toFixed(2), "0.15");
+  say("look: inside the circle round changes nothing", look({ x_px: 10, round: true }, { x: 0.5, y: 0 }), JSON.stringify({ dx: 5, dy: 0, turn: 0, grow: 0 }));
 }
 
 // The squash on a blink: down to 1 / 1.2 at once, up to 1.2 after a quarter second, back to 1.

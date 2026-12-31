@@ -74,6 +74,8 @@ pub(super) fn of(st: &Variant, updated: bool) -> (Option<Look>, bool) {
         follow_ms: delay(num("mouse_delay")),
         round: false,
         tilt_deg: 0.0,
+        grow_x: 0.0,
+        grow_y: 0.0,
     };
     let moves = look.x_px != 0.0 || look.y_px != 0.0 || look.turn_deg != 0.0;
     (moves.then_some(look), other)
@@ -121,6 +123,8 @@ mod tests {
                 follow_ms: Some(158),
                 round: false,
                 tilt_deg: 0.0,
+                grow_x: 0.0,
+                grow_y: 0.0,
             })
         );
         assert!(!other);
@@ -176,6 +180,8 @@ mod tests {
                     follow_ms: Some(158),
                     round: false,
                     tilt_deg: 0.0,
+                    grow_x: 0.0,
+                    grow_y: 0.0,
                 }),
                 false
             )

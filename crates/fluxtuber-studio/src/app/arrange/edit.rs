@@ -263,6 +263,8 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                     follow_ms: None,
                     round: false,
                     tilt_deg: 0.0,
+                    grow_x: 0.0,
+                    grow_y: 0.0,
                 });
             });
         }

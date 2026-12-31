@@ -218,7 +218,7 @@ function animate(view, id, now) {
       x += scale * (lx * Math.cos(rad) - ly * Math.sin(rad));
       y += scale * (lx * Math.sin(rad) + ly * Math.cos(rad));
       angle += (p.rotation_deg || 0) + (p.spin ? ((p.spin.deg_per_s || 0) * seconds) % 360 : 0) + (looked ? looked.turn : 0) + (nudge ? nudge.turn_deg || 0 : 0);
-      scale *= (p.scale ?? 1) * ftMotion.breath(p.breathe, seconds);
+      scale *= (p.scale ?? 1) * ftMotion.breath(p.breathe, seconds) * (looked ? 1 + looked.grow : 1);
       if (p.drag && view.trails) {
         // Where the part would be on screen, in canvas pixels, with the whole avatar's move.
         const wx = x + loud.dx, wy = y + loud.dy - (stays || p.drag.ignore_jump === true ? 0 : jump);

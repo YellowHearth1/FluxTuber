@@ -58,8 +58,9 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   window's preview shows only the jump up and down. Layers that follow the mouse or a gamepad's
   left stick (`trackingEnabled`, `trackingType`, the layer's or the file's `GlobalTracking`
   limits, `trackingSmooth`, also turning as it goes down with `trackingRotLimitY` and a round
-  path with `followElliptical`) come along as a part's look; growing with it, the right stick
-  and the cross buttons are left out. Layers that do not bounce stay put while the others jump
+  path with `followElliptical`, and growing with `trackingScaleHorizontal/Vertical`, each pair
+  averaged as FluxTuber grows a part evenly, the split and bottom-left scale modes read as the
+  simple one) come along as a part's look; the right stick and the cross buttons are left out. Layers that do not bounce stay put while the others jump
   (`ignore_bounce`); bouncing layers all jump as the first of them does. A layer that moves with
   another one hides with it as in RahiTuber (`hideWithParent`, on unless set), and takes its
   colour with `inheritTint` (a fixed colour: the other layer's matching picture's tint). A layer

@@ -57,9 +57,15 @@ pub(super) fn of(root: Node, layer: Node) -> (Option<Look>, bool) {
     let y = limit("trackingLimitY", "mouseLimitY", 50.0);
     let turn = number(from, "trackingRotLimitX", 0.0);
     let tilt = number(from, "trackingRotLimitY", 0.0);
+    // RahiTuber grows each way by its own pair of numbers, across and down; FluxTuber grows
+    // evenly, so each pair is averaged. Its vertical numbers count upwards.
+    let pair = |x: &str, y: &str| (number(from, x, 0.0) + number(from, y, 0.0)) / 2.0;
+    let grow_x = pair("trackingScaleHorizontalX", "trackingScaleHorizontalY");
+    let grow_y = -pair("trackingScaleVerticalX", "trackingScaleVerticalY");
     let smooth = number(from, "trackingSmooth", 0.2);
     // Adding 0 turns a rounded -0 into 0.
     let round = |v: f64| ((v * 100.0).round() / 100.0 + 0.0) as f32;
+    let grow = |v: f64| round(v.clamp(-0.9, 2.0));
     let max_move = 10_000.0;
     let look = Look {
         x_px: round(x.clamp(-max_move, max_move)),
@@ -68,6 +74,8 @@ pub(super) fn of(root: Node, layer: Node) -> (Option<Look>, bool) {
         follow_ms: delay(smooth),
         tilt_deg: round(tilt.clamp(-f64::from(MAX_LOOK_TURN), f64::from(MAX_LOOK_TURN))),
         round: flag(from, "followElliptical", false),
+        grow_x: grow(grow_x),
+        grow_y: grow(grow_y),
     };
     let moves =
         look.x_px != 0.0 || look.y_px != 0.0 || look.turn_deg != 0.0 || look.tilt_deg != 0.0;
@@ -103,7 +111,8 @@ mod tests {
         let own = look(
             r#"<Config><layer trackingEnabled="1" trackingType="2" trackingLimitX="30"
                 trackingLimitY="-12" trackingRotLimitX="15" trackingRotLimitY="-5"
-                followElliptical="1" trackingSmooth="0.2"/></Config>"#,
+                followElliptical="1" trackingSmooth="0.2" trackingScaleHorizontalX="0.1"
+                trackingScaleHorizontalY="0.3" trackingScaleVerticalX="0.1" trackingScaleVerticalY="0.1"/></Config>"#,
         );
         let want = Look {
             x_px: 30.0,
@@ -112,6 +121,8 @@ mod tests {
             follow_ms: Some(41),
             round: true,
             tilt_deg: -5.0,
+            grow_x: 0.2,
+            grow_y: -0.1,
         };
         assert_eq!(own, (Some(want), false));
     }
@@ -129,6 +140,8 @@ mod tests {
             follow_ms: None,
             round: false,
             tilt_deg: 0.0,
+            grow_x: 0.0,
+            grow_y: 0.0,
         };
         assert_eq!(global, (Some(want), false));
         let old =
