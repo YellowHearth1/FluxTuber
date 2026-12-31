@@ -38,6 +38,7 @@ mod read;
 mod sheet;
 mod spin;
 mod states;
+mod twist;
 
 use read::{Picture, Sprite, read_pictures, read_sprites};
 use states::state_expressions;
@@ -318,6 +319,9 @@ impl Builder<'_, '_> {
             mic: Visibility::Any,
             sound: Visibility::Any,
             scream: Visibility::Any,
+            twist: (sprite.kind == "Sprite2D")
+                .then(|| twist::of(st, self.ticks_per_second()))
+                .flatten(),
         };
         let parent_of_children = self.first_index.get(&sprite.id) == Some(&index);
         let has_children = parent_of_children && self.sprites.iter().any(|s| s.parent == sprite.id);

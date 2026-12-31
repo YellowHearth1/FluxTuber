@@ -26,6 +26,7 @@ vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "motion.js
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "mouths.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "face.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "bend.js"), "utf8"), ctx);
+vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "shade.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "overlay-options.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "overlay-view.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(require("path").join(process.argv[2], "overlay.js"), "utf8") +

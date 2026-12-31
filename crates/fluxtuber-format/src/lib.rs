@@ -21,5 +21,5 @@ pub use expression::{Expression, Toggle};
 pub use manifest::{
     AvatarBody, Blend, Blink, Bounce, BounceKind, Breathe, Canvas, ChromaKey, Effects, FORMAT_ID,
     FORMAT_VERSION, Frames, Hop, Look, MAX_LOOK_TURN, Manifest, Part, Rig, Scream, Sheet, Spin,
-    Visibility, Vowel, Wobble,
+    Twist, Visibility, Vowel, Wobble,
 };

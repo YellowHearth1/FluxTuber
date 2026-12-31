@@ -238,6 +238,7 @@ function animate(view, id, now) {
     }
     showImg(img, visible);
     if (img.ftBend) ftBend.mirror(img, put);
+    if (img.ftShade) ftShade.mirror(img, put);
     if (!visible && !FADE) continue;
     // Only the transform changes, never left and top, so a swaying part needs no layout and,
     // on its own compositor layer, no repaint either.
@@ -252,6 +253,7 @@ function animate(view, id, now) {
     (view.pins || (view.pins = new Map())).set(part.id, [x + loud.dx, y + loud.dy - jump]);
     // A part that bends is drawn bent beside its hidden picture, from where its pivot is now.
     if (img.ftBend) next = Math.min(next, ftBend.follow(img, transform, x + loud.dx, y + loud.dy - jump, angle, scale, view.scale, now, put, view.pins));
+    if (img.ftShade) next = Math.min(next, ftShade.follow(img, transform, seconds, now, put));
   }
   if (view.transforms) {
     ftClip.place(view, view.transforms, view.pictures, put);

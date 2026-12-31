@@ -391,6 +391,7 @@ impl<'s> Builder<'s, '_> {
             hit: None,
             bend: None,
             look: None,
+            twist: None,
         };
         if let Some(key) = toggles::key_of(sprite.fields.get("toggle").and_then(Value::as_str)) {
             self.toggle_roots.push((id.clone(), key));

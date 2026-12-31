@@ -351,6 +351,7 @@ pub fn import(
                 mic: Visibility::Any,
                 sound: Visibility::Any,
                 scream,
+                twist: None,
             };
             drafts.push(Draft {
                 part,

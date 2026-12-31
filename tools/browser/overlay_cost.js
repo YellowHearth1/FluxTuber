@@ -35,6 +35,7 @@ const FEATURES = [
   { name: "breathe", part: { breathe: { amount: 0.05, period_ms: 3000 } } },
   { name: "drag (talking)", part: { drag: { follow_ms: 150, stretch: 1, spring: 0.5 } }, talks: true, effects: { bounce_on_talk: { height_px: 12, duration_ms: 250 } } },
   { name: "bend (wag)", part: { bend: { segments: 6, stiffness: 20, damping: 0.5, wag: { deg: 20, period_ms: 1000 } } }, tall: true },
+  { name: "twist", part: { twist: { deg: 15, period_ms: 1500, x: 0.5, y: 1 } }, tall: true },
   { name: "sheet (8 fps)", part: { sheet: { columns: 4, fps: 8 } }, sheet: true },
   { name: "rainbow", part: { rainbow_ms: 3000 } },
   { name: "clip", part: { clip: true } },

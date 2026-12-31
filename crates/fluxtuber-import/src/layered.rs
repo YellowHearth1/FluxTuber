@@ -192,6 +192,7 @@ impl Layered {
             hit: None,
             bend: None,
             look: None,
+            twist: None,
         };
         LayerRole::guess(&name).apply(&mut part);
         part.vowel = fluxtuber_format::builder::guess_vowel(&name);

@@ -21,6 +21,7 @@ mod look;
 mod rainbow;
 mod rig_check;
 mod sheet;
+mod twist;
 pub use bend::{BEND_SEGMENTS, BEND_STIFFNESS, Bend, MAX_BEND_DEG, WAG_MS, Wag};
 pub use chroma::{
     ChromaKey, DEFAULT_CHROMA_SIMILARITY, DEFAULT_CHROMA_SMOOTHNESS, DEFAULT_CHROMA_SPILL,
@@ -35,6 +36,7 @@ pub use look::{Look, MAX_LOOK_TURN};
 pub use rainbow::{RAINBOW_MS, rainbow_at};
 use rig_check::validate_rig;
 pub use sheet::{MAX_SHEET_FPS, MAX_SHEET_FRAMES, MAX_SHEET_SIDE, Sheet};
+pub use twist::{MAX_TWIST_DEG, TWIST_MS, Twist};
 
 /// Value of the `format` field. Lets a reader reject JSON that only looks similar.
 pub const FORMAT_ID: &str = "fluxtuber-avatar";
@@ -267,6 +269,10 @@ pub struct Part {
     /// Optional; children move with it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<Look>,
+    /// The picture leans from side to side on its own, its top swinging and its bottom still.
+    /// Optional; older readers draw it still.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub twist: Option<Twist>,
 }
 
 /// A vowel a mouth can be drawn for. Five shapes cover most talking: wide open, spread,
