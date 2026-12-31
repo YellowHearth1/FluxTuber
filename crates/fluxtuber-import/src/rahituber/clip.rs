@@ -73,8 +73,9 @@ pub(super) fn apply(
             several |= inside.len() > 1;
             masks.extend(inside.into_iter().flatten().cloned());
         }
-        masks.retain(|m| !own.contains(m));
-        masks.dedup();
+        // Not to its own parts, and each mask once, first place kept.
+        let mut seen = std::collections::HashSet::new();
+        masks.retain(|m| !own.contains(m) && seen.insert(m.clone()));
         masks.truncate(fluxtuber_format::manifest::MAX_CLIP_TO);
         if masks.is_empty() {
             continue;

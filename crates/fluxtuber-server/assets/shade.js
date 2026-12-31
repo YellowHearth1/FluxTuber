@@ -195,12 +195,16 @@ const ftShade = (() => {
     let normals = null;
     const map = shade.normal;
     if (map && map.naturalWidth === w && map.naturalHeight === h && (shade.ownUrl === null || img.src === shade.ownUrl)) {
-      const scratch = document.createElement("canvas");
-      scratch.width = w;
-      scratch.height = h;
-      const sctx = scratch.getContext("2d", { willReadFrequently: true });
-      sctx.drawImage(map, 0, 0);
-      normals = sctx.getImageData(0, 0, w, h).data;
+      // The normal map's pixels are read once and kept: only the light and the part move.
+      if (!shade.normalPixels || shade.normalPixels.map !== map) {
+        const scratch = document.createElement("canvas");
+        scratch.width = w;
+        scratch.height = h;
+        const sctx = scratch.getContext("2d", { willReadFrequently: true });
+        sctx.drawImage(map, 0, 0);
+        shade.normalPixels = { map, data: sctx.getImageData(0, 0, w, h).data };
+      }
+      normals = shade.normalPixels.data;
     }
     lightPixels(picture.data, normals, w, h, light, at, s);
     ctx.putImageData(picture, 0, 0);

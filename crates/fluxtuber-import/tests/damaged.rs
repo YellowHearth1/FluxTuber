@@ -1,6 +1,7 @@
 //! Damaged and cut-off avatar files: whatever arrives, an import ends with an avatar or an
 //! error, never a crash. Each test file is cut short at many places and has bytes changed at
-//! random (from a fixed seed, so a failure repeats). `FT_DAMAGED_ROUNDS` runs more rounds.
+//! random (from a fixed seed, so a failure repeats). `FT_DAMAGED_ROUNDS` runs more rounds, and
+//! `FT_DAMAGED_FILES` adds files.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
@@ -48,6 +49,19 @@ fn files() -> Vec<(String, Vec<u8>)> {
         })
         .collect();
     out.push(("rahi_basic.zip".into(), rahi_zip()));
+    // More files to damage that are not kept here, such as other programs' own demo avatars:
+    // `FT_DAMAGED_FILES=a.pngRemix:b.save`.
+    if let Ok(more) = std::env::var("FT_DAMAGED_FILES") {
+        for path in more.split(':').filter(|p| !p.is_empty()) {
+            let name = PathBuf::from(path)
+                .file_name()
+                .map_or_else(|| path.to_owned(), |n| n.to_string_lossy().into_owned());
+            out.push((
+                name,
+                std::fs::read(path).expect("a file named in FT_DAMAGED_FILES"),
+            ));
+        }
+    }
     out
 }
 
