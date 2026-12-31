@@ -316,6 +316,17 @@ fn chosen<'a>(
 }
 
 /// Zoom buttons and the live preview switch.
+fn vision_name(vision: crate::app::Vision) -> String {
+    use crate::app::Vision;
+    match vision {
+        Vision::Usual => t!("arrange-vision-usual"),
+        Vision::NoRed => t!("arrange-vision-no-red"),
+        Vision::NoGreen => t!("arrange-vision-no-green"),
+        Vision::NoBlue => t!("arrange-vision-no-blue"),
+        Vision::NoColour => t!("arrange-vision-no-colour"),
+    }
+}
+
 fn view_buttons<'a>(a: &Arrange, c: Colors) -> Element<'a, Message> {
     let zoom = format!("{:.0}%", a.view.zoom * 100.0);
     let preview = if a.preview {
@@ -467,6 +478,12 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
         centre: (a.view.centre.x, a.view.centre.y),
         colors: c,
         pixel_art: a.fx.pixel_art,
+        vision: a.vision,
+        outline: a.fx.outline.as_ref().and_then(|o| {
+            let hex = o.color.strip_prefix('#')?;
+            let byte = |i: usize| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok();
+            Some((o.width_px, [byte(0)?, byte(2)?, byte(4)?]))
+        }),
     })
     .width(Length::Fill)
     .height(Length::Fixed(CANVAS_HEIGHT));
@@ -496,6 +513,14 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
             moods,
             view_buttons(a, c),
             stack![pictures, marks],
+            widgets::muted(t!("arrange-vision"), c),
+            choices(
+                crate::app::Vision::ALL
+                    .into_iter()
+                    .map(|v| (vision_name(v), a.vision == v, ArrangeMsg::Vision(v)))
+                    .collect(),
+                c,
+            ),
             widgets::muted(t!("arrange-hint-view"), c),
             problems(a, c),
             row![

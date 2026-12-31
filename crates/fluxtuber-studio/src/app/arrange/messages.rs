@@ -31,6 +31,8 @@ pub enum ArrangeMsg {
     WholeView,
     /// Start or stop the live preview.
     Preview,
+    /// Show the board as people who see colours differently do.
+    Vision(crate::app::Vision),
     /// The clock, while the live preview runs.
     Tick(Instant),
     /// When the chosen part shows.

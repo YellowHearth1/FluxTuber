@@ -158,6 +158,9 @@ pub struct Arrange {
     swapped: BTreeSet<String>,
     /// Where trailing parts are drawn in the live preview, by part id.
     trails: HashMap<String, trail::Trail>,
+    /// How the board shows colours: as most people see them, or as people who see colours
+    /// differently do. Not saved.
+    pub vision: super::Vision,
 }
 
 /// Everything one undo step brings back.
@@ -188,6 +191,7 @@ impl Arrange {
             clock_ms: 0,
             started: Instant::now(),
             trails: HashMap::new(),
+            vision: super::Vision::Usual,
             tool: Tool::Move,
             chosen: None,
             dragging: None,

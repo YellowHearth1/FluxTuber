@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use fluxtuber_format::Point;
 use iced::mouse::{self, Cursor};
 use iced::widget::canvas::{self, Canvas, Frame, Geometry, Path, Stroke, Text};
-use iced::widget::image::FilterMethod;
+use iced::widget::image::{FilterMethod, Handle};
 use iced::widget::{column, container, row, stack};
 use iced::{Color, Element, Length, Rectangle, Renderer, Size, Theme, Vector};
 
@@ -241,6 +241,10 @@ pub(super) struct Pictures<'a> {
     pub(super) colors: Colors,
     /// Pixel art: scaled pictures keep sharp square pixels, as the overlay draws them.
     pub(super) pixel_art: bool,
+    /// How the colours are shown (`crate::app::Vision`).
+    pub(super) vision: crate::app::Vision,
+    /// The avatar's outline: how thick in canvas pixels, and its colour.
+    pub(super) outline: Option<(f32, [u8; 3])>,
 }
 
 impl canvas::Program<Message> for Pictures<'_> {
@@ -270,19 +274,20 @@ impl canvas::Program<Message> for Pictures<'_> {
             f.scale(fit.scale);
             let by_id: HashMap<&str, &Placed> =
                 self.pose.iter().map(|p| (p.id.as_str(), p)).collect();
-            for placed in &self.pose {
-                let Some(picture) = self.pictures.get(&placed.image) else {
-                    continue;
-                };
-                // A clipped part shows only where its parent's picture is, as in the overlay.
-                let clip_to = placed
-                    .clip_parent
-                    .as_deref()
-                    .and_then(|id| by_id.get(id))
-                    .and_then(|p| Some((*p, self.pictures.get(&p.image)?)));
-                // A part that bends is drawn bent, on a box with room to swing round its pivot.
-                let (drawn, (left, top, width, height)) =
-                    match (picture.drawn_bent(placed), clip_to) {
+            let drawn: Vec<Drawn> = self
+                .pose
+                .iter()
+                .filter_map(|placed| {
+                    let picture = self.pictures.get(&placed.image)?;
+                    // A clipped part shows only where its parent's picture is, as in the overlay.
+                    let clip_to = placed
+                        .clip_parent
+                        .as_deref()
+                        .and_then(|id| by_id.get(id))
+                        .and_then(|p| Some((*p, self.pictures.get(&p.image)?)));
+                    // A part that bends is drawn bent, on a box with room to swing round its
+                    // pivot.
+                    let (drawn, area) = match (picture.drawn_bent(placed), clip_to) {
                         (Some(bent), _) => (bent.handle, bent.area),
                         (None, Some((under_at, under))) => (
                             picture.drawn_clipped(placed, under, under_at),
@@ -293,6 +298,43 @@ impl canvas::Program<Message> for Pictures<'_> {
                             (0.0, 0.0, picture.width, picture.height),
                         ),
                     };
+                    // Picture units per pixel of the drawn copy, for the outline's thickness.
+                    let per_px = pixel_width(&drawn).map_or(1.0, |w| area.2 / w as f32);
+                    Some((placed, drawn, area, per_px))
+                })
+                .collect();
+            // The outline goes under the whole avatar: every picture's grown shape first.
+            if let Some((width, rgb)) = self.outline {
+                for (placed, drawn, (left, top, w, h), per_px) in &drawn {
+                    let scale = placed.scale.abs().max(0.01) * per_px.max(0.0001);
+                    let by = (width / scale).round().max(1.0) as u32;
+                    let Some(shape) = crate::app::grown_outline(drawn, by, rgb) else {
+                        continue;
+                    };
+                    let pad = by as f32 * per_px;
+                    f.with_save(|f| {
+                        f.translate(Vector::new(placed.x, placed.y));
+                        f.rotate(placed.angle_deg.to_radians());
+                        f.scale(placed.scale);
+                        if placed.stretch != (1.0, 1.0) {
+                            f.scale_nonuniform(Vector::new(placed.stretch.0, placed.stretch.1));
+                        }
+                        f.draw_image(
+                            Rectangle::new(
+                                iced::Point::new(
+                                    left - pad - placed.pivot_x,
+                                    top - pad - placed.pivot_y,
+                                ),
+                                Size::new(w + 2.0 * pad, h + 2.0 * pad),
+                            ),
+                            canvas::Image::new(self.vision.apply(&shape))
+                                .opacity(placed.opacity)
+                                .filter_method(FilterMethod::Linear),
+                        );
+                    });
+                }
+            }
+            for (placed, drawn, (left, top, width, height), _) in drawn {
                 f.with_save(|f| {
                     f.translate(Vector::new(placed.x, placed.y));
                     f.rotate(placed.angle_deg.to_radians());
@@ -307,7 +349,7 @@ impl canvas::Program<Message> for Pictures<'_> {
                             Size::new(width, height),
                         ),
                         // A mirrored part flips around its own centre, as the overlay draws it.
-                        canvas::Image::new(drawn)
+                        canvas::Image::new(self.vision.apply(&drawn))
                             .opacity(placed.opacity)
                             .filter_method(if self.pixel_art {
                                 FilterMethod::Nearest
@@ -319,6 +361,18 @@ impl canvas::Program<Message> for Pictures<'_> {
             }
         });
         vec![frame.into_geometry()]
+    }
+}
+
+/// A part ready to draw: where, its picture, the box it fills (left, top, width, height in
+/// picture units) and picture units per pixel of that picture.
+type Drawn<'a> = (&'a Placed, Handle, (f32, f32, f32, f32), f32);
+
+/// Width in pixels of a picture made of plain pixels.
+fn pixel_width(handle: &Handle) -> Option<u32> {
+    match handle {
+        Handle::Rgba { width, .. } => Some(*width),
+        _ => None,
     }
 }
 
@@ -397,6 +451,8 @@ pub fn view<'a>(points: &'a Points, app: &'a App) -> Element<'a, Message> {
             .manifest
             .as_ref()
             .is_some_and(|m| m.effects.pixel_art),
+        vision: crate::app::Vision::Usual,
+        outline: None,
     })
     .width(Length::Fill)
     .height(Length::Fixed(CANVAS_HEIGHT));

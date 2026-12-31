@@ -343,7 +343,9 @@ Split into stages A1 to A5 and moved earlier in [editor/ASSEMBLY-EDITOR.md](edit
   linuxvideo, models downloaded with one press), and parts with a `look` that follow the eyes.
   Checked on real photos, not yet with a real camera. Done 2026-12-28: the eyes' look with
   OpenSeeFace beside FluxTuber too, from the pupils it sends with the landmarks.
-- Normal-map light, colour-blind helper, trained phoneme profiles.
+- Normal-map light (done 2026-12-31, part `normal_map` and `effects.light`), colour-blind
+  helper (done 2026-12-31: the placing page shows the avatar without red, green or blue cones
+  or without colour, Brettel 1997 as computed by libDaltonLens), trained phoneme profiles.
 - Other voice sources for rooms: Mumble (research first). No Discord integration at all
   (maintainer, 2026-12-26).
 

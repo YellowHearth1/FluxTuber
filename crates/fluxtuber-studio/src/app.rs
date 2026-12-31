@@ -22,6 +22,7 @@ mod local_mic;
 mod nav;
 mod open;
 mod options;
+mod outline;
 mod picture;
 mod plus_settings;
 mod points;
@@ -36,6 +37,7 @@ mod subs;
 mod thumbs;
 mod undo;
 mod view;
+mod vision;
 mod wizard;
 
 use std::path::PathBuf;
@@ -72,6 +74,7 @@ pub use join::JoinMsg;
 pub use links::LinksMsg;
 pub use local_mic::LocalMicMsg;
 pub use options::Options;
+pub use outline::grown as grown_outline;
 pub use picture::Picture;
 pub use points::{Points, PointsMsg, Spot};
 pub use preview::{Look, Voice, frame as preview_frame, layers as preview_layers};
@@ -82,6 +85,7 @@ pub use rules::{
 };
 pub use scenes::ScenesMsg;
 pub use settings::SettingsMsg;
+pub use vision::Vision;
 pub use wizard::{Step as WizardStep, Wizard, WizardMsg};
 
 /// How often the window reads the bot's state while a page shows it. The bot's state does not

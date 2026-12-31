@@ -222,7 +222,11 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   e, o, which the microphone page hears, and the overlay hears in Fluxer voice, with each speaker's
   loudness, where the channel is not end-to-end encrypted (tried with a LiveKit server of our own and a made-up voice, also
   the whole way with a pretend Fluxer whose bot joins it, not with a real Fluxer instance). Parts can be knocked back when a thrown effect hits, and tails, hair and
-  ropes bend, sag and wag in OBS (the window shows the curl, sag and wag too).
+  ropes bend, sag and wag in OBS (the window shows the curl, sag and wag too). Since 2026-12-31 parts
+  can lean back and forth from the bottom up and be lit by a light through their normal maps,
+  in OBS only (the window's preview draws neither), and the whole avatar can have an outline,
+  which the window draws too. The placing page can show the avatar as people with no red, green or blue cones, or
+  with no colour at all, would see it.
 - Viewers on everyone's avatar (an effect can already move one part, and a rule can limit each
   viewer), rooms with guests' own microphones, physics, a full editor.
 

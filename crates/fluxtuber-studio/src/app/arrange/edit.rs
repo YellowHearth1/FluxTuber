@@ -110,6 +110,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
             a.view = a.view.zoomed(factor, a.view.centre);
         }
         ArrangeMsg::WholeView => a.view = View::whole(a.canvas()),
+        ArrangeMsg::Vision(vision) => a.vision = vision,
         ArrangeMsg::Preview => {
             a.preview = !a.preview;
             a.clock_ms = 0;
