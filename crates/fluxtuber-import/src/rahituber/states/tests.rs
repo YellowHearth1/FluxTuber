@@ -145,3 +145,37 @@ fn names_are_safe_and_unique() {
         Some(MAX_COSTUME_LABEL)
     );
 }
+
+#[test]
+fn a_layer_hides_with_the_layer_it_moves_with_unless_told_not_to() {
+    let xml = r#"<Config><layers>
+        <layer id="hat" visible="1"/>
+        <layer id="feather" motionParent="hat"/>
+        <layer id="tip" motionParent="feather"/>
+        <layer id="pin" motionParent="hat" hideWithParent="0"/>
+        <layer id="loop" motionParent="loop"/>
+      </layers><hotkeys>
+        <hotkey name="No hat"><state id="hat" state="0"/></hotkey>
+      </hotkeys></Config>"#;
+    let doc = Document::parse(xml).expect("test xml should parse");
+    let root = doc.root_element();
+    let nodes: Vec<Node> = child(root, "layers")
+        .expect("layers")
+        .children()
+        .filter(|n| n.has_tag_name("layer"))
+        .collect();
+    let by_id: HashMap<&str, Node> = nodes
+        .iter()
+        .filter_map(|n| n.attribute("id").map(|id| (id, *n)))
+        .collect();
+    let layers: Vec<Layer> = nodes
+        .iter()
+        .map(|n| Layer::of(*n, None).hiding_with(*n, &by_id))
+        .collect();
+    let states = read(root, &nodes);
+    let mut warnings = Warnings::default();
+    let changes = states.changes(&layers, &mut warnings);
+    assert_eq!(changes.len(), 1);
+    assert_eq!(ids(&changes[0].hide), ["hat", "feather", "tip"]);
+    assert!(layers.iter().all(|l| l.parents.len() <= MAX_PARENTS));
+}

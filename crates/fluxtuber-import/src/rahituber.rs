@@ -159,11 +159,15 @@ pub fn import(
 
     let mut warnings = Warnings::default();
     let folder_of = |layer: &Node| layer.attribute("inFolder").and_then(|id| folders.get(id));
+    let by_id: HashMap<&str, Node> = layers
+        .iter()
+        .filter_map(|l| l.attribute("id").map(|id| (id, *l)))
+        .collect();
     let states = states::read(root, &layers);
     let views: Vec<states::Layer> = layers
         .iter()
         .filter(|l| !flag(**l, "isFolder", false))
-        .map(|l| states::Layer::of(*l, folder_of(l).copied()))
+        .map(|l| states::Layer::of(*l, folder_of(l).copied()).hiding_with(*l, &by_id))
         .collect();
     let changes = states.changes(&views, &mut warnings);
     // Layers hidden at first are kept when a state brings them in.
@@ -195,7 +199,7 @@ pub fn import(
             continue;
         }
         let folder = folder_of(layer);
-        let view = states::Layer::of(*layer, folder.copied());
+        let view = states::Layer::of(*layer, folder.copied()).hiding_with(*layer, &by_id);
         if !states.shows_at_first(&view) && !brought_in.contains(view.id) {
             continue;
         }

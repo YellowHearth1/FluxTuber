@@ -5,6 +5,8 @@
 //! `<tagState tagId=TAG state=0|1/>` children for every layer that carries the tag. A layer
 //! lists its tags as `<TagList><Tag visible=…>name</Tag></TagList>`; `visible` there is the
 //! tag's own starting value. A layer shows when it, its folder and all of its tags show.
+//! A layer that moves with another one (`motionParent`) also hides with it unless
+//! `hideWithParent` is off, and so on up while each layer hides with its own.
 //!
 //! In FluxTuber a state that only brings in layers that are hidden at first becomes a toggle,
 //! so several can be on together as in RahiTuber; any other state becomes an expression.
@@ -57,7 +59,20 @@ pub(super) struct Layer<'a> {
     pub visible: bool,
     pub folder: Option<(&'a str, bool)>,
     pub tags: Vec<String>,
+    /// The layers it moves with and hides with, nearest first: each one's id, starting
+    /// visibility and tags.
+    pub parents: Vec<Parent<'a>>,
 }
+
+/// A layer another one hides with.
+pub(super) struct Parent<'a> {
+    pub id: &'a str,
+    pub visible: bool,
+    pub tags: Vec<String>,
+}
+
+/// The most motion parents followed up, which also stops a loop.
+const MAX_PARENTS: usize = 64;
 
 impl<'a> Layer<'a> {
     pub fn of(layer: Node<'a, 'a>, folder: Option<Node<'a, 'a>>) -> Self {
@@ -66,7 +81,33 @@ impl<'a> Layer<'a> {
             visible: flag(layer, "visible", true),
             folder: folder.map(|f| (f.attribute("id").unwrap_or(""), flag(f, "visible", true))),
             tags: tags(layer).into_iter().map(|(name, _)| name).collect(),
+            parents: Vec::new(),
         }
+    }
+
+    /// The same layer with the motion parents it hides with, found in `by_id`.
+    pub fn hiding_with(
+        mut self,
+        layer: Node<'a, 'a>,
+        by_id: &HashMap<&'a str, Node<'a, 'a>>,
+    ) -> Self {
+        let mut current = layer;
+        while flag(current, "hideWithParent", true) && self.parents.len() < MAX_PARENTS {
+            let Some(parent) = current
+                .attribute("motionParent")
+                .and_then(|id| by_id.get(id))
+                .copied()
+            else {
+                break;
+            };
+            self.parents.push(Parent {
+                id: parent.attribute("id").unwrap_or(""),
+                visible: flag(parent, "visible", true),
+                tags: tags(parent).into_iter().map(|(name, _)| name).collect(),
+            });
+            current = parent;
+        }
+        self
     }
 }
 
@@ -148,6 +189,10 @@ impl States {
         own(layer.id, layer.visible)
             && layer.folder.is_none_or(|(id, start)| own(id, start))
             && layer.tags.iter().all(tag)
+            && layer
+                .parents
+                .iter()
+                .all(|p| own(p.id, p.visible) && p.tags.iter().all(tag))
     }
 
     /// Whether `layer` shows at first.
