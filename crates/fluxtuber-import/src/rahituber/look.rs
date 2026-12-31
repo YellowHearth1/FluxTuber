@@ -1,10 +1,14 @@
 //! A RahiTuber picture's tint: `<tint r g b a/>` inside the picture element, each 0 to 1 (older
 //! files keep it on the layer as `<idleTint>`, `<talkTint>` and so on). It multiplies the
-//! picture, and its alpha makes the picture see-through.
+//! picture, and its alpha makes the picture see-through. A layer with `inheritTint` takes the
+//! colour of the layer it moves with (`motionParent`) instead of its own.
 
 use roxmltree::Node;
 
-use super::{child, number};
+use super::{child, flag, number};
+
+/// The most layers followed up for an inherited tint, which also stops a loop.
+const MAX_INHERITED: usize = 64;
 
 /// The layer-level name older files use for the tint of picture element `element`.
 fn old_name(element: &str) -> Option<&'static str> {
@@ -20,6 +24,36 @@ fn old_name(element: &str) -> Option<&'static str> {
 
 /// The part's tint (`#rrggbb`, none for white) and opacity for picture element `element`.
 pub(super) fn tint(layer: Node, element: &str) -> (Option<String>, f32) {
+    let mut from = layer;
+    for _ in 0..MAX_INHERITED {
+        match inherited_from(from) {
+            Some(parent) => from = parent,
+            None => break,
+        }
+    }
+    // The other layer's matching picture, or its idle one when it has no such picture.
+    let element = if from == layer || child(from, element).is_some() {
+        element
+    } else {
+        "IdleSprite"
+    };
+    own_tint(from, element)
+}
+
+/// The layer whose colour `layer` takes, when it takes one.
+fn inherited_from<'a, 'i>(layer: Node<'a, 'i>) -> Option<Node<'a, 'i>> {
+    if !flag(layer, "inheritTint", false) {
+        return None;
+    }
+    let id = layer.attribute("motionParent").filter(|p| !p.is_empty())?;
+    layer
+        .parent()?
+        .children()
+        .find(|n| n.has_tag_name("layer") && n.attribute("id") == Some(id) && *n != layer)
+}
+
+/// The tint the layer itself sets for picture element `element`.
+fn own_tint(layer: Node, element: &str) -> (Option<String>, f32) {
     let node = child(layer, element)
         .and_then(|e| child(e, "tint"))
         .or_else(|| old_name(element).and_then(|name| child(layer, name)));
@@ -44,6 +78,32 @@ mod tests {
     fn tint_of(xml: &str, element: &str) -> (Option<String>, f32) {
         let doc = Document::parse(xml).expect("test xml");
         tint(doc.root_element(), element)
+    }
+
+    #[test]
+    fn a_layer_can_take_the_colour_of_the_layer_it_moves_with() {
+        let xml = r#"<layers>
+            <layer id="body"><IdleSprite><tint r="0" g="1" b="0" a="1"/></IdleSprite></layer>
+            <layer id="arm" motionParent="body" inheritTint="1">
+              <IdleSprite><tint r="1" g="0" b="0" a="1"/></IdleSprite><TalkSprite/></layer>
+            <layer id="loop" motionParent="loop" inheritTint="1"/>
+          </layers>"#;
+        let doc = Document::parse(xml).expect("test xml");
+        let arm = doc
+            .descendants()
+            .find(|n| n.attribute("id") == Some("arm"))
+            .expect("arm");
+        assert_eq!(tint(arm, "IdleSprite"), (Some("#00ff00".into()), 1.0));
+        assert_eq!(
+            tint(arm, "TalkSprite"),
+            (Some("#00ff00".into()), 1.0),
+            "the body's idle colour when it has no talking picture"
+        );
+        let looped = doc
+            .descendants()
+            .find(|n| n.attribute("id") == Some("loop"))
+            .expect("loop");
+        assert_eq!(tint(looped, "IdleSprite"), (None, 1.0));
     }
 
     #[test]

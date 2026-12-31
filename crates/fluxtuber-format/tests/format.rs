@@ -535,3 +535,41 @@ fn vowel_mouths_round_trip_and_unknown_vowels_are_refused() {
     wrong["avatar"]["parts"][0]["vowel"] = serde_json::json!("x");
     assert!(Manifest::from_json(wrong.to_string().as_bytes()).is_err());
 }
+
+#[test]
+fn a_bounce_sway_and_a_tied_bend_are_checked() {
+    let rig = AvatarArchive::read(RIG).expect("rig reads");
+    let plain = serde_json::to_value(&rig.manifest).expect("json");
+    let mut m = plain.clone();
+    m["effects"]["bounce_on_talk"] = serde_json::json!({
+        "height_px": 20, "duration_ms": 300, "shift_px": -8, "turn_deg": 5, "grow": 0.1
+    });
+    let parsed = Manifest::from_json(m.to_string().as_bytes()).expect("a sway");
+    let bounce = parsed.effects.bounce_on_talk.expect("a bounce");
+    assert_eq!(
+        (bounce.shift_px, bounce.turn_deg, bounce.grow),
+        (-8.0, 5.0, 0.1)
+    );
+    let mut m = plain.clone();
+    m["effects"]["bounce_on_talk"] = serde_json::json!({
+        "height_px": 20, "duration_ms": 300, "turn_deg": 120
+    });
+    assert!(
+        Manifest::from_json(m.to_string().as_bytes()).is_err(),
+        "too far a turn"
+    );
+
+    let first = plain["avatar"]["parts"][0]["id"].clone();
+    let second = plain["avatar"]["parts"][1]["id"].clone();
+    let mut m = plain.clone();
+    m["avatar"]["parts"][0]["bend"] = serde_json::json!({ "end_at": second });
+    Manifest::from_json(m.to_string().as_bytes()).expect("tied to another part");
+    for wrong in [first, "nobody".into()] {
+        let mut m = plain.clone();
+        m["avatar"]["parts"][0]["bend"] = serde_json::json!({ "end_at": wrong });
+        assert!(
+            Manifest::from_json(m.to_string().as_bytes()).is_err(),
+            "tied to itself or to no part"
+        );
+    }
+}
