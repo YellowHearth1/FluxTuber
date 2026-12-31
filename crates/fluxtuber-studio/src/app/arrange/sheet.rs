@@ -127,7 +127,7 @@ impl Arrange {
             };
             if let Some(sheet) = plays(part.sheet) {
                 // A talking mouth that starts again counts from when the speech began.
-                let since = match crate::arrange::talk_started(ms) {
+                let since = match self.speech().started(ms) {
                     Some(start) if sheet.restart && part.mouth == Visibility::Open => ms - start,
                     _ => ms,
                 };

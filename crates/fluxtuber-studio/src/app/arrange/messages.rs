@@ -31,6 +31,12 @@ pub enum ArrangeMsg {
     WholeView,
     /// Start or stop the live preview.
     Preview,
+    /// The live preview talks with the microphone in the program, or with made-up speech.
+    Ear(bool),
+    /// Time to ask the microphone how loud it is.
+    HearTick,
+    /// The microphone's loudness and settings.
+    Heard(Result<Box<crate::api::LocalMicView>, crate::api::ApiError>),
     /// Show the board as people who see colours differently do.
     Vision(crate::app::Vision),
     /// The clock, while the live preview runs.

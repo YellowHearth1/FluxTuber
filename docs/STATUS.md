@@ -233,7 +233,10 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   can lean back and forth from the bottom up and be lit by a light through their normal maps
   (the window's preview shows the light, not the lean), and the whole avatar can have an outline,
   which the window draws too, and a soft shadow under it, in OBS only. The placing page can show the avatar as people with no red, green or blue cones, or
-  with no colour at all, would see it.
+  with no colour at all, would see it. Since 2027-01-01 the live preview can also talk with the voice from the
+  microphone in the program (tried with an ALSA test device fed a tone in real time, on
+  Xvfb: the mouth opens and the avatar jumps about half a second to a second behind the voice
+  in a debug build).
 - Viewers on everyone's avatar (an effect can already move one part, and a rule can limit each
   viewer), rooms with guests' own microphones, physics, a full editor.
 

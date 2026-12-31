@@ -113,6 +113,10 @@ curl, sag and wag, OBS also its swing as the avatar moves).
 
 ### A5. Talk, blink and scream preview
 
+Status: done. The state buttons show the avatar talking, screaming, blinking or muted, the live
+preview talks, blinks, jumps and screams on its own, and since 2027-01-01 it can follow the
+voice from the microphone in the program instead.
+
 - A simulator bar: «мовчу / говорю / кричу / моргнув» and the microphone, as in PLAN-PNGTUBER
   Stage G, so the artist sees every state before saving.
 

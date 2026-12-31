@@ -91,8 +91,10 @@ fn sizes_stay_in_bounds() {
 
 #[test]
 fn the_preview_talks_in_bursts_blinks_and_jumps_once_per_burst() {
-    assert!(talking_at(0) && talking_at(150) && !talking_at(300));
-    assert!((0..6000).step_by(50).any(|ms| !talking_at(ms)));
+    assert!(
+        Speech::MadeUp.talking(0) && Speech::MadeUp.talking(150) && !Speech::MadeUp.talking(300)
+    );
+    assert!((0..6000).step_by(50).any(|ms| !Speech::MadeUp.talking(ms)));
     let blink = Some(Blink {
         interval_ms: 4000,
         duration_ms: 150,
@@ -108,7 +110,7 @@ fn the_preview_talks_in_bursts_blinks_and_jumps_once_per_burst() {
         grow: 0.0,
     });
     // The burst from 450 ms rises and falls within 250 ms, then stays down while talking.
-    assert!(talking_at(450) && !talking_at(400));
+    assert!(Speech::MadeUp.talking(450) && !Speech::MadeUp.talking(400));
     assert!((lift_at(575, bounce) - 12.0).abs() < 0.1);
     assert_eq!(lift_at(720, bounce), 0.0);
     assert_eq!(lift_at(300, bounce), 0.0, "silent");

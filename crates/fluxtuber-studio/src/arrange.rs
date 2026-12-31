@@ -150,11 +150,6 @@ fn speech_step(step: u32) -> bool {
     SPEECH[step as usize % SPEECH.len()] == b'1'
 }
 
-/// Whether the preview talks at this moment, in milliseconds since it started.
-pub fn talking_at(ms: u32) -> bool {
-    speech_step(ms / SPEECH_STEP_MS)
-}
-
 /// The vowel the live preview's made-up speech makes at this moment: a new one every 200 ms,
 /// round all five, so every mouth drawn for a vowel shows now and then.
 pub fn vowel_at(ms: u32) -> fluxtuber_format::Vowel {
@@ -182,11 +177,79 @@ pub fn blinking_at(ms: u32, blink: Option<Blink>) -> bool {
     })
 }
 
+/// Where the live preview's voice comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum Speech {
+    /// Made-up bursts of speech that repeat every few seconds.
+    #[default]
+    MadeUp,
+    /// The streamer's own microphone: when the speech going on now began (in the preview's
+    /// milliseconds), how loud the voice is now, and its loudest in the last
+    /// [`SCREAM_HOLD_MS`], each 0 to 1.
+    Heard {
+        started: Option<u32>,
+        level: f32,
+        peak: f32,
+    },
+}
+
+impl Speech {
+    /// Whether the avatar talks at this moment.
+    pub fn talking(self, ms: u32) -> bool {
+        self.started(ms).is_some()
+    }
+
+    /// When the speech going on at this moment began.
+    pub fn started(self, ms: u32) -> Option<u32> {
+        match self {
+            Speech::MadeUp => talk_started(ms),
+            Speech::Heard { started, .. } => started.filter(|s| *s <= ms),
+        }
+    }
+
+    /// The vowel the mouth makes: round all five for made-up speech, none for a heard voice,
+    /// whose vowels only the overlay hears.
+    pub fn vowel(self, ms: u32) -> Option<fluxtuber_format::Vowel> {
+        match self {
+            Speech::MadeUp => Some(vowel_at(ms)),
+            Speech::Heard { .. } => None,
+        }
+    }
+
+    /// How high the avatar jumps at this moment, in canvas pixels.
+    pub fn lift(self, ms: u32, bounce: Option<Bounce>) -> f32 {
+        match self {
+            Speech::MadeUp => lift_at(ms, bounce),
+            Speech::Heard { level, .. } => lift_with(self.started(ms), ms, bounce, |_| level),
+        }
+    }
+
+    /// Whether the avatar screams at this moment.
+    pub fn screaming(self, ms: u32, scream: Option<Scream>) -> bool {
+        match self {
+            Speech::MadeUp => screaming_at(ms, scream),
+            Speech::Heard { peak, .. } => {
+                self.talking(ms) && scream.is_some_and(|s| peak >= s.level)
+            }
+        }
+    }
+}
+
 /// How high the avatar jumps at this moment, in canvas pixels, the way the overlay does it:
 /// once at the start of every burst of speech, again and again while it lasts, or with a
 /// made-up loudness that rises and falls like a voice.
 pub fn lift_at(ms: u32, bounce: Option<Bounce>) -> f32 {
-    let (Some(b), Some(start)) = (bounce, talk_started(ms)) else {
+    lift_with(talk_started(ms), ms, bounce, made_up_loudness)
+}
+
+/// The jump for speech that began at `start`, with `loudness` from how long it has gone on.
+fn lift_with(
+    start: Option<u32>,
+    ms: u32,
+    bounce: Option<Bounce>,
+    loudness: impl Fn(u32) -> f32,
+) -> f32 {
+    let (Some(b), Some(start)) = (bounce, start) else {
         return 0.0;
     };
     if b.duration_ms == 0 {
@@ -197,7 +260,7 @@ pub fn lift_at(ms: u32, bounce: Option<Bounce>) -> f32 {
         BounceKind::Start if t >= 1.0 => 0.0,
         BounceKind::Start => (std::f32::consts::PI * t).sin() * b.height_px,
         BounceKind::Rhythm => (std::f32::consts::PI * t.fract()).sin() * b.height_px,
-        BounceKind::Loudness => made_up_loudness(ms - start) * b.height_px,
+        BounceKind::Loudness => loudness(ms - start) * b.height_px,
     }
 }
 

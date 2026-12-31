@@ -18,7 +18,7 @@ impl Arrange {
     pub fn preview_tick(&self) -> Duration {
         // Swaying, turning and breathing parts, a jump and hopping parts move every frame.
         let hopping = self.preview
-            && arrange::talking_at(self.clock_ms)
+            && self.speech().talking(self.clock_ms)
             && self.parts.iter().any(|p| p.hop.is_some());
         let always = self.parts.iter().any(|p| {
             p.wobble.is_some()
@@ -61,7 +61,8 @@ impl Arrange {
     /// How high the avatar jumps in the live preview now, in canvas pixels.
     pub fn lift_now(&self) -> f32 {
         if self.preview {
-            arrange::lift_at(self.clock_ms, self.effects().bounce_on_talk)
+            self.speech()
+                .lift(self.clock_ms, self.effects().bounce_on_talk)
         } else {
             0.0
         }

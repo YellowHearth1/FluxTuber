@@ -96,6 +96,13 @@ impl App {
                 iced::time::every(a.preview_tick())
                     .map(|now: Instant| Message::Arrange(ArrangeMsg::Tick(now))),
             );
+            // Hearing the voice, it asks the microphone how loud it is ten times a second.
+            if a.ear.on && self.conn == Conn::Online {
+                subs.push(
+                    iced::time::every(Duration::from_millis(super::HEAR_EVERY_MS))
+                        .map(|_: Instant| Message::Arrange(ArrangeMsg::HearTick)),
+                );
+            }
         }
         if self.conn == Conn::Online {
             subs.push(Subscription::run_with(

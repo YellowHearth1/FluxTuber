@@ -55,8 +55,8 @@ use crate::server::{self, Found};
 use crate::theme::{self, Colors};
 
 pub use arrange::{
-    Arrange, ArrangeMsg, BendKnob, JUMP_MS, LookFlag, LookKnob, MAX_JUMP_PX, MAX_SHAKE_PX,
-    MAX_SHEET_SIDE_HERE, Tool, ZOOM_STEP,
+    Arrange, ArrangeMsg, BendKnob, HEAR_EVERY_MS, JUMP_MS, LookFlag, LookKnob, MAX_JUMP_PX,
+    MAX_SHAKE_PX, MAX_SHEET_SIDE_HERE, Tool, ZOOM_STEP,
 };
 pub use checkup::CheckupMsg;
 pub use chroma::{ChromaMsg, Draft as ChromaDraft, SWATCHES};

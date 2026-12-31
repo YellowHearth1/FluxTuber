@@ -111,6 +111,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         }
         ArrangeMsg::WholeView => a.view = View::whole(a.canvas()),
         ArrangeMsg::Vision(vision) => a.vision = vision,
+        ArrangeMsg::Ear(on) => a.ear.set(on),
         ArrangeMsg::Preview => {
             a.preview = !a.preview;
             a.clock_ms = 0;
@@ -441,6 +442,8 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         ArrangeMsg::Toggle(_)
         | ArrangeMsg::Loaded(_)
         | ArrangeMsg::Save
+        | ArrangeMsg::HearTick
+        | ArrangeMsg::Heard(_)
         | ArrangeMsg::ChoosePicture
         | ArrangeMsg::PictureChosen(_)
         | ArrangeMsg::PictureRead(_) => {}

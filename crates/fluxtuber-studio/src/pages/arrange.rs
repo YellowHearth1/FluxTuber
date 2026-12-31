@@ -316,6 +316,31 @@ fn chosen<'a>(
 }
 
 /// Zoom buttons and the live preview switch.
+/// While the live preview runs: talk with the streamer's own voice from the microphone in the
+/// program, when it listens.
+fn ear<'a>(a: &Arrange, app: &App, c: Colors) -> Element<'a, Message> {
+    if !a.preview {
+        return column![].into();
+    }
+    let listening = app
+        .data
+        .as_ref()
+        .is_some_and(|d| d.local_mic.status.listening);
+    if !listening && !a.ear.on {
+        return widgets::muted(t!("arrange-ear-off"), c);
+    }
+    let mut out = column![
+        checkbox(a.ear.on)
+            .label(t!("arrange-ear"))
+            .on_toggle(|on| msg(ArrangeMsg::Ear(on))),
+    ]
+    .spacing(size::XS);
+    if !listening {
+        out = out.push(widgets::muted(t!("arrange-ear-quiet"), c));
+    }
+    out.into()
+}
+
 fn vision_name(vision: crate::app::Vision) -> String {
     use crate::app::Vision;
     match vision {
@@ -513,6 +538,7 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
             looks,
             moods,
             view_buttons(a, c),
+            ear(a, app, c),
             stack![pictures, marks],
             widgets::muted(t!("arrange-vision"), c),
             choices(

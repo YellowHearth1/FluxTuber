@@ -161,6 +161,8 @@ pub struct Arrange {
     /// How the board shows colours: as most people see them, or as people who see colours
     /// differently do. Not saved.
     pub vision: super::Vision,
+    /// The live preview hears the microphone in the program.
+    pub ear: ear::Ear,
 }
 
 /// Everything one undo step brings back.
@@ -192,6 +194,7 @@ impl Arrange {
             started: Instant::now(),
             trails: HashMap::new(),
             vision: super::Vision::Usual,
+            ear: ear::Ear::default(),
             tool: Tool::Move,
             chosen: None,
             dragging: None,
@@ -239,13 +242,19 @@ impl Arrange {
         if !self.preview {
             return self.look;
         }
+        let speech = self.speech();
         Look {
-            talking: arrange::talking_at(self.clock_ms),
+            talking: speech.talking(self.clock_ms),
             eyes_closed: arrange::blinking_at(self.clock_ms, self.effects().blink),
-            screaming: arrange::screaming_at(self.clock_ms, self.fx.scream),
-            vowel: Some(arrange::vowel_at(self.clock_ms)),
+            screaming: speech.screaming(self.clock_ms, self.fx.scream),
+            vowel: speech.vowel(self.clock_ms),
             ..self.look
         }
+    }
+
+    /// The live preview's voice: the microphone's while the ear is on, made up otherwise.
+    pub fn speech(&self) -> arrange::Speech {
+        self.ear.speech()
     }
 
     fn effects(&self) -> &Effects {
@@ -282,7 +291,9 @@ impl Arrange {
     fn clock(&self) -> avatar_pose::Clock {
         avatar_pose::Clock {
             seconds: self.clock_ms as f32 / 1000.0,
-            since_talk_ms: arrange::talk_started(self.clock_ms)
+            since_talk_ms: self
+                .speech()
+                .started(self.clock_ms)
                 .map(|start| (self.clock_ms - start) as f32),
         }
     }
@@ -535,6 +546,27 @@ impl App {
                 self.error = Some(e);
             }
             ArrangeMsg::Save => return self.save_arrange(),
+            ArrangeMsg::HearTick => {
+                return Task::perform(self.client.clone().local_mic(), |r| {
+                    Message::Arrange(ArrangeMsg::Heard(r.map(Box::new)))
+                });
+            }
+            ArrangeMsg::Heard(Ok(view)) => {
+                let s = &view.settings;
+                if let Some(a) = self.arrange.as_mut().filter(|a| a.ear.on && a.preview) {
+                    let level = if view.status.listening {
+                        view.level
+                    } else {
+                        0.0
+                    };
+                    a.ear.hear(a.clock_ms, level, s.threshold as f32, s.hold_ms);
+                }
+                if let Some(data) = &mut self.data {
+                    data.local_mic = *view;
+                }
+            }
+            // A missed reading keeps the last one a moment longer.
+            ArrangeMsg::Heard(Err(_)) => {}
             m @ (ArrangeMsg::ChoosePicture
             | ArrangeMsg::PictureChosen(_)
             | ArrangeMsg::PictureRead(_)) => return self.update_replace(m),
@@ -570,6 +602,7 @@ impl App {
     }
 }
 
+mod ear;
 mod edit;
 mod files;
 mod messages;
@@ -580,6 +613,7 @@ mod sheet;
 mod trail;
 mod zoom;
 
+pub use ear::HEAR_EVERY_MS;
 use edit::edit;
 pub use files::Loaded;
 use files::{load, rig_parts, save};
