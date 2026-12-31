@@ -13,8 +13,11 @@ impl App {
     pub(super) fn save_template(&mut self) -> Task<Message> {
         let lang = i18n::current();
         let side = self.template_side;
+        let simple = self.template_simple;
         let Some(picker) = Picker::installed() else {
-            return Task::done(Message::OpenUrl(self.client.template_url(lang, side)));
+            return Task::done(Message::OpenUrl(
+                self.client.template_url(lang, side, simple),
+            ));
         };
         let client = self.client.clone();
         let title = t!("guide-template-title");
@@ -22,12 +25,13 @@ impl App {
             async move {
                 // The suggested name carries the size, so templates for two streams can sit side
                 // by side.
-                let suggested = format!("fluxtuber-template-{side}.ora");
+                let kind = if simple { "-simple" } else { "" };
+                let suggested = format!("fluxtuber-template{kind}-{side}.ora");
                 let path = tokio::task::spawn_blocking(move || picker.save_as(&title, &suggested))
                     .await
                     .ok()
                     .flatten()?;
-                let saved = match client.drawing_template(lang, side).await {
+                let saved = match client.drawing_template(lang, side, simple).await {
                     Ok(bytes) => std::fs::write(&path, bytes)
                         .map(|()| path.display().to_string())
                         .map_err(|e| e.to_string()),

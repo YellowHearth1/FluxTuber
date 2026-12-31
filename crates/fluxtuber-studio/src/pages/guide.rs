@@ -1,7 +1,7 @@
 //! Guide page: what to draw, at what size, and where to put it, one step at a time.
 
 use iced::Element;
-use iced::widget::column;
+use iced::widget::{checkbox, column};
 
 use fluxtuber_format::builder::CANVAS_PRESETS;
 
@@ -61,7 +61,17 @@ pub fn view(app: &App) -> Element<'_, Message> {
     let template = (n == TEMPLATE_STEP).then(|| {
         widgets::card(
             column![
-                widgets::muted(t!("guide-template-hint"), c),
+                widgets::muted(
+                    if app.template_simple {
+                        t!("guide-template-hint-simple")
+                    } else {
+                        t!("guide-template-hint")
+                    },
+                    c
+                ),
+                checkbox(app.template_simple)
+                    .label(t!("guide-template-simple"))
+                    .on_toggle(Message::TemplateSimple),
                 widgets::choose(
                     t!("guide-template-size"),
                     widgets::picks(&CANVAS_PRESETS, super::avatar_editor::canvas_name),

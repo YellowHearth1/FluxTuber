@@ -93,6 +93,10 @@ blend modes Multiply, Screen, Add (Linear Dodge) and Overlay come along; other b
 opacity of groups and masks do not, so merge such effects into the pictures first. Filter, fill and vector layers are left out
 too; in Krita, turn a vector layer into a paint layer before saving.
 
+The "Drawing guide" page can save a drawing to start from, with the layers already named: one
+with a tail, a body, hair, open and closed eyes and two mouths, or, ticked as simple, only a
+body and two mouths for a first avatar.
+
 ## 3. Put it together in the editor
 
 1. Open **FluxTuber** from the applications menu. On the Avatars page, in the "Avatar files"

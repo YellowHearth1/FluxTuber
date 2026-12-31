@@ -131,6 +131,8 @@ pub struct App {
     pub(crate) notice: Option<String>,
     /// Canvas side of the drawing template the guide saves, in pixels.
     pub(crate) template_side: u32,
+    /// The guide's template is the short one: the body and two mouths.
+    pub(crate) template_simple: bool,
     /// The last deletion, which one press can take back until another page opens.
     pub(crate) undo: Option<undo::Undo>,
     pub(crate) fluxer: fluxer::Form,
@@ -253,6 +255,8 @@ pub enum Message {
     SaveTemplate,
     /// The guide's template will be this many pixels square.
     TemplateSide(u32),
+    /// The short drawing template, or the one with eyes, hair and a tail.
+    TemplateSimple(bool),
     /// Bring back what was deleted last.
     UndoDelete,
     /// Shrink an avatar so the longer side of its canvas is this many pixels.
@@ -284,6 +288,7 @@ impl App {
             error: None,
             notice: None,
             template_side: fluxtuber_format::builder::DEFAULT_CANVAS,
+            template_simple: false,
             undo: None,
             voice_delay: None,
             fluxer: fluxer::Form::default(),
@@ -472,6 +477,10 @@ impl App {
             Message::Shrunk(id, result) => self.shrunk(id, result),
             Message::DeleteAvatar(id) => self.delete_avatar(id),
             Message::AvatarDeleted(id, result) => self.avatar_deleted(id, result),
+            Message::TemplateSimple(simple) => {
+                self.template_simple = simple;
+                Task::none()
+            }
             Message::TemplateSide(side) => {
                 self.template_side = side;
                 Task::none()

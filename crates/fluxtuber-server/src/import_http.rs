@@ -82,13 +82,18 @@ struct TemplateQuery {
     /// Canvas side in pixels, one of `fluxtuber_import::ora::TEMPLATE_SIDES`; others give 1080.
     #[serde(default)]
     side: u32,
+    /// The short template: the body and two mouths.
+    #[serde(default)]
+    simple: bool,
 }
 
 /// An empty layered drawing to start from, with one named layer per part (`.ora`).
 async fn drawing_template(Query(q): Query<TemplateQuery>) -> Response {
     // Making the empty layers of an 8K canvas takes a moment, so it runs off the async threads.
-    let made =
-        tokio::task::spawn_blocking(move || fluxtuber_import::ora::template(&q.lang, q.side)).await;
+    let made = tokio::task::spawn_blocking(move || {
+        fluxtuber_import::ora::template(&q.lang, q.side, q.simple)
+    })
+    .await;
     let Ok(made) = made else {
         return api_error(StatusCode::INTERNAL_SERVER_ERROR, "server", "template");
     };

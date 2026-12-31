@@ -354,11 +354,13 @@ function setup() {
   // The drawing template's layer names follow the page's language, its size the picked stream.
   const templateLink = () => {
     const side = $("template-side").value;
-    $("template-link").href = `/api/drawing-template?lang=${ftLanguage()}&side=${side}`;
-    $("template-link").download = `fluxtuber-template-${side}.ora`;
+    const simple = $("template-simple").checked;
+    $("template-link").href = `/api/drawing-template?lang=${ftLanguage()}&side=${side}&simple=${simple}`;
+    $("template-link").download = `fluxtuber-template${simple ? "-simple" : ""}-${side}.ora`;
   };
   templateLink();
   $("template-side").addEventListener("change", templateLink);
+  $("template-simple").addEventListener("change", templateLink);
   $("lang").addEventListener("change", () => { localStorage.setItem("fluxtuber-lang", $("lang").value); location.reload(); });
 
   // The voice key lets the OBS page listen to the Fluxer voice channel, so it is part of the link.

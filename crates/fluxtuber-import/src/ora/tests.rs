@@ -270,3 +270,50 @@ fn a_damaged_openraster_drawing_never_crashes_the_import() {
         crate::damaged::survives(&bytes, &format!("OpenRaster round {round}"));
     }
 }
+
+#[test]
+fn the_simple_template_drawn_on_makes_a_talking_avatar() {
+    use std::io::Read as _;
+    let Ok(template) = super::template("uk", 720, true) else {
+        panic!("the template is written");
+    };
+    let Ok(mut zip) = zip::ZipArchive::new(Cursor::new(template.as_slice())) else {
+        panic!("a zip");
+    };
+    let mut stack = String::new();
+    zip.by_name("stack.xml")
+        .expect("a stack")
+        .read_to_string(&mut stack)
+        .expect("text");
+    // Draw on each layer as an artist would: the body fills the middle, each mouth a strip.
+    let drawn = |from: (u32, u32), to: (u32, u32)| {
+        let mut picture = image::RgbaImage::new(720, 720);
+        for y in from.1..to.1 {
+            for x in from.0..to.0 {
+                picture.put_pixel(x, y, image::Rgba([200, 120, 90, 255]));
+            }
+        }
+        let mut out = Cursor::new(Vec::new());
+        picture
+            .write_to(&mut out, image::ImageFormat::Png)
+            .expect("png");
+        out.into_inner()
+    };
+    let file = ora(
+        &stack,
+        &[
+            ("data/layer0.png", drawn((330, 420), (390, 450))),
+            ("data/layer1.png", drawn((330, 430), (390, 436))),
+            ("data/layer2.png", drawn((200, 150), (520, 700))),
+        ],
+    );
+    let Ok((_, imported)) = import_any(&file, "First") else {
+        panic!("imports");
+    };
+    let AvatarBody::Rig(rig) = imported.archive.manifest.avatar else {
+        panic!("a rig");
+    };
+    let mouths: Vec<Visibility> = rig.parts.iter().map(|p| p.mouth).collect();
+    assert_eq!(rig.parts.len(), 3);
+    assert!(mouths.contains(&Visibility::Open) && mouths.contains(&Visibility::Closed));
+}

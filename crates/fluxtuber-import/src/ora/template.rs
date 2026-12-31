@@ -39,6 +39,10 @@ const EN: [&str; 7] = [
     "tail",
 ];
 
+/// The simple template's layers: the whole character on one layer, and the two mouths.
+const UK_SIMPLE: [&str; 3] = ["рот відкритий", "рот закритий", "тіло"];
+const EN_SIMPLE: [&str; 3] = ["mouth open", "mouth closed", "body"];
+
 /// An empty, see-through picture of the canvas size.
 fn empty_png(side: u32) -> Result<Vec<u8>, ImportError> {
     let picture = image::RgbaImage::new(side, side);
@@ -57,20 +61,26 @@ fn attr(text: &str) -> String {
         .replace('>', "&gt;")
 }
 
-/// The template's layer names, by language code ("uk" or anything else for English).
-pub fn template_layers(lang: &str) -> [&'static str; 7] {
-    if lang.starts_with("uk") { UK } else { EN }
+/// The template's layer names from the top down, by language code ("uk" or anything else for
+/// English). `simple` gives the short one: the body and two mouths, for a first avatar.
+pub fn template_layers(lang: &str, simple: bool) -> &'static [&'static str] {
+    match (lang.starts_with("uk"), simple) {
+        (true, false) => &UK,
+        (false, false) => &EN,
+        (true, true) => &UK_SIMPLE,
+        (false, true) => &EN_SIMPLE,
+    }
 }
 
 /// The template as `.ora` bytes, `side` pixels square. A side that is not one of
 /// [`TEMPLATE_SIDES`] gives the usual [`TEMPLATE_SIDE`].
-pub fn template(lang: &str, side: u32) -> Result<Vec<u8>, ImportError> {
+pub fn template(lang: &str, side: u32, simple: bool) -> Result<Vec<u8>, ImportError> {
     let side = if TEMPLATE_SIDES.contains(&side) {
         side
     } else {
         TEMPLATE_SIDE
     };
-    let names = template_layers(lang);
+    let names = template_layers(lang, simple);
     let mut stack = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
          <image w=\"{side}\" h=\"{side}\" version=\"0.0.5\">\n  <stack>\n"
@@ -114,9 +124,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_simple_template_has_a_body_and_two_mouths() {
+        for lang in ["uk", "en"] {
+            let roles: Vec<LayerRole> = template_layers(lang, true)
+                .iter()
+                .map(|n| LayerRole::guess(n))
+                .collect();
+            assert_eq!(
+                roles,
+                [
+                    LayerRole::MouthOpen,
+                    LayerRole::MouthClosed,
+                    LayerRole::Always
+                ],
+                "{lang}"
+            );
+        }
+    }
+
+    #[test]
     fn the_template_names_guess_every_role_it_promises() {
         for lang in ["uk", "en"] {
-            let names = template_layers(lang);
+            let names = template_layers(lang, false);
             let roles: Vec<LayerRole> = names.iter().map(|n| LayerRole::guess(n)).collect();
             assert_eq!(
                 roles,
@@ -139,24 +168,27 @@ mod tests {
 
     #[test]
     fn the_template_is_an_openraster_file_with_nothing_drawn_yet() {
-        let Ok(bytes) = template("uk", 1080) else {
-            panic!("the template is written");
-        };
-        let Ok(mut zip) = zip::ZipArchive::new(Cursor::new(bytes.as_slice())) else {
-            panic!("a zip");
-        };
-        assert!(super::super::looks_like_ora(&mut zip));
-        // Nothing is drawn, so importing it says so instead of making an empty avatar.
-        assert!(matches!(
-            crate::import_any(&bytes, "Test"),
-            Err(ImportError::NothingToShow)
-        ));
+        for simple in [false, true] {
+            let Ok(bytes) = template("uk", 1080, simple) else {
+                panic!("the template is written");
+            };
+            let Ok(mut zip) = zip::ZipArchive::new(Cursor::new(bytes.as_slice())) else {
+                panic!("a zip");
+            };
+            assert!(super::super::looks_like_ora(&mut zip));
+            assert_eq!(zip.len(), 3 + template_layers("uk", simple).len());
+            // Nothing is drawn, so importing it says so instead of making an empty avatar.
+            assert!(matches!(
+                crate::import_any(&bytes, "Test"),
+                Err(ImportError::NothingToShow)
+            ));
+        }
     }
 
     #[test]
     fn the_template_has_the_picked_size() {
         for (asked, want) in [(720, 720), (4320, 4320), (999, TEMPLATE_SIDE)] {
-            let Ok(bytes) = template("en", asked) else {
+            let Ok(bytes) = template("en", asked, false) else {
                 panic!("the template is written");
             };
             let Ok(mut zip) = zip::ZipArchive::new(Cursor::new(bytes.as_slice())) else {

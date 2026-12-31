@@ -37,9 +37,12 @@ impl Client {
     }
 
     /// Where the empty drawing to start from is served, with layer names in `lang`, `side`
-    /// pixels square.
-    pub fn template_url(&self, lang: &str, side: u32) -> String {
-        format!("{}/api/drawing-template?lang={lang}&side={side}", self.base)
+    /// pixels square; `simple` for the short one with the body and two mouths.
+    pub fn template_url(&self, lang: &str, side: u32, simple: bool) -> String {
+        format!(
+            "{}/api/drawing-template?lang={lang}&side={side}&simple={simple}",
+            self.base
+        )
     }
 
     /// An empty layered drawing (`.ora`) with one named layer per part, `side` pixels square.
@@ -47,8 +50,9 @@ impl Client {
         self,
         lang: &'static str,
         side: u32,
+        simple: bool,
     ) -> Result<Vec<u8>, ApiError> {
-        let url = self.template_url(lang, side);
+        let url = self.template_url(lang, side, simple);
         let reply = self.http.get(url).send().await.map_err(ApiError::offline)?;
         Self::bytes(reply).await
     }
