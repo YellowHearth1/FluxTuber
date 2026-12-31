@@ -1,7 +1,8 @@
 //! A RahiTuber picture's tint: `<tint r g b a/>` inside the picture element, each 0 to 1 (older
 //! files keep it on the layer as `<idleTint>`, `<talkTint>` and so on). It multiplies the
 //! picture, and its alpha makes the picture see-through. A layer with `inheritTint` takes the
-//! colour of the layer it moves with (`motionParent`) instead of its own.
+//! colour of the layer it moves with (`motionParent`) instead of its own. Mouths for sounds
+//! take the talking picture's tint unless the layer has `separatePhonemeTints` on.
 
 use roxmltree::Node;
 
@@ -24,6 +25,12 @@ fn old_name(element: &str) -> Option<&'static str> {
 
 /// The part's tint (`#rrggbb`, none for white) and opacity for picture element `element`.
 pub(super) fn tint(layer: Node, element: &str) -> (Option<String>, f32) {
+    let sound = super::VOWEL_SPRITES.iter().any(|(tag, _)| *tag == element);
+    let element = if sound && !flag(layer, "separatePhonemeTints", false) {
+        "TalkSprite"
+    } else {
+        element
+    };
     let mut from = layer;
     for _ in 0..MAX_INHERITED {
         match inherited_from(from) {
@@ -78,6 +85,25 @@ mod tests {
     fn tint_of(xml: &str, element: &str) -> (Option<String>, f32) {
         let doc = Document::parse(xml).expect("test xml");
         tint(doc.root_element(), element)
+    }
+
+    #[test]
+    fn mouths_for_sounds_take_the_talking_tint_unless_told_not_to() {
+        let xml = |separate: &str| {
+            format!(
+                r#"<layer separatePhonemeTints="{separate}">
+                  <TalkSprite><tint r="0" g="0" b="1" a="1"/></TalkSprite>
+                  <OpenSprite><tint r="1" g="0" b="0" a="1"/></OpenSprite></layer>"#
+            )
+        };
+        assert_eq!(
+            tint_of(&xml("0"), "OpenSprite"),
+            (Some("#0000ff".into()), 1.0)
+        );
+        assert_eq!(
+            tint_of(&xml("1"), "OpenSprite"),
+            (Some("#ff0000".into()), 1.0)
+        );
     }
 
     #[test]

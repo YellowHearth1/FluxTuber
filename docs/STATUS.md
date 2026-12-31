@@ -54,7 +54,7 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   another one hides with it as in RahiTuber (`hideWithParent`, on unless set), and takes its
   colour with `inheritTint` (a fixed colour: the other layer's matching picture's tint). Stretching with motion
   (`motionStretch`, `stretchStrengthX/Y`) becomes the trailing part's stretch, along its longer
-  side only.
+  side only. Mouths for sounds take the talking picture's tint unless `separatePhonemeTints` is on.
 - PNGTuber Remix appendages whose end is fixed to another sprite (`anchor_id`) come along tied
   to that part (`bend.end_at`, 2026-12-31), in OBS; the window's preview draws them free. Checked
   only on a made-up file and in node, not on a real Remix avatar or in a browser.
