@@ -252,8 +252,10 @@ function animate(view, id, now) {
     // Where each pivot is, for a bending part whose far end is tied to another part.
     (view.pins || (view.pins = new Map())).set(part.id, [x + loud.dx, y + loud.dy - jump]);
     // A part that bends is drawn bent beside its hidden picture, from where its pivot is now.
+    // A lit or leaning part is drawn on its canvas; a part that bends also draws from its lit
+    // picture, so that comes first.
+    if (img.ftShade) next = Math.min(next, ftShade.follow(img, transform, seconds, now, put, ftShade.activeLight(view), x + loud.dx, y + loud.dy - jump, angle, scale));
     if (img.ftBend) next = Math.min(next, ftBend.follow(img, transform, x + loud.dx, y + loud.dy - jump, angle, scale, view.scale, now, put, view.pins));
-    if (img.ftShade) next = Math.min(next, ftShade.follow(img, transform, seconds, now, put));
   }
   if (view.transforms) {
     ftClip.place(view, view.transforms, view.pictures, put);

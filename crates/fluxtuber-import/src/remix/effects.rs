@@ -62,6 +62,7 @@ pub(super) fn read(root: &Variant) -> Effects {
             interval_ms: 4000,
             duration_ms: 150,
         }),
+        light: None,
     }
 }
 

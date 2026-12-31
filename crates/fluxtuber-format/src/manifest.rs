@@ -17,6 +17,7 @@ mod chroma;
 mod drag;
 mod effects;
 mod hit;
+mod light;
 mod look;
 mod rainbow;
 mod rig_check;
@@ -32,6 +33,7 @@ pub use drag::{
 };
 pub use effects::{Blink, Bounce, BounceKind, Effects, MAX_SQUISH, Scream};
 pub use hit::{HIT_MS, Hit, MAX_HIT_TURN};
+pub use light::{LIGHT_CORE, Light, LightBlend, MAX_LIGHT_ENERGY, MAX_LIGHT_RADIUS};
 pub use look::{Look, MAX_LOOK_TURN};
 pub use rainbow::{RAINBOW_MS, rainbow_at};
 use rig_check::validate_rig;
@@ -269,6 +271,11 @@ pub struct Part {
     /// Optional; children move with it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<Look>,
+    /// A normal map for the picture (a path inside the archive, the same size as `image`): its
+    /// red, green and blue say which way each pixel faces, so a light (`effects.light`) lights
+    /// only what faces it. Optional; without one a light lights the whole part evenly.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub normal_map: Option<String>,
     /// The picture leans from side to side on its own, its top swinging and its bottom still.
     /// Optional; older readers draw it still.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -490,7 +497,10 @@ impl Manifest {
                 out.extend(f.deafened.as_deref());
                 out.extend(f.scream.as_deref());
             }
-            AvatarBody::Rig(r) => out.extend(r.parts.iter().filter_map(|p| p.image.as_deref())),
+            AvatarBody::Rig(r) => {
+                out.extend(r.parts.iter().filter_map(|p| p.image.as_deref()));
+                out.extend(r.parts.iter().filter_map(|p| p.normal_map.as_deref()));
+            }
         }
         out.extend(costume_paths(&self.costumes));
         out.extend(expression_paths(&self.expressions));

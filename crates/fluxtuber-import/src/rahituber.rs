@@ -191,6 +191,7 @@ pub fn import(
         pixel_art: false,
         bounce_on_mood: false,
         squish_on_blink: None,
+        light: None,
     };
 
     let count = layers.len();
@@ -352,6 +353,7 @@ pub fn import(
                 sound: Visibility::Any,
                 scream,
                 twist: None,
+                normal_map: None,
             };
             drafts.push(Draft {
                 part,

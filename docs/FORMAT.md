@@ -69,6 +69,7 @@ when there is no `deafened`. Without them the normal frames are shown. Older rea
 | `name` | `""` | Shown in the editor. |
 | `parent` | none | Id of the parent part; none = root. No loops. |
 | `image` | none | Picture path; none makes a folder. |
+| `normal_map` | none (not written) | A normal map for the picture: a path to a PNG the same size as `image`, whose red, green and blue say which way each pixel faces (red to the right, green up, as in OpenGL; 128, 128, 255 faces the viewer). With one, the avatar's light lights a pixel only as far as it faces the light, which lies in the picture's plane; without one, the light lights the whole part evenly. Older readers ignore it. |
 | `x`, `y` | 0 | Pivot position relative to the parent's pivot, canvas pixels. |
 | `pivot_x`, `pivot_y` | 0 | Pivot inside the picture, pixels from its top-left. |
 | `rotation_deg` | 0 | Clockwise; children rotate with the parent. |
@@ -115,6 +116,7 @@ All optional; a missing `effects` object gives the defaults shown.
 | `bounce_on_mood` | `false` (not written) | `true`: the avatar jumps once when its expression or a toggle changes, as high and as long as `bounce_on_talk`, or a small usual jump when that is off. |
 | `squish_on_blink` | none (not written) | The whole avatar squashes when it blinks and springs back: its height drops to 1 / (1 + s), rises to 1 + s in a quarter of a second and settles back in a tenth, towards its bottom edge. `s` is above 0 and at most 0.5. |
 | `pixel_art` | `false` (not written) | `true` for pixel art: every picture keeps sharp square pixels when the avatar is scaled up or down, instead of being smoothed. |
+| `light` | none (not written) | A light shining on the avatar, like a lamp beside it: `{"x", "y"}` where its middle is in canvas pixels (it may be off the canvas, up to 20000 either way), `radius_px` how far it reaches (1 to 20000, default 500: full out to a quarter of that, then fading to nothing at it), `color` (`#rrggbb`, default white), `energy` (0 to 16, default 1) and `blend`: `add` (default, not written: the light's colour times its energy times the part's own colour is added), `subtract` (taken away) or `mix` (painted over, as much as reaches). It lights every part of a rig except clipped parts and sprite sheets of several frames, worked out once where the part is and again when the part moves well away. An expression can bring its own (`light`) or turn it off (`light_off`). Older readers draw no light. |
 
 ### `chroma_key`
 
@@ -196,8 +198,10 @@ drawn. At most 32.
 | `show` | Rigs: parts that appear only while a mood that lists them is on. |
 | `hide` | Rigs: parts hidden while this mood is on. A part may not be in both lists. |
 | `moves` | Rigs: part id → `{ "dx", "dy", "turn_deg" }`, added to the part's own `x`, `y` (in the space they are given in, up to 20000 pixels either way) and `rotation_deg` (up to 360 either way) while this mood is on: an arm raised, a head tilted. Its children move with it. Each number defaults to 0; older readers ignore the field. |
+| `light` | Rigs: the light while this mood is on, in place of `effects.light`, written the same way. |
+| `light_off` | Rigs: `true` turns the light off while this mood is on; not with `light`. Not written when off. |
 
-A rig expression needs at least one of `frames`, `parts`, `show`, `hide`, `moves`.
+A rig expression needs at least one of `frames`, `parts`, `show`, `hide`, `moves`, `light`, `light_off`.
 
 A **toggle** is an extra a rig wears on its own, independent of the mood. At most 32; rigs only.
 

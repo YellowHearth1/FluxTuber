@@ -18,7 +18,8 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::f64::consts::TAU;
 
-use fluxtuber_format::{Part, Sheet, Visibility, Wobble};
+use fluxtuber_format::expression::{Expression, MAX_EXPRESSIONS};
+use fluxtuber_format::{AvatarBody, Light, Manifest, Part, Sheet, Visibility, Wobble};
 
 use crate::Imported;
 use crate::error::{ImportError, WarningCode, Warnings};
@@ -31,6 +32,7 @@ mod drag;
 mod effects;
 mod follow;
 mod hit;
+mod light;
 mod lips;
 mod look;
 mod rainbow;
@@ -111,13 +113,75 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
     builder.tie_appendages();
     let (drafts, images) = (builder.drafts, builder.images);
     let effects = effects::read(&root);
+    // Where the first top-level part was in Remix, to move the light onto the canvas with it.
+    let before = drafts
+        .iter()
+        .find(|d| d.part.parent.is_none())
+        .map(|d| (d.part.id.clone(), d.part.x, d.part.y));
     let mut archive = finish(name, drafts, images, effects)?;
     archive.manifest.expressions = expressions;
+    if let Some((id, x, y)) = before
+        && let AvatarBody::Rig(rig) = &archive.manifest.avatar
+        && let Some(now) = rig.parts.iter().find(|p| p.id == id)
+    {
+        let (dx, dy) = (now.x - x, now.y - y);
+        let lights: Vec<Option<Light>> = light::per_state(&root)
+            .iter()
+            .map(|l| l.as_ref().map(|l| light::moved(l, dx, dy)))
+            .collect();
+        put_lights(&mut archive.manifest, &lights, &mut warnings);
+    }
     archive.manifest.validate()?;
     Ok(Imported {
         archive,
         warnings: warnings.into_vec(),
     })
+}
+
+/// The first state's light as the avatar's, and each later state's own light, or none, on its
+/// expression `state-N`: added when that state changes nothing else.
+fn put_lights(manifest: &mut Manifest, lights: &[Option<Light>], warnings: &mut Warnings) {
+    let Some(first) = lights.first() else {
+        return;
+    };
+    manifest.effects.light = first.clone();
+    for (k, light) in lights.iter().enumerate().skip(1) {
+        if light == first {
+            continue;
+        }
+        let name = format!("state-{}", k + 1);
+        let at = manifest.expressions.iter().position(|e| e.name == name);
+        let expression = match at {
+            Some(i) => &mut manifest.expressions[i],
+            None => {
+                if manifest.expressions.len() >= MAX_EXPRESSIONS {
+                    warnings.add(WarningCode::ExtraStatesIgnored, &name);
+                    continue;
+                }
+                // Kept in the order of the states.
+                let later = manifest
+                    .expressions
+                    .iter()
+                    .position(|e| state_number(&e.name).is_some_and(|n| n > k + 1))
+                    .unwrap_or(manifest.expressions.len());
+                manifest.expressions.insert(
+                    later,
+                    Expression {
+                        name,
+                        ..Expression::default()
+                    },
+                );
+                &mut manifest.expressions[later]
+            }
+        };
+        expression.light = light.clone();
+        expression.light_off = light.is_none();
+    }
+}
+
+/// N of an expression named `state-N`.
+fn state_number(name: &str) -> Option<usize> {
+    name.strip_prefix("state-")?.parse().ok()
 }
 
 struct Builder<'s, 'w> {
@@ -222,6 +286,7 @@ impl Builder<'_, '_> {
 
         self.note_quirks(sprite, sx, sy);
         let picture = self.picture(sprite)?;
+        let normal_map = self.normal_map(sprite, picture.as_ref());
         let sheet = picture.as_ref().and_then(|_| self.sheet(sprite));
         let (x, y) = match &parent {
             Some(p) => (p.offset.0 + position.0, p.offset.1 + position.1),
@@ -322,6 +387,7 @@ impl Builder<'_, '_> {
             twist: (sprite.kind == "Sprite2D")
                 .then(|| twist::of(st, self.ticks_per_second()))
                 .flatten(),
+            normal_map,
         };
         let parent_of_children = self.first_index.get(&sprite.id) == Some(&index);
         let has_children = parent_of_children && self.sprites.iter().any(|s| s.parent == sprite.id);
@@ -406,19 +472,48 @@ impl Builder<'_, '_> {
         if is_folder || sprite.image_id == 0 {
             return Ok(None);
         }
-        if let Some(known) = self.image_paths.get(&sprite.image_id) {
-            return Ok(Some(known.clone()));
-        }
         let Some(picture) = self.pictures.get(&sprite.image_id) else {
             return Err(ImportError::MissingPicture(sprite.name.clone()));
         };
+        Ok(self.store(sprite.image_id, picture))
+    }
+
+    /// The sprite's normal map, when it has one the size of its picture; a map of another size
+    /// or one that is not a PNG is left out with a warning.
+    fn normal_map(
+        &mut self,
+        sprite: &Sprite<'_>,
+        picture: Option<&StoredPicture>,
+    ) -> Option<String> {
+        let size = picture?.size;
+        if sprite.normal_id == 0 {
+            return None;
+        }
+        let map = self.pictures.get(&sprite.normal_id)?;
+        let stored = self.store(sprite.normal_id, map);
+        match stored {
+            Some(s) if s.size == size => Some(s.path),
+            _ => {
+                self.warnings
+                    .add(WarningCode::NormalMapIgnored, &sprite.name);
+                None
+            }
+        }
+    }
+
+    /// Puts the picture with this id into the archive once and says where it is; `None` when it
+    /// is not a PNG.
+    fn store(&mut self, id: i64, picture: &Picture<'_>) -> Option<StoredPicture> {
+        if let Some(known) = self.image_paths.get(&id) {
+            return Some(known.clone());
+        }
         if picture.animated {
             self.warnings
                 .add(WarningCode::AnimationIgnored, picture.name);
         }
         let Some(size) = png::size(&picture.png) else {
             self.warnings.add(WarningCode::PictureNotPng, picture.name);
-            return Ok(None);
+            return None;
         };
         // Older files repeat a copied sprite's picture; one stored copy serves them all.
         let same = self
@@ -428,14 +523,14 @@ impl Builder<'_, '_> {
             .map(|(path, _)| path.clone());
         if let Some(path) = same {
             let stored = StoredPicture { path, size };
-            self.image_paths.insert(sprite.image_id, stored.clone());
-            return Ok(Some(stored));
+            self.image_paths.insert(id, stored.clone());
+            return Some(stored);
         }
         let path = format!("images/remix-{}.png", self.images.len() + 1);
         self.images.insert(path.clone(), picture.png.to_vec());
         let stored = StoredPicture { path, size };
-        self.image_paths.insert(sprite.image_id, stored.clone());
-        Ok(Some(stored))
+        self.image_paths.insert(id, stored.clone());
+        Some(stored)
     }
 
     /// How fast Remix's clock runs: once a second when it counts time, else once a frame.

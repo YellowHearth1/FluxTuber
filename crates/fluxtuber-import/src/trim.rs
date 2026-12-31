@@ -4,7 +4,8 @@
 //! same: each trimmed part's pivot moves with the cut, so every pixel stays where it was.
 //!
 //! Left as they are: pictures that are not PNG, pictures shared with a part that is mirrored
-//! (a mirror turns about the picture's centre, which the cut would move), sprite sheets (a cut
+//! (a mirror turns about the picture's centre, which the cut would move), pictures with a normal
+//! map (the map would have to be cut the same), sprite sheets (a cut
 //! would move the frames' borders), and pictures of parts
 //! that an expression or a costume swaps for another picture (the other picture is drawn at
 //! the same pivot and would move).
@@ -45,7 +46,13 @@ pub fn trim_rig(archive: &mut AvatarArchive) -> Trimmed {
     let keep: BTreeSet<&str> = rig
         .parts
         .iter()
-        .filter(|p| p.flip_x || p.flip_y || p.sheet.is_some() || swapped.contains(p.id.as_str()))
+        .filter(|p| {
+            p.flip_x
+                || p.flip_y
+                || p.sheet.is_some()
+                || p.normal_map.is_some()
+                || swapped.contains(p.id.as_str())
+        })
         .filter_map(|p| p.image.as_deref())
         .collect();
     let candidates: BTreeSet<String> = rig

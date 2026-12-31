@@ -420,6 +420,7 @@ fn layers(
             bend: None,
             look: None,
             twist: None,
+            normal_map: None,
         });
     }
     let has = |role| list.iter().any(|l| l.role == role);
@@ -512,6 +513,7 @@ fn assemble(
                 interval_ms,
                 duration_ms: BLINK_MS,
             }),
+            light: None,
         },
         chroma_key: None,
         costumes: Vec::new(),

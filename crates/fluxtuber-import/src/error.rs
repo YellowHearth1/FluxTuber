@@ -109,6 +109,9 @@ pub enum WarningCode {
     /// Layers with a blend mode FluxTuber cannot draw are drawn normally (multiply, screen,
     /// add and overlay are kept).
     BlendModeIgnored,
+    /// A normal map of another size than its picture, or not a PNG, was left out; a light
+    /// lights that part evenly.
+    NormalMapIgnored,
     /// Layers FluxTuber cannot read (filters, fills, vectors, clones, deeper colour) were left
     /// out.
     UnsupportedLayersSkipped,

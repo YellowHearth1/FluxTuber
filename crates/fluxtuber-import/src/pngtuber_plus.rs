@@ -157,6 +157,7 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
         pixel_art: false,
         bounce_on_mood: false,
         squish_on_blink: None,
+        light: None,
     };
     let mut archive = finish(name, drafts, images, effects)?;
     archive.manifest.expressions = expressions;
@@ -392,6 +393,7 @@ impl<'s> Builder<'s, '_> {
             bend: None,
             look: None,
             twist: None,
+            normal_map: None,
         };
         if let Some(key) = toggles::key_of(sprite.fields.get("toggle").and_then(Value::as_str)) {
             self.toggle_roots.push((id.clone(), key));

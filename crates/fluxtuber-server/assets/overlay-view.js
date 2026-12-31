@@ -101,13 +101,13 @@ function buildView(participant, manifest) {
         else {
           canvas.append(img);
           ftBend.attach(img, part, wake);
-          ftShade.attach(img, part, wake);
+          ftShade.attach(img, part, wake, ftShade.hasLight(manifest), part.normal_map ? imageUrl(participant.avatar, part.normal_map) : null);
         }
       }
       const chain = ancestors(part, byId);
       // A rainbow only changes colour: frames keep coming, but the picture needs no layer.
       if (img && img.ftRainbowMs) view.moving = true;
-      if (img && img.ftShade) view.moving = true;
+      if (img && img.ftShade && img.ftShade.twists) view.moving = true;
       if (chain.some((p) => p.wobble || p.spin || p.breathe)) {
         view.moving = true;
         // Moves every frame: its own compositor layer saves repainting the avatar.

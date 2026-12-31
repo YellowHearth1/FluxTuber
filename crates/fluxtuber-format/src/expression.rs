@@ -77,6 +77,12 @@ pub struct Expression {
     /// Rigs: part id → how far this mood moves and turns it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub moves: BTreeMap<String, Nudge>,
+    /// Rigs: the light while this mood is on, instead of the avatar's (`effects.light`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub light: Option<crate::manifest::Light>,
+    /// Rigs: no light at all while this mood is on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub light_off: bool,
 }
 
 /// An extra a rig wears on its own.
@@ -163,11 +169,20 @@ pub fn validate(expressions: &[Expression], toggles: &[Toggle], avatar: &AvatarB
         let name = e.name.as_str();
         check_name("expression", name, &mut names)?;
         check_label("expression", name, e.label.as_ref())?;
-        let rig_bits =
-            !e.parts.is_empty() || !e.show.is_empty() || !e.hide.is_empty() || !e.moves.is_empty();
+        let lit = e.light.is_some() || e.light_off;
+        let rig_bits = !e.parts.is_empty()
+            || !e.show.is_empty()
+            || !e.hide.is_empty()
+            || !e.moves.is_empty()
+            || lit;
         if !rig && rig_bits {
             return bad(format!(
-                "expression {name:?}: parts, show, hide and moves are only for rigs"
+                "expression {name:?}: parts, show, hide, moves and light are only for rigs"
+            ));
+        }
+        if e.light.as_ref().is_some_and(|l| !l.is_valid()) || (e.light.is_some() && e.light_off) {
+            return bad(format!(
+                "expression {name:?} has a broken light, or both a light and light_off"
             ));
         }
         if !rig && e.frames.is_none() {
@@ -175,7 +190,7 @@ pub fn validate(expressions: &[Expression], toggles: &[Toggle], avatar: &AvatarB
         }
         if rig && e.frames.is_none() && !rig_bits {
             return bad(format!(
-                "expression {name:?} needs frames, parts, show, hide or moves"
+                "expression {name:?} needs frames, parts, show, hide, moves or a light"
             ));
         }
         check_parts("expression", name, e.parts.keys(), &known)?;

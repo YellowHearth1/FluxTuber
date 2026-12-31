@@ -15,6 +15,8 @@ pub(super) struct Sprite<'a> {
     pub(super) parent: i64,
     pub(super) name: String,
     pub(super) image_id: i64,
+    /// The picture id of the sprite's normal map, 0 for none.
+    pub(super) normal_id: i64,
     pub(super) kind: &'a str,
     pub(super) flip_h: bool,
     pub(super) flip_v: bool,
@@ -64,6 +66,7 @@ pub(super) fn read_sprites<'a>(
                 .and_then(Variant::as_i64)
                 .or_else(|| inline_png(item).map(|_| inline_id(index)))
                 .unwrap_or(0),
+            normal_id: item.get("normal_id").and_then(Variant::as_i64).unwrap_or(0),
             kind: item
                 .get("sprite_type")
                 .and_then(Variant::as_str)

@@ -20,6 +20,6 @@ pub use error::{FormatError, Result};
 pub use expression::{Expression, Toggle};
 pub use manifest::{
     AvatarBody, Blend, Blink, Bounce, BounceKind, Breathe, Canvas, ChromaKey, Effects, FORMAT_ID,
-    FORMAT_VERSION, Frames, Hop, Look, MAX_LOOK_TURN, Manifest, Part, Rig, Scream, Sheet, Spin,
-    Twist, Visibility, Vowel, Wobble,
+    FORMAT_VERSION, Frames, Hop, Light, LightBlend, Look, MAX_LOOK_TURN, Manifest, Part, Rig,
+    Scream, Sheet, Spin, Twist, Visibility, Vowel, Wobble,
 };

@@ -268,6 +268,8 @@ const ftBend = (() => {
 
   function draw(img, bent, zoom) {
     const { canvas, shape, chain } = bent;
+    // The lit picture, when the avatar has a light (shade.js).
+    const picture = typeof ftShade !== "undefined" ? ftShade.source(img) : img;
     const dpr = (typeof devicePixelRatio === "number" && devicePixelRatio) || 1;
     const want = Math.min(MAX_SIDE / Math.max(shape.box.w, shape.box.h), Math.max(0.05, zoom * dpr));
     if (Math.abs(want - bent.zoom) > bent.zoom * 0.25) {
@@ -289,7 +291,7 @@ const ftBend = (() => {
     ctx.beginPath();
     behind(ctx, shape, ux, uy);
     ctx.clip();
-    ctx.drawImage(img, 0, 0);
+    ctx.drawImage(picture, 0, 0);
     ctx.restore();
     for (const { src, dst } of pieces(shape, chain)) {
       const m = affine(src, dst);
@@ -307,7 +309,7 @@ const ftBend = (() => {
       ctx.closePath();
       ctx.clip();
       base(m);
-      ctx.drawImage(img, 0, 0);
+      ctx.drawImage(picture, 0, 0);
       ctx.restore();
     }
   }

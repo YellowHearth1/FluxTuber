@@ -34,6 +34,10 @@ pub struct Effects {
     /// (0.1 is ten percent, up to [`MAX_SQUISH`]). `None` or not written: it does not.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub squish_on_blink: Option<f32>,
+    /// A light shining on the avatar; an expression can bring its own or turn it off. Not
+    /// written when there is none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub light: Option<super::Light>,
 }
 
 /// Strongest squish on a blink, as a share of the avatar's height.
@@ -60,6 +64,7 @@ impl Default for Effects {
             pixel_art: false,
             bounce_on_mood: false,
             squish_on_blink: None,
+            light: None,
         }
     }
 }
@@ -139,6 +144,9 @@ pub struct Blink {
 impl Effects {
     pub(super) fn validate(&self) -> Result<()> {
         let bad = |msg: &str| Err(FormatError::InvalidValue(msg.to_owned()));
+        if self.light.as_ref().is_some_and(|l| !l.is_valid()) {
+            return bad("the light is out of range or its colour is not #rrggbb");
+        }
         if let Some(b) = self.bounce_on_talk
             && (!(0.0..=1000.0).contains(&b.height_px)
                 || b.duration_ms > 10_000

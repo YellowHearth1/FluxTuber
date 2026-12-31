@@ -106,6 +106,8 @@ pub fn add_expression(
         show,
         hide,
         moves: BTreeMap::new(),
+        light: None,
+        light_off: false,
     });
     checked(out, name)
 }

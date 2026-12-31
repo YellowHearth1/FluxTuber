@@ -55,8 +55,9 @@ advanced lip sync come in as mouths for vowels.
 
 FluxTuber tells you when it changes something: quarter turns of a picture, mirroring together
 with children, following the right stick or shoulder buttons, different stretching across and
-down, and appendages with a closed loop or a repeated picture are drawn more simply. Normal-map light is not
-brought over. Sprites with the wiggle shader lean from side to side as in Remix, in OBS; the
+down, and appendages with a closed loop or a repeated picture are drawn more simply. The light and the sprites'
+normal maps come along too: parts near the light brighten (or darken, or take its colour) and
+parts with a normal map only where they face it; the window's preview draws them unlit. Sprites with the wiggle shader lean from side to side as in Remix, in OBS; the
 window's preview shows them still.
 
 ## What comes along from RahiTuber

@@ -183,6 +183,7 @@ const FT_TEXTS_EN = {
   warn_picture_not_png: "Pictures that are not PNG were left out",
   warn_hidden_layers_skipped: "Hidden layers of the drawing were left out",
   warn_opacity_ignored: "See-through groups were not brought over; the groups are shown fully (layer opacity was kept)",
+  warn_normal_map_ignored: "Some normal maps were left out because their size did not match the picture; light falls evenly on those parts",
   warn_blend_mode_ignored: "Some blend modes were not brought over; those layers are laid normally (multiply, screen, add and overlay were kept)",
   warn_unsupported_layers_skipped: "Layers FluxTuber cannot read (filters, fills, vectors, clones, deeper colour) were left out",
   warn_masks_ignored: "Layer masks were not applied",

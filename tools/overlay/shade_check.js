@@ -40,4 +40,37 @@ near(topX, 20 + Math.sin(angle * (1 - 0.5 / 21)) * 40, "the top leans right", 1e
 assert.strictEqual(ftShade.bands(40, 1000, { ...twist, deg: 80 }, angle).length, 64, "never more than 64 bands");
 // The canvas has room for the lean on every side.
 assert.strictEqual(ftShade.room(20, 100, { deg: 20 }), Math.ceil(100 * Math.sin((20 * Math.PI) / 180)) + 1);
+
+// A light is full out to a quarter of its radius and fades to nothing at it.
+const lamp = { x: 0, y: 0, radius_px: 400, color: "#ffffff", energy: 1 };
+near(ftShade.reach(lamp, 50), 1, "full near the middle");
+near(ftShade.reach(lamp, 250), 0.5, "half way out of the fade");
+near(ftShade.reach(lamp, 500), 0, "gone past its edge");
+
+// A grey 2 × 1 picture lit from its left: without a normal map both pixels get the light
+// (adding the grey once more where it is full), with one only the pixel facing the light does.
+const grey = () => new Uint8ClampedArray([100, 100, 100, 255, 100, 100, 100, 255]);
+const lit = ftShade.lightPixels(grey(), null, 2, 1, lamp, [-10, 0.5], 1);
+assert.deepStrictEqual([...lit.slice(0, 3)], [200, 200, 200], "added once over");
+// Normals: the left pixel faces left (red low), the right one faces the viewer (flat).
+const normals = new Uint8ClampedArray([0, 128, 128, 255, 128, 128, 255, 255]);
+const faced = ftShade.lightPixels(grey(), normals, 2, 1, lamp, [-10, 0.5], 1);
+assert.deepStrictEqual([...faced.slice(0, 3)], [200, 200, 200], "the pixel facing the light is lit");
+assert.deepStrictEqual([...faced.slice(4, 7)], [100, 100, 100], "a flat pixel gets none from a light in its plane");
+// Taking light away darkens, painting it over turns the pixel towards the light's colour.
+const dark = ftShade.lightPixels(grey(), null, 2, 1, { ...lamp, blend: "subtract", energy: 0.5 }, [-10, 0.5], 1);
+assert.deepStrictEqual([...dark.slice(0, 3)], [50, 50, 50]);
+const red = ftShade.lightPixels(grey(), null, 2, 1, { ...lamp, blend: "mix", color: "#ff0000", energy: 2 }, [-10, 0.5], 1);
+assert.deepStrictEqual([...red.slice(0, 3)], [200, 0, 0], "the light's red times the pixel's own grey, twice");
+// Far away nothing changes, and see-through pixels are left alone.
+assert.deepStrictEqual([...ftShade.lightPixels(grey(), null, 2, 1, lamp, [-1000, 0], 1).slice(0, 3)], [100, 100, 100]);
+const clear = new Uint8ClampedArray([100, 100, 100, 0]);
+assert.deepStrictEqual([...ftShade.lightPixels(clear, null, 1, 1, lamp, [0, 0], 1)], [100, 100, 100, 0]);
+
+// The light shining now: the expression's own, none if it turns the light off, or the avatar's.
+const manifest = { effects: { light: lamp }, expressions: [{ name: "dark", light_off: true }, { name: "red", light: { ...lamp, color: "#ff0000" } }] };
+assert.strictEqual(ftShade.activeLight({ manifest, mood: {} }), lamp);
+assert.strictEqual(ftShade.activeLight({ manifest, mood: { expression: "dark" } }), null);
+assert.strictEqual(ftShade.activeLight({ manifest, mood: { expression: "red" } }).color, "#ff0000");
+assert.ok(ftShade.hasLight(manifest) && !ftShade.hasLight({ effects: {} }));
 console.log("leaning pictures: all checks passed");
