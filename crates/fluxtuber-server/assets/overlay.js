@@ -248,8 +248,10 @@ function animate(view, id, now) {
     if (view.transforms) view.transforms.set(part.id, transform);
     if (!img.ftClip) put(img, "transform", transform);
     if (img.ftRainbowMs) ftRainbow(img, img.ftRainbowMs, now - img.ftRainbowFrom);
+    // Where each pivot is, for a bending part whose far end is tied to another part.
+    (view.pins || (view.pins = new Map())).set(part.id, [x + loud.dx, y + loud.dy - jump]);
     // A part that bends is drawn bent beside its hidden picture, from where its pivot is now.
-    if (img.ftBend) next = Math.min(next, ftBend.follow(img, transform, x + loud.dx, y + loud.dy - jump, angle, scale, view.scale, now, put));
+    if (img.ftBend) next = Math.min(next, ftBend.follow(img, transform, x + loud.dx, y + loud.dy - jump, angle, scale, view.scale, now, put, view.pins));
   }
   if (view.transforms) {
     ftClip.place(view, view.transforms, view.pictures, put);

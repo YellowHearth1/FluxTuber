@@ -49,13 +49,13 @@ The tree and places of the sprites, states as expressions `state-2`, `state-3`â€
 blinking, swaying, trailing and stretching, spinning, rainbow colours, sprite sheets, tints and
 blend modes, clipping, sprites that follow the mouse, the camera, a gamepad's left stick or
 W A S D and the arrows (also the other way round, and with the same delay), sprites that react to thrown things, and appendages such as a tail as
-parts that bend and wag, with the limits on how far a sprite may turn and
+parts that bend and wag (an appendage whose end is fixed to another sprite stays tied to it, like a rope), with the limits on how far a sprite may turn and
 whether the avatar's bounce moves its trailing. The mouths of the
 advanced lip sync come in as mouths for vowels.
 
 FluxTuber tells you when it changes something: quarter turns of a picture, mirroring together
 with children, following the right stick or shoulder buttons, different stretching across and
-down, and appendages fixed to another sprite are drawn more simply. Normal-map light and the
+down, and appendages with a closed loop or a repeated picture are drawn more simply. Normal-map light and the
 shader wiggle are not brought over.
 
 ## What comes along from RahiTuber

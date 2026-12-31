@@ -19,9 +19,11 @@ pub(super) struct Appendage {
     pub width: f64,
     /// The turn of the line at rest, in degrees, on top of the sprite's own.
     pub turn_deg: f64,
-    /// Something Remix does that FluxTuber's bending does not: an anchor to another part, a
-    /// closed loop, a repeated picture or gravity, which is only roughly the same.
+    /// Something Remix does that FluxTuber's bending does not: a closed loop, a repeated
+    /// picture or gravity, which is only roughly the same.
     pub simplified: bool,
+    /// The `sprite_id` of the sprite its far end is tied to (`anchor_id`), if any.
+    pub anchor: Option<i64>,
 }
 
 fn clamp(n: f64, lo: f64, hi: f64) -> f32 {
@@ -84,20 +86,21 @@ pub(super) fn of(st: &Variant, ticks_per_second: f64) -> Appendage {
             f64::from(MAX_BEND_DEG) / 2.0,
         ),
         wag,
+        end_at: None,
     };
-    let anchored = !matches!(st.get("anchor_id"), None | Some(Variant::Nil));
+    let anchor = st.get("anchor_id").and_then(Variant::as_i64);
     let repeated = num("tile", 2.0) == 1.0;
     Appendage {
         bend,
         length: segments.max(1.0) * segment_length,
         width: num("width", 80.0),
         turn_deg: num("appendage_angle", 0.0),
-        simplified: anchored
-            || flag("wiggle_closed_loop")
+        simplified: flag("wiggle_closed_loop")
             || repeated
             || gravity_y != 0.0
             || !(f64::from(*BEND_SEGMENTS.start())..=f64::from(*BEND_SEGMENTS.end()))
                 .contains(&segments),
+        anchor,
     }
 }
 
@@ -164,7 +167,8 @@ mod tests {
         ]);
         let a = of(&st, 60.0);
         assert!(a.bend.is_valid(), "{:?}", a.bend);
-        assert!(a.simplified, "anchored, too many joints and gravity");
+        assert!(a.simplified, "too many joints and gravity");
+        assert_eq!(a.anchor, Some(7), "tied to another sprite");
         assert_eq!(a.bend.segments, 16);
         assert_eq!(a.bend.gravity, 1.0);
         // 0.02 a frame at 60 frames a second goes round in about 5.2 seconds.

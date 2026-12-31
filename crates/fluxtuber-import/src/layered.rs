@@ -32,6 +32,7 @@ const TAIL: Bend = Bend {
         deg: 8.0,
         period_ms: 2_000,
     }),
+    end_at: None,
 };
 /// Whether a group's `opacity` attribute (out of `full`) makes it see-through: FluxTuber
 /// draws groups fully, so the importer warns.

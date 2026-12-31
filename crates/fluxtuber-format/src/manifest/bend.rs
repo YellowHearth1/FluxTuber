@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 /// How a part bends.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Bend {
     /// How many pieces the picture is cut into, from the pivot to the far side.
     #[serde(default = "segments")]
@@ -31,6 +31,11 @@ pub struct Bend {
     /// Swinging from side to side on its own, like a wagging tail.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wag: Option<Wag>,
+    /// The id of another part its far end is tied to, like a rope between two parts: the far
+    /// end follows that part's pivot, and the part stretches when it is pulled farther than it
+    /// is long. Older readers ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_at: Option<String>,
 }
 
 /// A wag: the part's root swings `deg` degrees either way, once every `period_ms`.
@@ -81,6 +86,7 @@ impl Default for Bend {
             max_deg: max_deg(),
             curl_deg: 0.0,
             wag: None,
+            end_at: None,
         }
     }
 }

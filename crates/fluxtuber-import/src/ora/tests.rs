@@ -230,7 +230,9 @@ fn a_tail_drawn_on_its_own_layer_bends_from_the_side_of_the_body() {
     let tail = by("Хвіст");
     assert!(tail.wobble.is_none(), "it bends, not sways");
     assert!(
-        tail.bend.is_some_and(|b| b.is_valid() && b.wag.is_some()),
+        tail.bend
+            .as_ref()
+            .is_some_and(|b| b.is_valid() && b.wag.is_some()),
         "and wags softly"
     );
     // Its left edge is nearest the middle of the canvas: the root, half way down.

@@ -52,6 +52,9 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   limits, `trackingSmooth`) come along as a part's look; turning with the stick up and down,
   growing with it, the right stick and the cross buttons are left out. A layer that moves with
   another one hides with it as in RahiTuber (`hideWithParent`, on unless set).
+- PNGTuber Remix appendages whose end is fixed to another sprite (`anchor_id`) come along tied
+  to that part (`bend.end_at`, 2026-12-31), in OBS; the window's preview draws them free. Checked
+  only on a made-up file and in node, not on a real Remix avatar or in a browser.
 - The overlay, the control page and the web editor were driven in headless Chromium 124
   (`tools/browser/pages_check.js`, `tools/editor/browser_check.js`), last on 2026-12-21.
   `tools/browser/moods_check.js` switches every expression and toggle through the local API

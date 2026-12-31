@@ -16,7 +16,7 @@ pub(super) fn bend<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
     let toggle = checkbox(part.bend.is_some())
         .label(t!("arrange-bend"))
         .on_toggle(|on| msg(ArrangeMsg::Bend(on)));
-    let Some(b) = part.bend else {
+    let Some(b) = part.bend.clone() else {
         return toggle.into();
     };
     let release = msg(ArrangeMsg::SlideEnd);

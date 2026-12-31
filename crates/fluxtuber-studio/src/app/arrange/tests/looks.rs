@@ -343,7 +343,7 @@ fn a_part_can_bend_and_wag() {
     let mut a = opened();
     a.chosen = Some("body".into());
     edit(&mut a, ArrangeMsg::Bend(true));
-    let bend = |a: &Arrange| a.chosen_part().expect("body").bend.expect("bends");
+    let bend = |a: &Arrange| a.chosen_part().expect("body").bend.clone().expect("bends");
     assert_eq!(bend(&a), fluxtuber_format::manifest::Bend::default());
     edit(&mut a, ArrangeMsg::BendSet(BendKnob::WagMs, 500.0));
     assert_eq!(bend(&a).wag, None, "no wag yet, so no wag speed");

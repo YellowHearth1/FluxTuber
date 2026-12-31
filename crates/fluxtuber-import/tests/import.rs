@@ -115,7 +115,7 @@ fn a_remix_appendage_becomes_a_part_that_bends() {
     assert_eq!(tail.rotation_deg, 30.0, "appendage_angle turns the line");
     // 4 joints of 30 lay the 100 wide picture over 120, and 24 wide over its 20.
     assert_eq!(tail.scale, 1.2);
-    let bend = tail.bend.expect("bends");
+    let bend = tail.bend.clone().expect("bends");
     assert_eq!(
         (bend.segments, bend.stiffness, bend.damping),
         (4, 15.0, 0.5)
@@ -132,6 +132,11 @@ fn a_remix_appendage_becomes_a_part_that_bends() {
     );
     let body = parts.iter().find(|p| p.name == "Body").expect("body");
     assert!(body.bend.is_none());
+    assert_eq!(
+        bend.end_at.as_deref(),
+        Some(body.id.as_str()),
+        "tied to the body"
+    );
 }
 
 #[test]

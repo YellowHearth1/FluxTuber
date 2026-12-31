@@ -212,12 +212,13 @@ def remix_file():
 
 def remix_tail_file():
     """A body with a tail as Remix draws an appendage (`WiggleApp`): a 100 × 20 picture laid
-    along 4 joints of 30, 24 wide, turned 30° by `appendage_angle`, wagging."""
+    along 4 joints of 30, 24 wide, turned 30° by `appendage_angle`, wagging, its far end tied to
+    the body (`anchor_id`)."""
     tail_state = remix_state(
         position=Vec2((10.0, 5.0)), offset=Vec2((2.0, 0.0)), rotation=0.0,
         wiggle_segm=4, segm_length=30.0, width=24.0, wiggle_curve=0.1, wiggle_stiff=15.0,
         wiggle_max_angle=0.5, wiggle_gravity=Vec2((0.0, 0.0)), damping=5, auto_wag=True,
-        wag_speed=0.5, wag_freq=2.0, tile=2, appendage_angle=30.0, anchor_id=None,
+        wag_speed=0.5, wag_freq=2.0, tile=2, appendage_angle=30.0, anchor_id=2001.0,
         wiggle_closed_loop=False)
     sprites = [
         {"states": [remix_state()], "sprite_name": "Body", "sprite_id": 2001.0, "parent_id": 0.0,

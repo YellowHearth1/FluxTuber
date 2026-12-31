@@ -75,7 +75,7 @@ pub(super) fn validate_rig(rig: &Rig) -> Result<()> {
         {
             return bad(format!("part {:?} has a broken spin", part.id));
         }
-        if part.bend.is_some_and(|b| !b.is_valid()) {
+        if part.bend.as_ref().is_some_and(|b| !b.is_valid()) {
             return bad(format!("part {:?} has a broken bend", part.id));
         }
         if part
@@ -99,6 +99,17 @@ pub(super) fn validate_rig(rig: &Rig) -> Result<()> {
                 && BREATH_MS.contains(&b.period_ms))
         {
             return bad(format!("part {:?} has a broken breath", part.id));
+        }
+    }
+    // A bending part's far end can be tied only to another part that exists.
+    for part in &rig.parts {
+        if let Some(end) = part.bend.as_ref().and_then(|b| b.end_at.as_deref())
+            && (end == part.id || !by_id.contains_key(end))
+        {
+            return bad(format!(
+                "part {:?} is tied to unknown part {end:?}",
+                part.id
+            ));
         }
     }
     // Every parent must exist and the parent links must not loop. Walking up at most

@@ -82,4 +82,23 @@ assert.ok(low < 0 && high > 20, `swings both ways: ${low} to ${high}`);
 const curled = ftBend.rest(tail, { curl_deg: 10 });
 close(curled.angles[4] - curled.angles[0], (40 * Math.PI) / 180, "curl adds up");
 
+// A far end tied to another part: the tip sits on the target, every joint keeps its length, and
+// a target farther than the part is long stretches it straight.
+{
+  const shape = ftBend.layout(20, 100, 10, 0, 5);
+  const chain = ftBend.rest(shape, {});
+  const near = ftBend.pin(chain, shape, [60, 50]);
+  close(near.joints[5][0], 60, "tip x", 0.5);
+  close(near.joints[5][1], 50, "tip y", 0.5);
+  close(near.joints[0][0], 10, "root stays", 1e-9);
+  for (let i = 0; i < 5; i++) {
+    const [a, b] = [near.joints[i], near.joints[i + 1]];
+    close(Math.hypot(b[0] - a[0], b[1] - a[1]), 20, `joint ${i} keeps its length`, 0.01);
+  }
+  const far = ftBend.pin(chain, shape, [10, 300]);
+  close(far.joints[5][1], 300, "stretched to the target");
+  close(far.joints[2][1], 120, "evenly");
+  assert.strictEqual(far.angles.length, 5);
+}
+
 console.log("bending parts: all checks passed");

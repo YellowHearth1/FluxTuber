@@ -119,6 +119,39 @@ const ftBend = (() => {
     return { joints, angles, speeds, still };
   }
 
+  // Holds the far end of the chain at `target` (in the part's picture pixels), like a rope tied
+  // to another part (`end_at`): the root stays at the pivot and the joints in between keep their
+  // length, sagging as the step left them. When the target is farther than the part is long, the
+  // part stretches straight towards it.
+  function pin(chain, shape, target) {
+    const n = shape.segments;
+    const seg = shape.length / n;
+    const root = [shape.pivotX, shape.pivotY];
+    const dx = target[0] - root[0], dy = target[1] - root[1];
+    const dist = Math.hypot(dx, dy);
+    let joints = chain.joints.map(([x, y]) => [x, y]);
+    if (dist >= shape.length || dist < 1e-6) {
+      const ux = dist ? dx / dist : Math.cos(shape.angle), uy = dist ? dy / dist : Math.sin(shape.angle);
+      const each = Math.max(dist, shape.length) / n;
+      joints = joints.map((_, i) => [root[0] + ux * each * i, root[1] + uy * each * i]);
+    } else {
+      // Back from the target, then forward from the root, a few times over.
+      const toward = (from, to) => {
+        const len = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+        return [from[0] + ((to[0] - from[0]) * seg) / len, from[1] + ((to[1] - from[1]) * seg) / len];
+      };
+      for (let pass = 0; pass < 8; pass++) {
+        joints[n] = [target[0], target[1]];
+        for (let i = n - 1; i >= 0; i--) joints[i] = toward(joints[i + 1], joints[i]);
+        joints[0] = root;
+        for (let i = 1; i <= n; i++) joints[i] = toward(joints[i - 1], joints[i]);
+      }
+    }
+    const angles = joints.slice(1).map(([x, y], i) => Math.atan2(y - joints[i][1], x - joints[i][0]));
+    // The joints were moved by hand, so their swing slows down rather than fighting the rope.
+    return { joints, angles, speeds: chain.speeds.map((s) => s * 0.5), still: chain.still };
+  }
+
   // The triangles to draw, each as three source points in the picture and three target points
   // in the same pixels: the piece behind the pivot stays as drawn, and each segment is a strip
   // whose ends turn with the joints on either side.
@@ -181,8 +214,9 @@ const ftBend = (() => {
 
   // One frame for a bent part: `transform` is the picture's own CSS transform, `x`, `y`,
   // `angle` (degrees) and `scale` where its pivot is on the avatar's canvas, and `zoom` how big
-  // a canvas pixel is on screen. Returns when it next needs a frame.
-  function follow(img, transform, x, y, angle, scale, zoom, now, put) {
+  // a canvas pixel is on screen. `pins` maps part ids to where their pivots are on the canvas,
+  // for a part whose far end is tied to another (`end_at`). Returns when it next needs a frame.
+  function follow(img, transform, x, y, angle, scale, zoom, now, put, pins) {
     const bent = img.ftBend;
     const { canvas, part } = bent;
     mirror(img, put);
@@ -212,6 +246,16 @@ const ftBend = (() => {
       const moved = i === 0 && bent.from ? toPart(bent.from) : null;
       bent.chain = step(bent.chain, shape, b, moved, Math.PI / 2 - rad, (now - gap + (i + 1) * (gap / steps)) / 1000, gap / steps);
     }
+    // A far end tied to another part goes where that part's pivot is now.
+    const tied = b.end_at && pins ? pins.get(b.end_at) : null;
+    let pulled = false;
+    if (tied) {
+      const dx = (tied[0] - here.x) / here.scale, dy = (tied[1] - here.y) / here.scale;
+      const target = [shape.pivotX + dx * Math.cos(-here.rad) - dy * Math.sin(-here.rad), shape.pivotY + dx * Math.sin(-here.rad) + dy * Math.cos(-here.rad)];
+      bent.chain = pin(bent.chain, shape, target);
+      pulled = !bent.tiedTo || Math.hypot(tied[0] - bent.tiedTo[0], tied[1] - bent.tiedTo[1]) > 0.1;
+      bent.tiedTo = [tied[0], tied[1]];
+    }
     bent.last = now;
     bent.from = here;
     draw(img, bent, zoom * (scale || 1));
@@ -219,7 +263,7 @@ const ftBend = (() => {
     put(canvas, "transform", `translate(${shape.box.x}px, ${shape.box.y}px) ${transform}`);
     // A swinging tail looks as smooth at about 30 frames a second and costs half as much, like a
     // sway; while the avatar itself jumps or shakes, the overlay draws every frame anyway.
-    return bent.chain.still ? Infinity : now + FRAME_MS;
+    return bent.chain.still && !pulled ? Infinity : now + FRAME_MS;
   }
 
   function draw(img, bent, zoom) {
@@ -277,7 +321,7 @@ const ftBend = (() => {
     else ctx.rect(0, py, w, h - py);
   }
 
-  return { attach, follow, mirror, layout, rest, step, pieces, affine, DEFAULTS };
+  return { attach, follow, mirror, layout, rest, step, pin, pieces, affine, DEFAULTS };
 })();
 
 if (typeof module !== "undefined") module.exports = ftBend;

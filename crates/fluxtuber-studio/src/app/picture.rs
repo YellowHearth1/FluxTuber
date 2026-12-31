@@ -134,7 +134,7 @@ impl Picture {
     /// preview, at its step of its wag. The bend is worked out on the picture as drawn and then
     /// mirrored, as the overlay mirrors the bent canvas.
     pub fn drawn_bent(&self, at: &Placed) -> Option<Bent> {
-        let bend = at.bend?;
+        let bend = at.bend.clone()?;
         // "Down" in the picture's own pixels, as bend.js takes it from the part's angle.
         let down_deg = (90.0 - at.angle_deg).round() as i32;
         let key = (

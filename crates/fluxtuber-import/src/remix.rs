@@ -90,6 +90,8 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
         first_index: HashMap::new(),
         shown_in: Vec::new(),
         moved_in: Vec::new(),
+        part_of_sprite: HashMap::new(),
+        tied: Vec::new(),
     };
     for (index, sprite) in sprites.iter().enumerate() {
         builder.first_index.entry(sprite.id).or_insert(index);
@@ -105,6 +107,7 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
         }
     }
     let expressions = state_expressions(&builder.shown_in, &builder.moved_in);
+    builder.tie_appendages();
     let (drafts, images) = (builder.drafts, builder.images);
     let effects = effects::read(&root);
     let mut archive = finish(name, drafts, images, effects)?;
@@ -133,6 +136,9 @@ struct Builder<'s, 'w> {
     shown_in: Vec<(String, Vec<bool>)>,
     /// How far each part's later states move it, for parts that some state moves.
     moved_in: Vec<(String, Vec<fluxtuber_format::expression::Nudge>)>,
+    /// The first part made from each `sprite_id`, and appendages tied to a sprite by id.
+    part_of_sprite: HashMap<i64, String>,
+    tied: Vec<(String, i64)>,
 }
 
 /// Whether a sprite itself is visible in each of its states.
@@ -159,6 +165,28 @@ struct ParentInfo {
 }
 
 impl Builder<'_, '_> {
+    /// Ties each appendage's far end to the part made from its anchor sprite, once every part
+    /// is made; an anchor to itself or to a sprite that made no part is left out.
+    fn tie_appendages(&mut self) {
+        for (part_id, sprite_id) in std::mem::take(&mut self.tied) {
+            let Some(end) = self
+                .part_of_sprite
+                .get(&sprite_id)
+                .filter(|e| **e != part_id)
+            else {
+                continue;
+            };
+            let bend = self
+                .drafts
+                .iter_mut()
+                .find(|d| d.part.id == part_id)
+                .and_then(|d| d.part.bend.as_mut());
+            if let Some(bend) = bend {
+                bend.end_at = Some(end.clone());
+            }
+        }
+    }
+
     /// Adds the sprite at `index` and everything under it, parents first.
     fn add(
         &mut self,
@@ -249,6 +277,10 @@ impl Builder<'_, '_> {
             self.warnings
                 .add(WarningCode::FollowInputIgnored, &sprite.name);
         }
+        self.part_of_sprite.entry(sprite.id).or_insert(id.clone());
+        if let Some(anchor) = appendage.as_ref().and_then(|a| a.anchor) {
+            self.tied.push((id.clone(), anchor));
+        }
         let part = Part {
             id: id.clone(),
             name: sprite.name.chars().take(100).collect(),
@@ -281,7 +313,7 @@ impl Builder<'_, '_> {
             sheet,
             vowel: None,
             hit: hit::of(st),
-            bend: appendage.as_ref().map(|a| a.bend),
+            bend: appendage.as_ref().map(|a| a.bend.clone()),
             look,
             mic: Visibility::Any,
             sound: Visibility::Any,

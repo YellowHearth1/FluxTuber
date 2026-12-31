@@ -343,12 +343,12 @@ fn clip_parent(part: &Part, by_id: &HashMap<&str, &Part>) -> Option<String> {
 /// The bend the window draws: as the overlay, none for a sprite sheet of several frames.
 fn bend_of(part: &Part) -> Option<Bend> {
     let sheet_of_many = part.sheet.is_some_and(|s| s.columns * s.rows > 1);
-    part.bend.filter(|b| b.is_valid() && !sheet_of_many)
+    part.bend.clone().filter(|b| b.is_valid() && !sheet_of_many)
 }
 
 /// Which of the preview's steps of a wag a wagging part is at; 0 standing still.
 fn wag_step(part: &Part, clock: Option<Clock>) -> u8 {
-    let (Some(wag), Some(c)) = (part.bend.and_then(|b| b.wag), clock) else {
+    let (Some(wag), Some(c)) = (part.bend.as_ref().and_then(|b| b.wag), clock) else {
         return 0;
     };
     let swings = f64::from(c.seconds) * 1000.0 / f64::from(wag.period_ms.max(100));

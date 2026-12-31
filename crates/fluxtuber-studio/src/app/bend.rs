@@ -174,7 +174,7 @@ pub fn settled(shape: &Shape, bend: &Bend, down: f32) -> Chain {
     let calm = Bend {
         damping: 1.0,
         wag: None,
-        ..*bend
+        ..bend.clone()
     };
     let mut chain = rest(shape, &calm);
     let mut t = 0.0;
