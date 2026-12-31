@@ -32,7 +32,8 @@ async function api(method, route, body, type = "application/json") {
 }
 
 // Two grey 40 × 40 squares side by side, the light at the left edge of the canvas. The right
-// square has a normal map whose left half faces left and right half faces the viewer.
+// square has a normal map whose left half faces left and right half faces the viewer. A third
+// square above it faces left all over but is mirrored, so it faces right, away from the light.
 function avatar() {
   const light = { x: 0, y: 100, radius_px: 400, color: "#ffffff", energy: 1 };
   const manifest = {
@@ -41,6 +42,7 @@ function avatar() {
     avatar: { kind: "rig", parts: [
       { id: "plain", image: "images/grey.png", x: 60, y: 100, pivot_x: 20, pivot_y: 20, z: 0 },
       { id: "round", image: "images/grey.png", normal_map: "images/normals.png", x: 140, y: 100, pivot_x: 20, pivot_y: 20, z: 1 },
+      { id: "mirrored", image: "images/grey.png", normal_map: "images/left.png", x: 140, y: 40, pivot_x: 20, pivot_y: 20, z: 2, flip_x: true },
     ] },
     expressions: [
       { name: "dark", light_off: true },
@@ -51,6 +53,7 @@ function avatar() {
   return ftZipStored([
     { name: "fluxtuber.json", bytes: new TextEncoder().encode(JSON.stringify(manifest)) },
     { name: "images/grey.png", bytes: paintedPng(40, 40, () => [100, 100, 100, 255]) },
+    { name: "images/left.png", bytes: paintedPng(40, 40, () => [0, 128, 128, 255]) },
     { name: "images/normals.png", bytes: paintedPng(40, 40, (x) => (x < 20 ? [0, 128, 128, 255] : [128, 128, 255, 255])) },
   ]);
 }
@@ -68,20 +71,22 @@ async function main() {
     const made = await api("POST", "/api/avatars", avatar(), "application/x-fluxtuber");
     await api("PUT", `/api/participants/${PERSON}`, { display_name: "Lamp", avatar: made.id, visible: true });
     await page.goto(`${server}/overlay?only=${PERSON}`);
-    await page.waitForFunction(() => document.querySelectorAll("#stage canvas.shade").length === 2);
+    await page.waitForFunction(() => document.querySelectorAll("#stage canvas.shade").length === 3);
     await page.waitForTimeout(500);
     const hidden = await page.$$eval("#stage .avatar img", (is) => is.map((i) => getComputedStyle(i).visibility));
-    assert.deepStrictEqual(hidden, ["hidden", "hidden"], "the pictures themselves are hidden");
+    assert.deepStrictEqual(hidden, ["hidden", "hidden", "hidden"], "the pictures themselves are hidden");
 
     // The plain square is 40 to 80 pixels from the light, inside its full quarter: twice as
     // bright everywhere.
-    const [plainLeft, roundLeft] = await colours(page, 2, 20);
-    const [plainRight, roundRight] = await colours(page, 38, 20);
+    const [plainLeft, roundLeft, mirroredLeft] = await colours(page, 2, 20);
+    const [plainRight, roundRight, mirroredRight] = await colours(page, 38, 20);
     assert.deepStrictEqual(plainLeft, [200, 200, 200], `lit: ${plainLeft}`);
     assert.deepStrictEqual(plainRight, [200, 200, 200], `lit: ${plainRight}`);
     // The square with a normal map is lit only on its half that faces the light.
     assert.ok(roundLeft[0] > 180, `the half facing the light: ${roundLeft}`);
     assert.deepStrictEqual(roundRight, [100, 100, 100], `the flat half: ${roundRight}`);
+    // Mirrored, the square that faces left in its normal map faces away from the light.
+    assert.deepStrictEqual([mirroredLeft, mirroredRight], [[100, 100, 100], [100, 100, 100]], "a mirrored part faces the other way");
 
     await api("PUT", `/api/people/${PERSON}/expression`, { expression: "dark" });
     await page.waitForTimeout(400);

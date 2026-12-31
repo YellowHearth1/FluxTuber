@@ -245,6 +245,8 @@ pub(super) struct Pictures<'a> {
     pub(super) vision: crate::app::Vision,
     /// The avatar's outline: how thick in canvas pixels, and its colour.
     pub(super) outline: Option<(f32, [u8; 3])>,
+    /// The light shining on the avatar now, if any.
+    pub(super) light: Option<fluxtuber_format::manifest::Light>,
 }
 
 impl canvas::Program<Message> for Pictures<'_> {
@@ -294,7 +296,19 @@ impl canvas::Program<Message> for Pictures<'_> {
                             (0.0, 0.0, picture.width, picture.height),
                         ),
                         (None, None) => (
-                            picture.drawn_tinted(placed.flip_x, placed.flip_y, placed.tint),
+                            match &self.light {
+                                Some(light) => picture.drawn_lit(
+                                    placed,
+                                    placed
+                                        .normal_map
+                                        .as_ref()
+                                        .and_then(|n| self.pictures.get(n)),
+                                    light,
+                                ),
+                                None => {
+                                    picture.drawn_tinted(placed.flip_x, placed.flip_y, placed.tint)
+                                }
+                            },
                             (0.0, 0.0, picture.width, picture.height),
                         ),
                     };
@@ -453,6 +467,7 @@ pub fn view<'a>(points: &'a Points, app: &'a App) -> Element<'a, Message> {
             .is_some_and(|m| m.effects.pixel_art),
         vision: crate::app::Vision::Usual,
         outline: None,
+        light: None,
     })
     .width(Length::Fill)
     .height(Length::Fixed(CANVAS_HEIGHT));

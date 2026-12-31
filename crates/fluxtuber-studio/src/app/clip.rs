@@ -198,6 +198,7 @@ mod tests {
             clip_parent: None,
             bend: None,
             wag_step: 0,
+            normal_map: None,
         }
     }
 

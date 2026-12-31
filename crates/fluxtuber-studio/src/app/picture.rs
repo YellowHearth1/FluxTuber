@@ -3,6 +3,7 @@
 
 use std::sync::{Arc, Mutex, OnceLock};
 
+use fluxtuber_format::manifest::Light;
 use fluxtuber_format::{AvatarBody, Manifest, Sheet};
 use iced::widget::image::Handle;
 use image::DynamicImage;
@@ -33,6 +34,8 @@ pub struct Picture {
     clipped: Arc<Mutex<super::clip::Made>>,
     /// Bent copies, made the first time a part bends that way.
     bent: Arc<Mutex<Vec<(BentKey, Bent)>>>,
+    /// Lit copies, made the first time a part is lit that way.
+    lit: Arc<Mutex<Vec<(LitKey, Handle)>>>,
     /// The sprite sheet the picture was decoded as one frame of, if any.
     pub sheet: Option<Sheet>,
     /// Width and height of the whole file, before a sheet's frame was cut out.
@@ -45,6 +48,17 @@ type Tinted = (bool, bool, [u8; 3]);
 /// Which bent copy: mirroring, tint, pivot, the bend's numbers, which way is down (in whole
 /// degrees) and the step of the wag.
 type BentKey = (bool, bool, Option<[u8; 3]>, [u32; 2], String, i32, u8);
+
+/// Which lit copy: mirroring, tint, the light, where its middle is in the picture's own
+/// pixels (in steps of a few pixels) and the scale (in hundredths).
+type LitKey = (bool, bool, Option<[u8; 3]>, String, [i32; 2], i32);
+
+/// Lit copies kept per picture.
+const LIT_KEPT: usize = 4;
+
+/// How far, in the picture's own pixels, the light's middle moves before a part is lit again,
+/// as the overlay waits for a part to move well away.
+const LIT_STEP_PX: f32 = 8.0;
 
 /// Bent copies kept per picture: a whole wag, and a few more for parts turned another way.
 const BENT_KEPT: usize = super::bend::WAG_STEPS as usize + 4;
@@ -128,6 +142,68 @@ impl Picture {
             return own;
         };
         made.get_or_make(key, || super::clip::clipped(&own, under, &map))
+    }
+
+    /// The picture of a part lit by `light`, with its normal map if it has one, mirrored and
+    /// tinted as it is drawn. As in the overlay, the light falls on the picture as it is shown:
+    /// a mirrored part is lit on the side that faces the light once mirrored.
+    pub fn drawn_lit(&self, at: &Placed, normals: Option<&Picture>, light: &Light) -> Handle {
+        let Some((pw, ph)) = pixel_size(&self.handle) else {
+            return self.drawn_tinted(at.flip_x, at.flip_y, at.tint);
+        };
+        // Canvas pixels per pixel of the decoded copy.
+        let per_px = self.width / pw as f32;
+        let scale = at.scale.abs().max(0.0001) * per_px;
+        // The light's middle in the shown picture's own units, then in the copy's pixels.
+        let rad = (-at.angle_deg).to_radians();
+        let (dx, dy) = (
+            (light.x - at.x) / at.scale.max(0.0001),
+            (light.y - at.y) / at.scale.max(0.0001),
+        );
+        let mut u = at.pivot_x + dx * rad.cos() - dy * rad.sin();
+        let mut v = at.pivot_y + dx * rad.sin() + dy * rad.cos();
+        if at.flip_x {
+            u = self.width - u;
+        }
+        if at.flip_y {
+            v = self.height - v;
+        }
+        let (u, v) = (u / per_px, v / (self.height / ph as f32));
+        let key = (
+            at.flip_x,
+            at.flip_y,
+            at.tint,
+            format!("{light:?}"),
+            [
+                (u / LIT_STEP_PX).round() as i32,
+                (v / LIT_STEP_PX).round() as i32,
+            ],
+            (scale * 100.0).round() as i32,
+        );
+        let Ok(mut made) = self.lit.lock() else {
+            return self.drawn_tinted(at.flip_x, at.flip_y, at.tint);
+        };
+        if let Some(i) = made.iter().position(|(k, _)| *k == key) {
+            let found = made.remove(i);
+            let copy = found.1.clone();
+            made.push(found);
+            return copy;
+        }
+        let snapped = (
+            (u / LIT_STEP_PX).round() * LIT_STEP_PX,
+            (v / LIT_STEP_PX).round() * LIT_STEP_PX,
+        );
+        let normal_px = normals.map(|n| &n.handle);
+        let mut copy = super::light::lit(&self.handle, normal_px, light, snapped, scale);
+        if let Some(rgb) = at.tint.filter(|&c| c != [255, 255, 255]) {
+            copy = tinted(&copy, rgb);
+        }
+        let copy = mirror(&copy, at.flip_x, at.flip_y);
+        if made.len() >= LIT_KEPT {
+            made.remove(0);
+        }
+        made.push((key, copy.clone()));
+        copy
     }
 
     /// The picture of a part that bends (`bend`), bent the way it rests or, in the live
@@ -292,6 +368,7 @@ fn prepare(frame: DynamicImage, whole: (u32, u32), sheet: Option<Sheet>) -> Pict
         tinted: Default::default(),
         clipped: Default::default(),
         bent: Default::default(),
+        lit: Default::default(),
         sheet,
         whole,
     }
@@ -453,6 +530,7 @@ mod tests {
             },
             mirrored: Default::default(),
             tinted: Default::default(),
+            lit: Default::default(),
             clipped: Default::default(),
             bent: Default::default(),
             sheet: None,

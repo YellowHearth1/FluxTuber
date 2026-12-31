@@ -479,6 +479,7 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
         colors: c,
         pixel_art: a.fx.pixel_art,
         vision: a.vision,
+        light: a.light_now(),
         outline: a.fx.outline.as_ref().and_then(|o| {
             let hex = o.color.strip_prefix('#')?;
             let byte = |i: usize| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok();

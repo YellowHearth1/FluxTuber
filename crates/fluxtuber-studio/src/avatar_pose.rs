@@ -44,6 +44,8 @@ pub struct Placed {
     /// frames, as the overlay bends it; and in the live preview, which step of its wag it is at.
     pub bend: Option<Bend>,
     pub wag_step: u8,
+    /// The normal map's picture path (`normal_map`), for the light.
+    pub normal_map: Option<String>,
 }
 
 /// A moment of the live preview: how far into the sway clock, and how long ago speech started.
@@ -255,6 +257,7 @@ pub fn rest(manifest: &Manifest) -> Vec<Placed> {
             clip_parent: None,
             bend: None,
             wag_step: 0,
+            normal_map: None,
         }],
         AvatarBody::Rig(rig) => pose(&rig.parts, Look::REST),
     }
@@ -327,6 +330,7 @@ pub fn pose_shown(parts: &[Part], look: Look, clock: Option<Clock>, shown: &Show
                 clip_parent: clip_parent(part, &by_id),
                 bend: bend_of(part),
                 wag_step: wag_step(part, clock),
+                normal_map: part.normal_map.clone(),
             })
         })
         .collect()

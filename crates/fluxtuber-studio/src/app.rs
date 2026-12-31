@@ -17,6 +17,7 @@ mod fx_editor;
 mod guide;
 mod import_report;
 mod join;
+mod light;
 mod links;
 mod local_mic;
 mod nav;

@@ -252,6 +252,20 @@ impl Arrange {
         &self.fx
     }
 
+    /// The light shining now: the shown expression's own, none if it turns the light off, or
+    /// else the avatar's, as the overlay picks it.
+    pub fn light_now(&self) -> Option<fluxtuber_format::manifest::Light> {
+        let shown = self
+            .mood
+            .as_deref()
+            .and_then(|name| self.expressions.iter().find(|e| e.name == name));
+        match shown {
+            Some(e) if e.light_off => None,
+            Some(e) if e.light.is_some() => e.light.clone(),
+            _ => self.fx.light.clone(),
+        }
+    }
+
     /// The pictures shown now, bottom first; swaying parts sway while the live preview runs.
     pub fn pose(&self) -> Vec<Placed> {
         let clock = self.preview.then(|| self.clock());

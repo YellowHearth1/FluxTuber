@@ -178,6 +178,10 @@ const ftShade = (() => {
     // The light's middle in the picture's own pixels.
     const dx = (light.x - x) / s, dy = (light.y - y) / s;
     const at = [pivotX + dx * Math.cos(rad) - dy * Math.sin(rad), pivotY + dx * Math.sin(rad) + dy * Math.cos(rad)];
+    // A mirrored part shows its picture the other way round, so the light falls on the other
+    // side of the picture's own pixels, and its normal map faces the other way with it.
+    if (shade.part.flip_x) at[0] = w - at[0];
+    if (shade.part.flip_y) at[1] = h - at[1];
     const key = `${img.src}|${w}x${h}|${shade.normal ? 1 : 0}|${JSON.stringify(light)}`;
     const moved = shade.litAt && (Math.hypot(at[0] - shade.litAt[0], at[1] - shade.litAt[1]) * s > RELIGHT_PX || Math.abs(angle - shade.litAt[2]) > RELIGHT_DEG);
     if (shade.lit && key === shade.litKey && !(moved && now - shade.litTime >= RELIGHT_MS)) return shade.lit;
