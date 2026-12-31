@@ -101,5 +101,18 @@
     return { height, moving: true };
   }
 
-  window.ftBounce = { at, scream, onMood, squish };
+  // The rest of a talking jump (`shift_px`, `turn_deg`, `grow`), in the same share as the
+  // jump's height this frame: a sideways move, and a turn and growth round the middle of the
+  // bottom edge, in the avatar's own pixels.
+  function sway(b, jump, canvas) {
+    const share = b && b.height_px > 0 ? Math.min(Math.max(jump / b.height_px, 0), 1) : 0;
+    const turn = share * ((b && b.turn_deg) || 0);
+    const grow = 1 + share * ((b && b.grow) || 0);
+    const dx = share * ((b && b.shift_px) || 0);
+    if (turn === 0 && grow === 1) return { dx, turn: "" };
+    const w = canvas.width, h = canvas.height;
+    return { dx, turn: ` translate(${w / 2}px, ${h}px) rotate(${turn}deg) scale(${grow}) translate(${-w / 2}px, ${-h}px)` };
+  }
+
+  window.ftBounce = { at, scream, onMood, squish, sway };
 })();

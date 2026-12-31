@@ -61,7 +61,8 @@ shader wiggle are not brought over.
 ## What comes along from RahiTuber
 
 Layers with their pictures and places, states (a state that only puts on hidden layers becomes a
-toggle, any other an expression), talking and blinking, the three kinds of bounce, layers that
+toggle, any other an expression), talking and blinking, the three kinds of bounce (with
+the sideways move, turn and growth of the first bouncing layer), layers that
 follow another layer late or on a spring, breathing, looking, animations, steady turning, the blend modes Add and Multiply (other blend
 modes are drawn normally, and FluxTuber says so), and mouths for sounds
 as mouths for vowels (open "a", wide "e", teeth "i", narrow "u").

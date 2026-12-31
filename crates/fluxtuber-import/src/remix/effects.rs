@@ -32,6 +32,9 @@ pub(super) fn read(root: &Variant) -> Effects {
             height_px: round2((energy * energy / (2.0 * gravity)).min(MAX_IMPORTED_JUMP_PX)) as f32,
             duration_ms: (2000.0 * energy / gravity).clamp(100.0, MAX_IMPORTED_JUMP_MS) as u32,
             kind: BounceKind::Start,
+            shift_px: 0.0,
+            turn_deg: 0.0,
+            grow: 0.0,
         })
     });
     let darken = settings

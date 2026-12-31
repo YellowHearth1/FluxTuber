@@ -46,6 +46,9 @@ impl Default for Effects {
                 height_px: 12.0,
                 duration_ms: 250,
                 kind: BounceKind::Start,
+                shift_px: 0.0,
+                turn_deg: 0.0,
+                grow: 0.0,
             }),
             brighten_on_talk: None,
             dim_when_silent: Some(0.6),
@@ -85,6 +88,22 @@ pub struct Bounce {
     /// When the avatar jumps. Not written when it is the default, one jump at speech start.
     #[serde(default, skip_serializing_if = "BounceKind::is_start")]
     pub kind: BounceKind,
+    /// How far the avatar also moves sideways at the top of the jump, in canvas pixels;
+    /// negative moves it left. Older readers ignore it, as they do the next two.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub shift_px: f32,
+    /// How far it turns at the top of the jump, in degrees (−90 to 90), round the middle of
+    /// its bottom edge.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub turn_deg: f32,
+    /// How much bigger it grows at the top of the jump, as a share of its size (−0.9 to 2);
+    /// negative makes it smaller.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub grow: f32,
+}
+
+fn is_zero(value: &f32) -> bool {
+    *value == 0.0
 }
 
 /// When a [`Bounce`] happens.
@@ -121,7 +140,11 @@ impl Effects {
     pub(super) fn validate(&self) -> Result<()> {
         let bad = |msg: &str| Err(FormatError::InvalidValue(msg.to_owned()));
         if let Some(b) = self.bounce_on_talk
-            && (!(0.0..=1000.0).contains(&b.height_px) || b.duration_ms > 10_000)
+            && (!(0.0..=1000.0).contains(&b.height_px)
+                || b.duration_ms > 10_000
+                || !(-1000.0..=1000.0).contains(&b.shift_px)
+                || !(-90.0..=90.0).contains(&b.turn_deg)
+                || !(-0.9..=2.0).contains(&b.grow))
         {
             return bad("bounce_on_talk is out of range");
         }

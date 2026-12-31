@@ -500,6 +500,14 @@ fn take_effects(layer: Node, effects: &mut Effects) {
             height_px: round2(height) as f32,
             duration_ms: (seconds * 1000.0) as u32,
             kind,
+            // RahiTuber also moves a bouncing layer sideways, turns it and grows it by the same
+            // share of the bounce (`bounceMoveX`, `bounceRotation`, `bounceScaleX/Y`).
+            shift_px: round2(number(layer, "bounceMoveX", 0.0).clamp(-1000.0, 1000.0)) as f32,
+            turn_deg: round2(number(layer, "bounceRotation", 0.0).clamp(-90.0, 90.0)) as f32,
+            grow: round2(
+                ((number(layer, "bounceScaleX", 0.0) + number(layer, "bounceScaleY", 0.0)) / 2.0)
+                    .clamp(-0.9, 2.0),
+            ) as f32,
         });
     }
     if effects.blink.is_none() && flag(layer, "useBlink", false) {
@@ -511,5 +519,26 @@ fn take_effects(layer: Node, effects: &mut Effects) {
             interval_ms: every as u32,
             duration_ms: lasts as u32,
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bounce_also_moves_turns_and_grows_the_avatar() {
+        let xml = r#"<layer bounceType="2" bounceHeight="60" bounceTime="0.5"
+            bounceMoveX="-12" bounceRotation="7.5" bounceScaleX="0.1" bounceScaleY="0.3"/>"#;
+        let doc = Document::parse(xml).expect("xml");
+        let mut effects = Effects {
+            bounce_on_talk: None,
+            ..Effects::default()
+        };
+        take_effects(doc.root_element(), &mut effects);
+        let b = effects.bounce_on_talk.expect("a bounce");
+        assert_eq!((b.height_px, b.duration_ms), (60.0, 500));
+        assert_eq!((b.shift_px, b.turn_deg, b.grow), (-12.0, 7.5, 0.2));
+        assert_eq!(b.kind, BounceKind::Rhythm);
     }
 }

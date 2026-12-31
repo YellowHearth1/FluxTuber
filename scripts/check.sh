@@ -41,6 +41,7 @@ if command -v node >/dev/null 2>&1; then
     node tools/overlay/sheets_check.js crates/fluxtuber-server/assets
     node tools/overlay/rainbow_check.js crates/fluxtuber-server/assets
     node tools/overlay/drag_check.js crates/fluxtuber-server/assets
+    node tools/overlay/bounce_check.js crates/fluxtuber-server/assets
     node tools/overlay/bend_check.js crates/fluxtuber-server/assets
     node tools/overlay/mouths_check.js crates/fluxtuber-server/assets
     node tools/overlay/vowel_ear_check.js crates/fluxtuber-server/assets

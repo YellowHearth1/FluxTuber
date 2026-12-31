@@ -149,7 +149,8 @@ function animate(view, id, now) {
   // A squash keeps the avatar's feet where they are: it is squeezed towards the bottom edge.
   const bottom = squish.height === 1 ? 0 : view.manifest.canvas.height;
   const squash = bottom ? ` translate(0, ${bottom}px) scale(1, ${squish.height}) translate(0, ${-bottom}px)` : "";
-  put(view.canvas, "transform", `translate(${loud.dx * s}px, ${(loud.dy - jump) * s}px) scale(${s})${squash}${ftFace.transform(face, view.manifest.canvas)}`);
+  const sway = ftBounce.sway(fx.bounce_on_talk, talkJump.jump, view.manifest.canvas);
+  put(view.canvas, "transform", `translate(${(loud.dx + sway.dx) * s}px, ${(loud.dy - jump) * s}px) scale(${s})${sway.turn}${squash}${ftFace.transform(face, view.manifest.canvas)}`);
   const brightness = talking ? (fx.brighten_on_talk ?? 1) : (fx.dim_when_silent ?? 1);
   const costume = view.costume;
   const filters = [brightness === 1 ? "" : `brightness(${brightness})`, costume ? costume.filter : ""];

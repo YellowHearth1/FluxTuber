@@ -106,7 +106,7 @@ All optional; a missing `effects` object gives the defaults shown.
 
 | Field | Default | Meaning |
 |---|---|---|
-| `bounce_on_talk` | `{"height_px": 12, "duration_ms": 250}` | Jump while talking. `null` = off. Optional `kind`: `start` (default, not written: one jump when speech starts), `rhythm` (a jump every `duration_ms` while talking) or `loudness` (the avatar rises with the voice, up to `height_px` at full loudness; needs a source that reports loudness, such as the `/mic` page, and jumps once at the start with others). |
+| `bounce_on_talk` | `{"height_px": 12, "duration_ms": 250}` | Jump while talking. `null` = off. Optional `kind`: `start` (default, not written: one jump when speech starts), `rhythm` (a jump every `duration_ms` while talking) or `loudness` (the avatar rises with the voice, up to `height_px` at full loudness; needs a source that reports loudness, such as the `/mic` page, and jumps once at the start with others). Optional `shift_px` (−1000 to 1000), `turn_deg` (−90 to 90) and `grow` (−0.9 to 2), not written when 0: at the top of the jump the avatar also moves that far sideways, turns that far round the middle of its bottom edge and grows by that share, less on the way up and down. |
 | `brighten_on_talk` | `null` | Brightness while talking, 0–4. |
 | `dim_when_silent` | `0.6` | Brightness while silent, 0–4. `null` = off. |
 | `blink` | `{"interval_ms": 4000, "duration_ms": 150}` | Average gap and length of a blink. |

@@ -36,6 +36,9 @@ pub fn bounce(canvas: u32) -> Bounce {
         height_px: scaled(BOUNCE_HEIGHT, canvas),
         duration_ms: BOUNCE_MS,
         kind: BounceKind::Start,
+        shift_px: 0.0,
+        turn_deg: 0.0,
+        grow: 0.0,
     }
 }
 

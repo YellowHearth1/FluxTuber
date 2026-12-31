@@ -103,6 +103,9 @@ fn the_preview_talks_in_bursts_blinks_and_jumps_once_per_burst() {
         height_px: 12.0,
         duration_ms: 250,
         kind: BounceKind::Start,
+        shift_px: 0.0,
+        turn_deg: 0.0,
+        grow: 0.0,
     });
     // The burst from 450 ms rises and falls within 250 ms, then stays down while talking.
     assert!(talking_at(450) && !talking_at(400));
@@ -181,6 +184,9 @@ fn rhythm_jumps_again_and_loudness_stays_up_while_talking() {
         height_px: 10.0,
         duration_ms: 100,
         kind: BounceKind::Rhythm,
+        shift_px: 0.0,
+        turn_deg: 0.0,
+        grow: 0.0,
     });
     // The burst from 450 ms lasts 300 ms: a jump peaks at 500, 600 and 700 ms.
     for peak in [500, 600, 700] {
@@ -191,6 +197,9 @@ fn rhythm_jumps_again_and_loudness_stays_up_while_talking() {
         height_px: 10.0,
         duration_ms: 100,
         kind: BounceKind::Loudness,
+        shift_px: 0.0,
+        turn_deg: 0.0,
+        grow: 0.0,
     });
     for ms in (450..750).step_by(10) {
         let lift = lift_at(ms, loud);
