@@ -194,6 +194,8 @@ impl Layered {
             look: None,
             twist: None,
             normal_map: None,
+            clip_invert: false,
+            clip_to: Vec::new(),
         };
         LayerRole::guess(&name).apply(&mut part);
         part.vowel = fluxtuber_format::builder::guess_vowel(&name);

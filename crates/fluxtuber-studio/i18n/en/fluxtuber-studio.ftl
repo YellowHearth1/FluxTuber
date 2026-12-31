@@ -955,6 +955,7 @@ import-warn-extra-mouth-shapes-ignored = Some mouth shapes for separate sounds w
 import-warn-picture-not-png = Pictures that are not PNG were left out
 import-warn-hidden-layers-skipped = Hidden layers of the drawing were left out
 import-warn-opacity-ignored = See-through groups were not brought over; the groups are shown fully (layer opacity was kept)
+import-warn-clip-simplified = Some layers clipped to a folder or to several layers are clipped to one of their pictures at a time
 import-warn-normal-map-ignored = Some normal maps were left out because their size did not match the picture; light falls evenly on those parts
 import-warn-blend-mode-ignored = Some blend modes were not brought over; those layers are laid normally (multiply, screen, add and overlay were kept)
 arrange-hint-layers = The top layer is drawn over the others. Drag a layer onto another one to put it there.

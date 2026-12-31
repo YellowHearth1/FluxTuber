@@ -97,7 +97,7 @@ function buildView(participant, manifest) {
         if (img.ftOpacity < 1) img.style.opacity = String(img.ftOpacity);
         img.ftPart = part;
         view.pictures.set(part.id, img);
-        if (ftClip.attach(canvas, img, part, byId.get(part.parent))) view.transforms = new Map();
+        if (ftClip.attach(canvas, img, part, byId.get(part.parent), byId)) view.transforms = new Map();
         else {
           canvas.append(img);
           ftBend.attach(img, part, wake);

@@ -26,6 +26,7 @@ use crate::rig::{Draft, StoredPicture, finish, round2};
 
 mod anim;
 mod breath;
+mod clip;
 mod look;
 mod motion;
 mod paint;
@@ -354,6 +355,8 @@ pub fn import(
                 scream,
                 twist: None,
                 normal_map: None,
+                clip_invert: false,
+                clip_to: Vec::new(),
             };
             drafts.push(Draft {
                 part,
@@ -365,6 +368,9 @@ pub fn import(
             parts_of.entry(view.id.to_owned()).or_default().extend(made);
         }
         take_effects(*layer, &mut effects);
+    }
+    for name in clip::apply(&layers, &parts_of, &mut drafts) {
+        warnings.add(WarningCode::ClipSimplified, &name);
     }
     let mut archive = finish(name, drafts, store.images, effects)?;
     let (expressions, toggles) = states::to_moods(&changes, &parts_of, &mut warnings);

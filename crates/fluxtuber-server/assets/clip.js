@@ -1,17 +1,20 @@
-// Parts drawn only where their parent's picture is (`clip`), like a clipping mask in a drawing
-// program. The clipped picture goes into a box that carries the parent's picture as a mask and
-// moves exactly as the parent's picture does; inside it, the part is placed relative to the
-// parent. Loaded before overlay.js.
+// Parts drawn only where their parent's picture is (`clip`), or where one of the other parts in
+// `clip_to` is drawn, like a clipping mask in a drawing program; with `clip_invert` only where
+// that picture is not. The clipped picture goes into a box that carries the mask's picture and
+// moves exactly as that picture does; inside it, the part is placed relative to it. An inside-out
+// mask is a box far larger than the picture, masked everywhere but where the picture is.
+// Loaded before overlay.js.
 "use strict";
 
 const ftClip = (() => {
   // Puts a clipped part's picture into its own masked box on the avatar's canvas. Returns false
   // when the part can not be clipped (no parent picture, or a sprite sheet that shows one frame
   // of a bigger picture), so the caller draws it whole.
-  function attach(canvas, img, part, parent) {
-    if (!part.clip || !parent || !parent.image || (parent.sheet && parent.sheet.columns * parent.sheet.rows > 1)) {
-      return false;
-    }
+  function attach(canvas, img, part, parent, byId) {
+    const usable = (m) => m && m.image && m.id !== part.id && !(m.sheet && m.sheet.columns * m.sheet.rows > 1);
+    const wanted = part.clip_to && part.clip_to.length ? part.clip_to.map((id) => byId && byId.get(id)) : part.clip ? [parent] : [];
+    const masks = wanted.filter(usable).map((m) => m.id);
+    if (!masks.length) return false;
     const box = document.createElement("div");
     box.className = "clip";
     // The mask is painted inside the box only, so the box takes the parent picture's size.
@@ -21,7 +24,7 @@ const ftClip = (() => {
     box.append(img);
     // Inside the box the part is placed by a whole matrix, so it turns about the box's corner.
     img.style.transformOrigin = "0 0";
-    img.ftClip = { box, parent: parent.id };
+    img.ftClip = { box, masks, invert: part.clip_invert === true };
     return true;
   }
 
@@ -34,27 +37,49 @@ const ftClip = (() => {
   // Moves every clipped part's box with its parent's picture and places the part inside it.
   // `transforms` holds each part's transform for this frame by part id, `pictures` each part's
   // picture by id, and `put(el, prop, value)` writes a style only when it changes.
+  // `room` is how far an inside-out mask reaches past its picture on every side, in its pixels.
   function place(view, transforms, pictures, put) {
+    const canvas = (view.manifest && view.manifest.canvas) || { width: 1000, height: 1000 };
+    const room = 2 * Math.max(canvas.width, canvas.height);
     for (const { part, img } of view.parts) {
       if (!img || !img.ftClip) continue;
-      const parentImg = pictures.get(img.ftClip.parent);
-      const parentPart = parentImg && parentImg.ftPart;
-      const shown = parentImg && parentImg.style.display !== "none" && parentImg.naturalWidth > 0;
-      put(img.ftClip.box, "display", shown ? "block" : "none");
-      if (!shown || !transforms.has(part.id) || !transforms.has(parentPart.id)) continue;
-      const parentMatrix = matrixOf(transforms.get(parentPart.id), parentPart.pivot_x || 0, parentPart.pivot_y || 0);
+      const { box, masks, invert } = img.ftClip;
+      // The first mask part that shows now.
+      const maskImg = masks.map((id) => pictures.get(id)).find((m) => m && m.style.display !== "none" && m.naturalWidth > 0 && transforms.has(m.ftPart.id));
+      if (!transforms.has(part.id)) continue;
       const own = matrixOf(transforms.get(part.id), part.pivot_x || 0, part.pivot_y || 0);
-      const box = img.ftClip.box;
-      put(box, "transform", parentMatrix.toString());
-      put(img, "transform", parentMatrix.inverse().multiply(own).toString());
-      const mask = `url("${parentImg.currentSrc || parentImg.src}")`;
+      if (!maskImg) {
+        // Nothing to clip to: an ordinary clip shows nothing, an inside-out one the whole part.
+        put(box, "display", invert ? "block" : "none");
+        if (invert) {
+          put(box, "transform", "none");
+          put(img, "transform", own.toString());
+          for (const prop of ["maskImage", "webkitMaskImage"]) put(box, prop, "none");
+        }
+        continue;
+      }
+      put(box, "display", "block");
+      const maskPart = maskImg.ftPart;
+      const maskMatrix = matrixOf(transforms.get(maskPart.id), maskPart.pivot_x || 0, maskPart.pivot_y || 0);
+      const w = maskImg.naturalWidth, h = maskImg.naturalHeight;
+      const pad = invert ? room : 0;
+      const boxMatrix = maskMatrix.translate(-pad, -pad);
+      put(box, "transform", boxMatrix.toString());
+      put(img, "transform", boxMatrix.inverse().multiply(own).toString());
+      const url = `url("${maskImg.currentSrc || maskImg.src}")`;
+      const mask = invert ? `${url}, linear-gradient(#000, #000)` : url;
       put(box, "maskImage", mask);
       put(box, "webkitMaskImage", mask);
-      const size = `${parentImg.naturalWidth}px ${parentImg.naturalHeight}px`;
+      const size = invert ? `${w}px ${h}px, 100% 100%` : `${w}px ${h}px`;
       put(box, "maskSize", size);
       put(box, "webkitMaskSize", size);
-      put(box, "width", `${parentImg.naturalWidth}px`);
-      put(box, "height", `${parentImg.naturalHeight}px`);
+      const at = invert ? `${pad}px ${pad}px, 0 0` : "0 0";
+      put(box, "maskPosition", at);
+      put(box, "webkitMaskPosition", at);
+      put(box, "maskComposite", invert ? "exclude" : "add");
+      put(box, "webkitMaskComposite", invert ? "xor" : "source-over");
+      put(box, "width", `${w + 2 * pad}px`);
+      put(box, "height", `${h + 2 * pad}px`);
     }
   }
 

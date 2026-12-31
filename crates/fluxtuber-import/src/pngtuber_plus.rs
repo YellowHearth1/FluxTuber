@@ -394,6 +394,8 @@ impl<'s> Builder<'s, '_> {
             look: None,
             twist: None,
             normal_map: None,
+            clip_invert: false,
+            clip_to: Vec::new(),
         };
         if let Some(key) = toggles::key_of(sprite.fields.get("toggle").and_then(Value::as_str)) {
             self.toggle_roots.push((id.clone(), key));

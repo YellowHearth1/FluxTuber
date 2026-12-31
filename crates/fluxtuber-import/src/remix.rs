@@ -388,6 +388,8 @@ impl Builder<'_, '_> {
                 .then(|| twist::of(st, self.ticks_per_second()))
                 .flatten(),
             normal_map,
+            clip_invert: false,
+            clip_to: Vec::new(),
         };
         let parent_of_children = self.first_index.get(&sprite.id) == Some(&index);
         let has_children = parent_of_children && self.sprites.iter().any(|s| s.parent == sprite.id);

@@ -4,6 +4,9 @@ use std::collections::HashMap;
 
 use super::*;
 
+/// The most parts one part may be clipped to.
+pub const MAX_CLIP_TO: usize = 16;
+
 pub(super) fn validate_rig(rig: &Rig) -> Result<()> {
     let bad = |msg: String| Err(FormatError::InvalidValue(msg));
     if rig.parts.is_empty() {
@@ -102,6 +105,29 @@ pub(super) fn validate_rig(rig: &Rig) -> Result<()> {
                 && BREATH_MS.contains(&b.period_ms))
         {
             return bad(format!("part {:?} has a broken breath", part.id));
+        }
+    }
+    // A part is clipped only to other parts that exist, and turned inside out only when it is
+    // clipped at all.
+    for part in &rig.parts {
+        if let Some(mask) = part
+            .clip_to
+            .iter()
+            .find(|m| **m == part.id || !by_id.contains_key(m.as_str()))
+        {
+            return bad(format!(
+                "part {:?} is clipped to unknown part {mask:?}",
+                part.id
+            ));
+        }
+        if part.clip_to.len() > MAX_CLIP_TO {
+            return bad(format!("part {:?} is clipped to too many parts", part.id));
+        }
+        if part.clip_invert && !part.clip && part.clip_to.is_empty() {
+            return bad(format!(
+                "part {:?} turns a clip inside out but has none",
+                part.id
+            ));
         }
     }
     // A bending part's far end can be tied only to another part that exists.

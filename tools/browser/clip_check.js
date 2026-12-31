@@ -31,15 +31,20 @@ async function api(method, route, body, type = "application/json") {
 }
 
 // A 60 × 60 shirt in the middle, green on its left half and see-through on its right, turned by
-// `turn` degrees, with a red picture as big as the canvas hung on it.
-function avatar(name, clip, turn) {
+// `turn` degrees, with a red picture as big as the canvas hung on it, clipped as `how` says:
+// `true` to its parent, `false` not, or the fields of the red part (`clip_to`, `clip_invert`).
+function avatar(name, how, turn) {
+  const pattern = { id: "pattern", parent: "shirt", image: "images/red.png", x: 0, y: 0, pivot_x: 50, pivot_y: 50, z: 1, rotation_deg: -turn };
+  if (typeof how === "boolean") pattern.clip = how;
+  else Object.assign(pattern, how);
+  // Not hung on the shirt, it stands in the canvas's middle on its own.
+  if (pattern.parent === null) Object.assign(pattern, { parent: undefined, x: 50, y: 50, rotation_deg: 0 });
   const manifest = {
     format: "fluxtuber-avatar", format_version: 1, name,
     canvas: { width: SIDE, height: SIDE },
     avatar: { kind: "rig", parts: [
       { id: "shirt", image: "images/shirt.png", x: 50, y: 50, pivot_x: 30, pivot_y: 30, z: 0, rotation_deg: turn },
-      { id: "pattern", parent: "shirt", image: "images/red.png", x: 0, y: 0, pivot_x: 50, pivot_y: 50, z: 1,
-        rotation_deg: -turn, clip },
+      pattern,
     ] },
     effects: { bounce_on_talk: null, dim_when_silent: null, blink: null },
   };
@@ -87,6 +92,11 @@ async function main() {
       // Turned a quarter clockwise, the shirt's left half is on top.
       ["clipped and turned", true, 90, [[50, 35], [50, 65], [10, 10]], ["red", "none", "none"]],
       ["whole", false, 0, [[35, 50], [65, 50], [10, 10]], ["red", "red", "red"]],
+      // Clipped to a part that is not its parent, and to its parent inside out: the red shows
+      // everywhere but on the shirt's painted half, where the green shirt under it shows.
+      ["clipped to another part", { parent: null, clip_to: ["shirt"] }, 0, [[35, 50], [65, 50], [10, 10]], ["red", "none", "none"]],
+      ["inside out", { clip: true, clip_invert: true }, 0, [[35, 50], [65, 50], [10, 10]], ["green", "red", "red"]],
+      ["inside out and turned", { clip: true, clip_invert: true }, 90, [[50, 35], [50, 65], [10, 10]], ["green", "red", "red"]],
     ]) {
       const { id } = await api("POST", "/api/avatars", avatar(name, clip, turn), "application/x-fluxtuber");
       await api("PUT", `/api/participants/${PERSON}`, { display_name: name, avatar: id, visible: true });

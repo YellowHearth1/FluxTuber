@@ -60,7 +60,10 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   limits, `trackingSmooth`) come along as a part's look; turning with the stick up and down,
   growing with it, the right stick and the cross buttons are left out. A layer that moves with
   another one hides with it as in RahiTuber (`hideWithParent`, on unless set), and takes its
-  colour with `inheritTint` (a fixed colour: the other layer's matching picture's tint). Stretching with motion
+  colour with `inheritTint` (a fixed colour: the other layer's matching picture's tint). A layer
+  clipped to another layer or folder (`clipID`, also inside out with `clipInvert`) comes along as
+  `clip_to` and `clip_invert`, clipped to one picture at a time (checked in headless Chromium 124
+  with tools/browser/clip_check.js on a made-up avatar). Stretching with motion
   (`motionStretch`, `stretchStrengthX/Y`) becomes the trailing part's stretch, along its longer
   side only. Mouths for sounds take the talking picture's tint unless `separatePhonemeTints` is on.
 - PNGTuber Remix appendages whose end is fixed to another sprite (`anchor_id`) come along tied

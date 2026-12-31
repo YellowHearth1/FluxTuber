@@ -112,6 +112,9 @@ pub enum WarningCode {
     /// A normal map of another size than its picture, or not a PNG, was left out; a light
     /// lights that part evenly.
     NormalMapIgnored,
+    /// A layer clipped to a folder or to several layers is clipped to one of their pictures at
+    /// a time, the first that shows.
+    ClipSimplified,
     /// Layers FluxTuber cannot read (filters, fills, vectors, clones, deeper colour) were left
     /// out.
     UnsupportedLayersSkipped,

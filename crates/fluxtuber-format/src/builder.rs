@@ -421,6 +421,8 @@ fn layers(
             look: None,
             twist: None,
             normal_map: None,
+            clip_invert: false,
+            clip_to: Vec::new(),
         });
     }
     let has = |role| list.iter().any(|l| l.role == role);

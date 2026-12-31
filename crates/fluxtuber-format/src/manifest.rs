@@ -36,6 +36,7 @@ pub use hit::{HIT_MS, Hit, MAX_HIT_TURN};
 pub use light::{LIGHT_CORE, Light, LightBlend, MAX_LIGHT_ENERGY, MAX_LIGHT_RADIUS};
 pub use look::{Look, MAX_LOOK_TURN};
 pub use rainbow::{RAINBOW_MS, rainbow_at};
+pub use rig_check::MAX_CLIP_TO;
 use rig_check::validate_rig;
 pub use sheet::{MAX_SHEET_FPS, MAX_SHEET_FRAMES, MAX_SHEET_SIDE, Sheet};
 pub use twist::{MAX_TWIST_DEG, TWIST_MS, Twist};
@@ -237,6 +238,14 @@ pub struct Part {
     /// face (a clipping mask in a drawing program). Ignored when the parent has no picture.
     #[serde(default, skip_serializing_if = "is_false")]
     pub clip: bool,
+    /// Drawn only where one of these other parts is drawn, whichever of them shows (like a
+    /// clipping mask in a drawing program, made from any part, not only the parent); `clip` is
+    /// then not looked at. Older readers draw the part whole.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub clip_to: Vec<String>,
+    /// With `clip` or `clip_to`, drawn only where the mask is not, like a hole cut out of it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub clip_invert: bool,
     /// Stays where it is while the whole avatar jumps (`effects.bounce_on_talk`), like a desk
     /// or a microphone in front of the character. Children stay with it.
     #[serde(default, skip_serializing_if = "is_false")]
