@@ -2,7 +2,9 @@
 //! all, once at the start, again and again, or with the loudness of the voice) and whether it
 //! screams when the voice is very loud. Also whether it is pixel art, which is drawn sharp.
 
-use fluxtuber_format::manifest::{MAX_SQUISH, OUTLINE_PX, Outline};
+use fluxtuber_format::manifest::{
+    MAX_SQUISH, OUTLINE_PX, Outline, SHADOW_BLUR_PX, SHADOW_SHIFT_PX, Shadow,
+};
 use fluxtuber_format::{Bounce, BounceKind, Part, Scream, Visibility};
 use iced::Element;
 use iced::widget::{checkbox, column, slider};
@@ -213,6 +215,62 @@ pub(super) fn outline<'a>(outline: Option<&Outline>, c: Colors) -> Element<'a, M
                 })
                 .step(0.5_f32)
                 .on_release(msg(ArrangeMsg::SlideEnd)),
+            );
+    }
+    out.into()
+}
+
+/// A soft shadow under the whole avatar: how far down it falls, how soft and how dark. The
+/// overlay draws it; the window does not.
+pub(super) fn shadow<'a>(
+    shadow: Option<&Shadow>,
+    canvas_side: u32,
+    c: Colors,
+) -> Element<'a, Message> {
+    let mut out = column![
+        checkbox(shadow.is_some())
+            .label(t!("arrange-shadow"))
+            .on_toggle(|on| msg(ArrangeMsg::Shadow(on))),
+    ]
+    .spacing(size::XS);
+    if let Some(s) = shadow {
+        // Sliders reach a fifth of the canvas, which is already a long way.
+        let far = (canvas_side as f32 / 5.0).clamp(20.0, SHADOW_SHIFT_PX);
+        out = out
+            .push(widgets::muted(t!("arrange-shadow-hint"), c))
+            .push(widgets::muted(
+                t!("arrange-shadow-down", px = format!("{:.0}", s.y_px)),
+                c,
+            ))
+            .push(
+                slider(-far..=far, s.y_px.clamp(-far, far), |v| {
+                    msg(ArrangeMsg::ShadowDown(v))
+                })
+                .step(1.0_f32)
+                .on_release(msg(ArrangeMsg::SlideEnd)),
+            )
+            .push(widgets::muted(
+                t!("arrange-shadow-blur", px = format!("{:.0}", s.blur_px)),
+                c,
+            ))
+            .push(
+                slider(0.0..=far.min(SHADOW_BLUR_PX), s.blur_px.min(far), |v| {
+                    msg(ArrangeMsg::ShadowBlur(v))
+                })
+                .step(1.0_f32)
+                .on_release(msg(ArrangeMsg::SlideEnd)),
+            )
+            .push(widgets::muted(
+                t!(
+                    "arrange-shadow-opacity",
+                    percent = format!("{:.0}", s.opacity * 100.0)
+                ),
+                c,
+            ))
+            .push(
+                slider(0.0..=1.0, s.opacity, |v| msg(ArrangeMsg::ShadowOpacity(v)))
+                    .step(0.05_f32)
+                    .on_release(msg(ArrangeMsg::SlideEnd)),
             );
     }
     out.into()

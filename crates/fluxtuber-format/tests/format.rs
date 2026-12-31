@@ -573,3 +573,43 @@ fn a_bounce_sway_and_a_tied_bend_are_checked() {
         );
     }
 }
+
+#[test]
+fn outline_and_shadow_defaults_and_limits() {
+    let mut m = frames_manifest_json();
+    m["effects"]["outline"] = serde_json::json!({});
+    m["effects"]["shadow"] = serde_json::json!({ "opacity": 0.3 });
+    let read = Manifest::from_json(m.to_string().as_bytes()).expect("defaults fill the rest");
+    let outline = read.effects.outline.expect("outline kept");
+    assert_eq!((outline.color.as_str(), outline.width_px), ("#ffffff", 4.0));
+    let shadow = read.effects.shadow.expect("shadow kept");
+    assert_eq!(shadow.color, "#000000");
+    assert_eq!(
+        (shadow.x_px, shadow.y_px, shadow.blur_px, shadow.opacity),
+        (0.0, 8.0, 12.0, 0.3)
+    );
+
+    for (name, bad) in [
+        ("outline", serde_json::json!({ "width_px": 0.1 })),
+        ("outline", serde_json::json!({ "width_px": 51 })),
+        ("outline", serde_json::json!({ "color": "red" })),
+        ("shadow", serde_json::json!({ "y_px": 501 })),
+        ("shadow", serde_json::json!({ "x_px": -501 })),
+        ("shadow", serde_json::json!({ "blur_px": -1 })),
+        ("shadow", serde_json::json!({ "blur_px": 201 })),
+        ("shadow", serde_json::json!({ "opacity": 1.5 })),
+        ("shadow", serde_json::json!({ "color": "#000" })),
+    ] {
+        let mut m = frames_manifest_json();
+        m["effects"][name] = bad.clone();
+        assert!(
+            Manifest::from_json(m.to_string().as_bytes()).is_err(),
+            "accepted {name} {bad}"
+        );
+    }
+
+    // Avatars without either are written as before.
+    let plain = AvatarArchive::read(FRAMES).expect("fixture reads");
+    let json = String::from_utf8(plain.manifest.to_json().expect("json")).expect("utf-8");
+    assert!(!json.contains("outline") && !json.contains("shadow"));
+}

@@ -534,6 +534,7 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
             jump::scream(a.fx.scream, &a.parts, c),
             jump::pixel_art(a.fx.pixel_art, c),
             jump::outline(a.fx.outline.as_ref(), c),
+            jump::shadow(a.fx.shadow.as_ref(), a.canvas_side(), c),
             widgets::actions(vec![
                 widgets::primary(t!("arrange-save"), save.then_some(msg(ArrangeMsg::Save)), c),
                 widgets::secondary(

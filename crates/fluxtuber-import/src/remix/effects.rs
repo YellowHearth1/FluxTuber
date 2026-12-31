@@ -64,6 +64,7 @@ pub(super) fn read(root: &Variant) -> Effects {
         }),
         light: None,
         outline: first_state.and_then(outline),
+        shadow: None,
     }
 }
 

@@ -31,7 +31,10 @@ pub use drag::{
     DRAG_MS, Drag, MAX_DRAG_SPRING, MAX_DRAG_STRETCH, MAX_DRAG_STRETCH_SHARE, MAX_DRAG_TURN,
     MAX_DRAG_TURN_DEG, SPRING_STEP_MS, Swing, follow, swing,
 };
-pub use effects::{Blink, Bounce, BounceKind, Effects, MAX_SQUISH, OUTLINE_PX, Outline, Scream};
+pub use effects::{
+    Blink, Bounce, BounceKind, Effects, MAX_SQUISH, OUTLINE_PX, Outline, SHADOW_BLUR_PX,
+    SHADOW_SHIFT_PX, Scream, Shadow,
+};
 pub use hit::{HIT_MS, Hit, MAX_HIT_TURN};
 pub use light::{LIGHT_CORE, Light, LightBlend, MAX_LIGHT_ENERGY, MAX_LIGHT_RADIUS};
 pub use look::{Look, MAX_LOOK_TURN};

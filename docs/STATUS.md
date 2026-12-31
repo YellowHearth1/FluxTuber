@@ -118,7 +118,7 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   second like the sways). Added 2026-12-31: a leaning part 11 %, a light while talking 2.5 %
   (the lit pictures are worked out again only after a part moves well away), an outline while
   talking 17 % (the outline filter is redrawn on every frame the avatar moves; 29 % with drop
-  shadows, so an SVG filter is used). A browser with a GPU, as in OBS, should need less; not
+  shadows, so an SVG filter is used), a shadow under the avatar while talking 7.7 %. A browser with a GPU, as in OBS, should need less; not
   measured.
 - The room for friends: invites, sign-in with Fluxer (PKCE, one-time state, a refused bot, the
   token revoked) and the host's buttons are tested against a stand-in Fluxer API
@@ -225,7 +225,7 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   ropes bend, sag and wag in OBS (the window shows the curl, sag and wag too). Since 2026-12-31 parts
   can lean back and forth from the bottom up and be lit by a light through their normal maps,
   in OBS only (the window's preview draws neither), and the whole avatar can have an outline,
-  which the window draws too. The placing page can show the avatar as people with no red, green or blue cones, or
+  which the window draws too, and a soft shadow under it, in OBS only. The placing page can show the avatar as people with no red, green or blue cones, or
   with no colour at all, would see it.
 - Viewers on everyone's avatar (an effect can already move one part, and a rule can limit each
   viewer), rooms with guests' own microphones, physics, a full editor.

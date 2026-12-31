@@ -411,6 +411,33 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 o.width_px = px.clamp(*range.start(), *range.end());
             }
         }),
+        ArrangeMsg::Shadow(on) => {
+            a.remember();
+            let side = a.canvas_side() as f32;
+            a.fx.shadow = on.then(|| fluxtuber_format::manifest::Shadow {
+                color: "#000000".to_owned(),
+                x_px: 0.0,
+                y_px: (side / 64.0).clamp(2.0, 60.0).round(),
+                blur_px: (side / 48.0).clamp(2.0, 80.0).round(),
+                opacity: 0.5,
+            });
+        }
+        ArrangeMsg::ShadowDown(px) => a.slide_fx(|fx| {
+            if let Some(s) = fx.shadow.as_mut() {
+                let most = fluxtuber_format::manifest::SHADOW_SHIFT_PX;
+                s.y_px = px.clamp(-most, most);
+            }
+        }),
+        ArrangeMsg::ShadowBlur(px) => a.slide_fx(|fx| {
+            if let Some(s) = fx.shadow.as_mut() {
+                s.blur_px = px.clamp(0.0, fluxtuber_format::manifest::SHADOW_BLUR_PX);
+            }
+        }),
+        ArrangeMsg::ShadowOpacity(v) => a.slide_fx(|fx| {
+            if let Some(s) = fx.shadow.as_mut() {
+                s.opacity = v.clamp(0.0, 1.0);
+            }
+        }),
         ArrangeMsg::Toggle(_)
         | ArrangeMsg::Loaded(_)
         | ArrangeMsg::Save

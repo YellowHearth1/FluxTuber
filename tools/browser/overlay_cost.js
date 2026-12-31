@@ -40,6 +40,7 @@ const FEATURES = [
   { name: "rainbow", part: { rainbow_ms: 3000 } },
   { name: "clip", part: { clip: true } },
   { name: "outline (talking)", part: {}, talks: true, effects: { bounce_on_talk: { height_px: 12, duration_ms: 250 }, outline: { color: "#ffffff", width_px: 4 } } },
+  { name: "shadow (talking)", part: {}, talks: true, effects: { bounce_on_talk: { height_px: 12, duration_ms: 250 }, shadow: { color: "#000000", x_px: 0, y_px: 8, blur_px: 12, opacity: 0.5 } } },
   { name: "light (talking)", part: {}, talks: true, effects: { bounce_on_talk: { height_px: 12, duration_ms: 250 }, light: { x: 0, y: 0, radius_px: 600, color: "#ffffff", energy: 1 } } },
 ];
 

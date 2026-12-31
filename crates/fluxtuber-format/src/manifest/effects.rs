@@ -42,6 +42,60 @@ pub struct Effects {
     /// none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outline: Option<Outline>,
+    /// A soft shadow under the whole avatar, so it stands out from a busy game. Not written
+    /// when there is none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shadow: Option<Shadow>,
+}
+
+/// A shadow under the whole avatar, as the avatar's own shape, moved and blurred.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Shadow {
+    /// Its colour, `#rrggbb`.
+    #[serde(default = "black")]
+    pub color: String,
+    /// How far it is moved right and down, in canvas pixels.
+    #[serde(default)]
+    pub x_px: f32,
+    #[serde(default = "shadow_down")]
+    pub y_px: f32,
+    /// How soft its edge is, in canvas pixels (0: sharp).
+    #[serde(default = "shadow_blur")]
+    pub blur_px: f32,
+    /// How dark it is, 0 to 1.
+    #[serde(default = "shadow_opacity")]
+    pub opacity: f32,
+}
+
+/// Furthest a shadow is moved either way, and softest edge, in canvas pixels.
+pub const SHADOW_SHIFT_PX: f32 = 500.0;
+pub const SHADOW_BLUR_PX: f32 = 200.0;
+
+impl Shadow {
+    pub fn is_valid(&self) -> bool {
+        let shift = -SHADOW_SHIFT_PX..=SHADOW_SHIFT_PX;
+        shift.contains(&self.x_px)
+            && shift.contains(&self.y_px)
+            && (0.0..=SHADOW_BLUR_PX).contains(&self.blur_px)
+            && (0.0..=1.0).contains(&self.opacity)
+            && super::parse_tint(&self.color).is_some()
+    }
+}
+
+fn black() -> String {
+    "#000000".into()
+}
+
+fn shadow_down() -> f32 {
+    8.0
+}
+
+fn shadow_blur() -> f32 {
+    12.0
+}
+
+fn shadow_opacity() -> f32 {
+    0.5
 }
 
 /// A line round the whole avatar.
@@ -92,6 +146,7 @@ impl Default for Effects {
             squish_on_blink: None,
             light: None,
             outline: None,
+            shadow: None,
         }
     }
 }
@@ -180,6 +235,12 @@ impl Effects {
                 || super::parse_tint(&o.color).is_none()
         }) {
             return bad("the outline is 0.5 to 50 pixels thick and its colour is #rrggbb");
+        }
+        if self.shadow.as_ref().is_some_and(|s| !s.is_valid()) {
+            return bad(
+                "the shadow moves at most 500 pixels, blurs at most 200, its darkness is 0 to 1 \
+                 and its colour is #rrggbb",
+            );
         }
         if let Some(b) = self.bounce_on_talk
             && (!(0.0..=1000.0).contains(&b.height_px)

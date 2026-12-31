@@ -132,6 +132,11 @@ pub enum ArrangeMsg {
     Outline(bool),
     OutlineColor(&'static str),
     OutlineWidth(f32),
+    /// A shadow under the avatar, how far down it falls, how soft it is and how dark.
+    Shadow(bool),
+    ShadowDown(f32),
+    ShadowBlur(f32),
+    ShadowOpacity(f32),
     /// Moves the chosen part by this many canvas pixels (arrow keys).
     Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.

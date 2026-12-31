@@ -112,3 +112,17 @@ function ftOutline(outline) {
   }
   return ftOutlineFilters.get(id);
 }
+
+// A soft shadow under the whole avatar (`effects.shadow`): one drop shadow of the avatar's
+// shape, moved and blurred. `blur_px` is CSS's blur radius: the edge fades over about that many
+// pixels.
+function ftShadow(shadow) {
+  const m = shadow && /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(shadow.color || "");
+  if (!m) return "";
+  const n = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  const opacity = Math.min(1, Math.max(0, n(shadow.opacity, 0.5)));
+  if (opacity === 0) return "";
+  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16));
+  const blur = Math.max(0, n(shadow.blur_px, 12));
+  return `drop-shadow(${n(shadow.x_px, 0)}px ${n(shadow.y_px, 8)}px ${blur}px rgba(${r}, ${g}, ${b}, ${opacity}))`;
+}

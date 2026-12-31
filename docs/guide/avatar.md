@@ -217,7 +217,9 @@ files" card, press "Place the parts" next to the avatar.
    every blink, as much as you set; "Live preview" shows it too. "Pixel art" keeps the pictures' square pixels sharp when the avatar is shown bigger
    or smaller, in the window and in OBS. "A line round the whole avatar" draws an outline, like
    a sticker's edge, in white, black, yellow or pink and as thick as you set; it stays bright
-   while the avatar is dimmed.
+   while the avatar is dimmed. "A soft shadow under the whole avatar" helps it stand out from a
+   busy game: set how far down it falls, how soft its edge is and how dark it is. OBS shows the
+   shadow; the window does not.
 6. "Live preview" shows how the avatar will talk, blink and hop. The row under the board shows
    the avatar as people who see colours differently would see it: with no red, no green or no
    blue, or with no colour at all. Use it to check that the mouth, the eyes and a blush still

@@ -194,6 +194,7 @@ pub fn import(
         squish_on_blink: None,
         light: None,
         outline: None,
+        shadow: None,
     };
 
     let count = layers.len();

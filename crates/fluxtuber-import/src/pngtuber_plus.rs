@@ -159,6 +159,7 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
         squish_on_blink: None,
         light: None,
         outline: None,
+        shadow: None,
     };
     let mut archive = finish(name, drafts, images, effects)?;
     archive.manifest.expressions = expressions;
