@@ -77,6 +77,7 @@ pub use local_mic::LocalMicMsg;
 pub use options::Options;
 pub use outline::grown as grown_outline;
 pub use picture::Picture;
+pub use picture::pixel_size;
 pub use points::{Points, PointsMsg, Spot};
 pub use preview::{Look, Voice, frame as preview_frame, layers as preview_layers};
 pub use room::{Lasts, RoomMsg};

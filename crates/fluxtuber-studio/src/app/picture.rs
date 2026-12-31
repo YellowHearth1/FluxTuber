@@ -290,12 +290,23 @@ impl Picture {
     }
 }
 
-/// The size in pixels of a decoded copy.
-fn pixel_size(handle: &Handle) -> Option<(u32, u32)> {
+/// The width, height and RGBA bytes of a picture made of plain pixels, as every decoded copy
+/// here is.
+pub fn rgba(handle: &Handle) -> Option<(u32, u32, &[u8])> {
     match handle {
-        Handle::Rgba { width, height, .. } => Some((*width, *height)),
+        Handle::Rgba {
+            width,
+            height,
+            pixels,
+            ..
+        } => Some((*width, *height, pixels)),
         _ => None,
     }
+}
+
+/// The size in pixels of a decoded copy.
+pub fn pixel_size(handle: &Handle) -> Option<(u32, u32)> {
+    rgba(handle).map(|(w, h, _)| (w, h))
 }
 
 /// The first frame of a picture, shrunk to [`DECODE_SIDE`], with its size in the file.
@@ -387,13 +398,7 @@ pub fn sheets(manifest: &Manifest) -> std::collections::HashMap<String, Sheet> {
 
 /// A copy of the picture with red, green and blue multiplied by the colour; see-through stays.
 fn tinted(handle: &Handle, rgb: [u8; 3]) -> Handle {
-    let Handle::Rgba {
-        width,
-        height,
-        pixels,
-        ..
-    } = handle
-    else {
+    let Some((width, height, pixels)) = rgba(handle) else {
         return handle.clone();
     };
     let mut out = pixels.to_vec();
@@ -402,7 +407,7 @@ fn tinted(handle: &Handle, rgb: [u8; 3]) -> Handle {
             *channel = ((u16::from(*channel) * u16::from(tint) + 127) / 255) as u8;
         }
     }
-    Handle::from_rgba(*width, *height, out)
+    Handle::from_rgba(width, height, out)
 }
 
 /// A copy of the picture's pixels turned over left to right, upside down, or both.

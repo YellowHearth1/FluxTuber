@@ -118,9 +118,10 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   swaying, spinning, breathing or a rainbow 3.5 to 4.0 %, a part that trails behind while
   talking 5.9 %, a wagging tail that bends 11 % (17 % before it was drawn at 30 frames a
   second like the sways). Added 2026-12-31: a leaning part 11 %, a light while talking 2.5 %
-  (the lit pictures are worked out again only after a part moves well away), an outline while
-  talking 17 % (the outline filter is redrawn on every frame the avatar moves; 29 % with drop
-  shadows, so an SVG filter is used), a shadow under the avatar while talking 7.7 %. A browser with a GPU, as in OBS, should need less; not
+  (the lit pictures are worked out again only after a part moves well away), an outline or a
+  shadow under the avatar while talking 1.5 to 1.7 % (the avatar is drawn on a layer of its own
+  then, so the jump moves the layer and the filter is not worked out again; 17 % and 7.7 %
+  without that). A browser with a GPU, as in OBS, should need less; not
   measured.
 - The room for friends: invites, sign-in with Fluxer (PKCE, one-time state, a refused bot, the
   token revoked) and the host's buttons are tested against a stand-in Fluxer API

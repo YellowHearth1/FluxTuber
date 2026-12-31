@@ -313,7 +313,8 @@ impl canvas::Program<Message> for Pictures<'_> {
                         ),
                     };
                     // Picture units per pixel of the drawn copy, for the outline's thickness.
-                    let per_px = pixel_width(&drawn).map_or(1.0, |w| area.2 / w as f32);
+                    let per_px =
+                        crate::app::pixel_size(&drawn).map_or(1.0, |(w, _)| area.2 / w as f32);
                     Some((placed, drawn, area, per_px))
                 })
                 .collect();
@@ -381,14 +382,6 @@ impl canvas::Program<Message> for Pictures<'_> {
 /// A part ready to draw: where, its picture, the box it fills (left, top, width, height in
 /// picture units) and picture units per pixel of that picture.
 type Drawn<'a> = (&'a Placed, Handle, (f32, f32, f32, f32), f32);
-
-/// Width in pixels of a picture made of plain pixels.
-fn pixel_width(handle: &Handle) -> Option<u32> {
-    match handle {
-        Handle::Rgba { width, .. } => Some(*width),
-        _ => None,
-    }
-}
 
 /// Light and dark squares behind the avatar, so see-through parts show as such.
 pub(super) fn checkerboard(frame: &mut Frame, area: Rectangle, c: Colors) {

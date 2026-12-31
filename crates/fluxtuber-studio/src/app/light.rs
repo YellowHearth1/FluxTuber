@@ -6,18 +6,7 @@
 use fluxtuber_format::manifest::{Light, LightBlend};
 use iced::widget::image::Handle;
 
-/// The plain pixels of a picture.
-fn rgba(handle: &Handle) -> Option<(u32, u32, &[u8])> {
-    match handle {
-        Handle::Rgba {
-            width,
-            height,
-            pixels,
-            ..
-        } => Some((*width, *height, pixels)),
-        _ => None,
-    }
-}
+use super::picture::rgba;
 
 /// `plain` lit by `light`, whose middle is at `at` in `plain`'s own pixels; `scale` is how
 /// many canvas pixels one of them is. `normals` must be the same size as `plain` to count.

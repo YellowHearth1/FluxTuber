@@ -33,17 +33,9 @@ pub fn grown(handle: &Handle, by: u32, rgb: [u8; 3]) -> Option<Handle> {
         made.push(found);
         return Some(copy);
     }
-    let Handle::Rgba {
-        width,
-        height,
-        pixels,
-        ..
-    } = handle
-    else {
-        return None;
-    };
+    let (width, height, pixels) = super::picture::rgba(handle)?;
     let alpha: Vec<u8> = pixels.chunks_exact(4).map(|p| p[3]).collect();
-    let (w, h) = (*width as usize, *height as usize);
+    let (w, h) = (width as usize, height as usize);
     let grown = grow(&alpha, w, h, by as usize);
     let (gw, gh) = (w + 2 * by as usize, h + 2 * by as usize);
     let mut out = Vec::with_capacity(gw * gh * 4);

@@ -59,11 +59,12 @@ impl Variant {
         }
     }
 
-    /// The value as a number, if it is one.
+    /// The value as a number, if it is one. A damaged file's "not a number" or infinity counts
+    /// as none, so it falls back to the default like a missing value.
     pub fn as_f64(&self) -> Option<f64> {
         match *self {
             Variant::Int(i) => Some(i as f64),
-            Variant::Float(f) => Some(f),
+            Variant::Float(f) if f.is_finite() => Some(f),
             _ => None,
         }
     }
@@ -96,7 +97,7 @@ impl Variant {
     /// The value as a pair of numbers.
     pub fn as_vec2(&self) -> Option<(f64, f64)> {
         match *self {
-            Variant::Vector2(x, y) => Some((x, y)),
+            Variant::Vector2(x, y) if x.is_finite() && y.is_finite() => Some((x, y)),
             _ => None,
         }
     }
@@ -366,6 +367,15 @@ mod tests {
 
     fn le(words: &[u32]) -> Vec<u8> {
         words.iter().flat_map(|w| w.to_le_bytes()).collect()
+    }
+
+    #[test]
+    fn numbers_that_are_not_numbers_count_as_missing() {
+        assert_eq!(Variant::Float(f64::NAN).as_f64(), None);
+        assert_eq!(Variant::Float(f64::INFINITY).as_f64(), None);
+        assert_eq!(Variant::Float(1.5).as_f64(), Some(1.5));
+        assert_eq!(Variant::Vector2(1.0, f64::NAN).as_vec2(), None);
+        assert_eq!(Variant::Vector2(1.0, 2.0).as_vec2(), Some((1.0, 2.0)));
     }
 
     #[test]

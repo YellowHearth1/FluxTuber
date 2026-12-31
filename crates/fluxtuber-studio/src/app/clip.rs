@@ -4,6 +4,8 @@
 
 use iced::widget::image::Handle;
 
+use super::picture::rgba;
+
 use crate::avatar_pose::Placed;
 
 /// Copies kept per clipped picture; a part that moves against its parent makes new ones.
@@ -113,18 +115,6 @@ pub fn child_to_parent(
     let to_canvas = Affine::of(child, child_size, child_pixels);
     let from_canvas = Affine::of(parent, parent_size, parent_pixels).inverse()?;
     Some(to_canvas.then(&from_canvas))
-}
-
-fn rgba(handle: &Handle) -> Option<(u32, u32, &[u8])> {
-    match handle {
-        Handle::Rgba {
-            width,
-            height,
-            pixels,
-            ..
-        } => Some((*width, *height, pixels)),
-        _ => None,
-    }
 }
 
 /// The child's picture with each pixel as see-through as the parent's picture under it:

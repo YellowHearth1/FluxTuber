@@ -107,16 +107,7 @@ pub fn bent(
     shape: &Shape,
     chain: &Chain,
 ) -> Option<(Handle, (f32, f32, f32, f32))> {
-    let Handle::Rgba {
-        width: sw,
-        height: sh,
-        pixels,
-        ..
-    } = source
-    else {
-        return None;
-    };
-    let (sw, sh) = (*sw, *sh);
+    let (sw, sh, pixels) = super::super::picture::rgba(source)?;
     if sw == 0 || sh == 0 || size.0 <= 0.0 || size.1 <= 0.0 {
         return None;
     }

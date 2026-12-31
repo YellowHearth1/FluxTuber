@@ -150,13 +150,7 @@ pub fn seen(handle: &Handle, vision: Vision) -> Handle {
     if vision == Vision::Usual {
         return handle.clone();
     }
-    let Handle::Rgba {
-        width,
-        height,
-        pixels,
-        ..
-    } = handle
-    else {
+    let Some((width, height, pixels)) = super::picture::rgba(handle) else {
         return handle.clone();
     };
     let id = handle.id();
@@ -190,7 +184,7 @@ pub fn seen(handle: &Handle, vision: Vision) -> Handle {
         };
         px[..3].copy_from_slice(&to);
     }
-    let copy = Handle::from_rgba(*width, *height, out);
+    let copy = Handle::from_rgba(width, height, out);
     if made.len() >= KEPT {
         made.remove(0);
     }

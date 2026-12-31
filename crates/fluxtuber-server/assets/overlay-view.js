@@ -24,6 +24,10 @@ function buildView(participant, manifest) {
   // Pixel art stays sharp when scaled; the setting is inherited by every picture of the
   // avatar, costumes included, but not by effects, which draw outside the canvas.
   if (manifest.effects && manifest.effects.pixel_art === true) canvas.style.imageRendering = "pixelated";
+  // An outline or a shadow is a filter over the whole avatar: on a layer of its own, the jump
+  // and the shake only move the layer, and the filter is worked out again only when a picture
+  // in it changes.
+  if (manifest.effects && (manifest.effects.outline || manifest.effects.shadow)) canvas.style.willChange = "transform";
   root.append(canvas);
   if (LABELS && participant.display_name) {
     const label = document.createElement("div");
