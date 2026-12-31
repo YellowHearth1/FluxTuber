@@ -99,6 +99,8 @@ pub enum ArrangeMsg {
     Gaze(bool),
     /// One of the look's numbers.
     GazeSet(LookKnob, f32),
+    /// Keep where the part looks inside a circle.
+    GazeRound(bool),
     /// Whether the chosen part shows only where its parent's picture is.
     Clip(bool),
     /// Whether the chosen part stays put while the whole avatar jumps.
@@ -158,6 +160,8 @@ pub enum LookKnob {
     Y,
     /// How far it turns, in degrees.
     Turn,
+    /// How far it turns as the point goes down, in degrees.
+    Tilt,
 }
 
 /// The numbers of a bend the editor offers; the file can set a few more.

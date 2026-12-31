@@ -156,7 +156,8 @@ tail, hair or a rope can bend: tick "Bends along its whole length, like a tail o
 "Place the parts", with the pivot at its root; it swings as the avatar moves, sags or wags in
 OBS. This window shows how it curls and sags, and the live preview how it wags; only the swing as the avatar moves is left to OBS. In "Place the parts" you can mark any part with "Knocked back when a thrown
 thing hits the avatar" and choose how far it moves and turns. "Looks where you look" moves a part, pupils say, where your
-head turns in the camera or where the mouse pointer is ([camera](face.md)).
+head turns in the camera or where the mouse pointer is ([camera](face.md)); it can also turn
+as you look down, and move in a circle rather than out to the corners.
 
 ## 5. Place the parts with the mouse
 

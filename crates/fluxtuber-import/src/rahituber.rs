@@ -369,6 +369,9 @@ pub fn import(
         }
         take_effects(*layer, &mut effects);
     }
+    if effects.bounce_on_talk.is_some() {
+        stay_still(&layers, &parts_of, &mut drafts);
+    }
     for name in clip::apply(&layers, &parts_of, &mut drafts) {
         warnings.add(WarningCode::ClipSimplified, &name);
     }
@@ -510,6 +513,24 @@ fn note_quirks(layer: Node, label: &str, place: Place, warnings: &mut Warnings) 
 }
 
 /// The first layer that bounces or blinks sets the avatar's jump and blink timing.
+/// RahiTuber bounces each layer by its own settings, so a layer that does not bounce
+/// (`bounceType` 0) stays where it is while the others jump, unless it moves with another layer.
+/// FluxTuber jumps the whole avatar, so such a layer's parts stay with `ignore_bounce`.
+fn stay_still(layers: &[Node], parts_of: &HashMap<String, Vec<String>>, drafts: &mut [Draft]) {
+    for layer in layers {
+        let bounces = bounce_kind(number(*layer, "bounceType", 0.0) as i64).is_some();
+        if bounces || flag(*layer, "isFolder", false) || motion::linked(*layer) {
+            continue;
+        }
+        let Some(own) = layer.attribute("id").and_then(|id| parts_of.get(id)) else {
+            continue;
+        };
+        for draft in drafts.iter_mut().filter(|d| own.contains(&d.part.id)) {
+            draft.part.ignore_bounce = true;
+        }
+    }
+}
+
 fn take_effects(layer: Node, effects: &mut Effects) {
     let bounce_type = number(layer, "bounceType", 0.0) as i64;
     if let (None, Some(kind)) = (effects.bounce_on_talk, bounce_kind(bounce_type)) {
@@ -546,6 +567,39 @@ fn take_effects(layer: Node, effects: &mut Effects) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_layer_that_does_not_bounce_stays_while_the_others_jump() {
+        let doc = Document::parse(
+            r#"<layers><layer id="body" bounceType="3"/><layer id="desk"/>
+               <layer id="hair" motionParent="body"/><layer id="box" isFolder="1"/></layers>"#,
+        )
+        .expect("test xml");
+        let layers: Vec<Node> = doc
+            .root_element()
+            .children()
+            .filter(|n| n.is_element())
+            .collect();
+        let parts_of: HashMap<String, Vec<String>> = ["body", "desk", "hair"]
+            .iter()
+            .enumerate()
+            .map(|(i, l)| ((*l).to_owned(), vec![format!("p{}", i + 1)]))
+            .collect();
+        let mut drafts: Vec<Draft> = (1..=3)
+            .map(|i| Draft {
+                part: serde_json::from_str(&format!(r#"{{"id": "p{i}", "x": 0, "y": 0}}"#))
+                    .expect("a part"),
+                size: None,
+            })
+            .collect();
+        stay_still(&layers, &parts_of, &mut drafts);
+        let stays: Vec<bool> = drafts.iter().map(|d| d.part.ignore_bounce).collect();
+        assert_eq!(
+            stays,
+            [false, true, false],
+            "the desk stays, the hair moves with the body"
+        );
+    }
 
     #[test]
     fn a_bounce_also_moves_turns_and_grows_the_avatar() {

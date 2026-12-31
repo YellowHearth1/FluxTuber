@@ -261,6 +261,8 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                     y_px: (side / 80.0).round(),
                     turn_deg: 0.0,
                     follow_ms: None,
+                    round: false,
+                    tilt_deg: 0.0,
                 });
             });
         }
@@ -274,10 +276,18 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                         super::LookKnob::Turn => {
                             l.turn_deg = value.clamp(-MAX_LOOK_TURN, MAX_LOOK_TURN);
                         }
+                        super::LookKnob::Tilt => {
+                            l.tilt_deg = value.clamp(-MAX_LOOK_TURN, MAX_LOOK_TURN);
+                        }
                     }
                 }
             });
         }
+        ArrangeMsg::GazeRound(on) => a.toggle(|part| {
+            if let Some(l) = part.look.as_mut() {
+                l.round = on;
+            }
+        }),
         ArrangeMsg::Stays(on) => a.toggle(|part| part.ignore_bounce = on),
         ArrangeMsg::Clip(on) => a.toggle(|part| part.clip = on),
         ArrangeMsg::HopHeight(px) => a.slide(|p| {

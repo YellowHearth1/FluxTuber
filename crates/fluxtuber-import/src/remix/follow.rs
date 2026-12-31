@@ -72,6 +72,8 @@ pub(super) fn of(st: &Variant, updated: bool) -> (Option<Look>, bool) {
         y_px: round(y),
         turn_deg: round(turn.clamp(-f64::from(MAX_LOOK_TURN), f64::from(MAX_LOOK_TURN))),
         follow_ms: delay(num("mouse_delay")),
+        round: false,
+        tilt_deg: 0.0,
     };
     let moves = look.x_px != 0.0 || look.y_px != 0.0 || look.turn_deg != 0.0;
     (moves.then_some(look), other)
@@ -117,6 +119,8 @@ mod tests {
                 y_px: 6.0,
                 turn_deg: 0.0,
                 follow_ms: Some(158),
+                round: false,
+                tilt_deg: 0.0,
             })
         );
         assert!(!other);
@@ -170,6 +174,8 @@ mod tests {
                     y_px: 3.0,
                     turn_deg: 10.0,
                     follow_ms: Some(158),
+                    round: false,
+                    tilt_deg: 0.0,
                 }),
                 false
             )

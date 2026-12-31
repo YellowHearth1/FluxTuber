@@ -22,6 +22,18 @@ pub struct Look {
     /// `None` follows at once. Older readers ignore it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub follow_ms: Option<u32>,
+    /// How far it turns when the point is at the bottom, in degrees (up turns it the other
+    /// way), on top of `turn_deg`. Not written when 0; older readers ignore it.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub tilt_deg: f32,
+    /// The point stays inside a circle: at a corner it is only as far out as at a side, so the
+    /// part moves round, not to the corners of a square. Not written when off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub round: bool,
+}
+
+fn is_zero(value: &f32) -> bool {
+    *value == 0.0
 }
 
 /// The most a part turns to look.
@@ -30,12 +42,13 @@ pub const MAX_LOOK_TURN: f32 = 90.0;
 impl Look {
     /// Whether every number is in range; `max_move` is the canvas's longest side.
     pub fn is_valid(&self, max_move: f32) -> bool {
-        [self.x_px, self.y_px, self.turn_deg]
+        [self.x_px, self.y_px, self.turn_deg, self.tilt_deg]
             .iter()
             .all(|n| n.is_finite())
             && self.x_px.abs() <= max_move
             && self.y_px.abs() <= max_move
             && self.turn_deg.abs() <= MAX_LOOK_TURN
+            && self.tilt_deg.abs() <= MAX_LOOK_TURN
             && self
                 .follow_ms
                 .is_none_or(|ms| super::drag::DRAG_MS.contains(&ms))
@@ -53,6 +66,8 @@ mod tests {
             y_px: 6.0,
             turn_deg: 0.0,
             follow_ms: None,
+            round: false,
+            tilt_deg: 0.0,
         };
         assert!(eyes.is_valid(256.0));
         assert!(

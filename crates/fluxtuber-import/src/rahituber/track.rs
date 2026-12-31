@@ -3,7 +3,8 @@
 //!
 //! RahiTuber moves a following layer up to `trackingLimitX` / `trackingLimitY` pixels (50 each
 //! unless set) and turns it up to `trackingRotLimitX` degrees as the mouse or the stick goes to
-//! the side. The limits are the layer's own, or the file's `<GlobalTracking>` ones when
+//! the side and `trackingRotLimitY` as it goes down; `followElliptical` keeps the point inside a
+//! circle. The limits are the layer's own, or the file's `<GlobalTracking>` ones when
 //! `useGlobalMotion` says so. Each frame it closes `1 / (1 + 10 × trackingSmooth)` of the way
 //! (`trackingSmooth` 0.2 unless set). Older files say only `followMouse` and `mouseLimitX/Y`.
 //!
@@ -55,6 +56,7 @@ pub(super) fn of(root: Node, layer: Node) -> (Option<Look>, bool) {
     let x = limit("trackingLimitX", "mouseLimitX", 50.0);
     let y = limit("trackingLimitY", "mouseLimitY", 50.0);
     let turn = number(from, "trackingRotLimitX", 0.0);
+    let tilt = number(from, "trackingRotLimitY", 0.0);
     let smooth = number(from, "trackingSmooth", 0.2);
     // Adding 0 turns a rounded -0 into 0.
     let round = |v: f64| ((v * 100.0).round() / 100.0 + 0.0) as f32;
@@ -64,8 +66,11 @@ pub(super) fn of(root: Node, layer: Node) -> (Option<Look>, bool) {
         y_px: round(y.clamp(-max_move, max_move)),
         turn_deg: round(turn.clamp(-f64::from(MAX_LOOK_TURN), f64::from(MAX_LOOK_TURN))),
         follow_ms: delay(smooth),
+        tilt_deg: round(tilt.clamp(-f64::from(MAX_LOOK_TURN), f64::from(MAX_LOOK_TURN))),
+        round: flag(from, "followElliptical", false),
     };
-    let moves = look.x_px != 0.0 || look.y_px != 0.0 || look.turn_deg != 0.0;
+    let moves =
+        look.x_px != 0.0 || look.y_px != 0.0 || look.turn_deg != 0.0 || look.tilt_deg != 0.0;
     (moves.then_some(look), false)
 }
 
@@ -97,13 +102,16 @@ mod tests {
     fn a_layer_that_follows_the_mouse_or_a_stick_looks() {
         let own = look(
             r#"<Config><layer trackingEnabled="1" trackingType="2" trackingLimitX="30"
-                trackingLimitY="-12" trackingRotLimitX="15" trackingSmooth="0.2"/></Config>"#,
+                trackingLimitY="-12" trackingRotLimitX="15" trackingRotLimitY="-5"
+                followElliptical="1" trackingSmooth="0.2"/></Config>"#,
         );
         let want = Look {
             x_px: 30.0,
             y_px: -12.0,
             turn_deg: 15.0,
             follow_ms: Some(41),
+            round: true,
+            tilt_deg: -5.0,
         };
         assert_eq!(own, (Some(want), false));
     }
@@ -119,6 +127,8 @@ mod tests {
             y_px: 10.0,
             turn_deg: 0.0,
             follow_ms: None,
+            round: false,
+            tilt_deg: 0.0,
         };
         assert_eq!(global, (Some(want), false));
         let old =

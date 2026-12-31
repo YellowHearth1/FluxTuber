@@ -57,8 +57,10 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   says (`bounceMoveX`, `bounceRotation`, `bounceScaleX/Y`), for the whole avatar, in OBS; the
   window's preview shows only the jump up and down. Layers that follow the mouse or a gamepad's
   left stick (`trackingEnabled`, `trackingType`, the layer's or the file's `GlobalTracking`
-  limits, `trackingSmooth`) come along as a part's look; turning with the stick up and down,
-  growing with it, the right stick and the cross buttons are left out. A layer that moves with
+  limits, `trackingSmooth`, also turning as it goes down with `trackingRotLimitY` and a round
+  path with `followElliptical`) come along as a part's look; growing with it, the right stick
+  and the cross buttons are left out. Layers that do not bounce stay put while the others jump
+  (`ignore_bounce`); bouncing layers all jump as the first of them does. A layer that moves with
   another one hides with it as in RahiTuber (`hideWithParent`, on unless set), and takes its
   colour with `inheritTint` (a fixed colour: the other layer's matching picture's tint). A layer
   clipped to another layer or folder (`clipID`, also inside out with `clipInvert`) comes along as

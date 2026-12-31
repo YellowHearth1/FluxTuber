@@ -58,6 +58,15 @@ pub(super) fn look<'a>(part: &Part, side: u32, c: Colors) -> Element<'a, Message
             -MAX_LOOK_TURN..=MAX_LOOK_TURN,
             LookKnob::Turn
         ),
+        knob(
+            t!("arrange-gaze-tilt", deg = format!("{:.0}", l.tilt_deg)),
+            l.tilt_deg,
+            -MAX_LOOK_TURN..=MAX_LOOK_TURN,
+            LookKnob::Tilt
+        ),
+        checkbox(l.round)
+            .label(t!("arrange-gaze-round"))
+            .on_toggle(|on| msg(ArrangeMsg::GazeRound(on))),
     ]
     .spacing(size::XS)
     .into()
