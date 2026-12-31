@@ -30,6 +30,7 @@ mod look;
 mod motion;
 mod paint;
 mod states;
+mod track;
 
 /// RahiTuber's own defaults for attributes a file leaves out.
 mod defaults {
@@ -291,6 +292,10 @@ pub fn import(
             warnings.add(WarningCode::BlendModeIgnored, &label);
         }
         let spin = paint::spin(*layer);
+        let (look, other_input) = track::of(root, *layer);
+        if other_input {
+            warnings.add(WarningCode::FollowInputIgnored, &label);
+        }
         let first_part = drafts.len();
         for (picture, mouth, eyes, scream, vowel, suffix) in variants {
             let Some(picture) = picture else {
@@ -335,7 +340,7 @@ pub fn import(
                 vowel,
                 hit: None,
                 bend: None,
-                look: None,
+                look,
                 mic: Visibility::Any,
                 sound: Visibility::Any,
                 scream,

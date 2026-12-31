@@ -105,7 +105,8 @@ along with PNGTuber Remix avatars that follow the mouse or the camera. In "Where
   go, so a worn stick that drifts a little leaves them still. It works on X11 and Wayland alike,
   as FluxTuber reads the gamepad's device file (`/dev/input/js0` and on) itself. If nothing
   moves, check that your user may read that file, as in [Control from other
-  programs](control.md). PNGTuber Remix parts that follow the left stick come along this way.
+  programs](control.md). PNGTuber Remix parts and RahiTuber
+  layers that follow the left stick come along this way.
 
 ## For OpenSeeFace beside FluxTuber
 
