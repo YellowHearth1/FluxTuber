@@ -63,7 +63,7 @@ shader wiggle are not brought over.
 Layers with their pictures and places, states (a state that only puts on hidden layers becomes a
 toggle, any other an expression), talking and blinking, the three kinds of bounce (with
 the sideways move, turn and growth of the first bouncing layer), layers that
-follow another layer late or on a spring (and hide with it, unless the layer says not to, and
+follow another layer late or on a spring, stretching as they lag if the layer says so (and hide with it, unless the layer says not to, and
 take its colour when the layer asks for that), layers that follow the mouse or a gamepad's left
 stick (pick which in [the face guide](face.md); following the right stick or the cross buttons is
 left out, and FluxTuber says so), breathing, looking, animations, steady turning, the blend modes Add and Multiply (other blend

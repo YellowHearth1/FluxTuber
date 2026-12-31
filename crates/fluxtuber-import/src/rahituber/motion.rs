@@ -6,7 +6,7 @@
 //! one (`motionSpring`, 0 to just under 1). Copying the other layer's own turning and size is
 //! not carried over, and that is still reported.
 
-use fluxtuber_format::manifest::{DRAG_MS, Drag, MAX_DRAG_SPRING};
+use fluxtuber_format::manifest::{DRAG_MS, Drag, MAX_DRAG_SPRING, MAX_DRAG_STRETCH};
 use roxmltree::Node;
 
 use super::number;
@@ -16,6 +16,29 @@ const FPS: f64 = 60.0;
 
 /// How fast a layer with only a spring catches up, in milliseconds.
 const SPRING_ONLY_MS: u32 = 150;
+
+/// How much longer a trailing layer grows per 100 pixels behind (`Drag::stretch`), when it
+/// stretches with its motion (`motionStretch` 1 or 2). RahiTuber stretches it by
+/// `stretchStrength` times how far behind it is over its size along the stretch, so per 100
+/// pixels that is the strength times 100 over the picture's longer side. `size` is the idle
+/// picture's frame.
+pub(super) fn stretch(layer: Node, size: (f64, f64)) -> f32 {
+    let mode = number(layer, "motionStretch", 0.0) as i64;
+    if !(1..=2).contains(&mode) {
+        return 0.0;
+    }
+    let (w, h) = size;
+    let (strength, side) = if h >= w {
+        (number(layer, "stretchStrengthY", 1.0), h)
+    } else {
+        (number(layer, "stretchStrengthX", 1.0), w)
+    };
+    if side <= 0.0 {
+        return 0.0;
+    }
+    let per_100 = (strength.abs() * 100.0 / side).clamp(0.0, f64::from(MAX_DRAG_STRETCH));
+    ((per_100 * 100.0).round() / 100.0) as f32
+}
 
 /// Whether the layer follows another layer's motion at all.
 pub(super) fn linked(layer: Node) -> bool {
@@ -66,6 +89,23 @@ mod tests {
     fn drag(xml: &str) -> Option<Drag> {
         let doc = Document::parse(xml).expect("test xml");
         of(doc.root_element())
+    }
+
+    #[test]
+    fn a_follower_can_stretch_with_its_motion() {
+        let at = |xml: &str, size| {
+            let doc = Document::parse(xml).expect("test xml");
+            stretch(doc.root_element(), size)
+        };
+        let hanging = r#"<layer motionStretch="1" stretchStrengthY="0.5"/>"#;
+        assert_eq!(at(hanging, (40.0, 200.0)), 0.25, "0.5 × 100 over 200 tall");
+        let wide = r#"<layer motionStretch="2" stretchStrengthX="2"/>"#;
+        assert_eq!(at(wide, (100.0, 20.0)), 2.0);
+        assert_eq!(
+            at(r#"<layer stretchStrengthY="3"/>"#, (10.0, 10.0)),
+            0.0,
+            "off"
+        );
     }
 
     #[test]

@@ -290,7 +290,10 @@ pub fn import(
         let z = i32::try_from(count - index).unwrap_or(i32::MAX);
         let pivot = (number(*layer, "pivotX", 0.5), number(*layer, "pivotY", 0.5));
         let (breathe, sway) = breath::of(*layer);
-        let drag = motion::of(*layer);
+        let mut drag = motion::of(*layer);
+        if let Some(d) = drag.as_mut() {
+            d.stretch = motion::stretch(*layer, idle_size);
+        }
         let (blend, blend_ignored) = paint::blend(*layer);
         if blend_ignored {
             warnings.add(WarningCode::BlendModeIgnored, &label);

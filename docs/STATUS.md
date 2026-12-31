@@ -52,7 +52,9 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   limits, `trackingSmooth`) come along as a part's look; turning with the stick up and down,
   growing with it, the right stick and the cross buttons are left out. A layer that moves with
   another one hides with it as in RahiTuber (`hideWithParent`, on unless set), and takes its
-  colour with `inheritTint` (a fixed colour: the other layer's matching picture's tint).
+  colour with `inheritTint` (a fixed colour: the other layer's matching picture's tint). Stretching with motion
+  (`motionStretch`, `stretchStrengthX/Y`) becomes the trailing part's stretch, along its longer
+  side only.
 - PNGTuber Remix appendages whose end is fixed to another sprite (`anchor_id`) come along tied
   to that part (`bend.end_at`, 2026-12-31), in OBS; the window's preview draws them free. Checked
   only on a made-up file and in node, not on a real Remix avatar or in a browser.
