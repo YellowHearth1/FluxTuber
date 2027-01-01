@@ -486,6 +486,40 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 s.split_px = px.clamp(0.0, fluxtuber_format::manifest::SCREEN_SPLIT_PX);
             }
         }),
+        ArrangeMsg::Hatch(on) => {
+            a.remember();
+            let side = a.canvas_side() as f32;
+            let range = fluxtuber_format::manifest::HATCH_PX;
+            a.fx.hatch = on.then(|| fluxtuber_format::manifest::Hatch {
+                color: "#000000".to_owned(),
+                spacing_px: (side / 40.0).round().clamp(*range.start(), 60.0),
+                opacity: 0.5,
+                rising: false,
+            });
+        }
+        ArrangeMsg::HatchColor(color) => {
+            a.remember();
+            if let Some(h) = a.fx.hatch.as_mut() {
+                color.clone_into(&mut h.color);
+            }
+        }
+        ArrangeMsg::HatchSpacing(px) => a.slide_fx(|fx| {
+            if let Some(h) = fx.hatch.as_mut() {
+                let range = fluxtuber_format::manifest::HATCH_PX;
+                h.spacing_px = px.clamp(*range.start(), *range.end());
+            }
+        }),
+        ArrangeMsg::HatchOpacity(v) => a.slide_fx(|fx| {
+            if let Some(h) = fx.hatch.as_mut() {
+                h.opacity = v.clamp(0.0, 1.0);
+            }
+        }),
+        ArrangeMsg::HatchRising(on) => {
+            a.remember();
+            if let Some(h) = a.fx.hatch.as_mut() {
+                h.rising = on;
+            }
+        }
         ArrangeMsg::ScreenBox(on) => {
             a.remember();
             if let Some(s) = a.fx.screen.as_mut() {

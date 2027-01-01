@@ -3,8 +3,8 @@
 //! screams when the voice is very loud. Also whether it is pixel art, which is drawn sharp.
 
 use fluxtuber_format::manifest::{
-    AURA_PX, Aura, MAX_SQUISH, OUTLINE_PX, Outline, SCREEN_SPLIT_PX, SHADOW_BLUR_PX,
-    SHADOW_SHIFT_PX, Screen, Shadow,
+    AURA_PX, Aura, HATCH_PX, Hatch, MAX_SQUISH, OUTLINE_PX, Outline, SCREEN_SPLIT_PX,
+    SHADOW_BLUR_PX, SHADOW_SHIFT_PX, Screen, Shadow,
 };
 use fluxtuber_format::{Bounce, BounceKind, Part, Scream, Visibility};
 use iced::Element;
@@ -385,6 +385,71 @@ pub(super) fn screen<'a>(screen: Option<&Screen>, c: Colors) -> Element<'a, Mess
                         .on_release(msg(ArrangeMsg::SlideEnd)),
                 );
         }
+    }
+    out.into()
+}
+
+/// Slanted lines across the avatar's own shape: colour, how far apart, how strong and which
+/// way they lean. The overlay draws them; the window does not.
+pub(super) fn hatch<'a>(
+    hatch: Option<&Hatch>,
+    canvas_side: u32,
+    c: Colors,
+) -> Element<'a, Message> {
+    let mut out = column![
+        checkbox(hatch.is_some())
+            .label(t!("arrange-hatch"))
+            .on_toggle(|on| msg(ArrangeMsg::Hatch(on))),
+    ]
+    .spacing(size::XS);
+    if let Some(h) = hatch {
+        let names = [
+            t!("arrange-hatch-white"),
+            t!("arrange-hatch-black"),
+            t!("arrange-hatch-yellow"),
+            t!("arrange-hatch-pink"),
+        ];
+        let colours = OUTLINE_COLORS.iter().zip(names).map(|(colour, name)| {
+            let chosen = h.color.eq_ignore_ascii_case(colour);
+            let label = if chosen { format!("✓ {name}") } else { name };
+            widgets::secondary(
+                label,
+                (!chosen).then_some(msg(ArrangeMsg::HatchColor(colour))),
+                c,
+            )
+        });
+        let far = (canvas_side as f32 / 8.0).clamp(20.0, *HATCH_PX.end());
+        out = out
+            .push(widgets::muted(t!("arrange-hatch-hint"), c))
+            .push(widgets::actions(colours.collect()))
+            .push(widgets::muted(
+                t!("arrange-hatch-spacing", px = format!("{:.0}", h.spacing_px)),
+                c,
+            ))
+            .push(
+                slider(*HATCH_PX.start()..=far, h.spacing_px.min(far), |v| {
+                    msg(ArrangeMsg::HatchSpacing(v))
+                })
+                .step(1.0_f32)
+                .on_release(msg(ArrangeMsg::SlideEnd)),
+            )
+            .push(widgets::muted(
+                t!(
+                    "arrange-hatch-opacity",
+                    percent = format!("{:.0}", h.opacity * 100.0)
+                ),
+                c,
+            ))
+            .push(
+                slider(0.0..=1.0, h.opacity, |v| msg(ArrangeMsg::HatchOpacity(v)))
+                    .step(0.05_f32)
+                    .on_release(msg(ArrangeMsg::SlideEnd)),
+            )
+            .push(
+                checkbox(h.rising)
+                    .label(t!("arrange-hatch-rising"))
+                    .on_toggle(|on| msg(ArrangeMsg::HatchRising(on))),
+            );
     }
     out.into()
 }

@@ -242,3 +242,49 @@ function ftScreenFilter(screen, size) {
   }
   return ftSplitFilters.get(id);
 }
+
+// Slanted lines across the avatar's own shape (`effects.hatch`): one square tile with its line,
+// repeated over the avatar, kept to its shape and laid over it, as one SVG filter for each set
+// of numbers.
+const ftHatchFilters = new Map();
+function ftHatch(hatch) {
+  const m = hatch && /^#[0-9a-f]{6}$/i.exec(hatch.color || "");
+  if (!m) return "";
+  const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  const opacity = Math.min(1, Math.max(0, num(hatch.opacity, 0.5)));
+  if (opacity === 0) return "";
+  const step = Math.round(Math.min(200, Math.max(3, num(hatch.spacing_px, 12))));
+  const rising = hatch.rising === true;
+  const id = `ft-hatch-${m[0].slice(1).toLowerCase()}-${step}-${Math.round(opacity * 100)}-${rising ? "r" : "f"}`;
+  if (!ftHatchFilters.has(id)) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    svg.style.position = "absolute";
+    const filter = document.createElementNS(ns, "filter");
+    filter.id = id;
+    filter.setAttribute("color-interpolation-filters", "sRGB");
+    const el = (name, attrs) => {
+      const e = document.createElementNS(ns, name);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+      filter.append(e);
+      return e;
+    };
+    // The line and its neighbours one tile to each side, so the corners join up.
+    const width = Math.max(1, step / 4);
+    const lines = [-step, 0, step]
+      .map((dx) => (rising ? `M${dx} ${step}L${dx + step} 0` : `M${dx} 0L${dx + step} ${step}`))
+      .join("");
+    const tile = `<svg xmlns='http://www.w3.org/2000/svg' width='${step}' height='${step}'><path d='${lines}' stroke='${m[0]}' stroke-opacity='${opacity}' stroke-width='${width}'/></svg>`;
+    const image = el("feImage", { x: 0, y: 0, width: step, height: step, preserveAspectRatio: "none", result: "tile" });
+    image.setAttribute("href", `data:image/svg+xml,${encodeURIComponent(tile)}`);
+    el("feTile", { in: "tile", result: "lines" });
+    el("feComposite", { in: "lines", in2: "SourceGraphic", operator: "in", result: "shaped" });
+    el("feComposite", { in: "shaped", in2: "SourceGraphic", operator: "over" });
+    svg.append(filter);
+    document.body.append(svg);
+    ftHatchFilters.set(id, `url(#${id})`);
+  }
+  return ftHatchFilters.get(id);
+}

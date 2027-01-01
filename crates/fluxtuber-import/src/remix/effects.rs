@@ -67,6 +67,7 @@ pub(super) fn read(root: &Variant) -> Effects {
         shadow: None,
         aura: first_state.and_then(aura),
         screen: first_state.and_then(screen),
+        hatch: first_state.and_then(hatch),
     }
 }
 
@@ -92,8 +93,8 @@ fn model_effect(state: &Variant, kind: i64) -> Option<(f32, String)> {
 }
 
 /// Remix's outline round the whole model (`model_effects.effect_type` 1), in `effect_color`,
-/// `effect_size` pixels thick. Of its other whole-model effects the aura and the CRT screen
-/// come along (below); the hatches and the "hyper" one are left out.
+/// `effect_size` pixels thick. Of its other whole-model effects the aura, the CRT screen and
+/// the hatches come along (below); the "hyper" one is left out.
 fn outline(state: &Variant) -> Option<fluxtuber_format::manifest::Outline> {
     let (size, color) = model_effect(state, 1)?;
     let px = fluxtuber_format::manifest::OUTLINE_PX;
@@ -140,6 +141,19 @@ fn screen(state: &Variant) -> Option<fluxtuber_format::manifest::Screen> {
         lines: 0.4,
         split_px: split.clamp(0.0, fluxtuber_format::manifest::SCREEN_SPLIT_PX),
         roll: if rolls { 0.3 } else { 0.0 },
+    })
+}
+
+/// Remix's hatches (`effect_type` 4): slanted strokes in `effect_color` across the model. They
+/// come along as FluxTuber's own hatching, falling lines of medium strength; Remix's wobble
+/// along each stroke and the frame round the model are not kept.
+fn hatch(state: &Variant) -> Option<fluxtuber_format::manifest::Hatch> {
+    let (_, color) = model_effect(state, 4)?;
+    Some(fluxtuber_format::manifest::Hatch {
+        color,
+        spacing_px: 12.0,
+        opacity: 0.5,
+        rising: false,
     })
 }
 
@@ -222,5 +236,8 @@ mod tests {
         assert_eq!((crt.split_px, crt.roll), (3.0, 0.3), "Remix's defaults");
         assert!(crt.is_valid());
         assert!(screen(&state(2)).is_none());
+        let lines = hatch(&state(4)).expect("the hatches");
+        assert_eq!(lines.color, "#ff8000");
+        assert!(lines.is_valid() && hatch(&state(3)).is_none());
     }
 }

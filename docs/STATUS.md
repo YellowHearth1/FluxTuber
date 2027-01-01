@@ -244,7 +244,7 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   which the window draws too, and a soft shadow under it, in OBS only; since 2027-01-01 also a
 flickering glow round it (an aura, in OBS only), which PNGTuber Remix's aura becomes, and an old
 screen it can sit on (lines, colours apart and a rolling band, in OBS only), which Remix's CRT
-screen becomes. The placing page can show the avatar as people with no red, green or blue cones, or
+screen becomes, and hatching across it, which Remix's hatches become. The placing page can show the avatar as people with no red, green or blue cones, or
   with no colour at all, would see it. Since 2027-01-01 the live preview can also talk with the voice from the
   microphone in the program (tried with an ALSA test device fed a tone in real time, on
   Xvfb: the mouth opens and the avatar jumps about half a second to a second behind the voice

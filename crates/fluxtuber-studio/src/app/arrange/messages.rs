@@ -157,6 +157,12 @@ pub enum ArrangeMsg {
     ScreenRoll(f32),
     /// The screen is a dark box round the avatar (`true`), or only on its own shape.
     ScreenBox(bool),
+    /// Slanted lines across the avatar: on or off, colour, spacing, strength, direction.
+    Hatch(bool),
+    HatchColor(&'static str),
+    HatchSpacing(f32),
+    HatchOpacity(f32),
+    HatchRising(bool),
     /// Moves the chosen part by this many canvas pixels (arrow keys).
     Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.

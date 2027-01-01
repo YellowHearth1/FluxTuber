@@ -54,6 +54,46 @@ pub struct Effects {
     /// and a light band rolling down. Not written when there is none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub screen: Option<Screen>,
+    /// Slanted lines across the avatar's own shape, as if drawn by hatching. Not written when
+    /// there are none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hatch: Option<Hatch>,
+}
+
+/// Slanted lines across the whole avatar's own shape.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Hatch {
+    /// The lines' colour, `#rrggbb`.
+    #[serde(default = "black")]
+    pub color: String,
+    /// How far apart the lines are, in canvas pixels.
+    #[serde(default = "hatch_px")]
+    pub spacing_px: f32,
+    /// How strong they are, 0 to 1.
+    #[serde(default = "hatch_opacity")]
+    pub opacity: f32,
+    /// The lines rise to the right (`/`) instead of falling (`\`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rising: bool,
+}
+
+/// How far apart hatching lines may be, in canvas pixels.
+pub const HATCH_PX: std::ops::RangeInclusive<f32> = 3.0..=200.0;
+
+impl Hatch {
+    pub fn is_valid(&self) -> bool {
+        HATCH_PX.contains(&self.spacing_px)
+            && (0.0..=1.0).contains(&self.opacity)
+            && super::parse_tint(&self.color).is_some()
+    }
+}
+
+fn hatch_px() -> f32 {
+    12.0
+}
+
+fn hatch_opacity() -> f32 {
+    0.5
 }
 
 /// The whole avatar shown on an old screen, filling its canvas.
@@ -240,6 +280,7 @@ impl Default for Effects {
             shadow: None,
             aura: None,
             screen: None,
+            hatch: None,
         }
     }
 }
@@ -328,6 +369,12 @@ impl Effects {
                 || super::parse_tint(&o.color).is_none()
         }) {
             return bad("the outline is 0.5 to 50 pixels thick and its colour is #rrggbb");
+        }
+        if self.hatch.as_ref().is_some_and(|h| !h.is_valid()) {
+            return bad(
+                "hatching lines are 3 to 200 pixels apart, 0 to 1 strong and their colour is \
+                 #rrggbb",
+            );
         }
         if self.screen.as_ref().is_some_and(|s| !s.is_valid()) {
             return bad(

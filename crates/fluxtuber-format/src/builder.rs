@@ -520,6 +520,7 @@ fn assemble(
             shadow: None,
             aura: None,
             screen: None,
+            hatch: None,
         },
         chroma_key: None,
         costumes: Vec::new(),

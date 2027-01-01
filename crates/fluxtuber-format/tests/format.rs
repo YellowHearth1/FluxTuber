@@ -581,6 +581,7 @@ fn outline_and_shadow_defaults_and_limits() {
     m["effects"]["shadow"] = serde_json::json!({ "opacity": 0.3 });
     m["effects"]["aura"] = serde_json::json!({ "color": "#ffd84a" });
     m["effects"]["screen"] = serde_json::json!({ "roll": 0 });
+    m["effects"]["hatch"] = serde_json::json!({ "rising": true });
     let read = Manifest::from_json(m.to_string().as_bytes()).expect("defaults fill the rest");
     let outline = read.effects.outline.expect("outline kept");
     assert_eq!((outline.color.as_str(), outline.width_px), ("#ffffff", 4.0));
@@ -601,6 +602,16 @@ fn outline_and_shadow_defaults_and_limits() {
             screen.roll
         ),
         (Some("#101418"), 0.4, 2.0, 0.0)
+    );
+    let hatch = read.effects.hatch.expect("hatch kept");
+    assert_eq!(
+        (
+            hatch.color.as_str(),
+            hatch.spacing_px,
+            hatch.opacity,
+            hatch.rising
+        ),
+        ("#000000", 12.0, 0.5, true)
     );
     let mut bare = frames_manifest_json();
     bare["effects"]["screen"] = serde_json::json!({ "background": null });
@@ -625,6 +636,9 @@ fn outline_and_shadow_defaults_and_limits() {
         ("screen", serde_json::json!({ "split_px": 31 })),
         ("screen", serde_json::json!({ "roll": -0.1 })),
         ("screen", serde_json::json!({ "background": "black" })),
+        ("hatch", serde_json::json!({ "spacing_px": 2 })),
+        ("hatch", serde_json::json!({ "opacity": 2 })),
+        ("hatch", serde_json::json!({ "color": "#00" })),
     ] {
         let mut m = frames_manifest_json();
         m["effects"][name] = bad.clone();
@@ -638,5 +652,5 @@ fn outline_and_shadow_defaults_and_limits() {
     let plain = AvatarArchive::read(FRAMES).expect("fixture reads");
     let json = String::from_utf8(plain.manifest.to_json().expect("json")).expect("utf-8");
     assert!(!json.contains("outline") && !json.contains("shadow") && !json.contains("aura"));
-    assert!(!json.contains("screen"));
+    assert!(!json.contains("screen") && !json.contains("hatch"));
 }

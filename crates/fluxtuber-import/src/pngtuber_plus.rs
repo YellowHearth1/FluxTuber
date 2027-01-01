@@ -162,6 +162,7 @@ pub fn import(bytes: &[u8], name: &str) -> Result<Imported, ImportError> {
         shadow: None,
         aura: None,
         screen: None,
+        hatch: None,
     };
     let mut archive = finish(name, drafts, images, effects)?;
     archive.manifest.expressions = expressions;
