@@ -116,6 +116,8 @@ pub struct Screen {
 
 /// How far a screen's colours may stand apart, in canvas pixels.
 pub const SCREEN_SPLIT_PX: f32 = 30.0;
+/// The dark box a new old screen stands in.
+pub const SCREEN_DARK: &str = "#101418";
 
 impl Screen {
     pub fn is_valid(&self) -> bool {
@@ -131,7 +133,7 @@ impl Screen {
 
 #[allow(clippy::unnecessary_wraps)] // serde's `default` wants the field's own type.
 fn screen_dark() -> Option<String> {
-    Some("#101418".into())
+    Some(SCREEN_DARK.into())
 }
 
 fn screen_lines() -> f32 {

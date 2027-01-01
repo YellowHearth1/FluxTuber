@@ -94,7 +94,7 @@
    ```
 
 Щоб тунель запускався сам і піднімався після обриву, у теці `packaging/services` є служби
-`fluxtuber-tunnel` для dinit і OpenRC. Впишіть у них адресу свого VPS і шлях до ключа.
+`fluxtuber-tunnel` для dinit, OpenRC і systemd. Впишіть у них адресу свого VPS і шлях до ключа.
 
 ## 3. Cloudflare Tunnel
 
@@ -108,7 +108,7 @@
 3. У тунелі під «Routes» натисніть «Add route», виберіть «Published application», впишіть своє
    ім'я, наприклад `tuber.example.org`, а в «Service URL» `http://127.0.0.1:7879`.
 4. Встановіть `cloudflared` версії 2025.4.0 або новішої і запустіть службу
-   `fluxtuber-cloudflared` з теки `packaging/services` (є для dinit і OpenRC).
+   `fluxtuber-cloudflared` з теки `packaging/services` (є для dinit, OpenRC і systemd).
 5. Запустіть FluxTuber:
 
    ```sh
@@ -142,7 +142,7 @@
    }
    ```
 
-4. Запустіть службу `fluxtuber-relay` з теки `packaging/services` (є для dinit і OpenRC).
+4. Запустіть службу `fluxtuber-relay` з теки `packaging/services` (є для dinit, OpenRC і systemd).
 5. У FluxTuber виберіть «Через мого посередника» і впишіть `https://relay.example.org`.
    Посилання за ключем, які ви тепер створюєте, ведуть через нього.
 

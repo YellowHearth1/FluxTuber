@@ -471,7 +471,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
             a.remember();
             let side = a.canvas_side() as f32;
             a.fx.screen = on.then(|| fluxtuber_format::manifest::Screen {
-                background: Some("#101418".to_owned()),
+                background: Some(fluxtuber_format::manifest::SCREEN_DARK.to_owned()),
                 lines: 0.4,
                 split_px: (side / 400.0).round().clamp(1.0, 10.0),
                 roll: 0.3,
@@ -524,7 +524,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         ArrangeMsg::ScreenBox(on) => {
             a.remember();
             if let Some(s) = a.fx.screen.as_mut() {
-                s.background = on.then(|| "#101418".to_owned());
+                s.background = on.then(|| fluxtuber_format::manifest::SCREEN_DARK.to_owned());
             }
         }
         ArrangeMsg::ScreenRoll(v) => a.slide_fx(|fx| {

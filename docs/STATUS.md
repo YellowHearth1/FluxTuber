@@ -274,9 +274,11 @@ stream too when its host ticks that for the link (off by default, at most one ev
 with no domain: a link by key (`ftj1.`) and a connection by key (iroh), straight between the
 computers or through a relay (n0's by default, the host's own, or none); checked between two
 servers on one machine only. Still missing: friends' FluxTuber apps as guests over the
-connection by key, an own-relay command, and other per-stream choices for people from a linked
+connection by key, and other per-stream choices for people from a linked
 room beyond keeping one off the stream and (since 2027-01-01) showing them with one of the
-host's own avatars.
+host's own avatars. An own relay runs as the stock `iroh-relay` program with the settings file
+and the dinit, OpenRC or systemd service in `packaging` ([guide](guide/room-ways.md#4-your-own-relay-for-collabs-by-key));
+the systemd units for it and for the tunnels are checked only for their shape.
 
 ## Still missing for shared overlays
 

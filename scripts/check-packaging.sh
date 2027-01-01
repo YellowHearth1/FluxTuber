@@ -75,6 +75,16 @@ else
   echo "systemd-analyze or the fluxtuber user is missing, systemd unit not checked"
 fi
 
+# The helpers' units name programs that need not be on the build machine, so only their shape
+# is checked here.
+for unit in packaging/services/systemd/*.service; do
+  for section in '[Unit]' '[Service]' '[Install]'; do
+    grep -qxF "$section" "$unit" || { echo "$unit has no $section" >&2; exit 1; }
+  done
+  grep -q '^ExecStart=/' "$unit" || { echo "$unit has no ExecStart" >&2; exit 1; }
+done
+echo "systemd units: sections ok"
+
 if command -v docker >/dev/null && docker compose version >/dev/null 2>&1; then
   docker compose -f packaging/container/compose.yaml config --quiet
   echo "compose.yaml: ok"

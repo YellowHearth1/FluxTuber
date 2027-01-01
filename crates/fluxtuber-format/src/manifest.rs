@@ -33,7 +33,7 @@ pub use drag::{
 };
 pub use effects::{
     AURA_PX, Aura, Blink, Bounce, BounceKind, Effects, HATCH_PX, Hatch, MAX_SQUISH, OUTLINE_PX,
-    Outline, SCREEN_SPLIT_PX, SHADOW_BLUR_PX, SHADOW_SHIFT_PX, Scream, Screen, Shadow,
+    Outline, SCREEN_DARK, SCREEN_SPLIT_PX, SHADOW_BLUR_PX, SHADOW_SHIFT_PX, Scream, Screen, Shadow,
 };
 pub use hit::{HIT_MS, Hit, MAX_HIT_TURN};
 pub use light::{LIGHT_CORE, Light, LightBlend, MAX_LIGHT_ENERGY, MAX_LIGHT_RADIUS};

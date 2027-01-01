@@ -1,0 +1,24 @@
+# Cloudflare Tunnel for FluxTuber's public door (docs/guide/room-ways.md, way 3). The tunnel's
+# token goes in /etc/fluxtuber/cloudflared-token, readable only by its owner; never paste it
+# into a chat or into FluxTuber. Needs cloudflared 2025.4.0 or newer. Then:
+# systemctl enable --now fluxtuber-cloudflared
+[Unit]
+Description=Cloudflare Tunnel for FluxTuber's public door
+Documentation=https://github.com/YellowHearth1/fluxtuber
+After=network-online.target fluxtuber.service
+Wants=network-online.target
+Requires=fluxtuber.service
+
+[Service]
+User=fluxtuber
+Group=fluxtuber
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate run --token-file /etc/fluxtuber/cloudflared-token
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

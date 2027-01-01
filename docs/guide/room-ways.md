@@ -96,7 +96,7 @@ Nothing but OpenSSH is needed. Your home computer opens a tunnel to the VPS, and
    ```
 
 For the tunnel to start by itself and come back after a drop, `packaging/services` has
-`fluxtuber-tunnel` services for dinit and OpenRC. Write your VPS address and the key's path in.
+`fluxtuber-tunnel` services for dinit, OpenRC and systemd. Write your VPS address and the key's path in.
 
 ## 3. Cloudflare Tunnel
 
@@ -110,7 +110,7 @@ see who comes in and when, and can see the content. If that does not suit you, p
 3. In the tunnel, under "Routes", press "Add route", choose "Published application", write your
    name, for example `tuber.example.org`, and `http://127.0.0.1:7879` as the "Service URL".
 4. Install `cloudflared` 2025.4.0 or newer and start the `fluxtuber-cloudflared` service from
-   `packaging/services` (there is one for dinit and one for OpenRC).
+   `packaging/services` (there is one for dinit, OpenRC and systemd each).
 5. Start FluxTuber:
 
    ```sh
@@ -144,7 +144,7 @@ addresses, not what is sent. Your own relay on a VPS takes the place of n0's pub
    }
    ```
 
-4. Start the `fluxtuber-relay` service from `packaging/services` (there for dinit and OpenRC).
+4. Start the `fluxtuber-relay` service from `packaging/services` (there for dinit, OpenRC and systemd).
 5. In FluxTuber choose "Through my relay" and write `https://relay.example.org`. The links by
    key you make from then on go through it.
 
