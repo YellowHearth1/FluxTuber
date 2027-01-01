@@ -126,3 +126,21 @@ function ftShadow(shadow) {
   const blur = Math.max(0, n(shadow.blur_px, 12));
   return `drop-shadow(${n(shadow.x_px, 0)}px ${n(shadow.y_px, 8)}px ${blur}px rgba(${r}, ${g}, ${b}, ${opacity}))`;
 }
+
+// A flickering glow round the whole avatar (`effects.aura`): one drop shadow with no offset, in
+// the aura's colour, reaching `size_px`. Two slow waves of different lengths make it breathe
+// without repeating in an obvious way; `flicker` says how far it dims and shrinks.
+function ftAura(aura, now) {
+  const m = aura && /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(aura.color || "");
+  if (!m) return "";
+  const n = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  const size = Math.max(1, n(aura.size_px, 16));
+  const flicker = Math.min(1, Math.max(0, n(aura.flicker, 0.5)));
+  const t = n(now, 0) / 1000;
+  // 0 to 1, from two waves of 1.7 s and 2.9 s.
+  const wave = 0.5 + 0.25 * Math.sin(t * 3.7) + 0.25 * Math.sin(t * 2.17 + 1.3);
+  const alpha = 1 - 0.6 * flicker * wave;
+  const reach = size * (1 - 0.35 * flicker * wave);
+  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16));
+  return `drop-shadow(0px 0px ${reach.toFixed(1)}px rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)}))`;
+}

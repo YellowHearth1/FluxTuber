@@ -143,6 +143,12 @@ pub enum ArrangeMsg {
     ShadowDown(f32),
     ShadowBlur(f32),
     ShadowOpacity(f32),
+    /// A flickering glow round the avatar, its colour, how far it reaches and how much it
+    /// flickers.
+    Aura(bool),
+    AuraColor(&'static str),
+    AuraSize(f32),
+    AuraFlicker(f32),
     /// Moves the chosen part by this many canvas pixels (arrow keys).
     Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.

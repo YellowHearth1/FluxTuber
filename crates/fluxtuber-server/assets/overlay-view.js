@@ -27,7 +27,7 @@ function buildView(participant, manifest) {
   // An outline or a shadow is a filter over the whole avatar: on a layer of its own, the jump
   // and the shake only move the layer, and the filter is worked out again only when a picture
   // in it changes.
-  if (manifest.effects && (manifest.effects.outline || manifest.effects.shadow)) canvas.style.willChange = "transform";
+  if (manifest.effects && (manifest.effects.outline || manifest.effects.shadow || manifest.effects.aura)) canvas.style.willChange = "transform";
   root.append(canvas);
   if (LABELS && participant.display_name) {
     const label = document.createElement("div");

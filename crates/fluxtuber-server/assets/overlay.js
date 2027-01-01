@@ -145,6 +145,8 @@ function animate(view, id, now) {
   const still = Math.min(view.nextBlinkAt, view.blinkUntil > now ? view.blinkUntil : Infinity, loud.until);
   let next = bouncing || hopping || shaking || squish.moving ? now : view.moving ? Math.min(now + SWAY_FRAME_MS, still) : still;
   if (face) next = Math.min(next, face.at + ftFace.FRESH_MS);
+  // A flickering aura keeps changing, slowly: a step as often as the sway takes.
+  if (fx.aura && Number(fx.aura.flicker) !== 0) next = Math.min(next, now + SWAY_FRAME_MS);
   const s = view.scale;
   // A squash keeps the avatar's feet where they are: it is squeezed towards the bottom edge.
   const bottom = squish.height === 1 ? 0 : view.manifest.canvas.height;
@@ -153,7 +155,7 @@ function animate(view, id, now) {
   put(view.canvas, "transform", `translate(${(loud.dx + sway.dx) * s}px, ${(loud.dy - jump) * s}px) scale(${s})${sway.turn}${squash}${ftFace.transform(face, view.manifest.canvas)}`);
   const brightness = talking ? (fx.brighten_on_talk ?? 1) : (fx.dim_when_silent ?? 1);
   const costume = view.costume;
-  const filters = [brightness === 1 ? "" : `brightness(${brightness})`, costume ? costume.filter : "", ftOutline(fx.outline), ftShadow(fx.shadow)];
+  const filters = [brightness === 1 ? "" : `brightness(${brightness})`, costume ? costume.filter : "", ftOutline(fx.outline), ftAura(fx.aura, now), ftShadow(fx.shadow)];
   // Only the avatar's own pictures: effect pieces and the name stay as they are drawn. The
   // outline comes after the dimming, so a dimmed avatar keeps a bright line, and the shadow
   // last, so it falls from the outline too.

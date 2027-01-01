@@ -439,6 +439,33 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 s.opacity = v.clamp(0.0, 1.0);
             }
         }),
+        ArrangeMsg::Aura(on) => {
+            a.remember();
+            let side = a.canvas_side() as f32;
+            let range = fluxtuber_format::manifest::AURA_PX;
+            a.fx.aura = on.then(|| fluxtuber_format::manifest::Aura {
+                color: "#ffd84a".to_owned(),
+                size_px: (side / 32.0).round().clamp(*range.start(), 60.0),
+                flicker: 0.5,
+            });
+        }
+        ArrangeMsg::AuraColor(color) => {
+            a.remember();
+            if let Some(g) = a.fx.aura.as_mut() {
+                color.clone_into(&mut g.color);
+            }
+        }
+        ArrangeMsg::AuraSize(px) => a.slide_fx(|fx| {
+            if let Some(g) = fx.aura.as_mut() {
+                let range = fluxtuber_format::manifest::AURA_PX;
+                g.size_px = px.clamp(*range.start(), *range.end());
+            }
+        }),
+        ArrangeMsg::AuraFlicker(v) => a.slide_fx(|fx| {
+            if let Some(g) = fx.aura.as_mut() {
+                g.flicker = v.clamp(0.0, 1.0);
+            }
+        }),
         ArrangeMsg::Toggle(_)
         | ArrangeMsg::Loaded(_)
         | ArrangeMsg::Save

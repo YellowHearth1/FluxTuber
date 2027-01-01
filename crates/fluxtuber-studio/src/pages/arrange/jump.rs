@@ -3,7 +3,7 @@
 //! screams when the voice is very loud. Also whether it is pixel art, which is drawn sharp.
 
 use fluxtuber_format::manifest::{
-    MAX_SQUISH, OUTLINE_PX, Outline, SHADOW_BLUR_PX, SHADOW_SHIFT_PX, Shadow,
+    AURA_PX, Aura, MAX_SQUISH, OUTLINE_PX, Outline, SHADOW_BLUR_PX, SHADOW_SHIFT_PX, Shadow,
 };
 use fluxtuber_format::{Bounce, BounceKind, Part, Scream, Visibility};
 use iced::Element;
@@ -269,6 +269,63 @@ pub(super) fn shadow<'a>(
             ))
             .push(
                 slider(0.0..=1.0, s.opacity, |v| msg(ArrangeMsg::ShadowOpacity(v)))
+                    .step(0.05_f32)
+                    .on_release(msg(ArrangeMsg::SlideEnd)),
+            );
+    }
+    out.into()
+}
+
+/// A glow round the whole avatar that flickers softly: its colour, how far it reaches and how
+/// much it flickers. The overlay draws it; the window does not.
+pub(super) fn aura<'a>(aura: Option<&Aura>, canvas_side: u32, c: Colors) -> Element<'a, Message> {
+    let mut out = column![
+        checkbox(aura.is_some())
+            .label(t!("arrange-aura"))
+            .on_toggle(|on| msg(ArrangeMsg::Aura(on))),
+    ]
+    .spacing(size::XS);
+    if let Some(g) = aura {
+        let names = [
+            t!("arrange-outline-white"),
+            t!("arrange-outline-black"),
+            t!("arrange-outline-yellow"),
+            t!("arrange-outline-pink"),
+        ];
+        let colours = OUTLINE_COLORS.iter().zip(names).map(|(colour, name)| {
+            let chosen = g.color.eq_ignore_ascii_case(colour);
+            let label = if chosen { format!("✓ {name}") } else { name };
+            widgets::secondary(
+                label,
+                (!chosen).then_some(msg(ArrangeMsg::AuraColor(colour))),
+                c,
+            )
+        });
+        // The slider reaches a tenth of the canvas, which already glows a long way.
+        let far = (canvas_side as f32 / 10.0).clamp(20.0, *AURA_PX.end());
+        out = out
+            .push(widgets::muted(t!("arrange-aura-hint"), c))
+            .push(widgets::actions(colours.collect()))
+            .push(widgets::muted(
+                t!("arrange-aura-size", px = format!("{:.0}", g.size_px)),
+                c,
+            ))
+            .push(
+                slider(*AURA_PX.start()..=far, g.size_px.min(far), |v| {
+                    msg(ArrangeMsg::AuraSize(v))
+                })
+                .step(1.0_f32)
+                .on_release(msg(ArrangeMsg::SlideEnd)),
+            )
+            .push(widgets::muted(
+                t!(
+                    "arrange-aura-flicker",
+                    percent = format!("{:.0}", g.flicker * 100.0)
+                ),
+                c,
+            ))
+            .push(
+                slider(0.0..=1.0, g.flicker, |v| msg(ArrangeMsg::AuraFlicker(v)))
                     .step(0.05_f32)
                     .on_release(msg(ArrangeMsg::SlideEnd)),
             );

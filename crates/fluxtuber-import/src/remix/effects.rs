@@ -65,15 +65,14 @@ pub(super) fn read(root: &Variant) -> Effects {
         light: None,
         outline: first_state.and_then(outline),
         shadow: None,
+        aura: first_state.and_then(aura),
     }
 }
 
-/// Remix's outline round the whole model (`model_effects.effect_type` 1), in `effect_color`,
-/// `effect_size` pixels thick. Its other whole-model effects (an aura, a CRT screen, hatches and
-/// the "hyper" one) are left out.
-fn outline(state: &Variant) -> Option<fluxtuber_format::manifest::Outline> {
+/// Remix's whole-model effect of one type: its `effect_size` and `effect_color` as `#rrggbb`.
+fn model_effect(state: &Variant, kind: i64) -> Option<(f32, String)> {
     let effects = state.get("model_effects")?;
-    if effects.get("effect_type").and_then(Variant::as_i64) != Some(1) {
+    if effects.get("effect_type").and_then(Variant::as_i64) != Some(kind) {
         return None;
     }
     let size = effects
@@ -85,10 +84,34 @@ fn outline(state: &Variant) -> Option<fluxtuber_format::manifest::Outline> {
         _ => [1.0; 4],
     };
     let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    Some((
+        size as f32,
+        format!("#{:02x}{:02x}{:02x}", byte(r), byte(g), byte(b)),
+    ))
+}
+
+/// Remix's outline round the whole model (`model_effects.effect_type` 1), in `effect_color`,
+/// `effect_size` pixels thick. Of its other whole-model effects the aura comes along (below);
+/// the CRT screen, hatches and the "hyper" one are left out.
+fn outline(state: &Variant) -> Option<fluxtuber_format::manifest::Outline> {
+    let (size, color) = model_effect(state, 1)?;
     let px = fluxtuber_format::manifest::OUTLINE_PX;
     Some(fluxtuber_format::manifest::Outline {
-        color: format!("#{:02x}{:02x}{:02x}", byte(r), byte(g), byte(b)),
-        width_px: (size as f32).clamp(*px.start(), *px.end()),
+        color,
+        width_px: size.clamp(*px.start(), *px.end()),
+    })
+}
+
+/// Remix's aura (`effect_type` 2): flames of colour rising round the model. It comes along as
+/// FluxTuber's own aura, a flickering glow in `effect_color`, reaching about four times
+/// `effect_size`; Remix's moving colour gradient is not kept.
+fn aura(state: &Variant) -> Option<fluxtuber_format::manifest::Aura> {
+    let (size, color) = model_effect(state, 2)?;
+    let px = fluxtuber_format::manifest::AURA_PX;
+    Some(fluxtuber_format::manifest::Aura {
+        color,
+        size_px: (size * 4.0).clamp(*px.start(), *px.end()),
+        flicker: 0.7,
     })
 }
 
@@ -142,5 +165,33 @@ mod tests {
         );
         assert_eq!(squish(&state(true, 1.0)), None);
         assert_eq!(squish(&state(false, 1.2)), None);
+    }
+
+    #[test]
+    fn the_outline_and_the_aura_come_along() {
+        let state = |kind: i64| {
+            Variant::Dictionary(vec![(
+                Variant::String("model_effects".into()),
+                Variant::Dictionary(vec![
+                    (Variant::String("effect_type".into()), Variant::Int(kind)),
+                    (Variant::String("effect_size".into()), Variant::Float(5.0)),
+                    (
+                        Variant::String("effect_color".into()),
+                        Variant::Color([1.0, 0.5, 0.0, 1.0]),
+                    ),
+                ]),
+            )])
+        };
+        let line = outline(&state(1)).expect("outline");
+        assert_eq!((line.color.as_str(), line.width_px), ("#ff8000", 5.0));
+        assert!(aura(&state(1)).is_none());
+        let glow = aura(&state(2)).expect("aura");
+        assert_eq!((glow.color.as_str(), glow.size_px), ("#ff8000", 20.0));
+        assert!(glow.is_valid());
+        assert!(outline(&state(2)).is_none());
+        assert!(
+            outline(&state(3)).is_none() && aura(&state(3)).is_none(),
+            "the CRT screen"
+        );
     }
 }

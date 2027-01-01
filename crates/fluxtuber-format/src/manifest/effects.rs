@@ -46,6 +46,43 @@ pub struct Effects {
     /// when there is none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shadow: Option<Shadow>,
+    /// A glow round the whole avatar that flickers softly, like an aura. Not written when there
+    /// is none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aura: Option<Aura>,
+}
+
+/// A soft glow round the whole avatar, in one colour, that flickers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Aura {
+    /// Its colour, `#rrggbb`.
+    #[serde(default = "white")]
+    pub color: String,
+    /// How far it reaches from the avatar's edge, in canvas pixels.
+    #[serde(default = "aura_px")]
+    pub size_px: f32,
+    /// How much it flickers, 0 (a steady glow) to 1.
+    #[serde(default = "aura_flicker")]
+    pub flicker: f32,
+}
+
+/// How far an aura may reach, in canvas pixels.
+pub const AURA_PX: std::ops::RangeInclusive<f32> = 1.0..=200.0;
+
+impl Aura {
+    pub fn is_valid(&self) -> bool {
+        AURA_PX.contains(&self.size_px)
+            && (0.0..=1.0).contains(&self.flicker)
+            && super::parse_tint(&self.color).is_some()
+    }
+}
+
+fn aura_px() -> f32 {
+    16.0
+}
+
+fn aura_flicker() -> f32 {
+    0.5
 }
 
 /// A shadow under the whole avatar, as the avatar's own shape, moved and blurred.
@@ -147,6 +184,7 @@ impl Default for Effects {
             light: None,
             outline: None,
             shadow: None,
+            aura: None,
         }
     }
 }
@@ -235,6 +273,11 @@ impl Effects {
                 || super::parse_tint(&o.color).is_none()
         }) {
             return bad("the outline is 0.5 to 50 pixels thick and its colour is #rrggbb");
+        }
+        if self.aura.as_ref().is_some_and(|a| !a.is_valid()) {
+            return bad(
+                "the aura reaches 1 to 200 pixels, flickers 0 to 1 and its colour is #rrggbb",
+            );
         }
         if self.shadow.as_ref().is_some_and(|s| !s.is_valid()) {
             return bad(

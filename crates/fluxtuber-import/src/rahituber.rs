@@ -195,6 +195,7 @@ pub fn import(
         light: None,
         outline: None,
         shadow: None,
+        aura: None,
     };
 
     let count = layers.len();

@@ -223,8 +223,9 @@ files" card, press "Place the parts" next to the avatar.
    or smaller, in the window and in OBS. "A line round the whole avatar" draws an outline, like
    a sticker's edge, in white, black, yellow or pink and as thick as you set; it stays bright
    while the avatar is dimmed. "A soft shadow under the whole avatar" helps it stand out from a
-   busy game: set how far down it falls, how soft its edge is and how dark it is. OBS shows the
-   shadow; the window does not.
+   busy game: set how far down it falls, how soft its edge is and how dark it is. "A flickering
+   glow round the whole avatar" is an aura in white, black, yellow or pink: set how far it
+   reaches and how much it flickers. OBS shows the shadow and the aura; the window does not.
 6. "Live preview" shows how the avatar will talk, blink and hop. While the microphone on the
    "Microphone" page listens, "Talk with my voice from the program's microphone" has the preview
    talk, jump and scream with your own voice instead of its made-up speech, a moment behind

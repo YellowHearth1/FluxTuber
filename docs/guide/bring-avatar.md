@@ -59,8 +59,9 @@ advanced lip sync come in as mouths for vowels.
 FluxTuber tells you when it changes something: quarter turns of a picture, mirroring together
 with children, following the right stick or shoulder buttons, different stretching across and
 down, and appendages with a closed loop or a repeated picture are drawn more simply. An outline round the
-whole model (Remix's model effect "outline") comes along; its other model effects (aura, CRT
-screen, hatches) do not. The light and the sprites'
+whole model (Remix's model effect "outline") comes along, and so does its aura, as a flickering
+glow in the effect's colour (Remix's moving flames of colour become one colour); its other model
+effects (CRT screen, hatches, hyper) do not. The light and the sprites'
 normal maps come along too: parts near the light brighten (or darken, or take its colour) and
 parts with a normal map only where they face it, in OBS and in the window. Sprites with the wiggle shader lean from side to side as in Remix, in OBS; the
 window's preview shows them still.
