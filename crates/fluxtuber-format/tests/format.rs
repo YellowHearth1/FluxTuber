@@ -595,13 +595,17 @@ fn outline_and_shadow_defaults_and_limits() {
     let screen = read.effects.screen.expect("screen kept");
     assert_eq!(
         (
-            screen.background.as_str(),
+            screen.background.as_deref(),
             screen.lines,
             screen.split_px,
             screen.roll
         ),
-        ("#101418", 0.4, 2.0, 0.0)
+        (Some("#101418"), 0.4, 2.0, 0.0)
     );
+    let mut bare = frames_manifest_json();
+    bare["effects"]["screen"] = serde_json::json!({ "background": null });
+    let bare = Manifest::from_json(bare.to_string().as_bytes()).expect("a screen on the shape");
+    assert_eq!(bare.effects.screen.expect("kept").background, None);
 
     for (name, bad) in [
         ("outline", serde_json::json!({ "width_px": 0.1 })),

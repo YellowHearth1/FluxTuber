@@ -155,6 +155,8 @@ pub enum ArrangeMsg {
     ScreenLines(f32),
     ScreenSplit(f32),
     ScreenRoll(f32),
+    /// The screen is a dark box round the avatar (`true`), or only on its own shape.
+    ScreenBox(bool),
     /// Moves the chosen part by this many canvas pixels (arrow keys).
     Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.

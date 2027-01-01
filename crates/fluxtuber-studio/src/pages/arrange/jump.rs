@@ -347,6 +347,11 @@ pub(super) fn screen<'a>(screen: Option<&Screen>, c: Colors) -> Element<'a, Mess
         let percent = |v: f32| format!("{:.0}", v * 100.0);
         out = out
             .push(widgets::muted(t!("arrange-screen-hint"), c))
+            .push(
+                checkbox(s.background.is_some())
+                    .label(t!("arrange-screen-box"))
+                    .on_toggle(|on| msg(ArrangeMsg::ScreenBox(on))),
+            )
             .push(widgets::muted(
                 t!("arrange-screen-lines", percent = percent(s.lines)),
                 c,
@@ -366,16 +371,20 @@ pub(super) fn screen<'a>(screen: Option<&Screen>, c: Colors) -> Element<'a, Mess
                 })
                 .step(0.5_f32)
                 .on_release(msg(ArrangeMsg::SlideEnd)),
-            )
-            .push(widgets::muted(
-                t!("arrange-screen-roll", percent = percent(s.roll)),
-                c,
-            ))
-            .push(
-                slider(0.0..=1.0, s.roll, |v| msg(ArrangeMsg::ScreenRoll(v)))
-                    .step(0.05_f32)
-                    .on_release(msg(ArrangeMsg::SlideEnd)),
             );
+        // The band rolls over the box; on the shape alone there is none.
+        if s.background.is_some() {
+            out = out
+                .push(widgets::muted(
+                    t!("arrange-screen-roll", percent = percent(s.roll)),
+                    c,
+                ))
+                .push(
+                    slider(0.0..=1.0, s.roll, |v| msg(ArrangeMsg::ScreenRoll(v)))
+                        .step(0.05_f32)
+                        .on_release(msg(ArrangeMsg::SlideEnd)),
+                );
+        }
     }
     out.into()
 }

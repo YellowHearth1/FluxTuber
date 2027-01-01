@@ -59,9 +59,10 @@ pub struct Effects {
 /// The whole avatar shown on an old screen, filling its canvas.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Screen {
-    /// The screen's own colour behind the avatar, `#rrggbb`.
+    /// The screen's own colour behind the avatar, `#rrggbb`; `null` for no screen round it,
+    /// so only the avatar itself gets the lines and the colours apart.
     #[serde(default = "screen_dark")]
-    pub background: String,
+    pub background: Option<String>,
     /// How dark the lines across it are, 0 (none) to 1.
     #[serde(default = "screen_lines")]
     pub lines: f32,
@@ -81,12 +82,16 @@ impl Screen {
         (0.0..=1.0).contains(&self.lines)
             && (0.0..=1.0).contains(&self.roll)
             && (0.0..=SCREEN_SPLIT_PX).contains(&self.split_px)
-            && super::parse_tint(&self.background).is_some()
+            && self
+                .background
+                .as_deref()
+                .is_none_or(|c| super::parse_tint(c).is_some())
     }
 }
 
-fn screen_dark() -> String {
-    "#101418".into()
+#[allow(clippy::unnecessary_wraps)] // serde's `default` wants the field's own type.
+fn screen_dark() -> Option<String> {
+    Some("#101418".into())
 }
 
 fn screen_lines() -> f32 {

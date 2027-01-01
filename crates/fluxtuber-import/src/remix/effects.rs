@@ -119,7 +119,8 @@ fn aura(state: &Variant) -> Option<fluxtuber_format::manifest::Aura> {
 /// Remix's CRT screen (`effect_type` 3): the model on an old screen, with lines, colours
 /// pulled apart by `aberration` and a band rolling down at `roll_speed`. It comes along as
 /// FluxTuber's own screen: Remix's default aberration, 0.03, stands for 3 pixels apart, and any
-/// roll for a band of medium brightness. The screen's noise, grille and curve are not kept.
+/// roll for a band of medium brightness. Like Remix's, it is drawn on the model's own shape.
+/// The screen's noise, grille and curve are not kept.
 fn screen(state: &Variant) -> Option<fluxtuber_format::manifest::Screen> {
     let effects = state.get("model_effects")?;
     if effects.get("effect_type").and_then(Variant::as_i64) != Some(3) {
@@ -134,7 +135,8 @@ fn screen(state: &Variant) -> Option<fluxtuber_format::manifest::Screen> {
     let split = (number("aberration", 0.03).abs() * 100.0) as f32;
     let rolls = number("roll_speed", 8.0) > 0.0;
     Some(fluxtuber_format::manifest::Screen {
-        background: "#000000".into(),
+        // Remix draws the screen on the model's own shape, not as a box round it.
+        background: None,
         lines: 0.4,
         split_px: split.clamp(0.0, fluxtuber_format::manifest::SCREEN_SPLIT_PX),
         roll: if rolls { 0.3 } else { 0.0 },

@@ -145,21 +145,32 @@ function ftAura(aura, now) {
   return `drop-shadow(0px 0px ${reach.toFixed(1)}px rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)}))`;
 }
 
-// The avatar on an old screen (`effects.screen`): the canvas gets the screen's colour behind the
-// pictures, and a layer over them draws the lines across, a darker edge and a light band that
-// rolls down. The band moves by the browser's own animation, so the avatar is not drawn again
-// for it.
+// The avatar on an old screen (`effects.screen`). With a background the canvas gets the
+// screen's colour behind the pictures, and a layer over them draws the lines across, a darker
+// edge and a light band that rolls down; the band moves by the browser's own animation, so the
+// avatar is not drawn again for it. With `background: null` the lines are part of the filter
+// instead (ftScreenFilter), so they fall on the avatar's own shape only.
+function ftScreenOk(screen) {
+  return !!screen && (screen.background === null || /^#[0-9a-f]{6}$/i.test(screen.background || ""));
+}
+
+function ftScreenNumber(v, d) {
+  return Number.isFinite(Number(v)) ? Math.min(1, Math.max(0, Number(v))) : d;
+}
+
+// About 160 lines over the height, as on a small old set, and never thinner than 3 pixels.
+function ftScreenStep(size) {
+  return Math.max(3, Math.round(((size && size.height) || 512) / 160));
+}
+
 function ftScreen(canvas, screen, size) {
-  const m = screen && /^#[0-9a-f]{6}$/i.exec(screen.background || "");
-  if (!m) return;
-  const n = (v, d) => (Number.isFinite(Number(v)) ? Math.min(1, Math.max(0, Number(v))) : d);
-  const lines = n(screen.lines, 0.4);
-  const roll = n(screen.roll, 0.3);
+  if (!ftScreenOk(screen) || screen.background === null) return;
+  const lines = ftScreenNumber(screen.lines, 0.4);
+  const roll = ftScreenNumber(screen.roll, 0.3);
   canvas.style.background = screen.background;
   const layer = document.createElement("div");
   layer.className = "ft-screen";
-  // About 160 lines over the height, as on a small old set, and never thinner than 3 pixels.
-  const step = Math.max(3, Math.round(((size && size.height) || 512) / 160));
+  const step = ftScreenStep(size);
   const layers = [];
   if (lines > 0) {
     layers.push(`repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) ${step / 2}px, rgba(0, 0, 0, ${lines}) ${step / 2}px, rgba(0, 0, 0, ${lines}) ${step}px)`);
@@ -175,14 +186,17 @@ function ftScreen(canvas, screen, size) {
   canvas.append(layer);
 }
 
-// The screen's colours standing a little apart: red moved right, green left, blue in place,
-// as one SVG filter per distance.
+// The screen's colours standing a little apart (red moved right, green left, blue in place),
+// and with no background the lines across the avatar's shape: one SVG filter for each set of
+// numbers.
 const ftSplitFilters = new Map();
-function ftScreenSplit(screen) {
-  if (!screen || !/^#[0-9a-f]{6}$/i.test(screen.background || "")) return "";
+function ftScreenFilter(screen, size) {
+  if (!ftScreenOk(screen)) return "";
   const px = Math.round(Math.min(30, Math.max(0, Number(screen.split_px) || 0)) * 2) / 2;
-  if (px === 0) return "";
-  const id = `ft-split-${String(px).replace(".", "_")}`;
+  const lines = screen.background === null ? ftScreenNumber(screen.lines, 0.4) : 0;
+  if (px === 0 && lines === 0) return "";
+  const step = ftScreenStep(size);
+  const id = `ft-split-${String(px).replace(".", "_")}-${Math.round(lines * 100)}-${step}`;
   if (!ftSplitFilters.has(id)) {
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
@@ -193,30 +207,35 @@ function ftScreenSplit(screen) {
     filter.id = id;
     for (const [k, v] of [["x", "-5%"], ["y", "0%"], ["width", "110%"], ["height", "100%"]]) filter.setAttribute(k, v);
     filter.setAttribute("color-interpolation-filters", "sRGB");
-    const channel = (row, dx, name) => {
-      const keep = document.createElementNS(ns, "feColorMatrix");
-      keep.setAttribute("in", "SourceGraphic");
-      keep.setAttribute("type", "matrix");
-      const rows = ["0 0 0 0 0", "0 0 0 0 0", "0 0 0 0 0", "0 0 0 1 0"];
-      rows[row] = ["1 0 0 0 0", "0 1 0 0 0", "0 0 1 0 0"][row];
-      keep.setAttribute("values", rows.join("  "));
-      keep.setAttribute("result", `${name}-kept`);
-      const move = document.createElementNS(ns, "feOffset");
-      move.setAttribute("in", `${name}-kept`);
-      move.setAttribute("dx", String(dx));
-      move.setAttribute("result", name);
-      filter.append(keep, move);
+    const el = (name, attrs) => {
+      const e = document.createElementNS(ns, name);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+      filter.append(e);
+      return e;
     };
-    channel(0, px, "red");
-    channel(1, -px, "green");
-    channel(2, 0, "blue");
-    const add = (a, b, result) => {
-      const sum = document.createElementNS(ns, "feComposite");
-      for (const [k, v] of [["in", a], ["in2", b], ["operator", "arithmetic"], ["k2", "1"], ["k3", "1"], ["result", result]]) sum.setAttribute(k, v);
-      filter.append(sum);
-    };
-    add("red", "green", "yellow");
-    add("yellow", "blue", "all");
+    let source = "SourceGraphic";
+    if (px > 0) {
+      const rows = ["1 0 0 0 0", "0 1 0 0 0", "0 0 1 0 0"];
+      [["red", px], ["green", -px], ["blue", 0]].forEach(([name, dx], i) => {
+        const values = ["0 0 0 0 0", "0 0 0 0 0", "0 0 0 0 0", "0 0 0 1 0"];
+        values[i] = rows[i];
+        el("feColorMatrix", { in: "SourceGraphic", type: "matrix", values: values.join("  "), result: `${name}-kept` });
+        el("feOffset", { in: `${name}-kept`, dx, result: name });
+      });
+      el("feComposite", { in: "red", in2: "green", operator: "arithmetic", k2: 1, k3: 1, result: "yellow" });
+      el("feComposite", { in: "yellow", in2: "blue", operator: "arithmetic", k2: 1, k3: 1, result: "apart" });
+      source = "apart";
+    }
+    if (lines > 0) {
+      // One tile of the lines: clear on top, dark below, repeated down the whole avatar and
+      // kept to its shape, then laid over it.
+      const tile = `<svg xmlns='http://www.w3.org/2000/svg' width='1' height='${step}'><rect y='${step / 2}' width='1' height='${step / 2}' fill='black' fill-opacity='${lines}'/></svg>`;
+      const image = el("feImage", { x: 0, y: 0, width: 1, height: step, preserveAspectRatio: "none", result: "tile" });
+      image.setAttribute("href", `data:image/svg+xml,${encodeURIComponent(tile)}`);
+      el("feTile", { in: "tile", result: "lines" });
+      el("feComposite", { in: "lines", in2: source, operator: "in", result: "shaped" });
+      el("feComposite", { in: "shaped", in2: source, operator: "over" });
+    }
     svg.append(filter);
     document.body.append(svg);
     ftSplitFilters.set(id, `url(#${id})`);

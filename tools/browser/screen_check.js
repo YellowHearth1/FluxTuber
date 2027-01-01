@@ -1,6 +1,6 @@
 // Checks the old screen (docs/FORMAT.md, `effects.screen`) in a real Chromium: the whole canvas
 // turns into a dark screen, lines cross the avatar, and its red and green stand apart at its
-// edges.
+// edges; with no background, the same on the avatar's own shape only.
 // Not part of check.sh, for the same reason as pages_check.js.
 //
 // Needs a running FluxTuber with an empty data folder; it adds one avatar and one person
@@ -33,12 +33,12 @@ async function api(method, route, body, type = "application/json") {
 
 // A grey 60 × 60 square in the middle, on a black screen with dark lines and colours 6 pixels
 // apart, and no rolling band, so every read is the same.
-function avatar() {
+function avatar(background = "#000000") {
   const manifest = {
     format: "fluxtuber-avatar", format_version: 1, name: "Screen",
     canvas: { width: SIDE, height: SIDE },
     avatar: { kind: "rig", parts: [{ id: "body", image: "images/grey.png", x: 100, y: 100, pivot_x: 30, pivot_y: 30, z: 0 }] },
-    effects: { bounce_on_talk: null, dim_when_silent: null, blink: null, screen: { background: "#000000", lines: 0.6, split_px: 6, roll: 0 } },
+    effects: { bounce_on_talk: null, dim_when_silent: null, blink: null, screen: { background, lines: 0.6, split_px: 6, roll: 0 } },
   };
   return ftZipStored([
     { name: "fluxtuber.json", bytes: new TextEncoder().encode(JSON.stringify(manifest)) },
@@ -91,6 +91,19 @@ async function main() {
     const [right, left] = await colours(page, [[133, 100], [67, 100]]);
     assert.ok(right[0] > 60 && right[1] < 20, `red stands out on the right: ${right}`);
     assert.ok(left[1] > 60 && left[0] < 20, `green stands out on the left: ${left}`);
+    // With no background the screen is drawn on the avatar's own shape: the canvas round it
+    // stays see-through, and the lines and the colours apart are on the square only.
+    const bare = await api("POST", "/api/avatars", avatar(null), "application/x-fluxtuber");
+    await api("PUT", `/api/participants/${PERSON}`, { display_name: "Screen", avatar: bare.id, visible: true });
+    await page.goto(`${server}/overlay?only=${PERSON}`);
+    await page.waitForSelector("#stage .avatar img");
+    await page.waitForTimeout(600);
+    const [clear] = await colours(page, [[8, 8]]);
+    assert.ok(clear[3] < 10, `no screen round the shape: ${clear}`);
+    const shaped = (await colours(page, column)).map((c) => c[2]);
+    assert.ok(Math.max(...shaped) - Math.min(...shaped) > 40, `lines across the shape: ${shaped}`);
+    const [bareRight] = await colours(page, [[133, 100]]);
+    assert.ok(bareRight[0] > 60 && bareRight[1] < 20, `red stands out on the right: ${bareRight}`);
     assert.deepStrictEqual(problems, [], "the overlay reported errors");
     console.log("the old screen in the browser: all checks passed");
   } finally {
