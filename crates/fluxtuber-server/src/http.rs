@@ -5,7 +5,7 @@ use std::sync::Arc;
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
-use axum::http::{HeaderMap, StatusCode, header};
+use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
@@ -138,12 +138,39 @@ async fn host_guard(State(state): State<Arc<AppState>>, req: Request, next: Next
         .public_host
         .as_deref()
         .filter(|_| state.public.listening.is_none());
-    if host_allowed(host, public) {
-        next.run(req).await
-    } else {
+    if !host_allowed(host, public) {
         debug!("refused request for host {host:?}");
-        (StatusCode::MISDIRECTED_REQUEST, "unknown host name").into_response()
+        return (StatusCode::MISDIRECTED_REQUEST, "unknown host name").into_response();
     }
+    let origin = req
+        .headers()
+        .get(header::ORIGIN)
+        .map(|o| o.to_str().unwrap_or("?"));
+    let changes = !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS)
+        || req.headers().contains_key(header::UPGRADE);
+    if changes && !same_site(origin, host) {
+        debug!("refused a request from another site: {origin:?}");
+        return api_error(
+            StatusCode::FORBIDDEN,
+            "other_site",
+            "only FluxTuber's own pages and programs may change things here",
+        );
+    }
+    next.run(req).await
+}
+
+/// Whether a request that changes something, or opens a socket, comes from FluxTuber's own
+/// pages or programs. A page on any other site can make the browser send a form or a `fetch`
+/// here, with the streamer's own access to this computer, and the browser sends its `Origin`
+/// with every such request: it must be this very address. The settings window, the server's
+/// other clients and tools like curl send no `Origin` at all.
+pub fn same_site(origin: Option<&str>, host: &str) -> bool {
+    let Some(origin) = origin else {
+        return true;
+    };
+    ["http://", "https://"]
+        .into_iter()
+        .any(|scheme| origin.strip_prefix(scheme) == Some(host))
 }
 
 /// See [`host_guard`].
@@ -579,7 +606,29 @@ async fn send_json(
 
 #[cfg(test)]
 mod tests {
-    use super::host_allowed;
+    use super::{host_allowed, same_site};
+
+    #[test]
+    fn only_this_very_address_may_change_things_from_a_browser() {
+        let host = "127.0.0.1:7878";
+        assert!(same_site(None, host), "programs send no Origin");
+        assert!(same_site(Some("http://127.0.0.1:7878"), host));
+        assert!(same_site(
+            Some("https://tuber.example.org"),
+            "tuber.example.org"
+        ));
+        for bad in [
+            "https://evil.example",
+            "http://127.0.0.1:7879",
+            "http://localhost:7878",
+            "http://127.0.0.1:7878.evil.example",
+            "null",
+            "?",
+            "",
+        ] {
+            assert!(!same_site(Some(bad), host), "{bad}");
+        }
+    }
 
     #[test]
     fn host_guard_accepts_local_and_ip_and_configured_name() {

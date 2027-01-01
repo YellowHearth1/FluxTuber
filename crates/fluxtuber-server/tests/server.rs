@@ -476,6 +476,54 @@ async fn refuses_unknown_host_names() {
     assert_eq!(r.status(), 421);
 }
 
+/// A page on another site can make the streamer's browser send a form or a `fetch` here; it
+/// changes nothing, while FluxTuber's own pages and programs still do.
+#[tokio::test]
+async fn refuses_changes_sent_from_other_sites() {
+    let (host, _dir) = start().await;
+    let client = reqwest::Client::new();
+    let approve = |origin: Option<String>| {
+        let mut r = client
+            .post(format!(
+                "http://{host}/api/room/people/1@fluxer.example/approve"
+            ))
+            .header("content-type", "text/plain");
+        if let Some(o) = origin {
+            r = r.header("origin", o);
+        }
+        r.send()
+    };
+    let refused = approve(Some("https://evil.example".into()))
+        .await
+        .expect("post");
+    assert_eq!(refused.status(), 403);
+    let body: Value = refused.json().await.expect("json");
+    assert_eq!(body["error"], "other_site");
+    // The same from the control page's own address, or from a program, reaches the room.
+    for origin in [Some(format!("http://{host}")), None] {
+        let r = approve(origin).await.expect("post");
+        assert_ne!(r.status(), 403);
+    }
+    // Reading stays open: a page on another site can not read the answer anyway.
+    let r = client
+        .get(format!("http://{host}/api/state"))
+        .header("origin", "https://evil.example")
+        .send()
+        .await
+        .expect("get");
+    assert_eq!(r.status(), 200);
+    // Sockets are refused too, since a browser lets any page open one.
+    let mut request =
+        tokio_tungstenite::tungstenite::client::IntoClientRequest::into_client_request(format!(
+            "ws://{host}/ws"
+        ))
+        .expect("request");
+    request
+        .headers_mut()
+        .insert("origin", "https://evil.example".parse().expect("header"));
+    assert!(tokio_tungstenite::connect_async(request).await.is_err());
+}
+
 /// Every page loads, and so does every script and style sheet it links to.
 #[tokio::test]
 async fn pages_and_their_files_are_served() {
