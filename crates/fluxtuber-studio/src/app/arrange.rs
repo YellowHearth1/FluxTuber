@@ -605,6 +605,7 @@ impl App {
 mod ear;
 mod edit;
 mod files;
+mod looks;
 mod messages;
 mod mood_moves;
 mod preview;

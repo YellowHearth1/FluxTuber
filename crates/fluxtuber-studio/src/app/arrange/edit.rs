@@ -413,144 +413,27 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                 fx.squish_on_blink = Some(v.clamp(0.01, MAX_SQUISH));
             }
         }),
-        ArrangeMsg::Outline(on) => {
-            a.remember();
-            a.fx.outline = on.then(|| fluxtuber_format::manifest::Outline {
-                color: "#ffffff".to_owned(),
-                width_px: (a.canvas_side() as f32 / 200.0).clamp(1.0, 20.0).round(),
-            });
-        }
-        ArrangeMsg::OutlineColor(color) => {
-            a.remember();
-            if let Some(o) = a.fx.outline.as_mut() {
-                color.clone_into(&mut o.color);
-            }
-        }
-        ArrangeMsg::OutlineWidth(px) => a.slide_fx(|fx| {
-            if let Some(o) = fx.outline.as_mut() {
-                let range = fluxtuber_format::manifest::OUTLINE_PX;
-                o.width_px = px.clamp(*range.start(), *range.end());
-            }
-        }),
-        ArrangeMsg::Shadow(on) => {
-            a.remember();
-            let side = a.canvas_side() as f32;
-            a.fx.shadow = on.then(|| fluxtuber_format::manifest::Shadow {
-                color: "#000000".to_owned(),
-                x_px: 0.0,
-                y_px: (side / 64.0).clamp(2.0, 60.0).round(),
-                blur_px: (side / 48.0).clamp(2.0, 80.0).round(),
-                opacity: 0.5,
-            });
-        }
-        ArrangeMsg::ShadowDown(px) => a.slide_fx(|fx| {
-            if let Some(s) = fx.shadow.as_mut() {
-                let most = fluxtuber_format::manifest::SHADOW_SHIFT_PX;
-                s.y_px = px.clamp(-most, most);
-            }
-        }),
-        ArrangeMsg::ShadowBlur(px) => a.slide_fx(|fx| {
-            if let Some(s) = fx.shadow.as_mut() {
-                s.blur_px = px.clamp(0.0, fluxtuber_format::manifest::SHADOW_BLUR_PX);
-            }
-        }),
-        ArrangeMsg::ShadowOpacity(v) => a.slide_fx(|fx| {
-            if let Some(s) = fx.shadow.as_mut() {
-                s.opacity = v.clamp(0.0, 1.0);
-            }
-        }),
-        ArrangeMsg::Aura(on) => {
-            a.remember();
-            let side = a.canvas_side() as f32;
-            let range = fluxtuber_format::manifest::AURA_PX;
-            a.fx.aura = on.then(|| fluxtuber_format::manifest::Aura {
-                color: "#ffd84a".to_owned(),
-                size_px: (side / 32.0).round().clamp(*range.start(), 60.0),
-                flicker: 0.5,
-            });
-        }
-        ArrangeMsg::AuraColor(color) => {
-            a.remember();
-            if let Some(g) = a.fx.aura.as_mut() {
-                color.clone_into(&mut g.color);
-            }
-        }
-        ArrangeMsg::AuraSize(px) => a.slide_fx(|fx| {
-            if let Some(g) = fx.aura.as_mut() {
-                let range = fluxtuber_format::manifest::AURA_PX;
-                g.size_px = px.clamp(*range.start(), *range.end());
-            }
-        }),
-        ArrangeMsg::AuraFlicker(v) => a.slide_fx(|fx| {
-            if let Some(g) = fx.aura.as_mut() {
-                g.flicker = v.clamp(0.0, 1.0);
-            }
-        }),
-        ArrangeMsg::Screen(on) => {
-            a.remember();
-            let side = a.canvas_side() as f32;
-            a.fx.screen = on.then(|| fluxtuber_format::manifest::Screen {
-                background: Some(fluxtuber_format::manifest::SCREEN_DARK.to_owned()),
-                lines: 0.4,
-                split_px: (side / 400.0).round().clamp(1.0, 10.0),
-                roll: 0.3,
-            });
-        }
-        ArrangeMsg::ScreenLines(v) => a.slide_fx(|fx| {
-            if let Some(s) = fx.screen.as_mut() {
-                s.lines = v.clamp(0.0, 1.0);
-            }
-        }),
-        ArrangeMsg::ScreenSplit(px) => a.slide_fx(|fx| {
-            if let Some(s) = fx.screen.as_mut() {
-                s.split_px = px.clamp(0.0, fluxtuber_format::manifest::SCREEN_SPLIT_PX);
-            }
-        }),
-        ArrangeMsg::Hatch(on) => {
-            a.remember();
-            let side = a.canvas_side() as f32;
-            let range = fluxtuber_format::manifest::HATCH_PX;
-            a.fx.hatch = on.then(|| fluxtuber_format::manifest::Hatch {
-                color: "#000000".to_owned(),
-                spacing_px: (side / 40.0).round().clamp(*range.start(), 60.0),
-                opacity: 0.5,
-                rising: false,
-            });
-        }
-        ArrangeMsg::HatchColor(color) => {
-            a.remember();
-            if let Some(h) = a.fx.hatch.as_mut() {
-                color.clone_into(&mut h.color);
-            }
-        }
-        ArrangeMsg::HatchSpacing(px) => a.slide_fx(|fx| {
-            if let Some(h) = fx.hatch.as_mut() {
-                let range = fluxtuber_format::manifest::HATCH_PX;
-                h.spacing_px = px.clamp(*range.start(), *range.end());
-            }
-        }),
-        ArrangeMsg::HatchOpacity(v) => a.slide_fx(|fx| {
-            if let Some(h) = fx.hatch.as_mut() {
-                h.opacity = v.clamp(0.0, 1.0);
-            }
-        }),
-        ArrangeMsg::HatchRising(on) => {
-            a.remember();
-            if let Some(h) = a.fx.hatch.as_mut() {
-                h.rising = on;
-            }
-        }
-        ArrangeMsg::ScreenBox(on) => {
-            a.remember();
-            if let Some(s) = a.fx.screen.as_mut() {
-                s.background = on.then(|| fluxtuber_format::manifest::SCREEN_DARK.to_owned());
-            }
-        }
-        ArrangeMsg::ScreenRoll(v) => a.slide_fx(|fx| {
-            if let Some(s) = fx.screen.as_mut() {
-                s.roll = v.clamp(0.0, 1.0);
-            }
-        }),
+        m @ (ArrangeMsg::Aura(_)
+        | ArrangeMsg::AuraColor(_)
+        | ArrangeMsg::AuraFlicker(_)
+        | ArrangeMsg::AuraSize(_)
+        | ArrangeMsg::Hatch(_)
+        | ArrangeMsg::HatchColor(_)
+        | ArrangeMsg::HatchOpacity(_)
+        | ArrangeMsg::HatchRising(_)
+        | ArrangeMsg::HatchSpacing(_)
+        | ArrangeMsg::Outline(_)
+        | ArrangeMsg::OutlineColor(_)
+        | ArrangeMsg::OutlineWidth(_)
+        | ArrangeMsg::Screen(_)
+        | ArrangeMsg::ScreenBox(_)
+        | ArrangeMsg::ScreenLines(_)
+        | ArrangeMsg::ScreenRoll(_)
+        | ArrangeMsg::ScreenSplit(_)
+        | ArrangeMsg::Shadow(_)
+        | ArrangeMsg::ShadowBlur(_)
+        | ArrangeMsg::ShadowDown(_)
+        | ArrangeMsg::ShadowOpacity(_)) => super::looks::edit(a, m),
         ArrangeMsg::Toggle(_)
         | ArrangeMsg::Loaded(_)
         | ArrangeMsg::Save
