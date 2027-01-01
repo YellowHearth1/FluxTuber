@@ -103,7 +103,9 @@ no domain.
 - An OBS overlay with bounce, dimming, blinking and wobbling, sharp pixel art, parts that stay
   put while the avatar jumps, a jump when the expression changes, a squash on every blink,
   sprite sheets, tints, parts that go round the rainbow, parts that trail behind like hair, tails
-  that bend, swing and wag, and parts clipped to the picture under them. The link can put the
+  that bend, swing and wag, parts that lean from side to side like a plant, parts lit by a light
+  through their normal maps, parts clipped to the picture under them, and the whole avatar with
+  an outline, a soft shadow, a flickering aura, an old screen or hatching. The link can put the
   avatars at the left, in the middle or at the right, or each person in a place of their own
   dragged on a picture of the scene, label them with names, cross-fade pictures, start GIFs
   from the first frame and leave someone out ([guide](docs/guide/obs.md)).
@@ -180,8 +182,9 @@ headless Chromium on another test machine (6.3 % → 3.4 % of the page's thread)
 
 ## Plans
 
-Open and moderated servers for groups, several Fluxer servers at once, face recognition inside the
-program itself, a native avatar editor and an AppImage. Details:
+A version for Windows, so that people who use PNGTuber Plus there can move over (both programs
+already build for Windows, but they have not been run there yet), several Fluxer servers at once
+and an AppImage. Details: [plan](docs/PLAN-PNGTUBER.md), [status](docs/STATUS.md),
 [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md).
 
 ## Credits
