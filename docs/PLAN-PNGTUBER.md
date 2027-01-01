@@ -363,9 +363,8 @@ the program itself. What stands in the way, read from the code on 2026-12-30:
   `%LOCALAPPDATA%\FluxTuber` and the window's settings `%APPDATA%\FluxTuber\studio.json`
   (both readable only by the user and the system, so the secrets in them need no Unix file
   modes); the window starts `fluxtuber.exe` from beside itself in a process group of its own
-  and with no console window; gamepads, MIDI controllers, the camera and the zenity and kdialog
-  file choosers are left out on Windows (nothing is found), each waiting for its Windows way
-  below.
+  and with no console window; gamepads, MIDI controllers and the camera are left out on
+  Windows (nothing is found), each waiting for its Windows way below.
 - **Linux-only now, each needs a Windows way:**
   - Key combinations while another window is in front: an X11 key grab (`global_keys.rs`) and
     the Wayland portal (`portal_keys.rs`). Windows: `RegisterHotKey`. Tried on 2027-01-01 and
@@ -382,7 +381,9 @@ the program itself. What stands in the way, read from the code on 2026-12-30:
   - Starting with the desktop: XDG autostart (`autostart.rs`). Windows: a shortcut in the
     Startup folder or the `Run` registry key. Until then the setting is hidden on Windows
     (2027-01-01), where a file in an XDG folder would be written and never read.
-  - File choosers: zenity or kdialog (`picker.rs`). Windows: the system's own dialog.
+  - File choosers: zenity or kdialog (`picker.rs`). Windows: the system's own dialog, done
+    2027-01-01 through `powershell.exe -EncodedCommand` with Windows Forms, the title and names
+    passed in environment variables; built and its pieces tested on Linux, not run on Windows.
 - **Packaging:** no installer yet. `scripts/package-windows.sh` (2027-01-01) builds the zip
   from Linux: both programs (release, stripped), a short README in English and Ukrainian and
   the licences, and it stops when the programs would need a library that is not part of

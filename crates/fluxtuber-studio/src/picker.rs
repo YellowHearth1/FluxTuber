@@ -1,6 +1,7 @@
 //! The desktop's own "open file" and "save file" windows, through `zenity` (GNOME and most
 //! others) or `kdialog` (KDE Plasma) when one of them is installed. Both work on Wayland and
-//! X11. No library is linked for this: the window works without either, through a path field,
+//! X11. On Windows the system's own windows are shown by PowerShell, which every Windows has.
+//! No library is linked for this: the window works without any of them, through a path field,
 //! and on X11 files can also be dropped on it.
 
 use std::path::{Path, PathBuf};
@@ -13,6 +14,8 @@ pub enum Picker {
     Zenity,
     /// `kdialog`.
     Kdialog,
+    /// Windows' own file windows, through `powershell.exe`.
+    Windows,
 }
 
 /// Picture files the editor takes.
@@ -49,6 +52,9 @@ impl Picker {
 
     /// The installed picker, KDE's first on Plasma, otherwise whichever is found.
     pub fn find() -> Option<Self> {
+        if cfg!(windows) {
+            return on_path(Self::Windows.program()).then_some(Self::Windows);
+        }
         let on_plasma = std::env::var("XDG_CURRENT_DESKTOP")
             .is_ok_and(|d| d.to_ascii_lowercase().contains("kde"));
         let order = if on_plasma {
@@ -63,6 +69,7 @@ impl Picker {
         match self {
             Self::Zenity => "zenity",
             Self::Kdialog => "kdialog",
+            Self::Windows => "powershell.exe",
         }
     }
 
@@ -104,6 +111,11 @@ impl Picker {
                     cmd.args(["--multiple", "--separate-output"]);
                 }
             }
+            Self::Windows => {
+                windows_dialog(&mut cmd, title);
+                cmd.env("FT_PICK_FILTER", windows_filter(patterns));
+                cmd.env("FT_PICK_MANY", if many { "1" } else { "0" });
+            }
         }
         lines(&mut cmd)
             .into_iter()
@@ -123,9 +135,79 @@ impl Picker {
             Self::Kdialog => {
                 cmd.args(["--title", title, "--getsavefilename", suggested]);
             }
+            Self::Windows => {
+                windows_dialog(&mut cmd, title);
+                cmd.env("FT_PICK_SAVE", "1");
+                cmd.env("FT_PICK_NAME", suggested);
+            }
         }
         lines(&mut cmd).into_iter().next().map(PathBuf::from)
     }
+}
+
+/// What PowerShell runs to show Windows' own file window. Everything that changes comes in
+/// environment variables, never in the script, so no title or file name can change what runs.
+const WINDOWS_SCRIPT: &str = r#"$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+Add-Type -AssemblyName System.Windows.Forms
+if ($env:FT_PICK_SAVE -eq '1') {
+  $d = New-Object System.Windows.Forms.SaveFileDialog
+  $d.FileName = $env:FT_PICK_NAME
+  $d.OverwritePrompt = $true
+} else {
+  $d = New-Object System.Windows.Forms.OpenFileDialog
+  $d.Multiselect = ($env:FT_PICK_MANY -eq '1')
+  $d.Filter = $env:FT_PICK_FILTER
+}
+$d.Title = $env:FT_PICK_TITLE
+if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+  if ($env:FT_PICK_SAVE -eq '1') { $d.FileName } else { $d.FileNames }
+}
+"#;
+
+/// PowerShell with [`WINDOWS_SCRIPT`] as an encoded command: that runs whatever the computer's
+/// script policy, and needs no quoting. Windows Forms want a single-threaded apartment.
+fn windows_dialog(cmd: &mut Command, title: &str) {
+    cmd.args(["-NoProfile", "-NonInteractive", "-STA", "-EncodedCommand"]);
+    cmd.arg(encoded_command(WINDOWS_SCRIPT));
+    cmd.env("FT_PICK_TITLE", title);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt as _;
+        // No console window flashes up behind the file window.
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+}
+
+/// A Windows file window's filter: the patterns as their own label, like
+/// `*.png;*.gif|*.png;*.gif`.
+fn windows_filter(patterns: &[&str]) -> String {
+    let joined = patterns.join(";");
+    format!("{joined}|{joined}")
+}
+
+/// What `-EncodedCommand` takes: the script as UTF-16, little end first, in base64.
+fn encoded_command(script: &str) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let bytes: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b = [
+            chunk[0],
+            *chunk.get(1).unwrap_or(&0),
+            *chunk.get(2).unwrap_or(&0),
+        ];
+        let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
+        for (i, shift) in [18, 12, 6, 0].into_iter().enumerate() {
+            out.push(if i <= chunk.len() {
+                char::from(ALPHABET[(n >> shift) as usize & 63])
+            } else {
+                '='
+            });
+        }
+    }
+    out
 }
 
 /// Runs the picker and returns the lines it printed; nothing when it was closed or failed.
@@ -153,7 +235,8 @@ fn lines(cmd: &mut Command) -> Vec<String> {
 }
 
 fn home() -> PathBuf {
-    std::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from)
+    let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    std::env::var_os(var).map_or_else(|| PathBuf::from("/"), PathBuf::from)
 }
 
 fn on_path(program: &str) -> bool {
@@ -169,8 +252,48 @@ fn is_executable(path: &Path) -> bool {
         .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
 }
 
-/// zenity and kdialog are Linux desktop programs, so elsewhere none is looked for.
+/// On Windows a program is any file by its name; only `powershell.exe` is looked for there.
 #[cfg(not(unix))]
-fn is_executable(_path: &Path) -> bool {
-    false
+fn is_executable(path: &Path) -> bool {
+    path.is_file()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_encoded_command_is_utf16_base64() {
+        // What PowerShell's documentation gives for `dir "c:\program files" `.
+        assert_eq!(
+            encoded_command("dir \"c:\\program files\" "),
+            "ZABpAHIAIAAiAGMAOgBcAHAAcgBvAGcAcgBhAG0AIABmAGkAbABlAHMAIgAgAA=="
+        );
+        assert_eq!(encoded_command("a"), "YQA=");
+        assert_eq!(encoded_command("ab"), "YQBiAA==");
+        assert_eq!(encoded_command("abc"), "YQBiAGMA");
+        assert_eq!(encoded_command("ї"), "VwQ=");
+    }
+
+    #[test]
+    fn the_windows_filter_names_its_patterns() {
+        assert_eq!(
+            windows_filter(&PICTURES),
+            "*.png;*.gif;*.webp|*.png;*.gif;*.webp"
+        );
+    }
+
+    #[test]
+    fn nothing_the_person_types_goes_into_the_script() {
+        for name in [
+            "FT_PICK_TITLE",
+            "FT_PICK_FILTER",
+            "FT_PICK_MANY",
+            "FT_PICK_SAVE",
+            "FT_PICK_NAME",
+        ] {
+            assert!(WINDOWS_SCRIPT.contains(&format!("$env:{name}")), "{name}");
+        }
+        assert!(!WINDOWS_SCRIPT.contains("Invoke-Expression"));
+    }
 }
