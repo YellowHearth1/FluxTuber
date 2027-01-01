@@ -240,7 +240,7 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   the whole way with a pretend Fluxer whose bot joins it, not with a real Fluxer instance). Parts can be knocked back when a thrown effect hits, and tails, hair and
   ropes bend, sag and wag in OBS (the window shows the curl, sag and wag too). Since 2026-12-31 parts
   can lean back and forth from the bottom up and be lit by a light through their normal maps
-  (the window's live preview shows the lean too, or the light when the avatar has one), and the whole avatar can have an outline,
+  (the window's live preview shows the lean and the light too), and the whole avatar can have an outline,
   which the window draws too, and a soft shadow under it; since 2027-01-01 also a
 flickering glow round it (an aura; the window draws the shadow and the aura too, the aura
 without its flicker), which PNGTuber Remix's aura becomes, and an old

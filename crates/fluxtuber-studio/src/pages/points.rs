@@ -303,13 +303,25 @@ impl canvas::Program<Message> for Pictures<'_> {
                         .and_then(|p| Some((*p, self.pictures.get(&p.image)?)));
                     // A part that bends is drawn bent, on a box with room to swing round its
                     // pivot.
-                    // A part that leans is drawn leaning in the live preview, unless the avatar
-                    // has a light, which the window shows instead.
+                    // A part that leans is drawn leaning in the live preview, lit when the avatar
+                    // has a light.
+                    let lit = |light| {
+                        picture.drawn_lit(
+                            placed,
+                            placed
+                                .normal_map
+                                .as_ref()
+                                .and_then(|n| self.pictures.get(n)),
+                            light,
+                        )
+                    };
                     let shaped = picture.drawn_bent(placed).or_else(|| {
-                        self.light
-                            .is_none()
-                            .then(|| picture.drawn_twisted(placed))
-                            .flatten()
+                        let lit_copy = placed
+                            .twist
+                            .is_some()
+                            .then(|| self.light.as_ref().map(lit))
+                            .flatten();
+                        picture.drawn_twisted(placed, lit_copy.as_ref())
                     });
                     let (drawn, area) = match (shaped, clip_to) {
                         (Some(bent), _) => (bent.handle, bent.area),
@@ -319,14 +331,7 @@ impl canvas::Program<Message> for Pictures<'_> {
                         ),
                         (None, None) => (
                             match &self.light {
-                                Some(light) => picture.drawn_lit(
-                                    placed,
-                                    placed
-                                        .normal_map
-                                        .as_ref()
-                                        .and_then(|n| self.pictures.get(n)),
-                                    light,
-                                ),
+                                Some(light) => lit(light),
                                 None => {
                                     picture.drawn_tinted(placed.flip_x, placed.flip_y, placed.tint)
                                 }

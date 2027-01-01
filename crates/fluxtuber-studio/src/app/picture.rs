@@ -55,8 +55,9 @@ type BentKey = (bool, bool, Option<[u8; 3]>, [u32; 2], String, i32, u8);
 /// pixels (in steps of a few pixels) and the scale (in hundredths).
 type LitKey = (bool, bool, Option<[u8; 3]>, String, [i32; 2], i32);
 
-/// Which leaning copy: mirroring, tint, the twist's numbers and the step of the swing.
-type TwistKey = (bool, bool, Option<[u8; 3]>, String, u8);
+/// Which leaning copy: mirroring, tint, the twist's numbers, the step of the swing and the lit
+/// copy it leans, if any.
+type TwistKey = (bool, bool, Option<[u8; 3]>, String, u8, Option<String>);
 
 /// Leaning copies kept per picture: a whole swing, and a few more for the same picture leaning
 /// another way.
@@ -277,20 +278,32 @@ impl Picture {
     }
 
     /// The picture of a part that leans (`twist`) in the live preview, at its step of the
-    /// swing; `None` standing straight. As the overlay, the lean is worked out on the picture as
-    /// drawn and then mirrored.
-    pub fn drawn_twisted(&self, at: &Placed) -> Option<Bent> {
+    /// swing; `None` standing straight. `lit` is the part's lit copy, as [`Picture::drawn_lit`]
+    /// gives it, when the avatar has a light. As the overlay, the lean is worked out on the
+    /// picture as drawn and then mirrored.
+    pub fn drawn_twisted(&self, at: &Placed, lit: Option<&Handle>) -> Option<Bent> {
         let (twist, step) = at.twist?;
         let top_deg = super::twist::top_deg_at_step(&twist, step);
         if top_deg.abs() < 0.01 {
             return None;
         }
-        let key = (at.flip_x, at.flip_y, at.tint, format!("{twist:?}"), step);
+        let key = (
+            at.flip_x,
+            at.flip_y,
+            at.tint,
+            format!("{twist:?}"),
+            step,
+            lit.map(|h| format!("{:?}", h.id())),
+        );
         let mut made = self.twisted.lock().ok()?;
         if let Some((_, copy)) = made.iter().find(|(k, _)| *k == key) {
             return Some(copy.clone());
         }
-        let source = self.drawn_tinted(false, false, at.tint);
+        // The lit copy is mirrored already: mirrored back, it leans as the picture does.
+        let source = match lit {
+            Some(handle) => mirror(handle, at.flip_x, at.flip_y),
+            None => self.drawn_tinted(false, false, at.tint),
+        };
         let (handle, (left, top, w, h)) =
             super::twist::twisted(&source, (self.width, self.height), &twist, top_deg)?;
         // The room is the same on every side, so mirroring leaves the box where it is.
