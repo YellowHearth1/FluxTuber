@@ -235,7 +235,13 @@ async fn the_own_camera_waits_for_its_models_and_takes_only_cameras() {
         .await
         .expect("json");
     assert_eq!(view["models"]["ready"], false, "{view}");
-    assert_eq!(view["settings"]["source"], "open_see_face");
+    // A fresh start looks through the camera itself, on Linux where it can read one.
+    let fresh = if cfg!(target_os = "linux") {
+        "camera"
+    } else {
+        "open_see_face"
+    };
+    assert_eq!(view["settings"]["source"], fresh);
 
     // Only a video device can be chosen as the camera.
     let bad = http

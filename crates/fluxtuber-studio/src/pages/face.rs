@@ -215,7 +215,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
         widgets::muted(t!("face-hint"), c),
         widgets::choose(
             t!("face-source"),
-            widgets::picks(&[FaceSource::OpenSeeFace, FaceSource::Camera], source_name),
+            widgets::picks(&[FaceSource::Camera, FaceSource::OpenSeeFace], source_name),
             s.source,
             move |source| msg(FaceMsg::Set(FaceSettings {
                 source,

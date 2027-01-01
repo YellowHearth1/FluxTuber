@@ -127,7 +127,12 @@ impl Default for FaceSettings {
             mouth: false,
             straight: Value::Null,
             look: LookAt::Face,
-            source: Source::OpenSeeFace,
+            // As the server starts: its own tracking where it can read a camera.
+            source: if cfg!(target_os = "linux") {
+                Source::Camera
+            } else {
+                Source::OpenSeeFace
+            },
             camera: None,
             exact: false,
         }

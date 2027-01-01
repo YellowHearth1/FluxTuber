@@ -139,7 +139,13 @@ impl Default for Settings {
             mouth: false,
             straight: Pose::default(),
             look: LookAt::Face,
-            source: Source::OpenSeeFace,
+            // A fresh start takes FluxTuber's own tracking, which needs no other program; a
+            // saved file from before it existed keeps OpenSeeFace.
+            source: if cfg!(target_os = "linux") {
+                Source::Camera
+            } else {
+                Source::OpenSeeFace
+            },
             camera: None,
             exact: false,
         }
@@ -421,6 +427,15 @@ async fn listen(state: Arc<AppState>, person: String, socket: tokio::net::UdpSoc
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_fresh_start_looks_itself_and_an_old_file_keeps_openseeface() {
+        if cfg!(target_os = "linux") {
+            assert_eq!(Settings::default().source, Source::Camera);
+        }
+        let old: Settings = serde_json::from_str(r#"{"enabled": true}"#).expect("old settings");
+        assert_eq!(old.source, Source::OpenSeeFace);
+    }
     #[test]
     fn settings_have_limits() {
         assert!(Settings::default().check().is_ok());

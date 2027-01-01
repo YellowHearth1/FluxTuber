@@ -6,7 +6,8 @@ no sound. Your face is watched in one of two ways, and you choose which on the �
 «Who watches your face»:
 
 - **FluxTuber itself, from a camera.** FluxTuber runs the face models of OpenSeeFace (BSD-2
-  licence) itself, with no Python and no other program. Start here: see «The quick way» below.
+  licence) itself, with no Python and no other program. On Linux this way is chosen from the
+  start. Start here: see «The quick way» below.
 - **OpenSeeFace beside FluxTuber.** The free program OpenSeeFace looks at the camera and sends
   FluxTuber numbers only: whether the eyes are shut, whether the mouth is open and how the head
   is turned. Steps 1 to 3 below.
