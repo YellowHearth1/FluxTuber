@@ -155,7 +155,7 @@ function animate(view, id, now) {
   put(view.canvas, "transform", `translate(${(loud.dx + sway.dx) * s}px, ${(loud.dy - jump) * s}px) scale(${s})${sway.turn}${squash}${ftFace.transform(face, view.manifest.canvas)}`);
   const brightness = talking ? (fx.brighten_on_talk ?? 1) : (fx.dim_when_silent ?? 1);
   const costume = view.costume;
-  const filters = [brightness === 1 ? "" : `brightness(${brightness})`, costume ? costume.filter : "", ftOutline(fx.outline), ftAura(fx.aura, now), ftShadow(fx.shadow)];
+  const filters = [ftScreenSplit(fx.screen), brightness === 1 ? "" : `brightness(${brightness})`, costume ? costume.filter : "", ftOutline(fx.outline), ftAura(fx.aura, now), ftShadow(fx.shadow)];
   // Only the avatar's own pictures: effect pieces and the name stay as they are drawn. The
   // outline comes after the dimming, so a dimmed avatar keeps a bright line, and the shadow
   // last, so it falls from the outline too.

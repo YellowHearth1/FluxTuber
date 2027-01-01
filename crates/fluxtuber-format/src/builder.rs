@@ -519,6 +519,7 @@ fn assemble(
             outline: None,
             shadow: None,
             aura: None,
+            screen: None,
         },
         chroma_key: None,
         costumes: Vec::new(),

@@ -580,6 +580,7 @@ fn outline_and_shadow_defaults_and_limits() {
     m["effects"]["outline"] = serde_json::json!({});
     m["effects"]["shadow"] = serde_json::json!({ "opacity": 0.3 });
     m["effects"]["aura"] = serde_json::json!({ "color": "#ffd84a" });
+    m["effects"]["screen"] = serde_json::json!({ "roll": 0 });
     let read = Manifest::from_json(m.to_string().as_bytes()).expect("defaults fill the rest");
     let outline = read.effects.outline.expect("outline kept");
     assert_eq!((outline.color.as_str(), outline.width_px), ("#ffffff", 4.0));
@@ -591,6 +592,16 @@ fn outline_and_shadow_defaults_and_limits() {
     );
     let aura = read.effects.aura.expect("aura kept");
     assert_eq!((aura.size_px, aura.flicker), (16.0, 0.5));
+    let screen = read.effects.screen.expect("screen kept");
+    assert_eq!(
+        (
+            screen.background.as_str(),
+            screen.lines,
+            screen.split_px,
+            screen.roll
+        ),
+        ("#101418", 0.4, 2.0, 0.0)
+    );
 
     for (name, bad) in [
         ("outline", serde_json::json!({ "width_px": 0.1 })),
@@ -606,6 +617,10 @@ fn outline_and_shadow_defaults_and_limits() {
         ("aura", serde_json::json!({ "size_px": 201 })),
         ("aura", serde_json::json!({ "flicker": 1.5 })),
         ("aura", serde_json::json!({ "color": "gold" })),
+        ("screen", serde_json::json!({ "lines": 2 })),
+        ("screen", serde_json::json!({ "split_px": 31 })),
+        ("screen", serde_json::json!({ "roll": -0.1 })),
+        ("screen", serde_json::json!({ "background": "black" })),
     ] {
         let mut m = frames_manifest_json();
         m["effects"][name] = bad.clone();
@@ -619,4 +634,5 @@ fn outline_and_shadow_defaults_and_limits() {
     let plain = AvatarArchive::read(FRAMES).expect("fixture reads");
     let json = String::from_utf8(plain.manifest.to_json().expect("json")).expect("utf-8");
     assert!(!json.contains("outline") && !json.contains("shadow") && !json.contains("aura"));
+    assert!(!json.contains("screen"));
 }

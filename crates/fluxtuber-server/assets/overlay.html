@@ -12,6 +12,10 @@
     .place { position: absolute; transform-origin: 50% 100%; }
     .avatar .canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; isolation: isolate; }
     .avatar img { position: absolute; left: 0; top: 0; user-select: none; pointer-events: none; }
+    /* effects.screen: lines across and a dark edge over the whole canvas, and a light band rolling down. */
+    .avatar .ft-screen { position: absolute; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; }
+    .avatar .ft-roll { position: absolute; left: 0; right: 0; top: 0; height: 24%; animation: ft-roll 5s linear infinite; }
+    @keyframes ft-roll { from { transform: translateY(-100%); } to { transform: translateY(420%); } }
     /* ?marks=1: a small round mark in the top corner, crossed microphone or crossed headphones. */
     body.marks .avatar[data-mark]::after { content: ""; position: absolute; right: 4%; top: 4%; width: 15%; aspect-ratio: 1;
       min-width: 20px; border-radius: 50%; background: rgba(20, 20, 24, 0.8) center / 62% no-repeat; }

@@ -225,7 +225,9 @@ files" card, press "Place the parts" next to the avatar.
    while the avatar is dimmed. "A soft shadow under the whole avatar" helps it stand out from a
    busy game: set how far down it falls, how soft its edge is and how dark it is. "A flickering
    glow round the whole avatar" is an aura in white, black, yellow or pink: set how far it
-   reaches and how much it flickers. OBS shows the shadow and the aura; the window does not.
+   reaches and how much it flickers. "The avatar on an old screen" turns the whole canvas into a
+   dark screen with lines across it, colours a little apart and a light band rolling down. OBS
+   shows the shadow, the aura and the screen; the window does not.
 6. "Live preview" shows how the avatar will talk, blink and hop. While the microphone on the
    "Microphone" page listens, "Talk with my voice from the program's microphone" has the preview
    talk, jump and scream with your own voice instead of its made-up speech, a moment behind

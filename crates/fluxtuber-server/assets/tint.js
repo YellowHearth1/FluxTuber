@@ -144,3 +144,82 @@ function ftAura(aura, now) {
   const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16));
   return `drop-shadow(0px 0px ${reach.toFixed(1)}px rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)}))`;
 }
+
+// The avatar on an old screen (`effects.screen`): the canvas gets the screen's colour behind the
+// pictures, and a layer over them draws the lines across, a darker edge and a light band that
+// rolls down. The band moves by the browser's own animation, so the avatar is not drawn again
+// for it.
+function ftScreen(canvas, screen, size) {
+  const m = screen && /^#[0-9a-f]{6}$/i.exec(screen.background || "");
+  if (!m) return;
+  const n = (v, d) => (Number.isFinite(Number(v)) ? Math.min(1, Math.max(0, Number(v))) : d);
+  const lines = n(screen.lines, 0.4);
+  const roll = n(screen.roll, 0.3);
+  canvas.style.background = screen.background;
+  const layer = document.createElement("div");
+  layer.className = "ft-screen";
+  // About 160 lines over the height, as on a small old set, and never thinner than 3 pixels.
+  const step = Math.max(3, Math.round(((size && size.height) || 512) / 160));
+  const layers = [];
+  if (lines > 0) {
+    layers.push(`repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) ${step / 2}px, rgba(0, 0, 0, ${lines}) ${step / 2}px, rgba(0, 0, 0, ${lines}) ${step}px)`);
+  }
+  layers.push("radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.45) 100%)");
+  layer.style.backgroundImage = layers.join(", ");
+  if (roll > 0) {
+    const band = document.createElement("div");
+    band.className = "ft-roll";
+    band.style.backgroundImage = `linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, ${(roll * 0.35).toFixed(3)}), rgba(255, 255, 255, 0))`;
+    layer.append(band);
+  }
+  canvas.append(layer);
+}
+
+// The screen's colours standing a little apart: red moved right, green left, blue in place,
+// as one SVG filter per distance.
+const ftSplitFilters = new Map();
+function ftScreenSplit(screen) {
+  if (!screen || !/^#[0-9a-f]{6}$/i.test(screen.background || "")) return "";
+  const px = Math.round(Math.min(30, Math.max(0, Number(screen.split_px) || 0)) * 2) / 2;
+  if (px === 0) return "";
+  const id = `ft-split-${String(px).replace(".", "_")}`;
+  if (!ftSplitFilters.has(id)) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    svg.style.position = "absolute";
+    const filter = document.createElementNS(ns, "filter");
+    filter.id = id;
+    for (const [k, v] of [["x", "-5%"], ["y", "0%"], ["width", "110%"], ["height", "100%"]]) filter.setAttribute(k, v);
+    filter.setAttribute("color-interpolation-filters", "sRGB");
+    const channel = (row, dx, name) => {
+      const keep = document.createElementNS(ns, "feColorMatrix");
+      keep.setAttribute("in", "SourceGraphic");
+      keep.setAttribute("type", "matrix");
+      const rows = ["0 0 0 0 0", "0 0 0 0 0", "0 0 0 0 0", "0 0 0 1 0"];
+      rows[row] = ["1 0 0 0 0", "0 1 0 0 0", "0 0 1 0 0"][row];
+      keep.setAttribute("values", rows.join("  "));
+      keep.setAttribute("result", `${name}-kept`);
+      const move = document.createElementNS(ns, "feOffset");
+      move.setAttribute("in", `${name}-kept`);
+      move.setAttribute("dx", String(dx));
+      move.setAttribute("result", name);
+      filter.append(keep, move);
+    };
+    channel(0, px, "red");
+    channel(1, -px, "green");
+    channel(2, 0, "blue");
+    const add = (a, b, result) => {
+      const sum = document.createElementNS(ns, "feComposite");
+      for (const [k, v] of [["in", a], ["in2", b], ["operator", "arithmetic"], ["k2", "1"], ["k3", "1"], ["result", result]]) sum.setAttribute(k, v);
+      filter.append(sum);
+    };
+    add("red", "green", "yellow");
+    add("yellow", "blue", "all");
+    svg.append(filter);
+    document.body.append(svg);
+    ftSplitFilters.set(id, `url(#${id})`);
+  }
+  return ftSplitFilters.get(id);
+}

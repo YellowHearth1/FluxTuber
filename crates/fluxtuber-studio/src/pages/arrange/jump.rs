@@ -3,7 +3,8 @@
 //! screams when the voice is very loud. Also whether it is pixel art, which is drawn sharp.
 
 use fluxtuber_format::manifest::{
-    AURA_PX, Aura, MAX_SQUISH, OUTLINE_PX, Outline, SHADOW_BLUR_PX, SHADOW_SHIFT_PX, Shadow,
+    AURA_PX, Aura, MAX_SQUISH, OUTLINE_PX, Outline, SCREEN_SPLIT_PX, SHADOW_BLUR_PX,
+    SHADOW_SHIFT_PX, Screen, Shadow,
 };
 use fluxtuber_format::{Bounce, BounceKind, Part, Scream, Visibility};
 use iced::Element;
@@ -326,6 +327,52 @@ pub(super) fn aura<'a>(aura: Option<&Aura>, canvas_side: u32, c: Colors) -> Elem
             ))
             .push(
                 slider(0.0..=1.0, g.flicker, |v| msg(ArrangeMsg::AuraFlicker(v)))
+                    .step(0.05_f32)
+                    .on_release(msg(ArrangeMsg::SlideEnd)),
+            );
+    }
+    out.into()
+}
+
+/// The avatar on an old screen: how dark the lines across it are, how far its colours stand
+/// apart and how bright the band rolling down is. The overlay draws it; the window does not.
+pub(super) fn screen<'a>(screen: Option<&Screen>, c: Colors) -> Element<'a, Message> {
+    let mut out = column![
+        checkbox(screen.is_some())
+            .label(t!("arrange-screen"))
+            .on_toggle(|on| msg(ArrangeMsg::Screen(on))),
+    ]
+    .spacing(size::XS);
+    if let Some(s) = screen {
+        let percent = |v: f32| format!("{:.0}", v * 100.0);
+        out = out
+            .push(widgets::muted(t!("arrange-screen-hint"), c))
+            .push(widgets::muted(
+                t!("arrange-screen-lines", percent = percent(s.lines)),
+                c,
+            ))
+            .push(
+                slider(0.0..=1.0, s.lines, |v| msg(ArrangeMsg::ScreenLines(v)))
+                    .step(0.05_f32)
+                    .on_release(msg(ArrangeMsg::SlideEnd)),
+            )
+            .push(widgets::muted(
+                t!("arrange-screen-split", px = format!("{:.1}", s.split_px)),
+                c,
+            ))
+            .push(
+                slider(0.0..=SCREEN_SPLIT_PX.min(12.0), s.split_px.min(12.0), |v| {
+                    msg(ArrangeMsg::ScreenSplit(v))
+                })
+                .step(0.5_f32)
+                .on_release(msg(ArrangeMsg::SlideEnd)),
+            )
+            .push(widgets::muted(
+                t!("arrange-screen-roll", percent = percent(s.roll)),
+                c,
+            ))
+            .push(
+                slider(0.0..=1.0, s.roll, |v| msg(ArrangeMsg::ScreenRoll(v)))
                     .step(0.05_f32)
                     .on_release(msg(ArrangeMsg::SlideEnd)),
             );

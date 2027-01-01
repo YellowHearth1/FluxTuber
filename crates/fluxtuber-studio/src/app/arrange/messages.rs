@@ -149,6 +149,12 @@ pub enum ArrangeMsg {
     AuraColor(&'static str),
     AuraSize(f32),
     AuraFlicker(f32),
+    /// The avatar on an old screen: how dark its lines are, how far its colours stand apart
+    /// and how bright its rolling band is.
+    Screen(bool),
+    ScreenLines(f32),
+    ScreenSplit(f32),
+    ScreenRoll(f32),
     /// Moves the chosen part by this many canvas pixels (arrow keys).
     Nudge(f32, f32),
     /// The mouse on the canvas, in canvas pixels.

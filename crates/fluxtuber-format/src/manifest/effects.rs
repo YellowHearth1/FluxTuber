@@ -50,6 +50,55 @@ pub struct Effects {
     /// is none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aura: Option<Aura>,
+    /// The avatar on an old screen: a dark rectangle with lines across, colours a little apart
+    /// and a light band rolling down. Not written when there is none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen: Option<Screen>,
+}
+
+/// The whole avatar shown on an old screen, filling its canvas.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Screen {
+    /// The screen's own colour behind the avatar, `#rrggbb`.
+    #[serde(default = "screen_dark")]
+    pub background: String,
+    /// How dark the lines across it are, 0 (none) to 1.
+    #[serde(default = "screen_lines")]
+    pub lines: f32,
+    /// How far red and green stand apart from blue, in canvas pixels.
+    #[serde(default = "screen_split")]
+    pub split_px: f32,
+    /// How bright the band rolling down is, 0 (none) to 1.
+    #[serde(default = "screen_roll")]
+    pub roll: f32,
+}
+
+/// How far a screen's colours may stand apart, in canvas pixels.
+pub const SCREEN_SPLIT_PX: f32 = 30.0;
+
+impl Screen {
+    pub fn is_valid(&self) -> bool {
+        (0.0..=1.0).contains(&self.lines)
+            && (0.0..=1.0).contains(&self.roll)
+            && (0.0..=SCREEN_SPLIT_PX).contains(&self.split_px)
+            && super::parse_tint(&self.background).is_some()
+    }
+}
+
+fn screen_dark() -> String {
+    "#101418".into()
+}
+
+fn screen_lines() -> f32 {
+    0.4
+}
+
+fn screen_split() -> f32 {
+    2.0
+}
+
+fn screen_roll() -> f32 {
+    0.3
 }
 
 /// A soft glow round the whole avatar, in one colour, that flickers.
@@ -185,6 +234,7 @@ impl Default for Effects {
             outline: None,
             shadow: None,
             aura: None,
+            screen: None,
         }
     }
 }
@@ -273,6 +323,12 @@ impl Effects {
                 || super::parse_tint(&o.color).is_none()
         }) {
             return bad("the outline is 0.5 to 50 pixels thick and its colour is #rrggbb");
+        }
+        if self.screen.as_ref().is_some_and(|s| !s.is_valid()) {
+            return bad(
+                "the screen's lines and band are 0 to 1, its colours stand at most 30 pixels \
+                 apart and its colour is #rrggbb",
+            );
         }
         if self.aura.as_ref().is_some_and(|a| !a.is_valid()) {
             return bad(

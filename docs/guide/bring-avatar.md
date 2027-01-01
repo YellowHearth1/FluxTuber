@@ -60,8 +60,9 @@ FluxTuber tells you when it changes something: quarter turns of a picture, mirro
 with children, following the right stick or shoulder buttons, different stretching across and
 down, and appendages with a closed loop or a repeated picture are drawn more simply. An outline round the
 whole model (Remix's model effect "outline") comes along, and so does its aura, as a flickering
-glow in the effect's colour (Remix's moving flames of colour become one colour); its other model
-effects (CRT screen, hatches, hyper) do not. The light and the sprites'
+glow in the effect's colour (Remix's moving flames of colour become one colour), and its CRT
+screen, as an old screen with lines, colours a little apart and a rolling band (without the
+screen's noise and curve); its other model effects (hatches, hyper) do not. The light and the sprites'
 normal maps come along too: parts near the light brighten (or darken, or take its colour) and
 parts with a normal map only where they face it, in OBS and in the window. Sprites with the wiggle shader lean from side to side as in Remix, in OBS; the
 window's preview shows them still.

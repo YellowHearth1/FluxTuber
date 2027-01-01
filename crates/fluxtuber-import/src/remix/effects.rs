@@ -66,6 +66,7 @@ pub(super) fn read(root: &Variant) -> Effects {
         outline: first_state.and_then(outline),
         shadow: None,
         aura: first_state.and_then(aura),
+        screen: first_state.and_then(screen),
     }
 }
 
@@ -91,8 +92,8 @@ fn model_effect(state: &Variant, kind: i64) -> Option<(f32, String)> {
 }
 
 /// Remix's outline round the whole model (`model_effects.effect_type` 1), in `effect_color`,
-/// `effect_size` pixels thick. Of its other whole-model effects the aura comes along (below);
-/// the CRT screen, hatches and the "hyper" one are left out.
+/// `effect_size` pixels thick. Of its other whole-model effects the aura and the CRT screen
+/// come along (below); the hatches and the "hyper" one are left out.
 fn outline(state: &Variant) -> Option<fluxtuber_format::manifest::Outline> {
     let (size, color) = model_effect(state, 1)?;
     let px = fluxtuber_format::manifest::OUTLINE_PX;
@@ -112,6 +113,31 @@ fn aura(state: &Variant) -> Option<fluxtuber_format::manifest::Aura> {
         color,
         size_px: (size * 4.0).clamp(*px.start(), *px.end()),
         flicker: 0.7,
+    })
+}
+
+/// Remix's CRT screen (`effect_type` 3): the model on an old screen, with lines, colours
+/// pulled apart by `aberration` and a band rolling down at `roll_speed`. It comes along as
+/// FluxTuber's own screen: Remix's default aberration, 0.03, stands for 3 pixels apart, and any
+/// roll for a band of medium brightness. The screen's noise, grille and curve are not kept.
+fn screen(state: &Variant) -> Option<fluxtuber_format::manifest::Screen> {
+    let effects = state.get("model_effects")?;
+    if effects.get("effect_type").and_then(Variant::as_i64) != Some(3) {
+        return None;
+    }
+    let number = |key: &str, default: f64| {
+        effects
+            .get(key)
+            .and_then(Variant::as_f64)
+            .unwrap_or(default)
+    };
+    let split = (number("aberration", 0.03).abs() * 100.0) as f32;
+    let rolls = number("roll_speed", 8.0) > 0.0;
+    Some(fluxtuber_format::manifest::Screen {
+        background: "#000000".into(),
+        lines: 0.4,
+        split_px: split.clamp(0.0, fluxtuber_format::manifest::SCREEN_SPLIT_PX),
+        roll: if rolls { 0.3 } else { 0.0 },
     })
 }
 
@@ -189,9 +215,10 @@ mod tests {
         assert_eq!((glow.color.as_str(), glow.size_px), ("#ff8000", 20.0));
         assert!(glow.is_valid());
         assert!(outline(&state(2)).is_none());
-        assert!(
-            outline(&state(3)).is_none() && aura(&state(3)).is_none(),
-            "the CRT screen"
-        );
+        assert!(outline(&state(3)).is_none() && aura(&state(3)).is_none());
+        let crt = screen(&state(3)).expect("the CRT screen");
+        assert_eq!((crt.split_px, crt.roll), (3.0, 0.3), "Remix's defaults");
+        assert!(crt.is_valid());
+        assert!(screen(&state(2)).is_none());
     }
 }
