@@ -55,6 +55,8 @@ pub enum RosterMsg {
     NewName(String),
     /// Add the typed person.
     Add,
+    /// Add the streamer themselves, for streaming without Fluxer: no Fluxer ID needed.
+    AddMe,
     /// What a person wears for an effect's costume: effect id, Fluxer ID, and the choice
     /// (`None` goes back to the effect's own costume).
     Costume(String, String, Option<CostumeChoice>),
@@ -63,6 +65,10 @@ pub enum RosterMsg {
     /// Switch one of a person's toggles: Fluxer ID, toggle name, on or off.
     Toggle(String, String, bool),
 }
+
+/// The id given to the streamer added without Fluxer. Fluxer's own ids are far longer, so it
+/// never stands for someone in a voice channel.
+pub const ME: &str = "1";
 
 fn find(app: &App, id: &str) -> Option<Participant> {
     app.data
@@ -177,6 +183,29 @@ impl App {
                     voice_delay_ms: 0,
                 };
                 self.act(client.put_participant(person))
+            }
+            RosterMsg::AddMe => {
+                let person = Participant {
+                    fluxer_user_id: ME.to_owned(),
+                    display_name: t!("roster-me-name"),
+                    avatar: super::fluxer::first_avatar(self),
+                    visible: true,
+                    wardrobe: Vec::new(),
+                    voice: Default::default(),
+                    voice_delay_ms: 0,
+                };
+                // The microphone in the program speaks for them too, unless it already speaks
+                // for someone.
+                let mut mic = self.local_mic_settings();
+                let set_mic = mic.person.is_none();
+                mic.person = Some(ME.to_owned());
+                self.act(async move {
+                    client.clone().put_participant(person).await?;
+                    if set_mic {
+                        client.set_local_mic(mic).await?;
+                    }
+                    Ok(())
+                })
             }
         }
     }

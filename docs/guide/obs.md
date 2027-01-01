@@ -35,7 +35,9 @@ transparent, so the avatars sit right over the game or camera.
 
 If you stream on your own, without a Fluxer voice channel, the avatar can listen to your
 microphone through the browser. On the "Start" page of the FluxTuber window choose "Alone,
-without Fluxer": the steps there are then just for this, with no bot. Then:
+without Fluxer": the steps there are then just for this, with no bot. On the "Avatars" page
+"Add myself" puts you on the list with no Fluxer ID, and the microphone in the program speaks
+for you from then on. Then:
 
 1. On the "OBS" page of the FluxTuber window press "Open the microphone page" (or open
    <http://127.0.0.1:7878/mic>).

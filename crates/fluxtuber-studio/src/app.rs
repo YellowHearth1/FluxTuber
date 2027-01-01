@@ -81,7 +81,7 @@ pub use picture::pixel_size;
 pub use points::{Points, PointsMsg, Spot};
 pub use preview::{Look, Voice, frame as preview_frame, layers as preview_layers};
 pub use room::{Lasts, RoomMsg};
-pub use roster::RosterMsg;
+pub use roster::{ME, RosterMsg};
 pub use rules::{
     MoodKind, Note, Open, Problem, RulesMsg, TargetKind, TriggerKind, mood_name, problem,
 };

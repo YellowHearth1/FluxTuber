@@ -125,14 +125,16 @@ run() { # run THEME
         failed=$((failed + 1))
     fi
     # Avatars: open the avatar editor, scroll it, then Escape must close the empty editor.
-    xdotool mousemove 100 "$(menu 6)" click 1 mousemove 371 629
+    xdotool mousemove 100 "$(menu 6)" click 1 mousemove 371 654
     sleep "$pause"
     import -window "$wid" "$out/$1-editor-before.png"
     xdotool click 1
     check "$1-editor-open"
     xdotool mousemove 600 400 click 5 click 5 click 5 click 5 click 5
     check "$1-editor-scrolled"
-    xdotool mousemove 371 629 key Escape
+    xdotool mousemove 371 654 key Escape
+    # The page may keep a little of the editor's scroll once the editor is gone: back to the top.
+    xdotool mousemove 600 400 click 4 click 4 click 4 click 4 click 4
     sleep "$pause"
     import -window "$wid" "$out/$1-editor-after.png"
     steps=$((steps + 1))

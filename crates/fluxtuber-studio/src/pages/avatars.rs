@@ -58,7 +58,14 @@ fn person<'a>(p: &'a Participant, options: &[Choice], app: &'a App) -> Element<'
     widgets::card(
         column![
             widgets::heading(widgets::short(&p.display_name, widgets::NAME_CHARS)),
-            widgets::muted(t!("fluxer-id", id = p.fluxer_user_id.clone()), c),
+            widgets::muted(
+                if p.fluxer_user_id == crate::app::ME {
+                    t!("roster-me-line")
+                } else {
+                    t!("fluxer-id", id = p.fluxer_user_id.clone())
+                },
+                c
+            ),
             row![
                 pick_list(options.to_vec(), selected, move |choice: Choice| {
                     msg(RosterMsg::SetAvatar(id.clone(), choice.id))
@@ -442,11 +449,19 @@ pub fn view(app: &App) -> Element<'_, Message> {
         page = page.push(widgets::card(
             column![
                 widgets::body(t!("roster-empty")),
-                widgets::primary(
-                    t!("roster-from-voice"),
-                    Some(Message::Go(super::Page::Voice)),
-                    c
-                ),
+                widgets::muted(t!("roster-me-hint"), c),
+                widgets::actions(vec![
+                    widgets::primary(
+                        t!("roster-add-me"),
+                        Some(Message::Roster(RosterMsg::AddMe)),
+                        c
+                    ),
+                    widgets::secondary(
+                        t!("roster-from-voice"),
+                        Some(Message::Go(super::Page::Voice)),
+                        c
+                    ),
+                ]),
             ]
             .spacing(size::S),
             c,
