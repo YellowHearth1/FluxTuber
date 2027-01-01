@@ -93,6 +93,29 @@ fn find(app: &App, id: &str) -> Option<Participant> {
 }
 
 impl App {
+    /// Puts a newly added avatar on the only person when they still wear an example, says so
+    /// under the notice already shown, and refreshes.
+    pub(super) fn wear_new(&mut self, new_avatar: &str) -> Task<Message> {
+        let Some(p) = self.data.as_ref().and_then(|d| wears_new(d, new_avatar)) else {
+            return self.refresh();
+        };
+        let mut notice = self.notice.take().unwrap_or_default();
+        if !notice.is_empty() {
+            notice.push('\n');
+        }
+        notice.push_str(&t!("import-put-on"));
+        self.notice = Some(notice);
+        // Not through a plain save, whose "Saved." would replace the notice.
+        let client = self.client.clone();
+        Task::perform(
+            client.put_participant(Participant {
+                avatar: new_avatar.to_owned(),
+                ..p
+            }),
+            Message::Switched,
+        )
+    }
+
     pub(super) fn update_roster(&mut self, message: RosterMsg) -> Task<Message> {
         let client = self.client.clone();
         match message {

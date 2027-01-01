@@ -128,7 +128,8 @@ pub enum EditorMsg {
     /// Build the avatar and write it to a file chosen in the desktop's window.
     SaveFile,
     /// The library save finished.
-    Saved(Result<(), ApiError>),
+    /// Saved into the library, with the new avatar's ID.
+    Saved(Result<String, ApiError>),
     /// The file save finished: where, or why not. `None` means the window was closed.
     WroteFile(Option<Result<String, String>>),
 }
@@ -353,10 +354,10 @@ impl App {
             }
             EditorMsg::Save => return self.save_to_library(),
             EditorMsg::SaveFile => return self.save_to_file(),
-            EditorMsg::Saved(Ok(())) => {
+            EditorMsg::Saved(Ok(id)) => {
                 self.editor = None;
                 self.notice = Some(t!("ed-saved"));
-                return self.refresh();
+                return self.wear_new(&id);
             }
             EditorMsg::Saved(Err(e)) => {
                 form.busy = false;
@@ -422,7 +423,7 @@ impl App {
                         code: "build_failed".into(),
                         detail,
                     })?;
-                client.import(bytes, String::new()).await.map(|_| ())
+                client.import(bytes, String::new()).await.map(|i| i.id)
             },
             |r| edit(EditorMsg::Saved(r)),
         )

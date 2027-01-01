@@ -116,6 +116,7 @@ body and two mouths for a first avatar.
 7. In the "Movements" card you can turn off bouncing and dimming and pick how often to blink.
 8. Under "Movements" the editor says whether everything is ready. At "All set, ready to save.",
    press "Save to FluxTuber". The avatar appears in the list at once and can be given to someone.
+   When the list has just one person wearing an example avatar, the new one takes its place at once.
 9. To share it, press "Save a file for friends". A friend adds that file on the Avatars page
    with "Open an avatar file" (or drops it onto the window on X11).
 
