@@ -1,6 +1,9 @@
 //! FluxTuber Studio: the settings window. It talks to the `fluxtuber` program over its local API
 //! and starts it when it is not running, so closing this window never stops the overlay.
 
+// A Windows release opens the window alone, without a console window beside it.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod api;
 mod app;
 mod arrange;

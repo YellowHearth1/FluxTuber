@@ -169,7 +169,8 @@ The server and the settings window build for Windows (x86_64, MinGW) since 2027-
 `scripts/check.sh` keeps them building when that target is installed. They were not run on
 Windows or in Wine yet. On Windows the keys work only while the window is in front, and
 gamepads, MIDI controllers, the camera, the mouse-following and file choosers are not there
-yet ([PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), Stage I).
+yet ([PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), Stage I). `scripts/package-windows.sh` builds a zip
+of both programs from Linux; none has been published.
 
 ## X11 and Wayland
 
