@@ -106,7 +106,8 @@ fn renamed_copy(bytes: &[u8], shown: &str) -> Result<Vec<u8>, ApiError> {
 
 /// Where an exported file goes when there is no "save" window: the Downloads folder, else home.
 fn default_export_dir() -> PathBuf {
-    let home = std::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from);
+    let home_var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    let home = std::env::var_os(home_var).map_or_else(|| PathBuf::from("/"), PathBuf::from);
     let downloads = std::env::var_os("XDG_DOWNLOAD_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| home.join("Downloads"));

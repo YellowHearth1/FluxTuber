@@ -384,6 +384,10 @@ the program itself. What stands in the way, read from the code on 2026-12-30:
   - File choosers: zenity or kdialog (`picker.rs`). Windows: the system's own dialog, done
     2027-01-01 through `powershell.exe -EncodedCommand` with Windows Forms, the title and names
     passed in environment variables; built and its pieces tested on Linux, not run on Windows.
+  - Opening a web address: `xdg-open` (`app/open.rs`). Windows: the shell's URL handler
+    (`rundll32 url.dll,FileProtocolHandler`), done 2027-01-01 without `cmd.exe`, so an `&` in
+    an address stays part of it; not run on Windows. The export folder falls back to
+    `%USERPROFILE%\Downloads` there.
 - **Packaging:** no installer yet. `scripts/package-windows.sh` (2027-01-01) builds the zip
   from Linux: both programs (release, stripped), a short README in English and Ukrainian and
   the licences, and it stops when the programs would need a library that is not part of
