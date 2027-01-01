@@ -2,7 +2,9 @@
 //! speech starts; and whether it stays put while the whole avatar jumps.
 
 use fluxtuber_format::Part;
-use fluxtuber_format::manifest::{BREATH_MS, DRAG_MS, MAX_DRAG_SPRING, MAX_HIT_TURN, MAX_SQUASH};
+use fluxtuber_format::manifest::{
+    BREATH_MS, DRAG_MS, MAX_DRAG_SPRING, MAX_HIT_TURN, MAX_SQUASH, TWIST_MS,
+};
 use iced::Element;
 use iced::widget::{checkbox, column, slider};
 
@@ -118,6 +120,45 @@ pub(super) fn spin<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
     ]
     .spacing(size::XS)
     .into()
+}
+
+/// Whether the chosen part's picture leans from side to side, how far and how slowly.
+pub(super) fn twist<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
+    let toggle = checkbox(part.twist.is_some())
+        .label(t!("arrange-twist"))
+        .on_toggle(|on| msg(ArrangeMsg::Twist(on)));
+    let Some(tw) = part.twist else {
+        return toggle.into();
+    };
+    // Past 45 degrees the picture folds over itself; the file takes up to 90.
+    let most = 45.0;
+    let seconds = tw.period_ms as f32 / 1000.0;
+    let (shortest, longest) = (
+        *TWIST_MS.start() as f32 / 1000.0,
+        (*TWIST_MS.end() as f32 / 1000.0).min(10.0),
+    );
+    let release = msg(ArrangeMsg::SlideEnd);
+    let mut out = column![
+        toggle,
+        widgets::muted(t!("arrange-twist-hint"), c),
+        widgets::muted(t!("arrange-twist-deg", deg = format!("{:.0}", tw.deg)), c),
+        slider(-most..=most, tw.deg.clamp(-most, most), |v| msg(
+            ArrangeMsg::TwistDeg(v)
+        ))
+        .step(1.0_f32)
+        .on_release(release.clone()),
+        widgets::muted(t!("arrange-twist-period", s = format!("{seconds:.1}")), c),
+        slider(shortest..=longest, seconds.clamp(shortest, longest), |v| {
+            msg(ArrangeMsg::TwistPeriod(v))
+        })
+        .step(0.1_f32)
+        .on_release(release),
+    ]
+    .spacing(size::XS);
+    if part.bend.is_some() {
+        out = out.push(widgets::muted(t!("arrange-twist-bends"), c));
+    }
+    out.into()
 }
 
 /// Whether the chosen part breathes, by how much and how slowly.

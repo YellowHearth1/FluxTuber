@@ -75,6 +75,11 @@ pub enum ArrangeMsg {
     /// Whether the chosen part keeps turning, and how fast, in degrees per second.
     Spin(bool),
     SpinSpeed(f32),
+    /// Whether the chosen part's picture leans from side to side, how far its top turns
+    /// (degrees) and how long one swing takes (seconds).
+    Twist(bool),
+    TwistDeg(f32),
+    TwistPeriod(f32),
     /// Whether the chosen part breathes, by how much of its size and how slowly (seconds).
     Breathe(bool),
     BreatheAmount(f32),

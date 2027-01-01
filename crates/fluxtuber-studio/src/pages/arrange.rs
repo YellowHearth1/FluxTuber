@@ -265,6 +265,7 @@ fn chosen<'a>(
             .push(moves::hop(part, side, c))
             .push(moves::spin(part, c))
             .push(moves::breathe(part, c))
+            .push(moves::twist(part, c))
             .push(moves::trail(part, c))
             .push(bend::bend(part, c))
             .push(moves::hit(part, side, c))

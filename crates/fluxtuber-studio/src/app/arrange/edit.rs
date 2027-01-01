@@ -9,6 +9,7 @@ use fluxtuber_format::manifest::{
     BREATH_MS, DRAG_MS, MAX_BREATHE, MAX_DRAG_SPRING, MAX_DRAG_STRETCH, MAX_DRAG_TURN, MAX_SPIN,
     MAX_SQUASH, MAX_SQUISH, RAINBOW_MS,
 };
+use fluxtuber_format::manifest::{MAX_TWIST_DEG, TWIST_MS, Twist};
 use fluxtuber_format::{Bounce, Breathe, Spin};
 
 use std::time::Instant;
@@ -174,6 +175,24 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         ArrangeMsg::SpinSpeed(deg) => a.slide(|p| {
             if let Some(s) = p.spin.as_mut() {
                 s.deg_per_s = deg.clamp(-MAX_SPIN, MAX_SPIN);
+            }
+        }),
+        ArrangeMsg::Twist(on) => a.toggle(|p| {
+            // A plant or an antenna: the bottom row stays, the top swings.
+            p.twist = on.then_some(Twist {
+                y: 1.0,
+                ..Twist::default()
+            });
+        }),
+        ArrangeMsg::TwistDeg(deg) => a.slide(|p| {
+            if let Some(t) = p.twist.as_mut() {
+                t.deg = deg.clamp(-MAX_TWIST_DEG, MAX_TWIST_DEG);
+            }
+        }),
+        ArrangeMsg::TwistPeriod(seconds) => a.slide(|p| {
+            if let Some(t) = p.twist.as_mut() {
+                let ms = (seconds * 1000.0).round() as u32;
+                t.period_ms = ms.clamp(*TWIST_MS.start(), *TWIST_MS.end());
             }
         }),
         ArrangeMsg::Breathe(on) => a.toggle(|p| {
