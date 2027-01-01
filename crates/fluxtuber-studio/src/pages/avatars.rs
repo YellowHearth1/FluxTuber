@@ -173,9 +173,31 @@ fn linked<'a>(app: &App, c: Colors) -> Option<Element<'a, Message>> {
     if people.is_empty() {
         return None;
     }
-    let mut col = column![widgets::heading(t!("collab-linked-people"))].spacing(size::S);
+    let mut col = column![
+        widgets::heading(t!("collab-linked-people")),
+        widgets::muted(t!("collab-own-avatar-hint"), c),
+    ]
+    .spacing(size::S);
+    // This server's own avatars, not the ones that came over a link.
+    let mut looks = vec![widgets::Pick {
+        value: None,
+        label: t!("collab-their-avatar"),
+    }];
+    looks.extend(
+        app.data
+            .as_ref()
+            .map(|d| d.avatars.as_slice())
+            .unwrap_or_default()
+            .iter()
+            .filter(|a| !a.id.starts_with("linked-"))
+            .map(|a| widgets::Pick {
+                value: Some(a.id.clone()),
+                label: widgets::short(&a.name, widgets::NAME_CHARS),
+            }),
+    );
     for p in people {
         let (key, person) = (p.link.clone(), p.person.clone());
+        let (own_key, own_person) = (p.link.clone(), p.person.clone());
         col = col.push(
             row![
                 widgets::body(t!(
@@ -195,6 +217,18 @@ fn linked<'a>(app: &App, c: Colors) -> Option<Element<'a, Message>> {
             .spacing(size::S)
             .align_y(iced::Alignment::Center),
         );
+        col = col.push(widgets::choose(
+            t!("collab-own-avatar"),
+            looks.clone(),
+            p.own_avatar.clone(),
+            move |avatar| {
+                Message::Collab(crate::app::CollabMsg::OwnAvatar(
+                    own_key.clone(),
+                    own_person.clone(),
+                    avatar,
+                ))
+            },
+        ));
     }
     Some(widgets::card(col, c))
 }

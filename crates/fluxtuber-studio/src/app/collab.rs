@@ -51,6 +51,9 @@ pub enum CollabMsg {
     /// Show one of that room's people on this stream (`true`) or keep them off: the link's
     /// key and their full id.
     Show(String, String, bool),
+    /// A linked room's person (link key, full id) wears one of this server's own avatars, or
+    /// theirs again with `None`.
+    OwnAvatar(String, String, Option<String>),
     Tick,
     Read(Result<CollabView, ApiError>),
     /// A change went through; read the card again.
@@ -192,6 +195,9 @@ impl App {
                     p.visible = on;
                 }
                 Task::perform(client.collab_hide(key, person, !on), done)
+            }
+            CollabMsg::OwnAvatar(key, person, avatar) => {
+                Task::perform(client.collab_own_avatar(key, person, avatar), done)
             }
             CollabMsg::Effects(key, on) => {
                 if let Some(data) = &mut self.data

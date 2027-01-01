@@ -271,7 +271,8 @@ with no domain: a link by key (`ftj1.`) and a connection by key (iroh), straight
 computers or through a relay (n0's by default, the host's own, or none); checked between two
 servers on one machine only. Still missing: friends' FluxTuber apps as guests over the
 connection by key, an own-relay command, and other per-stream choices for people from a linked
-room beyond keeping one off the stream.
+room beyond keeping one off the stream and (since 2027-01-01) showing them with one of the
+host's own avatars.
 
 ## Still missing for shared overlays
 

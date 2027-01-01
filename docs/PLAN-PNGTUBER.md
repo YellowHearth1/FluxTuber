@@ -368,7 +368,11 @@ the program itself. What stands in the way, read from the code on 2026-12-30:
   below.
 - **Linux-only now, each needs a Windows way:**
   - Key combinations while another window is in front: an X11 key grab (`global_keys.rs`) and
-    the Wayland portal (`portal_keys.rs`). Windows: `RegisterHotKey`.
+    the Wayland portal (`portal_keys.rs`). Windows: `RegisterHotKey`. Tried on 2027-01-01 and
+    put back: calling it directly needs `unsafe` code, which the workspace forbids, so the way
+    is a safe crate (for example `global-hotkey`, which also reports the key coming up for
+    «Тримати, щоб говорити»). It wants the window's own event loop on the main thread, so it
+    waits until it can be tried on a real Windows.
   - Gamepad and MIDI: read from Linux's device files (`controllers.rs`). Windows: XInput or
     Windows.Gaming.Input for gamepads, the Windows MIDI API.
   - Parts that follow the mouse and W A S D: read from X11 (`face/pointer.rs`, `face/keys.rs`).

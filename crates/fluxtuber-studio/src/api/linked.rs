@@ -15,6 +15,9 @@ pub(super) struct Listed {
     pub(super) link: String,
     #[serde(default, rename = "person")]
     pub(super) person_id: Option<String>,
+    /// For someone from a linked room: the host's own avatar shown for them instead of theirs.
+    #[serde(default)]
+    pub(super) own_avatar: Option<String>,
 }
 
 /// Someone a linked room shows on this stream; not on this server's own list.
@@ -33,4 +36,6 @@ pub struct LinkedPerson {
     pub person: String,
     /// Shown on this stream.
     pub visible: bool,
+    /// One of this server's own avatars shown for them instead of the one their room sends.
+    pub own_avatar: Option<String>,
 }

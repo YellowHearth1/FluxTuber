@@ -451,6 +451,7 @@ impl Client {
                     via: l.via.unwrap_or_default(),
                     link: l.link,
                     person: l.person_id.unwrap_or_default(),
+                    own_avatar: l.own_avatar,
                 })
                 .collect(),
             moods: state.moods,

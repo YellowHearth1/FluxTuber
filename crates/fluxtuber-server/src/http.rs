@@ -200,21 +200,23 @@ async fn get_state(State(state): State<Arc<AppState>>) -> Response {
         .filter_map(|p| serde_json::to_value(p).ok())
         .collect();
     // People from linked rooms, once their avatars are here: read-only, with where they came.
-    let links: std::collections::HashMap<String, (String, Vec<String>)> = state.room.read(|r| {
-        r.links
-            .iter()
-            .map(|l| (l.key.clone(), (l.name.clone(), l.hidden.clone())))
-            .collect()
-    });
+    let links: std::collections::HashMap<String, fluxtuber_room::collab::Linked> = state
+        .room
+        .read(|r| r.links.iter().map(|l| (l.key.clone(), l.clone())).collect());
     for (key, r) in state.collab.remote_people() {
-        let Some(avatar) = r.avatar else { continue };
-        let (via, hidden) = links.get(&key).cloned().unwrap_or_default();
+        let Some(theirs) = r.avatar else { continue };
+        let link = links.get(&key);
+        // The host's own avatar for them, while it is still in the library.
+        let own = link
+            .and_then(|l| l.own_avatars.get(&r.person))
+            .filter(|id| lib.avatar(id).is_some());
         participants.push(json!({
             "fluxer_user_id": r.id,
             "display_name": r.name,
-            "avatar": avatar,
-            "visible": !hidden.contains(&r.person),
-            "via": via,
+            "avatar": own.cloned().unwrap_or(theirs),
+            "own_avatar": own,
+            "visible": !link.is_some_and(|l| l.hidden.contains(&r.person)),
+            "via": link.map(|l| l.name.clone()).unwrap_or_default(),
             "link": key,
             "person": r.person,
         }));

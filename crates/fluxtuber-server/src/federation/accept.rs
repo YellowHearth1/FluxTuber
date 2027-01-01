@@ -68,6 +68,7 @@ fn decide(state: &AppState, hello: &fluxtuber_room::fed::Hello, at: u64) -> Deci
                     since: at,
                     effects: false,
                     hidden: Vec::new(),
+                    own_avatars: Default::default(),
                     p2p: None,
                 })
             });

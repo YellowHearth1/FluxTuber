@@ -172,7 +172,8 @@ nobody does.
 
 People from the other room appear under "From linked rooms" on the Avatars page and are not
 added to your own list. Untick "On stream" there to keep one of them off your stream only; their
-room still shows them. Only people of the room itself cross the link, never people that room
+room still shows them. In "Avatar on this stream" you can pick one of your own avatars for
+someone: only your stream shows it, and it talks just as theirs does. Only people of the room itself cross the link, never people that room
 got from yet another link. "Break the link" ends it on both sides at once, and their people leave
 your stream.
 

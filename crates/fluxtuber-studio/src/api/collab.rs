@@ -182,6 +182,21 @@ impl Client {
             .map(|_| ())
     }
 
+    /// Shows one of that room's people with one of this server's own avatars (`Some`), or with
+    /// theirs again.
+    pub async fn collab_own_avatar(
+        self,
+        key: String,
+        person: String,
+        avatar: Option<String>,
+    ) -> Result<(), ApiError> {
+        let url = format!("{}/api/collab/links/{}/avatar", self.base, segment(&key));
+        let body = json!({ "person": person, "avatar": avatar });
+        Self::reply::<Value>(self.http.put(url).json(&body).send().await)
+            .await
+            .map(|_| ())
+    }
+
     /// Lets effects from that room's viewers play here, or stops it.
     pub async fn collab_effects(self, key: String, on: bool) -> Result<(), ApiError> {
         let url = format!("{}/api/collab/links/{}/effects", self.base, segment(&key));

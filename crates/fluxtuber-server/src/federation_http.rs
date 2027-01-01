@@ -36,6 +36,10 @@ pub fn routes() -> Router<Arc<AppState>> {
             "/api/collab/links/{key}/hidden",
             axum::routing::put(link_hide),
         )
+        .route(
+            "/api/collab/links/{key}/avatar",
+            axum::routing::put(link_own_avatar),
+        )
         .route("/api/collab/share", axum::routing::put(share))
 }
 
@@ -278,6 +282,7 @@ async fn join(State(state): State<Arc<AppState>>, Json(body): Json<LinkBody>) ->
             since: now(),
             effects: false,
             hidden: Vec::new(),
+            own_avatars: Default::default(),
             p2p,
         })
     });
@@ -306,6 +311,40 @@ async fn link_hide(
     match state
         .room
         .change(|room| room.link_hide(&key, &body.person, body.hidden))
+    {
+        Ok(true) => {
+            state.hub.roster_changed();
+            view(State(state)).await
+        }
+        Ok(false) => api_error(StatusCode::NOT_FOUND, "no_such_link", key),
+        Err(e) => library_error(e),
+    }
+}
+
+#[derive(Deserialize)]
+struct OwnAvatarBody {
+    person: String,
+    /// One of this server's own avatars, or `null` for the one their room sends.
+    avatar: Option<String>,
+}
+
+/// The host shows one of that room's people with one of this server's own avatars, or with
+/// theirs again.
+async fn link_own_avatar(
+    State(state): State<Arc<AppState>>,
+    Path(key): Path<String>,
+    Json(body): Json<OwnAvatarBody>,
+) -> Response {
+    if let Some(avatar) = &body.avatar {
+        let own = !avatar.starts_with(crate::federation::people::LINKED_PREFIX)
+            && state.library.read().await.avatar(avatar).is_some();
+        if !own {
+            return api_error(StatusCode::NOT_FOUND, "no_such_avatar", avatar.clone());
+        }
+    }
+    match state
+        .room
+        .change(|room| room.link_own_avatar(&key, &body.person, body.avatar.as_deref()))
     {
         Ok(true) => {
             state.hub.roster_changed();

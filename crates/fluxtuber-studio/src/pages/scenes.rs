@@ -340,6 +340,7 @@ mod tests {
             link: "k".into(),
             person: format!("{id}@chat.example.org"),
             visible,
+            own_avatar: None,
         };
         let data = Snapshot {
             participants: vec![person("1", "Mira", true), person("2", "Off", false)],

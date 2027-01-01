@@ -302,6 +302,36 @@ async fn two_rooms_link_with_both_hosts_saying_yes() {
         );
     }
 
+    // B's host shows A's person with one of B's own avatars, then with theirs again; an avatar
+    // B does not have, or one that came over a link, is refused.
+    let theirs = get(&http, format!("{b}/api/state")).await["participants"][0]["avatar"].clone();
+    for (avatar, status) in [
+        (json!("nobody-has-this"), StatusCode::NOT_FOUND),
+        (theirs.clone(), StatusCode::NOT_FOUND),
+        (json!("example-rig"), StatusCode::OK),
+    ] {
+        let r = http
+            .put(format!("{b}/api/collab/links/{b_link_path}/avatar"))
+            .json(&json!({"person": full, "avatar": avatar}))
+            .send()
+            .await
+            .expect("own avatar");
+        assert_eq!(r.status(), status, "{avatar}");
+    }
+    let shown = get(&http, format!("{b}/api/state")).await["participants"][0].clone();
+    assert_eq!(shown["avatar"], json!("example-rig"), "{shown}");
+    assert_eq!(shown["own_avatar"], json!("example-rig"));
+    let back = http
+        .put(format!("{b}/api/collab/links/{b_link_path}/avatar"))
+        .json(&json!({"person": full, "avatar": null}))
+        .send()
+        .await
+        .expect("theirs again");
+    assert_eq!(back.status(), StatusCode::OK);
+    let shown = get(&http, format!("{b}/api/state")).await["participants"][0].clone();
+    assert_eq!(shown["avatar"], theirs);
+    assert_eq!(shown["own_avatar"], Value::Null);
+
     // B's own list stays B's: nothing of A's went into it.
     assert!(
         b_state.library.read().await.roster().is_empty(),
