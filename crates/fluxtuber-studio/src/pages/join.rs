@@ -54,7 +54,8 @@ pub fn card(app: &App, c: Colors) -> Element<'_, Message> {
     let mut col = Column::new()
         .spacing(size::S)
         .push(widgets::heading(t!("join-title")))
-        .push(widgets::muted(t!("join-intro"), c));
+        .push(widgets::muted(t!("join-intro"), c))
+        .push(widgets::muted(t!("join-no-door"), c));
     match &view.state {
         JoinState::Off => col = col.push(ask(app, c)),
         JoinState::Pairing { code, .. } => {

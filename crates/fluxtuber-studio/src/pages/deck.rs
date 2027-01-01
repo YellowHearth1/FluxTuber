@@ -29,7 +29,11 @@ pub fn view(app: &App) -> Element<'_, Message> {
         return page.into();
     };
     let Some(person) = app.deck_person() else {
-        return page.push(widgets::muted(t!("deck-no-people"), c)).into();
+        let add_me = Some(Message::Roster(crate::app::RosterMsg::AddMe));
+        return page
+            .push(widgets::muted(t!("deck-no-people"), c))
+            .push(widgets::primary(t!("roster-add-me"), add_me, c))
+            .into();
     };
     if data.participants.len() > 1 {
         let people: Vec<Pick<String>> = data

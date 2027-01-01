@@ -1247,6 +1247,7 @@ mic-browser-open = Open in the browser
 ## A friend's room: this program joins a friend's room
 join-title = A friend's room
 join-intro = If a friend streams with FluxTuber and invited you, the program can tell them when you talk into your microphone. No sound leaves your computer, only "talking" and how loud.
+join-no-door = If your friend has no public door, link your rooms with a collab by key below: your avatar and your talking reach their stream that way too.
 join-link-hint = The invite link from your friend, or the address of their FluxTuber
 join-button = Join
 join-pairing = Connecting to { $room }
@@ -1341,7 +1342,7 @@ deck-portal-missing = The desktop gives programs no hotkeys of their own. Press 
 deck-command = Command
 deck-copied = The command for «{ $tile }» is copied. Paste it into your desktop's hotkeys.
 deck-key-taken = Another program already holds { $keys }, so that combination works only in the FluxTuber window.
-deck-no-people = Nobody is here yet. Add yourself on the Avatars page.
+deck-no-people = Nobody is here yet. Add yourself, and your avatar's tiles show here.
 deck-person = Whose tiles
 deck-listening = Press a key combination for «{ $tile }». Escape cancels.
 deck-listening-controllers = Press a key combination, a gamepad button or a MIDI controller pad for «{ $tile }». Escape cancels.
