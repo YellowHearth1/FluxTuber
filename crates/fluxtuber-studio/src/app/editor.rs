@@ -234,7 +234,7 @@ fn file_stem(name: &str) -> String {
     if stem.is_empty() {
         "avatar".to_owned()
     } else {
-        stem.chars().take(60).collect()
+        fluxtuber_format::names::usable_stem(stem.chars().take(60).collect(), "avatar")
     }
 }
 
@@ -512,5 +512,6 @@ mod tests {
     fn file_names_stay_simple() {
         assert_eq!(file_stem("  Котик Мурчик! "), "Котик-Мурчик");
         assert_eq!(file_stem("///"), "avatar");
+        assert_eq!(file_stem("NUL"), "NUL-avatar");
     }
 }

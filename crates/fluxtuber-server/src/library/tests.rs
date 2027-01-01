@@ -9,6 +9,7 @@ fn avatar_ids_are_safe_and_unique() {
     assert_eq!(make_avatar_id("My Cool Cat!", none), "my-cool-cat");
     assert_eq!(make_avatar_id("../../etc", none), "etc");
     assert_eq!(make_avatar_id("example-frames", none), "avatar-own");
+    assert_eq!(make_avatar_id("Con", none), "con-avatar");
     assert_eq!(
         make_avatar_id("cat", |id| id == "cat" || id == "cat-2"),
         "cat-3"

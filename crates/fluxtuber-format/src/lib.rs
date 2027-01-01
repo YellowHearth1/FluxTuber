@@ -13,6 +13,7 @@ pub mod effect;
 pub mod error;
 pub mod expression;
 pub mod manifest;
+pub mod names;
 
 pub use archive::{AvatarArchive, ImageKind, check_image_name};
 pub use costume::{Anchors, Costume, CostumeFrames, Point, Rect};

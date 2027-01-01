@@ -190,7 +190,8 @@ pub fn numbered_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
 }
 
 /// Makes a file-safe id from an avatar name: ASCII letters and digits only, plus a number when
-/// needed to stay unique. Cyrillic names give `avatar`, `avatar-2`, ...
+/// needed to stay unique. Cyrillic names give `avatar`, `avatar-2`, ...; a name Windows keeps
+/// for a device gets `-avatar` after it (`con-avatar`).
 pub fn make_avatar_id(name: &str, taken: impl Fn(&str) -> bool) -> String {
     let mut base: String = name
         .chars()
@@ -210,6 +211,7 @@ pub fn make_avatar_id(name: &str, taken: impl Fn(&str) -> bool) -> String {
     if base.is_empty() || base.starts_with("example") {
         base = format!("avatar{}", if base.is_empty() { "" } else { "-own" });
     }
+    let base = fluxtuber_format::names::usable_stem(base, "avatar");
     if !taken(&base) {
         return base;
     }
