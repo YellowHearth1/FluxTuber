@@ -152,11 +152,11 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   import was run on real saves, which had no nested sprites; nested ones only on own test files.
 - **Packages.** The PKGBUILD was never built with `makepkg`; `scripts/check-packaging.sh` runs
   its steps for both packages (it had stopped working when the settings window got a package
-  of its own; fixed 2027-01-01). Of its package names, alsa-lib, glibc, libxkbcommon,
-  libxkbcommon-x11, zenity and kdialog were found on packages.artixlinux.org on 2027-01-01; the
-  others (gcc-libs, ca-certificates, wayland, hicolor-icon-theme, libx11, libxcb, libxcursor,
-  libxi, and cargo from rust) are Arch's own names, not looked up there. The dinit and OpenRC services are checked for syntax
-  only. The container image was built and run again on 2026-12-27, with the camera in (it had
+  of its own; fixed 2027-01-01). Every package name it uses was found on packages.artixlinux.org on 2027-01-01: gcc-libs,
+  glibc, ca-certificates, alsa-lib, libxkbcommon, libxkbcommon-x11, wayland,
+  hicolor-icon-theme, libx11, libxcb, libxcursor, libxi, zenity, kdialog, and rust, which
+  provides cargo. The dinit and OpenRC services are checked for syntax
+  only, and the systemd units for their sections (the one for FluxTuber itself with systemd-analyze). The container image was built and run again on 2026-12-27, with the camera in (it had
   stopped building when the built-in effects were added, as their files were not copied in); a
   camera passed into a container was not tried.
 - **Wayland compositors.** The settings window runs on X11 and Wayland alike (see below). It
