@@ -236,11 +236,13 @@ fn role_hint(role: LayerRole) -> String {
 }
 
 /// The chosen part's numbers and layer buttons.
-/// `whole` is the size of the part's picture file, when it is loaded.
+/// `whole` is the size of the part's picture file, when it is loaded. In «Просто» (`simple`)
+/// the rarer ways a part moves show only once the part has them.
 fn chosen<'a>(
     part: &Part,
     side: u32,
     whole: Option<(u32, u32)>,
+    simple: bool,
     c: Colors,
 ) -> Element<'a, Message> {
     let angle = part.rotation_deg;
@@ -259,20 +261,22 @@ fn chosen<'a>(
             let choose = Some(msg(ArrangeMsg::ChoosePicture));
             settings = settings.push(widgets::secondary(t!("arrange-replace"), choose, c));
         }
+        let more = |on: bool| !simple || on;
         settings = settings
             .push(role(part, c))
             .push(moves::sway(part, side, c))
             .push(moves::hop(part, side, c))
-            .push(moves::spin(part, c))
-            .push(moves::breathe(part, c))
-            .push(moves::twist(part, c))
+            .push(more(part.spin.is_some()).then(|| moves::spin(part, c)))
+            .push(more(part.breathe.is_some()).then(|| moves::breathe(part, c)))
+            .push(more(part.twist.is_some()).then(|| moves::twist(part, c)))
             .push(moves::trail(part, c))
-            .push(bend::bend(part, c))
-            .push(moves::hit(part, side, c))
-            .push(look::look(part, side, c))
+            .push(more(part.bend.is_some()).then(|| bend::bend(part, c)))
+            .push(more(part.hit.is_some()).then(|| moves::hit(part, side, c)))
+            .push(more(part.look.is_some()).then(|| look::look(part, side, c)))
             .push(moves::stays(part, c))
             .push(mix::mix(part, c))
-            .push(sheet::sheet(part, whole, c))
+            .push(more(part.sheet.is_some()).then(|| sheet::sheet(part, whole, c)))
+            .push(simple.then(|| widgets::muted(t!("arrange-simple-more"), c)))
             // One per line: side by side, the longer label wraps in a narrow column.
             .push(
                 checkbox(part.flip_x)
@@ -524,7 +528,8 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
     let side: Element<'a, Message> = match a.chosen_part() {
         Some(part) => {
             let whole = part.image.as_ref().and_then(|i| a.pictures.get(i));
-            chosen(part, a.canvas_side(), whole.map(|p| p.whole), c)
+            let simple = app.prefs.mode == crate::prefs::Mode::Simple;
+            chosen(part, a.canvas_side(), whole.map(|p| p.whole), simple, c)
         }
         None => widgets::muted(t!("arrange-none-chosen"), c),
     };

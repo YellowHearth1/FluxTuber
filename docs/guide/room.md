@@ -151,6 +151,11 @@ On your Room page, under your friend, you see "FluxTuber program on «…»". "D
 that program back; sending your friend out or blocking them does the same. A friend can have up
 to five programs connected; their own "Leave your friend's room" ends it on their side.
 
+Joining this way needs your public door. Without one, a friend who has FluxTuber can come onto
+your stream through a collab by key instead ([section 9](#with-no-domain-a-link-by-key)): they
+link their own room with yours and tick "Show in linked rooms" on their card, and their avatar
+and their talking reach your stream the same way.
+
 ## 9. A collab with another streamer's room
 
 Two streamers who both use FluxTuber can link their rooms, so each stream shows people from both.

@@ -1045,6 +1045,7 @@ arrange-gaze-tilt = Turn as you look down: { $deg }°
 arrange-gaze-round = Move in a circle, not to the corners
 arrange-spin = Keeps turning, like a fan or a halo
 arrange-spin-speed = Turning speed: { $deg }° a second
+arrange-simple-more = «Manual» shows more ways a part can move: turning, breathing, leaning, bending, being knocked back, looking, and sprite sheets.
 arrange-twist = Leans from side to side, like a plant in the wind
 arrange-twist-hint = The bottom of the picture stays put and the top swings. The live preview shows it too.
 arrange-twist-deg = How far the top leans: { $deg }°

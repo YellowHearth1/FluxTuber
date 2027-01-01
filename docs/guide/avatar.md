@@ -184,6 +184,8 @@ files" card, press "Place the parts" next to the avatar.
    hopping, turning, breathing, leaning from side to side like a plant in the wind (the bottom
    stays put and the top swings, in OBS and in "Live preview"), "Opacity", "How it mixes with the parts under it" (normal,
    multiply for shading, screen and add for light and glow, overlay), mirroring, turn and size.
+   In «Просто» (Simple) turning, breathing, leaning, bending, being knocked back, looking and
+   sprite sheets show only for a part that already has them; «Вручну» (Manual) shows them all.
    Blending shows in OBS; the window draws the part normally. "Tint" multiplies the picture by a
    colour, in OBS and in the window: draw such a part light (white or grey) and colour it here.
    "Goes round the colours of the rainbow" does that with every colour in turn, as fast as you
