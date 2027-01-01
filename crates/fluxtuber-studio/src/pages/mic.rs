@@ -138,7 +138,12 @@ fn program<'a>(app: &App, view: &LocalMicView, c: Colors) -> Element<'a, Message
             .step(0.01)
             .on_release(release.clone()),
         )
-        .push(quiet(view, c))
+        .push(quiet(view, c));
+    // The rest is fine-tuning: «Просто» keeps the page to what starts the avatar talking.
+    if app.prefs.mode == crate::prefs::Mode::Simple {
+        return widgets::card(part, c);
+    }
+    part = part
         .push(widgets::muted(t!("mic-hold", ms = s.hold_ms), c))
         .push(
             slider(100.0..=1500.0, f64::from(s.hold_ms), move |v| {

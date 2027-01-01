@@ -238,7 +238,18 @@ impl App {
                 self.act(async move {
                     client.clone().put_participant(person).await?;
                     if set_mic {
-                        client.set_local_mic(mic).await?;
+                        client.clone().set_local_mic(mic).await?;
+                    }
+                    // The camera follows them too, unless it already follows someone. Read
+                    // fresh, so nothing else on the camera page changes.
+                    let face = client.clone().face().await?.settings;
+                    if face.person.is_none() {
+                        client
+                            .set_face(crate::api::FaceSettings {
+                                person: Some(ME.to_owned()),
+                                ..face
+                            })
+                            .await?;
                     }
                     Ok(())
                 })
