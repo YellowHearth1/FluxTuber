@@ -225,6 +225,7 @@ async fn get_state(State(state): State<Arc<AppState>>) -> Response {
         "presence": state.hub.presence(),
         "moods": state.hub.moods_now(),
         "mic_pages": state.hub.mic_pages(),
+        "overlays": state.hub.overlays(),
         "layouts": lib.scenes(),
     }))
     .into_response()
@@ -504,8 +505,27 @@ async fn post_speaking(
     StatusCode::NO_CONTENT.into_response()
 }
 
-async fn websocket(State(state): State<Arc<AppState>>, ws: WebSocketUpgrade) -> Response {
-    ws.on_upgrade(move |socket| stream_events(socket, state))
+/// Query of `/ws`: an overlay says it is one, so the window can count them.
+#[derive(Debug, Default, Deserialize)]
+struct EventsQuery {
+    #[serde(default)]
+    overlay: bool,
+}
+
+async fn websocket(
+    State(state): State<Arc<AppState>>,
+    Query(q): Query<EventsQuery>,
+    ws: WebSocketUpgrade,
+) -> Response {
+    ws.on_upgrade(move |socket| async move {
+        if q.overlay {
+            state.hub.overlay(true);
+        }
+        stream_events(socket, state.clone()).await;
+        if q.overlay {
+            state.hub.overlay(false);
+        }
+    })
 }
 
 /// Sends a snapshot, then every change. A browser that falls behind gets a fresh snapshot

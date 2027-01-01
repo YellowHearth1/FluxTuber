@@ -132,6 +132,13 @@ pub fn view(app: &App) -> Element<'_, Message> {
     }
     let status = if listening {
         widgets::status(t!("obs-listening"), Tone::Good, c)
+    } else if app.prefs.way != crate::prefs::Way::Fluxer {
+        // Without Fluxer, the overlay needs no bot: it only has to be open.
+        if data.overlays > 0 {
+            widgets::status(t!("obs-open"), Tone::Good, c)
+        } else {
+            widgets::status(t!("obs-waiting"), Tone::Wait, c)
+        }
     } else if data.fluxer.has_token {
         widgets::status(t!("obs-waiting"), Tone::Wait, c)
     } else {
@@ -139,7 +146,14 @@ pub fn view(app: &App) -> Element<'_, Message> {
     };
     column![
         widgets::title(t!("obs-title")),
-        widgets::muted(t!("obs-intro"), c),
+        widgets::muted(
+            match app.prefs.way {
+                crate::prefs::Way::Fluxer => t!("obs-intro"),
+                crate::prefs::Way::Solo => t!("obs-intro-solo"),
+                crate::prefs::Way::Room => t!("obs-intro-room"),
+            },
+            c
+        ),
         widgets::step(
             1,
             app.prefs.obs_link_copied,

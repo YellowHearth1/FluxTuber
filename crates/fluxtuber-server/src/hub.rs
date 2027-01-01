@@ -191,6 +191,8 @@ pub struct Hub {
     moods: Mutex<Moods>,
     /// Microphone pages connected now.
     mic_pages: std::sync::atomic::AtomicUsize,
+    /// Overlays connected now, in OBS or a browser.
+    overlays: std::sync::atomic::AtomicUsize,
     /// People whose microphone page is switched off, shown as muted like a muted Fluxer user.
     mic_muted: Mutex<BTreeSet<String>>,
     /// Guests of the room whose own microphone is connected, with how many of their devices
@@ -231,6 +233,7 @@ impl Hub {
             costumes: Mutex::new(BTreeMap::new()),
             moods: Mutex::new(Moods::default()),
             mic_pages: std::sync::atomic::AtomicUsize::new(0),
+            overlays: std::sync::atomic::AtomicUsize::new(0),
             mic_muted: Mutex::new(BTreeSet::new()),
             guests_on: Mutex::new(BTreeMap::new()),
             linked_on: Mutex::new(BTreeMap::new()),

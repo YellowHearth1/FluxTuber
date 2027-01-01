@@ -162,4 +162,18 @@ impl Hub {
     pub fn mic_pages(&self) -> usize {
         self.mic_pages.load(Ordering::Relaxed)
     }
+
+    /// An overlay connected (`true`) or went away.
+    pub fn overlay(&self, open: bool) {
+        if open {
+            self.overlays.fetch_add(1, Ordering::Relaxed);
+        } else {
+            self.overlays.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+
+    /// How many overlays are connected now, so the window can tell that OBS shows one.
+    pub fn overlays(&self) -> usize {
+        self.overlays.load(Ordering::Relaxed)
+    }
 }

@@ -37,7 +37,8 @@ pub enum Way {
     /// With friends in a Fluxer voice channel: the bot hears who talks.
     #[default]
     Fluxer,
-    /// Alone, without Fluxer: the microphone page in the browser hears the streamer.
+    /// Alone, without Fluxer: the microphone in the program or the page in the browser hears
+    /// the streamer.
     Solo,
     /// With friends in the room, without a Fluxer voice channel: everyone's own microphone.
     Room,

@@ -395,7 +395,7 @@ function standIn(id, view) {
 
 function connect() {
   const proto = location.protocol === "https:" ? "wss" : "ws";
-  const socket = new WebSocket(`${proto}://${location.host}/ws`);
+  const socket = new WebSocket(`${proto}://${location.host}/ws?overlay=true`);
   socket.onmessage = (msg) => {
     const ev = JSON.parse(msg.data);
     if (ev.t === "snapshot") {

@@ -271,6 +271,8 @@ pub struct Snapshot {
     pub moods: std::collections::BTreeMap<String, Mood>,
     /// Microphone pages open now.
     pub mic_pages: usize,
+    /// Overlays open now, in OBS or a browser.
+    pub overlays: usize,
     /// Fluxer IDs of the people speaking when this was read.
     pub speaking: Vec<String>,
     /// The room for friends; empty on a server that has none.
@@ -306,6 +308,8 @@ struct StateReply {
     moods: std::collections::BTreeMap<String, Mood>,
     #[serde(default)]
     mic_pages: usize,
+    #[serde(default)]
+    overlays: usize,
     #[serde(default)]
     speaking: Vec<String>,
     #[serde(default)]
@@ -448,6 +452,7 @@ impl Client {
                 .collect(),
             moods: state.moods,
             mic_pages: state.mic_pages,
+            overlays: state.overlays,
             speaking: state.speaking,
             layouts: state.layouts,
             avatars: avatars?,

@@ -146,6 +146,8 @@ address-hint = For your own Fluxer server. Leave both empty to use the main one.
 
 obs-title = OBS
 obs-intro = One "Browser" source shows the people who are in your voice channel now and hears who talks.
+obs-intro-solo = One "Browser" source shows your avatar and hears when you talk.
+obs-intro-room = One "Browser" source shows the people on your list and in your room, and hears who talks.
 obs-step-copy = Copy the link
 obs-secret = The link has a key that lets it hear voice. Do not show it to viewers.
 obs-copy = Copy the OBS link
@@ -179,6 +181,7 @@ obs-step-add = Add it in OBS
 obs-step-add-hint = In OBS under “Sources” press “+”, pick “Browser”, then “OK”. Paste the link into “URL”, set width 1920 and height 1080, and press “OK”.
 obs-step-check = Check
 obs-listening = The overlay hears your voice channel.
+obs-open = The overlay is open in OBS.
 obs-waiting = Waiting for the overlay to open in OBS.
 obs-no-bot = Set up the Fluxer bot first, then the overlay hears who talks.
 scenes-title = Arrange on the scene

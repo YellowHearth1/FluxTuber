@@ -103,11 +103,12 @@ impl Facts<'_> {
             Item::Token => d.fluxer.has_token,
             Item::Follow => d.fluxer.follow.is_some(),
             Item::InVoice => d.fluxer.bot.joined,
-            Item::Mic => d.mic_pages > 0,
+            // The microphone page in a browser, or the microphone in the program.
+            Item::Mic => d.mic_pages > 0 || d.local_mic.status.listening,
             Item::Door => d.room.door.open,
             Item::SignIn => d.room.door.ready,
             Item::Invite => !d.room.members.is_empty() || d.room.invites.iter().any(|i| i.open),
-            Item::Obs => d.fluxer.listening || self.obs_link_copied,
+            Item::Obs => d.fluxer.listening || d.overlays > 0 || self.obs_link_copied,
             Item::Rewards => {
                 matches!(d.rewards.twitch.link, Link::Connected { .. })
                     || matches!(d.rewards.syrnykcast.link, Link::Connected { .. })
@@ -194,9 +195,16 @@ mod tests {
             }
         }
         assert_eq!(facts(&data, false).next(), Some(Item::Mic), "no bot steps");
+        // The microphone in the program counts as much as the page in a browser.
+        data.local_mic.status.listening = true;
+        assert_eq!(facts(&data, false).next(), Some(Item::Obs));
+        data.local_mic.status.listening = false;
         data.mic_pages = 1;
         assert_eq!(facts(&data, false).next(), Some(Item::Obs));
         assert_eq!(facts(&data, true).next(), None);
+        // An overlay open in OBS counts without copying the link from here.
+        data.overlays = 1;
+        assert_eq!(facts(&data, false).next(), None);
         assert!(!Item::SOLO.contains(&Item::Token));
     }
 
