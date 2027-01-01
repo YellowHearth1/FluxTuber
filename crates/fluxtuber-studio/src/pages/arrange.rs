@@ -3,21 +3,14 @@
 //! обертання» moves the point it turns about. The state buttons show the avatar talking,
 //! blinking or muted, so every picture can be reached.
 
-use std::collections::HashMap;
-
-use fluxtuber_format::builder::LayerRole;
-use fluxtuber_format::{Part, Vowel};
-use iced::mouse;
+use fluxtuber_format::Part;
 use iced::widget::canvas::Canvas;
-use iced::widget::{
-    checkbox, column, container, mouse_area, pick_list, row, scrollable, slider, stack, text,
-};
+use iced::widget::{checkbox, column, container, row, slider, stack};
 use iced::{Element, Length};
 
 use super::points::Pictures;
 use crate::app::{App, Arrange, ArrangeMsg, LookFlag, Message, Tool};
 use crate::arrange;
-use crate::arrange::checks::{self, Problem};
 use crate::i18n::t;
 use crate::picker::Picker;
 use crate::theme::{Colors, size};
@@ -26,13 +19,17 @@ use crate::widgets::{self, Kind};
 mod bend;
 mod board;
 mod jump;
+mod layers;
 mod look;
 mod mix;
 mod moods;
 mod moves;
+mod problems;
+mod role;
 mod sheet;
 
 use board::Board;
+pub(crate) use role::vowel_letter;
 
 /// Height of the canvas on the page.
 const CANVAS_HEIGHT: f32 = 460.0;
@@ -104,137 +101,6 @@ fn choices<'a>(items: Vec<(String, bool, ArrangeMsg)>, c: Colors) -> Element<'a,
     )
 }
 
-/// Every part, the top one first, with groups shown by indent.
-fn layers<'a>(a: &'a Arrange, c: Colors) -> Element<'a, Message> {
-    let shown: Vec<String> = a.pose().into_iter().map(|p| p.id).collect();
-    let mut list = column![widgets::muted(t!("arrange-hint-layers"), c)].spacing(size::XS);
-    for part in arrange::top_down(&a.parts) {
-        let indent = "    ".repeat(arrange::depth(&a.parts, part));
-        let mut label = format!("{indent}{}", part_name(part));
-        if part.image.is_none() {
-            label = format!("{label} · {}", t!("arrange-group"));
-        } else if !shown.contains(&part.id) {
-            label = format!("{label} · {}", t!("arrange-hidden-now"));
-        }
-        let selected = a.chosen.as_deref() == Some(part.id.as_str());
-        // A layer held and dragged over another one marks where it will go.
-        let target = a.dragging.is_some()
-            && a.dragging.as_deref() != Some(part.id.as_str())
-            && a.over.as_deref() == Some(part.id.as_str());
-        list = list.push(layer_row(label, &part.id, selected, target, c));
-    }
-    scrollable(list)
-        .height(Length::Fixed(LIST_HEIGHT))
-        .width(Length::Fill)
-        .into()
-}
-
-/// One row of the layer list. A press chooses the part and picks it up; letting go over
-/// another row puts it there.
-fn layer_row<'a>(
-    label: String,
-    id: &str,
-    selected: bool,
-    target: bool,
-    c: Colors,
-) -> Element<'a, Message> {
-    let row = container(text(label).size(size::TEXT).wrapping(text::Wrapping::None))
-        .padding([size::S, size::M])
-        .width(Length::Fill)
-        .style(move |_theme| {
-            let (bg, fg) = if selected {
-                (c.accent, c.on_accent)
-            } else {
-                (c.surface, c.text)
-            };
-            container::Style {
-                background: Some(iced::Background::Color(bg)),
-                text_color: Some(fg),
-                border: iced::Border {
-                    color: if target { c.accent } else { bg },
-                    width: if target { 2.0 } else { 1.0 },
-                    radius: size::RADIUS.into(),
-                },
-                ..container::Style::default()
-            }
-        });
-    mouse_area(row)
-        .on_press(msg(ArrangeMsg::GrabLayer(id.to_owned())))
-        .on_enter(msg(ArrangeMsg::OverLayer(id.to_owned())))
-        .on_release(msg(ArrangeMsg::DropLayer(id.to_owned())))
-        .interaction(mouse::Interaction::Pointer)
-        .into()
-}
-
-/// When the chosen part shows. A part whose settings match no single role shows an empty
-/// choice until one is picked.
-fn role<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
-    let options = widgets::picks(&LayerRole::ALL, super::avatar_editor::role_name);
-    let now = LayerRole::of(part);
-    let chosen = options.iter().find(|p| Some(p.value) == now).cloned();
-    column![
-        text(t!("ed-layer-role")).size(size::TEXT_S),
-        pick_list(options, chosen, |p: widgets::Pick<LayerRole>| {
-            msg(ArrangeMsg::Role(p.value))
-        })
-        .padding(size::S)
-        .width(Length::Fill),
-    ]
-    .push(now.map(|r| widgets::muted(role_hint(r), c)))
-    .push((now == Some(LayerRole::MouthOpen)).then(|| vowel(part, c)))
-    .spacing(size::XS)
-    .into()
-}
-
-/// Which vowel a talking mouth is drawn for, or none for the plain talking mouth.
-fn vowel<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
-    let mut options = vec![widgets::Pick {
-        value: None,
-        label: t!("arrange-vowel-none"),
-    }];
-    options.extend(Vowel::ALL.map(|v| widgets::Pick {
-        value: Some(v),
-        label: t!("arrange-vowel-one", vowel = vowel_letter(v)),
-    }));
-    let chosen = options.iter().find(|p| p.value == part.vowel).cloned();
-    column![
-        text(t!("arrange-vowel")).size(size::TEXT_S),
-        pick_list(options, chosen, |p: widgets::Pick<Option<Vowel>>| {
-            msg(ArrangeMsg::Vowel(p.value))
-        })
-        .padding(size::S)
-        .width(Length::Fill),
-        widgets::muted(t!("arrange-vowel-hint"), c),
-    ]
-    .spacing(size::XS)
-    .into()
-}
-
-/// A vowel as the window's language writes it.
-pub(crate) fn vowel_letter(v: Vowel) -> String {
-    match v {
-        Vowel::A => t!("vowel-a"),
-        Vowel::I => t!("vowel-i"),
-        Vowel::U => t!("vowel-u"),
-        Vowel::E => t!("vowel-e"),
-        Vowel::O => t!("vowel-o"),
-    }
-}
-
-/// What a role does and which movements suit parts with it.
-fn role_hint(role: LayerRole) -> String {
-    match role {
-        LayerRole::Always => t!("arrange-role-hint-always"),
-        LayerRole::MouthOpen => t!("arrange-role-hint-mouth-open"),
-        LayerRole::MouthClosed => t!("arrange-role-hint-mouth-closed"),
-        LayerRole::EyesOpen => t!("arrange-role-hint-eyes-open"),
-        LayerRole::EyesClosed => t!("arrange-role-hint-eyes-closed"),
-        LayerRole::MicOff => t!("arrange-role-hint-mic-off"),
-        LayerRole::SoundOff => t!("arrange-role-hint-sound-off"),
-        LayerRole::Scream => t!("arrange-role-hint-scream"),
-    }
-}
-
 /// The chosen part's numbers and layer buttons.
 /// `whole` is the size of the part's picture file, when it is loaded. In «Просто» (`simple`)
 /// the rarer ways a part moves show only once the part has them.
@@ -263,7 +129,7 @@ fn chosen<'a>(
         }
         let more = |on: bool| !simple || on;
         settings = settings
-            .push(role(part, c))
+            .push(role::pick(part, c))
             .push(moves::sway(part, side, c))
             .push(moves::hop(part, side, c))
             .push(more(part.spin.is_some()).then(|| moves::spin(part, c)))
@@ -393,73 +259,6 @@ fn view_buttons<'a>(a: &Arrange, c: Colors) -> Element<'a, Message> {
     ])
 }
 
-fn problem_text(problem: &Problem) -> String {
-    match problem {
-        Problem::NoMouth => t!("arrange-check-no-mouth"),
-        Problem::NoBlink => t!("arrange-check-no-blink"),
-        Problem::Unreadable(name) => t!("arrange-check-unreadable", name = name.clone()),
-        Problem::OffCanvas(name) => t!("arrange-check-off-canvas", name = name.clone()),
-        Problem::PivotOutside(name) => t!("arrange-check-pivot", name = name.clone()),
-        Problem::Huge(name, w, h) => {
-            let (w, h): (u32, u32) = (*w, *h);
-            t!("arrange-check-huge", name = name.clone(), w = w, h = h)
-        }
-    }
-}
-
-/// What the artist may still want to fix, or that all is well.
-fn problems<'a>(a: &Arrange, c: Colors) -> Element<'a, Message> {
-    let sizes: HashMap<String, (f32, f32)> = a
-        .pictures
-        .iter()
-        .map(|(path, p)| (path.clone(), (p.width, p.height)))
-        .collect();
-    let found = checks::problems(&a.parts, &sizes, a.canvas());
-    if found.is_empty() {
-        return widgets::status(t!("arrange-check-ok"), widgets::Tone::Good, c);
-    }
-    let mut list = column![].spacing(size::XS);
-    for line in problem_lines(&found) {
-        list = list.push(widgets::status(line, widgets::Tone::Wait, c));
-    }
-    list.into()
-}
-
-/// Most parts with their pivot outside the picture that get a line each; more share one line,
-/// because an imported avatar can have dozens and the list would push the canvas away.
-const PIVOT_LINES: usize = 2;
-/// Part names that line lists before it says how many more there are.
-const PIVOT_NAMES: usize = 4;
-
-/// The lines for what the checks found, with many parts whose pivot is outside put together.
-fn problem_lines(found: &[Problem]) -> Vec<String> {
-    let pivots: Vec<&str> = found
-        .iter()
-        .filter_map(|p| match p {
-            Problem::PivotOutside(name) => Some(name.as_str()),
-            _ => None,
-        })
-        .collect();
-    let together = pivots.len() > PIVOT_LINES;
-    let mut lines: Vec<String> = found
-        .iter()
-        .filter(|p| !(together && matches!(p, Problem::PivotOutside(_))))
-        .map(problem_text)
-        .collect();
-    if together {
-        let mut names = pivots[..PIVOT_NAMES.min(pivots.len())].join(", ");
-        if pivots.len() > PIVOT_NAMES {
-            names.push_str(&format!(" (+{})", pivots.len() - PIVOT_NAMES));
-        }
-        lines.push(t!(
-            "arrange-check-pivot-many",
-            count = pivots.len(),
-            names = names
-        ));
-    }
-    lines
-}
-
 pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
     let c = app.colors();
     if !a.loaded() {
@@ -556,10 +355,10 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
                 c,
             ),
             widgets::muted(t!("arrange-hint-view"), c),
-            problems(a, c),
+            problems::list(a, c),
             row![
                 container(side).width(Length::FillPortion(1)),
-                container(layers(a, c)).width(Length::FillPortion(1)),
+                container(layers::list(a, c)).width(Length::FillPortion(1)),
             ]
             .spacing(size::M),
             jump::jump(a.fx.bounce_on_talk, a.canvas_side(), c),
@@ -627,24 +426,4 @@ fn glows(fx: &fluxtuber_format::Effects) -> Vec<super::points::Glow> {
         });
     }
     out
-}
-
-#[cfg(test)]
-mod problem_tests {
-    use super::*;
-
-    #[test]
-    fn many_pivots_outside_share_one_line() {
-        let pivots = |n: usize| -> Vec<Problem> {
-            (0..n)
-                .map(|i| Problem::PivotOutside(format!("p{i}")))
-                .collect()
-        };
-        assert_eq!(problem_lines(&pivots(2)).len(), 2);
-        let mut found = pivots(30);
-        found.insert(0, Problem::NoBlink);
-        let lines = problem_lines(&found);
-        assert_eq!(lines.len(), 2, "{lines:?}");
-        assert!(lines[1].contains("p3") && !lines[1].contains("p4,") && lines[1].contains("+26"));
-    }
 }

@@ -114,7 +114,7 @@ A friend wants to pick an avatar once and appear on every streamer's stream. Opt
 | Piece | Why | When |
 |---|---|---|
 | Strict checks of avatar files, size limits, zip-bomb protection | Files come from strangers | **now** |
-| Host-name check against DNS rebinding; uploads need a custom content type | A web page must not control a local server | **now** |
+| Host-name check against DNS rebinding; changes and sockets refused when their `Origin` is another site; uploads need a custom content type | A web page must not control a local server | **now** |
 | Built-in example avatars and an "Add example" button | See it work before drawing anything | **now** |
 | Ukrainian and English interface | Maintainer's audience | **now** |
 | Health endpoint `/api/health` and `fluxtuber health` (no curl needed in the image) | Docker health checks, "is it running?" | **now** |
