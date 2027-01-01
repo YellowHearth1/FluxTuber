@@ -87,3 +87,11 @@ Source: the maintainer's requests, from 2026-12-17 on.
 | R49 | Face tracking both through a camera set up in OBS and with the program's own recognition of the eyes and other movements. | done, not yet tried with a real camera: OpenSeeFace beside FluxTuber (any camera, OBS's virtual camera included), or FluxTuber itself with OpenSeeFace's models on a V4L2 camera, the virtual camera too, with the eyes' look for parts with a «look» either way |
 | R50 | Test the import with the maintainer's PNGTuber Plus avatar and the sample avatars of the RahiTuber and Remix repositories. | done for Remix (12 demos, their tails bend since 2026-12-27) and the PNGTuber Plus avatar; the RahiTuber repository has none |
 | R51 | Release 0.0.1 only after the maintainer's own check on their computer, after 2027-01-08. | waiting |
+
+## Requests of 2026-12-30
+
+| # | Requirement | Status |
+|---|---|---|
+| R52 | Open PNGTuber Remix, PNGTuber Plus and RahiTuber files and do what those programs do with them, and more besides. | done for what an avatar shows and how it moves ([bringing an avatar over](guide/bring-avatar.md)); of the programs' own settings files, PNGTuber Plus's `settings.pngtp` is read (the jump, the blink and a jump on a costume change); not yet tried on a real RahiTuber file |
+| R53 | A PNGTuber Plus file becomes FluxTuber's own file with the same look, in the most compact and fastest form. | done: pictures are cut to what is drawn and shared where the save repeats them |
+| R54 | A Windows version in the plans, so that people who use PNGTuber Plus there can move over. | planned: [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md) Stage I; both programs build for Windows, with their icon and Windows' own file windows, but have not run there yet |
