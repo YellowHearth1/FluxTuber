@@ -69,16 +69,13 @@ function ftRainbow(img, period, ms) {
 
 if (typeof module !== "undefined") module.exports = { ftTint, ftRainbowAt, ftRainbow };
 
-// The avatar's outline (`effects.outline`): an SVG filter that grows the pictures' shape by
-// `width_px` in every direction, fills it with the colour and lays the pictures over it. One
-// filter is made for each colour and thickness and shared.
-const ftOutlineFilters = new Map();
-function ftOutline(outline) {
-  const m = outline && /^#([0-9a-f]{6})$/i.exec(outline.color || "");
-  const w = outline && Number(outline.width_px);
-  if (!m || !(w > 0)) return "";
-  const id = `ft-outline-${m[1].toLowerCase()}-${String(w).replace(".", "_")}`;
-  if (!ftOutlineFilters.has(id)) {
+// Shared SVG filters, one for each id: `build(add)` adds the filter's steps, `add(name, attrs)`
+// making one. `region` is the filter's box round what it draws, as x, y, width and height, or
+// `null` for the browser's own.
+// Returns the CSS to use it, `url(#id)`.
+const ftFilters = new Map();
+function ftFilter(id, region, build) {
+  if (!ftFilters.has(id)) {
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("width", "0");
@@ -86,31 +83,44 @@ function ftOutline(outline) {
     svg.style.position = "absolute";
     const filter = document.createElementNS(ns, "filter");
     filter.id = id;
-    // Room round the shape for the line.
-    for (const [k, v] of [["x", "-20%"], ["y", "-20%"], ["width", "140%"], ["height", "140%"]]) filter.setAttribute(k, v);
+    if (region) {
+      const [x, y, width, height] = region;
+      for (const [k, v] of [["x", x], ["y", y], ["width", width], ["height", height]]) filter.setAttribute(k, v);
+    }
     filter.setAttribute("color-interpolation-filters", "sRGB");
-    const grow = document.createElementNS(ns, "feMorphology");
-    grow.setAttribute("in", "SourceAlpha");
-    grow.setAttribute("operator", "dilate");
-    grow.setAttribute("radius", String(w));
-    grow.setAttribute("result", "grown");
-    const flood = document.createElementNS(ns, "feFlood");
-    flood.setAttribute("flood-color", outline.color);
-    const fill = document.createElementNS(ns, "feComposite");
-    fill.setAttribute("in2", "grown");
-    fill.setAttribute("operator", "in");
-    const merge = document.createElementNS(ns, "feMerge");
+    build((name, attrs) => {
+      const e = document.createElementNS(ns, name);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+      filter.append(e);
+      return e;
+    });
+    svg.append(filter);
+    document.body.append(svg);
+    ftFilters.set(id, `url(#${id})`);
+  }
+  return ftFilters.get(id);
+}
+
+// The avatar's outline (`effects.outline`): an SVG filter that grows the pictures' shape by
+// `width_px` in every direction, fills it with the colour and lays the pictures over it. One
+// filter is made for each colour and thickness and shared.
+function ftOutline(outline) {
+  const m = outline && /^#([0-9a-f]{6})$/i.exec(outline.color || "");
+  const w = outline && Number(outline.width_px);
+  if (!m || !(w > 0)) return "";
+  const id = `ft-outline-${m[1].toLowerCase()}-${String(w).replace(".", "_")}`;
+  // Room round the shape for the line.
+  return ftFilter(id, ["-20%", "-20%", "140%", "140%"], (add) => {
+    add("feMorphology", { in: "SourceAlpha", operator: "dilate", radius: w, result: "grown" });
+    add("feFlood", { "flood-color": outline.color });
+    add("feComposite", { in2: "grown", operator: "in" });
+    const merge = add("feMerge", {});
     for (const input of ["", "SourceGraphic"]) {
-      const node = document.createElementNS(ns, "feMergeNode");
+      const node = document.createElementNS("http://www.w3.org/2000/svg", "feMergeNode");
       if (input) node.setAttribute("in", input);
       merge.append(node);
     }
-    filter.append(grow, flood, fill, merge);
-    svg.append(filter);
-    document.body.append(svg);
-    ftOutlineFilters.set(id, `url(#${id})`);
-  }
-  return ftOutlineFilters.get(id);
+  });
 }
 
 // A soft shadow under the whole avatar (`effects.shadow`): one drop shadow of the avatar's
@@ -189,7 +199,6 @@ function ftScreen(canvas, screen, size) {
 // The screen's colours standing a little apart (red moved right, green left, blue in place),
 // and with no background the lines across the avatar's shape: one SVG filter for each set of
 // numbers.
-const ftSplitFilters = new Map();
 function ftScreenFilter(screen, size) {
   if (!ftScreenOk(screen)) return "";
   const px = Math.round(Math.min(30, Math.max(0, Number(screen.split_px) || 0)) * 2) / 2;
@@ -197,56 +206,40 @@ function ftScreenFilter(screen, size) {
   if (px === 0 && lines === 0) return "";
   const step = ftScreenStep(size);
   const id = `ft-split-${String(px).replace(".", "_")}-${Math.round(lines * 100)}-${step}`;
-  if (!ftSplitFilters.has(id)) {
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("width", "0");
-    svg.setAttribute("height", "0");
-    svg.style.position = "absolute";
-    const filter = document.createElementNS(ns, "filter");
-    filter.id = id;
-    for (const [k, v] of [["x", "-5%"], ["y", "0%"], ["width", "110%"], ["height", "100%"]]) filter.setAttribute(k, v);
-    filter.setAttribute("color-interpolation-filters", "sRGB");
-    const el = (name, attrs) => {
-      const e = document.createElementNS(ns, name);
-      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
-      filter.append(e);
-      return e;
-    };
+  return ftFilter(id, ["-5%", "0%", "110%", "100%"], (add) => {
     let source = "SourceGraphic";
     if (px > 0) {
       const rows = ["1 0 0 0 0", "0 1 0 0 0", "0 0 1 0 0"];
       [["red", px], ["green", -px], ["blue", 0]].forEach(([name, dx], i) => {
         const values = ["0 0 0 0 0", "0 0 0 0 0", "0 0 0 0 0", "0 0 0 1 0"];
         values[i] = rows[i];
-        el("feColorMatrix", { in: "SourceGraphic", type: "matrix", values: values.join("  "), result: `${name}-kept` });
-        el("feOffset", { in: `${name}-kept`, dx, result: name });
+        add("feColorMatrix", { in: "SourceGraphic", type: "matrix", values: values.join("  "), result: `${name}-kept` });
+        add("feOffset", { in: `${name}-kept`, dx, result: name });
       });
-      el("feComposite", { in: "red", in2: "green", operator: "arithmetic", k2: 1, k3: 1, result: "yellow" });
-      el("feComposite", { in: "yellow", in2: "blue", operator: "arithmetic", k2: 1, k3: 1, result: "apart" });
+      add("feComposite", { in: "red", in2: "green", operator: "arithmetic", k2: 1, k3: 1, result: "yellow" });
+      add("feComposite", { in: "yellow", in2: "blue", operator: "arithmetic", k2: 1, k3: 1, result: "apart" });
       source = "apart";
     }
     if (lines > 0) {
-      // One tile of the lines: clear on top, dark below, repeated down the whole avatar and
-      // kept to its shape, then laid over it.
+      // One tile of the lines: clear on top, dark below.
       const tile = `<svg xmlns='http://www.w3.org/2000/svg' width='1' height='${step}'><rect y='${step / 2}' width='1' height='${step / 2}' fill='black' fill-opacity='${lines}'/></svg>`;
-      const image = el("feImage", { x: 0, y: 0, width: 1, height: step, preserveAspectRatio: "none", result: "tile" });
-      image.setAttribute("href", `data:image/svg+xml,${encodeURIComponent(tile)}`);
-      el("feTile", { in: "tile", result: "lines" });
-      el("feComposite", { in: "lines", in2: source, operator: "in", result: "shaped" });
-      el("feComposite", { in: "shaped", in2: source, operator: "over" });
+      ftTiledOver(add, tile, 1, step, source);
     }
-    svg.append(filter);
-    document.body.append(svg);
-    ftSplitFilters.set(id, `url(#${id})`);
-  }
-  return ftSplitFilters.get(id);
+  });
+}
+
+// A tile repeated over the whole avatar, kept to the shape of `source` and laid over it.
+function ftTiledOver(add, tile, width, height, source) {
+  const image = add("feImage", { x: 0, y: 0, width, height, preserveAspectRatio: "none", result: "tile" });
+  image.setAttribute("href", `data:image/svg+xml,${encodeURIComponent(tile)}`);
+  add("feTile", { in: "tile", result: "lines" });
+  add("feComposite", { in: "lines", in2: source, operator: "in", result: "shaped" });
+  add("feComposite", { in: "shaped", in2: source, operator: "over" });
 }
 
 // Slanted lines across the avatar's own shape (`effects.hatch`): one square tile with its line,
 // repeated over the avatar, kept to its shape and laid over it, as one SVG filter for each set
 // of numbers.
-const ftHatchFilters = new Map();
 function ftHatch(hatch) {
   const m = hatch && /^#[0-9a-f]{6}$/i.exec(hatch.color || "");
   if (!m) return "";
@@ -256,35 +249,13 @@ function ftHatch(hatch) {
   const step = Math.round(Math.min(200, Math.max(3, num(hatch.spacing_px, 12))));
   const rising = hatch.rising === true;
   const id = `ft-hatch-${m[0].slice(1).toLowerCase()}-${step}-${Math.round(opacity * 100)}-${rising ? "r" : "f"}`;
-  if (!ftHatchFilters.has(id)) {
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("width", "0");
-    svg.setAttribute("height", "0");
-    svg.style.position = "absolute";
-    const filter = document.createElementNS(ns, "filter");
-    filter.id = id;
-    filter.setAttribute("color-interpolation-filters", "sRGB");
-    const el = (name, attrs) => {
-      const e = document.createElementNS(ns, name);
-      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
-      filter.append(e);
-      return e;
-    };
+  return ftFilter(id, null, (add) => {
     // The line and its neighbours one tile to each side, so the corners join up.
     const width = Math.max(1, step / 4);
     const lines = [-step, 0, step]
       .map((dx) => (rising ? `M${dx} ${step}L${dx + step} 0` : `M${dx} 0L${dx + step} ${step}`))
       .join("");
     const tile = `<svg xmlns='http://www.w3.org/2000/svg' width='${step}' height='${step}'><path d='${lines}' stroke='${m[0]}' stroke-opacity='${opacity}' stroke-width='${width}'/></svg>`;
-    const image = el("feImage", { x: 0, y: 0, width: step, height: step, preserveAspectRatio: "none", result: "tile" });
-    image.setAttribute("href", `data:image/svg+xml,${encodeURIComponent(tile)}`);
-    el("feTile", { in: "tile", result: "lines" });
-    el("feComposite", { in: "lines", in2: "SourceGraphic", operator: "in", result: "shaped" });
-    el("feComposite", { in: "shaped", in2: "SourceGraphic", operator: "over" });
-    svg.append(filter);
-    document.body.append(svg);
-    ftHatchFilters.set(id, `url(#${id})`);
-  }
-  return ftHatchFilters.get(id);
+    ftTiledOver(add, tile, step, step, "SourceGraphic");
+  });
 }
