@@ -103,7 +103,7 @@ impl VoiceFrom {
 }
 
 /// An avatar in the library.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct Avatar {
     /// Library id.
     pub id: String,
@@ -133,6 +133,9 @@ pub struct Avatar {
 /// What the server says after an import: the new avatar and what it changed or left out.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Imported {
+    /// The new avatar's ID.
+    #[serde(default)]
+    pub id: String,
     #[serde(default)]
     pub warnings: Vec<ImportWarning>,
     /// The drawn parts the server found, for the report after an import.

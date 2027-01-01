@@ -91,3 +91,33 @@ fn rejects_unknown_avatar_and_bad_id() {
     };
     assert!(lib.upsert_participant(p).is_err());
 }
+
+#[test]
+fn a_second_avatar_with_the_same_name_gets_a_number() {
+    let none = |_: &str| false;
+    assert_eq!(numbered_name("Cat", none), "Cat");
+    assert_eq!(numbered_name("Cat", |n| n == "Cat"), "Cat (2)");
+    assert_eq!(
+        numbered_name("Cat", |n| n == "Cat" || n == "Cat (2)"),
+        "Cat (3)"
+    );
+}
+
+#[test]
+fn the_same_avatar_brought_in_twice_can_be_told_apart() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let mut lib = Library::open(dir.path()).expect("open");
+    let first = lib.add_avatar(EXAMPLE_RIG).expect("first");
+    let second = lib.add_avatar(EXAMPLE_RIG).expect("second");
+    let name = |id: &str| lib.avatar(id).expect("stored").manifest.name.clone();
+    assert_ne!(name(&first), name(&second));
+    assert!(
+        name(&second).ends_with(" (3)"),
+        "the example itself holds the plain name"
+    );
+    let again = Library::open(dir.path()).expect("reopen");
+    assert_eq!(
+        again.avatar(&second).expect("kept").manifest.name,
+        name(&second)
+    );
+}

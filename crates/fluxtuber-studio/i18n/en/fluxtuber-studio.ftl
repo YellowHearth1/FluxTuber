@@ -946,6 +946,7 @@ arrange-check-off-canvas = The part "{ $name }" is outside the canvas, so it can
 arrange-check-pivot = The part "{ $name }" spins, breathes or squashes about a point outside its picture, so it will circle or drift. Choose "Pivot point" and click near the middle or the base of the part.
 arrange-check-pivot-many = { $count } parts spin, breathe or squash about a point outside their picture: { $names }. If one circles or drifts, pick it, press “Pivot point” and click near the middle or the base of the part.
 import-done = The avatar was added.
+import-put-on = It now stands in place of the example avatar.
 import-big = The canvas is big, { $width } × { $height }: heavy for OBS. Under the avatar on this page there is “Shrink to”.
 import-parts = Parts in the drawing: { $count }.
 import-sways = Swaying: { $names }

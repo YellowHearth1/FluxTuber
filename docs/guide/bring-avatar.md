@@ -12,6 +12,9 @@ FluxTuber opens the avatar files of these three programs and turns them into its
    - **RahiTuber:** a zip with the layers file (`.xml`) and its pictures. Make it by packing the `.xml` and the
      pictures it names into one zip.
 3. FluxTuber shows what it found and anything it changed. The avatar is in the list at once.
+   When the list has just one person and they still wear an example avatar, the new avatar takes
+   its place at once. The same file brought in a second time gets a number in its name, such as
+   "Cat (2)".
 
 ## What comes along from PNGTuber Plus
 

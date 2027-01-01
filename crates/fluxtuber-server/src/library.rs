@@ -177,6 +177,18 @@ pub fn valid_fluxer_id(id: &str) -> bool {
     fluxtuber_fluxer::identity::is_stored_form(id)
 }
 
+/// The name itself when no avatar has it yet, otherwise the name with the first free number:
+/// `Cat (2)`, `Cat (3)`, ...
+pub fn numbered_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
+    if !taken(name) {
+        return name.to_owned();
+    }
+    (2..)
+        .map(|n| format!("{name} ({n})"))
+        .find(|candidate| !taken(candidate))
+        .unwrap_or_else(|| name.to_owned())
+}
+
 /// Makes a file-safe id from an avatar name: ASCII letters and digits only, plus a number when
 /// needed to stay unique. Cyrillic names give `avatar`, `avatar-2`, ...
 pub fn make_avatar_id(name: &str, taken: impl Fn(&str) -> bool) -> String {
@@ -428,8 +440,20 @@ impl Library {
         Ok(())
     }
 
-    fn store(&mut self, archive: AvatarArchive, bytes: &[u8]) -> Result<String, LibraryError> {
+    fn store(&mut self, mut archive: AvatarArchive, bytes: &[u8]) -> Result<String, LibraryError> {
         let id = make_avatar_id(&archive.manifest.name, |id| self.avatars.contains_key(id));
+        // The same file brought in twice gets a number, so the two can be told apart in lists.
+        let named = |name: &str| self.avatars.values().any(|a| a.manifest.name == name);
+        let renamed = numbered_name(&archive.manifest.name, named);
+        let rewritten;
+        let too_long = renamed.chars().count() > fluxtuber_format::manifest::MAX_NAME_CHARS;
+        let bytes = if renamed == archive.manifest.name || too_long {
+            bytes
+        } else {
+            archive.manifest.name = renamed;
+            rewritten = archive.write()?;
+            &rewritten
+        };
         let path = self.dir.join("avatars").join(format!("{id}.fluxtuber"));
         write_atomically(&path, bytes)?;
         self.avatars.insert(id.clone(), Arc::new(archive));

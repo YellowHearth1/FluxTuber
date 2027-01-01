@@ -410,13 +410,37 @@ impl App {
                 }
                 self.refresh()
             }
-            Message::Imported(result) => {
-                match result {
-                    Ok(imported) => self.notice = Some(import_report::notice(&imported)),
-                    Err(e) => self.error = Some(e),
+            Message::Imported(result) => match result {
+                Ok(imported) => {
+                    let mut notice = import_report::notice(&imported);
+                    let wearer = self
+                        .data
+                        .as_ref()
+                        .and_then(|d| roster::wears_new(d, &imported.id));
+                    if wearer.is_some() {
+                        notice.push('\n');
+                        notice.push_str(&t!("import-put-on"));
+                    }
+                    self.notice = Some(notice);
+                    match wearer {
+                        // Kept apart from a plain save, so the import report stays on screen.
+                        Some(p) => Task::perform(
+                            self.client
+                                .clone()
+                                .put_participant(crate::api::Participant {
+                                    avatar: imported.id,
+                                    ..p
+                                }),
+                            Message::Switched,
+                        ),
+                        None => self.refresh(),
+                    }
                 }
-                self.refresh()
-            }
+                Err(e) => {
+                    self.error = Some(e);
+                    self.refresh()
+                }
+            },
             Message::Dismiss => {
                 self.error = None;
                 self.notice = None;

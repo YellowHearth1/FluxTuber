@@ -70,6 +70,19 @@ pub enum RosterMsg {
 /// never stands for someone in a voice channel.
 pub const ME: &str = "1";
 
+/// The one person who should wear a newly imported avatar: when the list holds just one
+/// person and they still wear an example, the import is plainly their own avatar.
+pub fn wears_new(data: &crate::api::Snapshot, new_avatar: &str) -> Option<Participant> {
+    let [only] = data.participants.as_slice() else {
+        return None;
+    };
+    let example = data
+        .avatars
+        .iter()
+        .any(|a| a.id == only.avatar && a.builtin);
+    (example && !new_avatar.is_empty() && only.avatar != new_avatar).then(|| only.clone())
+}
+
 fn find(app: &App, id: &str) -> Option<Participant> {
     app.data
         .as_ref()?
@@ -283,6 +296,39 @@ mod tests {
             voice: Default::default(),
             voice_delay_ms: 0,
         }
+    }
+
+    #[test]
+    fn a_new_avatar_replaces_the_example_of_the_only_person() {
+        let avatar = |id: &str, builtin| crate::api::Avatar {
+            id: id.into(),
+            builtin,
+            ..Default::default()
+        };
+        let mut data = crate::api::Snapshot {
+            avatars: vec![avatar("example-rig", true), avatar("mine", false)],
+            participants: vec![person("example-rig", &[])],
+            ..Default::default()
+        };
+        assert_eq!(
+            wears_new(&data, "new").map(|p| p.fluxer_user_id),
+            Some("1".into())
+        );
+        assert!(
+            wears_new(&data, "").is_none(),
+            "an old server names no avatar"
+        );
+        data.participants[0].avatar = "mine".into();
+        assert!(wears_new(&data, "new").is_none(), "their own avatar stays");
+        data.participants[0].avatar = "example-rig".into();
+        data.participants.push(Participant {
+            fluxer_user_id: "2".into(),
+            ..person("example-rig", &[])
+        });
+        assert!(
+            wears_new(&data, "new").is_none(),
+            "with two people it is not clear whose"
+        );
     }
 
     #[test]
