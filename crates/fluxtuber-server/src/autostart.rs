@@ -45,6 +45,9 @@ pub enum Unavailable {
     NoHome,
     /// The program or data folder path can not be written into a `.desktop` file.
     Path,
+    /// Not a desktop that reads the XDG autostart folder: on Windows a file there would be
+    /// written and never read.
+    NotHere,
 }
 
 /// What the autostart folder holds right now.
@@ -87,6 +90,9 @@ impl Autostart {
     pub fn for_this_program(args: &Args) -> Result<Self, Unavailable> {
         if std::env::var_os(CONTAINER_ENV).is_some() {
             return Err(Unavailable::Container);
+        }
+        if cfg!(windows) {
+            return Err(Unavailable::NotHere);
         }
         let folder = config_home().ok_or(Unavailable::NoHome)?.join("autostart");
         let program = std::env::current_exe().map_err(|_| Unavailable::Path)?;

@@ -76,6 +76,7 @@ fn autostart(args: &Args, action: AutostartAction) -> Result<(), String> {
         Unavailable::Path => {
             "the program or data folder path can not be written into an autostart file".to_owned()
         }
+        Unavailable::NotHere => "starting at login is not there yet on this system".to_owned(),
     })?;
     let file = auto.file().display();
     let status = match action {

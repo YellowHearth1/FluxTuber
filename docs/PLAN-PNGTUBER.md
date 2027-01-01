@@ -380,13 +380,14 @@ the program itself. What stands in the way, read from the code on 2026-12-30:
   - The camera for FluxTuber's own face tracking: V4L2 through `linuxvideo` (`face/camera.rs`).
     Windows: Media Foundation. OpenSeeFace over UDP needs no change.
   - Starting with the desktop: XDG autostart (`autostart.rs`). Windows: a shortcut in the
-    Startup folder or the `Run` registry key.
+    Startup folder or the `Run` registry key. Until then the setting is hidden on Windows
+    (2027-01-01), where a file in an XDG folder would be written and never read.
   - File choosers: zenity or kdialog (`picker.rs`). Windows: the system's own dialog.
 - **Packaging:** no installer yet. `scripts/package-windows.sh` (2027-01-01) builds the zip
   from Linux: both programs (release, stripped), a short README in English and Ukrainian and
   the licences, and it stops when the programs would need a library that is not part of
   Windows. Nothing from it is published. Next: an MSI or an installer built in CI, signed if
-  that becomes possible. The window has no icon of its own in Explorer yet. Containers, the PKGBUILD and the
+  that becomes possible. Both programs carry FluxTuber's icon for Explorer since 2027-01-01, made from the desktop icon when the zip is built (seen in the files' resources, not on Windows). Containers, the PKGBUILD and the
   dinit/OpenRC/systemd services stay Linux-only.
 - **Checks:** `scripts/check.sh` is a shell script; a Windows CI job runs `cargo test` and the
   browser checks. Nothing here has been built or run on Windows yet.

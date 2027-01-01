@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds a zip for Windows (x86_64) from Linux: the server, the settings window, a short
 # README and the licences. Needs the Rust target x86_64-pc-windows-gnu and MinGW
-# (gcc-mingw-w64-x86-64). It only builds; publishing is a separate step.
+# (gcc-mingw-w64-x86-64); with rsvg-convert and ImageMagick too, both programs get FluxTuber's
+# icon. It only builds; publishing is a separate step.
 #   bash scripts/package-windows.sh [out-dir]    # default: target/windows in the repository
 set -euo pipefail
 caller=$PWD
@@ -22,18 +23,50 @@ if ! command -v x86_64-w64-mingw32-gcc > /dev/null; then
     exit 1
 fi
 
-cargo build --release --locked --target "$target" -p fluxtuber-server -p fluxtuber-studio
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+
+# The icon Explorer shows for both programs: the desktop icon at the sizes Windows asks for,
+# linked in as a resource. Without the tools for it the programs still build, with Windows' own
+# plain icon.
+icon_args=()
+if command -v x86_64-w64-mingw32-windres > /dev/null && command -v rsvg-convert > /dev/null &&
+    command -v convert > /dev/null; then
+    for px in 16 24 32 48 64 256; do
+        rsvg-convert -w "$px" -h "$px" packaging/desktop/io.github.yellowhearth1.FluxTuber.svg \
+            -o "$stage/icon-$px.png"
+    done
+    convert "$stage"/icon-{16,24,32,48,64,256}.png "$stage/fluxtuber.ico"
+    echo '1 ICON "fluxtuber.ico"' > "$stage/icon.rc"
+    (cd "$stage" && x86_64-w64-mingw32-windres icon.rc -O coff -o icon.o)
+    icon_args=(-- -C "link-arg=$stage/icon.o")
+else
+    echo "windres, rsvg-convert or ImageMagick is missing: the programs get no icon of their own" >&2
+fi
+
+for program in fluxtuber-server:fluxtuber fluxtuber-studio:fluxtuber-studio; do
+    cargo rustc --release --locked --target "$target" -p "${program%%:*}" --bin "${program#*:}" \
+        "${icon_args[@]}"
+done
 
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
 name="FluxTuber-$version-windows-x86_64"
-stage=$(mktemp -d)
-trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/$name"
 cp "target/$target/release/fluxtuber.exe" "target/$target/release/fluxtuber-studio.exe" \
     packaging/windows/README.txt LICENSE THIRD-PARTY-NOTICES.md "$stage/$name/"
 # Debug symbols only make the download bigger.
 if command -v x86_64-w64-mingw32-strip > /dev/null; then
     x86_64-w64-mingw32-strip "$stage/$name"/*.exe
+fi
+
+# Each program carries the icon, when one was made.
+if [[ ${#icon_args[@]} -gt 0 ]] && command -v x86_64-w64-mingw32-objdump > /dev/null; then
+    for exe in "$stage/$name"/*.exe; do
+        if ! x86_64-w64-mingw32-objdump -h "$exe" | grep -q '\.rsrc'; then
+            echo "$(basename "$exe") has no icon resource" >&2
+            exit 1
+        fi
+    done
 fi
 
 # Only Windows' own libraries may be needed next to the programs; anything else would be
