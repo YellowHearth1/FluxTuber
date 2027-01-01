@@ -37,6 +37,10 @@ pub struct Look {
     pub grow_x: f32,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub grow_y: f32,
+    /// The part grows the same whichever way the point goes, left or right, up or down, by
+    /// how far it is from the middle. Not written when off; older readers grow one way.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub grow_even: bool,
 }
 
 /// The most a look shrinks or grows a part, as a share of its size.
@@ -82,6 +86,7 @@ mod tests {
             tilt_deg: 0.0,
             grow_x: 0.0,
             grow_y: 0.0,
+            grow_even: false,
         };
         assert!(eyes.is_valid(256.0));
         assert!(

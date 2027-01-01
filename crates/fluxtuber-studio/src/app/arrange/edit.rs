@@ -267,6 +267,7 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
                     tilt_deg: 0.0,
                     grow_x: 0.0,
                     grow_y: 0.0,
+                    grow_even: false,
                 });
             });
         }

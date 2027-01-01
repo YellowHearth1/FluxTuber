@@ -306,7 +306,11 @@ pub fn import(
             warnings.add(WarningCode::BlendModeIgnored, &label);
         }
         let spin = paint::spin(*layer);
-        let (look, other_input) = track::of(root, *layer);
+        let track::Follow {
+            look,
+            other_input,
+            rest_grow,
+        } = track::of(root, *layer);
         if other_input {
             warnings.add(WarningCode::FollowInputIgnored, &label);
         }
@@ -333,7 +337,10 @@ pub fn import(
                 pivot_x: round2(pivot_x) as f32,
                 pivot_y: round2(pivot_y) as f32,
                 rotation_deg: round2(place.rot) as f32,
-                scale: round2(((place.sx.abs() + place.sy.abs()) / 2.0).max(0.01)) as f32,
+                scale: round2(
+                    ((place.sx.abs() + place.sy.abs()) / 2.0 * (1.0 + f64::from(rest_grow)))
+                        .max(0.01),
+                ) as f32,
                 z,
                 mouth,
                 eyes,

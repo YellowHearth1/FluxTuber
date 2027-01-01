@@ -153,6 +153,7 @@ rigCase("rig deafened counts as muted", { deafened: ["1"] }, "body,mic_off,deaf"
   const corner = t.ftFace.partLook({ x_px: 10, y_px: 10, round: true }, { x: 1, y: 1 });
   say("look: round keeps a corner as far out as a side", Math.hypot(corner.dx, corner.dy).toFixed(3), "10.000");
   say("look: bigger to the right and at the bottom", t.ftFace.partLook({ grow_x: 0.2, grow_y: -0.1 }, { x: 1, y: 0.5 }).grow.toFixed(2), "0.15");
+  say("look: bigger either way with grow_even", t.ftFace.partLook({ grow_x: 0.2, grow_y: 0.1, grow_even: true }, { x: -1, y: -0.5 }).grow.toFixed(2), "0.25");
   say("look: inside the circle round changes nothing", look({ x_px: 10, round: true }, { x: 0.5, y: 0 }), JSON.stringify({ dx: 5, dy: 0, turn: 0, grow: 0 }));
 }
 

@@ -76,6 +76,7 @@ pub(super) fn of(st: &Variant, updated: bool) -> (Option<Look>, bool) {
         tilt_deg: 0.0,
         grow_x: 0.0,
         grow_y: 0.0,
+        grow_even: false,
     };
     let moves = look.x_px != 0.0 || look.y_px != 0.0 || look.turn_deg != 0.0;
     (moves.then_some(look), other)
@@ -125,6 +126,7 @@ mod tests {
                 tilt_deg: 0.0,
                 grow_x: 0.0,
                 grow_y: 0.0,
+                grow_even: false,
             })
         );
         assert!(!other);
@@ -182,6 +184,7 @@ mod tests {
                     tilt_deg: 0.0,
                     grow_x: 0.0,
                     grow_y: 0.0,
+                    grow_even: false,
                 }),
                 false
             )
