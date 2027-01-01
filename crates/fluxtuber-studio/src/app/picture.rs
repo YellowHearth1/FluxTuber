@@ -36,6 +36,8 @@ pub struct Picture {
     bent: Arc<Mutex<Vec<(BentKey, Bent)>>>,
     /// Lit copies, made the first time a part is lit that way.
     lit: Arc<Mutex<Vec<(LitKey, Handle)>>>,
+    /// Leaning copies, made the first time a part leans that way.
+    twisted: Arc<Mutex<Vec<(TwistKey, Bent)>>>,
     /// The sprite sheet the picture was decoded as one frame of, if any.
     pub sheet: Option<Sheet>,
     /// Width and height of the whole file, before a sheet's frame was cut out.
@@ -52,6 +54,13 @@ type BentKey = (bool, bool, Option<[u8; 3]>, [u32; 2], String, i32, u8);
 /// Which lit copy: mirroring, tint, the light, where its middle is in the picture's own
 /// pixels (in steps of a few pixels) and the scale (in hundredths).
 type LitKey = (bool, bool, Option<[u8; 3]>, String, [i32; 2], i32);
+
+/// Which leaning copy: mirroring, tint, the twist's numbers and the step of the swing.
+type TwistKey = (bool, bool, Option<[u8; 3]>, String, u8);
+
+/// Leaning copies kept per picture: a whole swing, and a few more for the same picture leaning
+/// another way.
+const TWISTED_KEPT: usize = super::twist::TWIST_STEPS as usize + 4;
 
 /// Lit copies kept per picture.
 const LIT_KEPT: usize = 4;
@@ -267,6 +276,35 @@ impl Picture {
         Some(copy)
     }
 
+    /// The picture of a part that leans (`twist`) in the live preview, at its step of the
+    /// swing; `None` standing straight. As the overlay, the lean is worked out on the picture as
+    /// drawn and then mirrored.
+    pub fn drawn_twisted(&self, at: &Placed) -> Option<Bent> {
+        let (twist, step) = at.twist?;
+        let top_deg = super::twist::top_deg_at_step(&twist, step);
+        if top_deg.abs() < 0.01 {
+            return None;
+        }
+        let key = (at.flip_x, at.flip_y, at.tint, format!("{twist:?}"), step);
+        let mut made = self.twisted.lock().ok()?;
+        if let Some((_, copy)) = made.iter().find(|(k, _)| *k == key) {
+            return Some(copy.clone());
+        }
+        let source = self.drawn_tinted(false, false, at.tint);
+        let (handle, (left, top, w, h)) =
+            super::twist::twisted(&source, (self.width, self.height), &twist, top_deg)?;
+        // The room is the same on every side, so mirroring leaves the box where it is.
+        let copy = Bent {
+            handle: mirror(&handle, at.flip_x, at.flip_y),
+            area: (left, top, w, h),
+        };
+        if made.len() >= TWISTED_KEPT {
+            made.remove(0);
+        }
+        made.push((key, copy.clone()));
+        Some(copy)
+    }
+
     /// Whether a part showing this picture, mirrored this way, is drawn at this point.
     pub fn solid_at_mirrored(&self, x: f32, y: f32, flip_x: bool, flip_y: bool) -> bool {
         let x = if flip_x { self.width - x } else { x };
@@ -380,6 +418,7 @@ fn prepare(frame: DynamicImage, whole: (u32, u32), sheet: Option<Sheet>) -> Pict
         clipped: Default::default(),
         bent: Default::default(),
         lit: Default::default(),
+        twisted: Default::default(),
         sheet,
         whole,
     }
@@ -538,6 +577,7 @@ mod tests {
             lit: Default::default(),
             clipped: Default::default(),
             bent: Default::default(),
+            twisted: Default::default(),
             sheet: None,
             whole: (10, 10),
         };

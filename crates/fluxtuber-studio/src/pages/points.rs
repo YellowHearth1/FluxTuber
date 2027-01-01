@@ -303,7 +303,15 @@ impl canvas::Program<Message> for Pictures<'_> {
                         .and_then(|p| Some((*p, self.pictures.get(&p.image)?)));
                     // A part that bends is drawn bent, on a box with room to swing round its
                     // pivot.
-                    let (drawn, area) = match (picture.drawn_bent(placed), clip_to) {
+                    // A part that leans is drawn leaning in the live preview, unless the avatar
+                    // has a light, which the window shows instead.
+                    let shaped = picture.drawn_bent(placed).or_else(|| {
+                        self.light
+                            .is_none()
+                            .then(|| picture.drawn_twisted(placed))
+                            .flatten()
+                    });
+                    let (drawn, area) = match (shaped, clip_to) {
                         (Some(bent), _) => (bent.handle, bent.area),
                         (None, Some((under_at, under))) => (
                             picture.drawn_clipped(placed, under, under_at),

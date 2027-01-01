@@ -65,8 +65,8 @@ screen, as lines and colours a little apart on the model's own shape (without th
 noise, grille and curve), its hatches, as slanted lines across the model, and its "hyper"
 effect, as a wider aura that flickers fully. The light and the sprites'
 normal maps come along too: parts near the light brighten (or darken, or take its colour) and
-parts with a normal map only where they face it, in OBS and in the window. Sprites with the wiggle shader lean from side to side as in Remix, in OBS; the
-window's preview shows them still.
+parts with a normal map only where they face it, in OBS and in the window. Sprites with the wiggle shader lean from side to side as in Remix, in OBS and in the
+window's live preview (which shows the light instead when the avatar has one).
 
 ## What comes along from RahiTuber
 

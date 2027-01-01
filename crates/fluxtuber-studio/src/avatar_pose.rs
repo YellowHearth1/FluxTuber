@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use fluxtuber_format::expression::Shown;
-use fluxtuber_format::manifest::Bend;
+use fluxtuber_format::manifest::{Bend, Twist};
 use fluxtuber_format::{AvatarBody, Breathe, Hop, Manifest, Part, Visibility, Vowel};
 
 /// One picture of the avatar as shown.
@@ -44,6 +44,10 @@ pub struct Placed {
     /// frames, as the overlay bends it; and in the live preview, which step of its wag it is at.
     pub bend: Option<Bend>,
     pub wag_step: u8,
+    /// In the live preview, a part that leans from side to side (`twist`), when it does not
+    /// bend and its picture is not a sprite sheet of several frames, and how far through its
+    /// swing it is, in the preview's steps. `None` standing still.
+    pub twist: Option<(Twist, u8)>,
     /// The normal map's picture path (`normal_map`), for the light.
     pub normal_map: Option<String>,
 }
@@ -257,6 +261,7 @@ pub fn rest(manifest: &Manifest) -> Vec<Placed> {
             clip_parent: None,
             bend: None,
             wag_step: 0,
+            twist: None,
             normal_map: None,
         }],
         AvatarBody::Rig(rig) => pose(&rig.parts, Look::REST),
@@ -330,6 +335,7 @@ pub fn pose_shown(parts: &[Part], look: Look, clock: Option<Clock>, shown: &Show
                 clip_parent: clip_parent(part, &by_id),
                 bend: bend_of(part),
                 wag_step: wag_step(part, clock),
+                twist: twist_at(part, clock),
                 normal_map: part.normal_map.clone(),
             })
         })
@@ -358,6 +364,22 @@ fn wag_step(part: &Part, clock: Option<Clock>) -> u8 {
     let swings = f64::from(c.seconds) * 1000.0 / f64::from(wag.period_ms.max(100));
     let steps = f64::from(crate::app::bend::WAG_STEPS);
     ((swings.fract() * steps).floor() as u8).min(crate::app::bend::WAG_STEPS - 1)
+}
+
+/// A leaning part's twist and its step of the swing at this moment, as the overlay leans it:
+/// none for a part that bends or shows a sprite sheet of several frames.
+fn twist_at(part: &Part, clock: Option<Clock>) -> Option<(Twist, u8)> {
+    let (Some(twist), Some(c)) = (part.twist.filter(Twist::is_valid), clock) else {
+        return None;
+    };
+    let sheet_of_many = part.sheet.is_some_and(|s| s.columns * s.rows > 1);
+    if part.bend.is_some() || sheet_of_many {
+        return None;
+    }
+    let swings = f64::from(c.seconds) * 1000.0 / f64::from(twist.period_ms.max(1));
+    let steps = f64::from(crate::app::twist::TWIST_STEPS);
+    let step = ((swings.fract() * steps).floor() as u8).min(crate::app::twist::TWIST_STEPS - 1);
+    Some((twist, step))
 }
 
 /// Steps of the rainbow the preview shows in one round: each step is one more coloured copy of

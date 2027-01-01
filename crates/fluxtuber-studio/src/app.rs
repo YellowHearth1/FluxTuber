@@ -36,6 +36,7 @@ mod settings;
 mod shrink;
 mod subs;
 mod thumbs;
+pub(crate) mod twist;
 mod undo;
 mod view;
 mod vision;
