@@ -41,6 +41,11 @@ no need to post it anywhere. "Disconnect" undoes the connection.
 
 A rule says which reward, which effect and on whom.
 
+While there are no rules yet, "Add three to start from" keeps three: "Tomato" throws a tomato at
+one person on stream picked at random, "Hearts" sends hearts over everyone, and "Bonk" bonks one
+person at random, at most once every 10 seconds. Make rewards with the same names on Twitch or
+SyrnykCast, or change the names with "Change".
+
 1. Press "Add a rule".
 2. "What sets the rule off": a channel points reward, or, from Twitch only, a follow, a new
    subscription, gifted subscriptions, bits or a raid. For gifts, bits and raids, "at least"

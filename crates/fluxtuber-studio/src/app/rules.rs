@@ -52,6 +52,8 @@ pub struct Form {
 pub enum RulesMsg {
     /// Open a new rule.
     New,
+    /// Keep three rules to start from, while there are none.
+    Examples,
     /// Open the rule at this place in the list.
     Edit(usize),
     /// Close the editor without saving (also Escape).
@@ -112,6 +114,38 @@ fn blank_rule() -> Rule {
         mark_done: true,
         params: Default::default(),
     }
+}
+
+/// Three rules to start from, named in the window's language: a tomato, hearts and a bonk,
+/// each on one person on stream picked at random, so they work on a stream of one too.
+pub fn example_rules() -> Vec<Rule> {
+    let rule = |reward: String, effect: &str, target: Target, cooldown_seconds: u32| Rule {
+        reward,
+        effect: EffectId::new(effect),
+        target,
+        cooldown_seconds,
+        ..blank_rule()
+    };
+    vec![
+        rule(
+            crate::i18n::t!("rules-example-tomato"),
+            "tomato",
+            Target::Random,
+            0,
+        ),
+        rule(
+            crate::i18n::t!("rules-example-hearts"),
+            "hearts",
+            Target::Everyone,
+            0,
+        ),
+        rule(
+            crate::i18n::t!("rules-example-bonk"),
+            "bonk",
+            Target::Random,
+            10,
+        ),
+    ]
 }
 
 /// Every text key [`problem`] can give, for the test that each has words in both languages.
@@ -283,6 +317,11 @@ impl App {
                 }
                 Task::none()
             }
+            // Only into an empty list, so a second press adds nothing twice.
+            RulesMsg::Examples if self.rules().is_empty() && !self.rules.saving => {
+                self.save_rules(example_rules())
+            }
+            RulesMsg::Examples => Task::none(),
             RulesMsg::Edit(index) => {
                 if let Some(rule) = self.rules().get(index) {
                     self.rules.open = Some(Open {

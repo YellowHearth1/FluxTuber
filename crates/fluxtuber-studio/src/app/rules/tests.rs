@@ -120,3 +120,18 @@ fn the_pause_for_one_viewer_is_checked_and_saved() {
     o.viewer_cooldown = String::new();
     assert_eq!(finished(&o).viewer_cooldown_seconds, 0);
 }
+
+#[test]
+fn the_rules_to_start_from_are_valid_and_play_built_in_effects() {
+    let rules = example_rules();
+    assert_eq!(rules.len(), 3);
+    for rule in &rules {
+        let builtin = |id: &str| fluxtuber_format::effect::builtin(id).is_some();
+        assert_eq!(rule.validate(builtin), Ok(()), "{rule:?}");
+        assert!(builtin(rule.effect.as_str()), "{rule:?}");
+        assert!(!rule.reward.trim().is_empty());
+    }
+    let mut names: Vec<_> = rules.iter().map(|r| r.reward.clone()).collect();
+    names.dedup();
+    assert_eq!(names.len(), 3, "three different rewards");
+}

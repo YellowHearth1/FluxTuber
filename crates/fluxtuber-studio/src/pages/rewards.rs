@@ -149,7 +149,12 @@ pub fn view(app: &App) -> Element<'_, Message> {
         }
         None => {
             let add = (!app.rules.saving).then_some(msg(RulesMsg::New));
-            page = page.push(widgets::primary(t!("rule-add"), add, c));
+            let mut buttons = vec![widgets::primary(t!("rule-add"), add, c)];
+            if r.rules.is_empty() {
+                let examples = (!app.rules.saving).then_some(msg(RulesMsg::Examples));
+                buttons.push(widgets::secondary(t!("rules-examples"), examples, c));
+            }
+            page = page.push(widgets::actions(buttons));
         }
     }
     page.push(widgets::danger(
