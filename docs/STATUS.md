@@ -163,6 +163,14 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   was run on X11 (Xvfb) and on Wayland under weston without a screen; not yet on a
   Smithay-based compositor or with a real mouse on Wayland.
 
+## Windows
+
+The server and the settings window build for Windows (x86_64, MinGW) since 2027-01-01, and
+`scripts/check.sh` keeps them building when that target is installed. They were not run on
+Windows or in Wine yet. On Windows the keys work only while the window is in front, and
+gamepads, MIDI controllers, the camera, the mouse-following and file choosers are not there
+yet ([PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), Stage I).
+
 ## X11 and Wayland
 
 The settings window (`fluxtuber-studio`) runs natively on both X11 and Wayland, Smithay-based

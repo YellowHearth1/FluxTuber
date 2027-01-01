@@ -22,6 +22,15 @@ echo "== cargo clippy"
 cargo clippy --workspace --all-targets --locked -- -D warnings
 echo "== cargo test"
 cargo test --workspace --locked
+# The Windows version (docs/PLAN-PNGTUBER.md, Stage I) is kept building: clippy for Windows when
+# its Rust target and the MinGW C compiler some libraries need are installed.
+if rustup target list --installed 2>/dev/null | grep -qx x86_64-pc-windows-gnu &&
+    command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+    echo "== cargo clippy for Windows"
+    cargo clippy --workspace --all-targets --locked --target x86_64-pc-windows-gnu -- -D warnings
+else
+    echo "== Windows: the x86_64-pc-windows-gnu target or MinGW is not installed, skipped"
+fi
 echo "== effect files (docs/effects, plan stage D)"
 python3 -I tools/effects/check_effects.py docs/effects/builtin docs/effects/examples >/dev/null
 echo "== JavaScript syntax"

@@ -355,11 +355,17 @@ For streamers who use PNGTuber Plus on Windows today and want to move: their `.s
 already open in FluxTuber ([bringing an avatar over](guide/bring-avatar.md)), so the work is
 the program itself. What stands in the way, read from the code on 2026-12-30:
 
-- **Written without Linux calls, so expected to build (not tried):** the server (axum, tokio), the avatar format and the
-  importers, the overlay pages, iroh, the window toolkit (iced with tiny-skia) and the local
-  microphone (`cpal` has a WASAPI backend, not tried). Files that keep secrets are made readable only by
-  their owner with Unix file modes (`store.rs`); on Windows that step is skipped today, so
-  they need an access list for the user first.
+- **Builds for Windows (2027-01-01, not run yet):** the server and the window build and link for
+  `x86_64-pc-windows-gnu` with MinGW, with the local microphone (`cpal`'s WASAPI backend) and
+  the face models; `scripts/check.sh` runs clippy for Windows whenever that target and MinGW are
+  installed, so it keeps building. Running them was not tried: Wine would not start in the
+  container where this was done. What changed for it: the data folder is
+  `%LOCALAPPDATA%\FluxTuber` and the window's settings `%APPDATA%\FluxTuber\studio.json`
+  (both readable only by the user and the system, so the secrets in them need no Unix file
+  modes); the window starts `fluxtuber.exe` from beside itself in a process group of its own
+  and with no console window; gamepads, MIDI controllers, the camera and the zenity and kdialog
+  file choosers are left out on Windows (nothing is found), each waiting for its Windows way
+  below.
 - **Linux-only now, each needs a Windows way:**
   - Key combinations while another window is in front: an X11 key grab (`global_keys.rs`) and
     the Wayland portal (`portal_keys.rs`). Windows: `RegisterHotKey`.
@@ -371,9 +377,7 @@ the program itself. What stands in the way, read from the code on 2026-12-30:
     Windows: Media Foundation. OpenSeeFace over UDP needs no change.
   - Starting with the desktop: XDG autostart (`autostart.rs`). Windows: a shortcut in the
     Startup folder or the `Run` registry key.
-  - The window starts its own server in a separate process group, so the server outlives the
-    window (`server.rs`, Unix only). Windows: `CREATE_NEW_PROCESS_GROUP`.
-  - Data folders follow XDG; Windows needs `%APPDATA%`.
+  - File choosers: zenity or kdialog (`picker.rs`). Windows: the system's own dialog.
 - **Packaging:** no installer yet. Plan: a zip with the two programs first, then an MSI or an
   installer built in CI, signed if that becomes possible. Containers, the PKGBUILD and the
   dinit/OpenRC/systemd services stay Linux-only.

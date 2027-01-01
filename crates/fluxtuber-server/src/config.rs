@@ -35,7 +35,7 @@ pub struct Args {
     pub listen: SocketAddr,
 
     /// Folder for avatars and settings. Default: $XDG_DATA_HOME/fluxtuber or
-    /// ~/.local/share/fluxtuber.
+    /// ~/.local/share/fluxtuber; on Windows %LOCALAPPDATA%\FluxTuber.
     #[arg(long, global = true)]
     pub data_dir: Option<PathBuf>,
 
@@ -109,6 +109,12 @@ impl Args {
     pub fn resolved_data_dir(&self) -> PathBuf {
         if let Some(dir) = &self.data_dir {
             return dir.clone();
+        }
+        // On Windows the user's own local application data, which only they and the system can
+        // read, as the secrets in it need.
+        #[cfg(windows)]
+        if let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
+            return local.join("FluxTuber");
         }
         let base = std::env::var_os("XDG_DATA_HOME")
             .map(PathBuf::from)

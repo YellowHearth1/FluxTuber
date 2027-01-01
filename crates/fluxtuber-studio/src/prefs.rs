@@ -251,6 +251,11 @@ impl Default for Prefs {
 }
 
 fn path() -> Option<PathBuf> {
+    // On Windows the user's roaming application data.
+    #[cfg(windows)]
+    if let Some(roaming) = std::env::var_os("APPDATA").map(PathBuf::from) {
+        return Some(roaming.join("FluxTuber").join("studio.json"));
+    }
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)

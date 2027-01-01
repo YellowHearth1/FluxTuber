@@ -203,17 +203,31 @@ pub fn devices() -> Vec<(PathBuf, Kind)> {
 /// Linux's `O_NONBLOCK` (the same on x86 and Arm), so a reader can see the window stop
 /// listening and let a MIDI device go for other programs.
 const NONBLOCK: i32 = 0o4000;
+/// Opens a device file so that reading never waits.
+#[cfg(unix)]
+fn open_nonblocking(path: &Path) -> Option<std::fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(NONBLOCK)
+        .open(path)
+        .ok()
+}
+
+/// Other systems have no such device files (Windows would read XInput and the Windows MIDI
+/// API: docs/PLAN-PNGTUBER.md, Stage I).
+#[cfg(not(unix))]
+fn open_nonblocking(_path: &Path) -> Option<std::fs::File> {
+    let _ = NONBLOCK;
+    None
+}
+
 /// How long a reader waits when a device has nothing new.
 const IDLE: Duration = Duration::from_millis(15);
 
 /// Reads one device until it goes away or the window stops listening.
 pub fn read(path: &Path, kind: Kind, tx: &mpsc::UnboundedSender<Heard>) {
-    use std::os::unix::fs::OpenOptionsExt;
-    let Ok(mut file) = std::fs::OpenOptions::new()
-        .read(true)
-        .custom_flags(NONBLOCK)
-        .open(path)
-    else {
+    let Some(mut file) = open_nonblocking(path) else {
         return;
     };
     let mut pad = Pad::default();

@@ -162,8 +162,15 @@ fn on_path(program: &str) -> bool {
     })
 }
 
+#[cfg(unix)]
 fn is_executable(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
     path.metadata()
         .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
+
+/// zenity and kdialog are Linux desktop programs, so elsewhere none is looked for.
+#[cfg(not(unix))]
+fn is_executable(_path: &Path) -> bool {
+    false
 }

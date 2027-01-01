@@ -46,7 +46,10 @@ iroh.workspace = true
 # Parts that look at the mouse pointer, on an X11 desktop: the version the studio and the window
 # toolkit already use, so no new crate comes in.
 x11rb = { version = "=0.13.2", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
 # Reads a camera through V4L2 with no C library and no build-time bindings (feature `camera`).
+# Linux only; on other systems no camera is found yet.
 linuxvideo = { version = "=0.3.5", optional = true }
 
 [dev-dependencies]

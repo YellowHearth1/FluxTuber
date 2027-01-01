@@ -34,6 +34,8 @@ fn main() -> iced::Result {
         size: start_size(),
         min_size: Some(iced::Size::new(380.0, 480.0)),
         icon: window_icon(),
+        // The desktop matches the window to its .desktop file by this id, on X11 and Wayland.
+        #[cfg(target_os = "linux")]
         platform_specific: iced::window::settings::PlatformSpecific {
             application_id: APP_ID.to_owned(),
             ..Default::default()

@@ -41,7 +41,12 @@ pub fn local_listen_address(base: &str) -> Option<String> {
 fn program() -> PathBuf {
     std::env::current_exe()
         .ok()
-        .and_then(|exe| exe.parent().map(|dir| dir.join("fluxtuber")))
+        .and_then(|exe| {
+            exe.parent().map(|dir| {
+                dir.join("fluxtuber")
+                    .with_extension(std::env::consts::EXE_EXTENSION)
+            })
+        })
         .filter(|p| p.is_file())
         .unwrap_or_else(|| PathBuf::from("fluxtuber"))
 }
@@ -86,6 +91,14 @@ fn start(listen: &str) -> std::io::Result<()> {
         use std::os::unix::process::CommandExt;
         // Its own process group: signals sent to the window's group do not reach it.
         command.process_group(0);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        /// Its own process group, as on Linux, and no console window of its own.
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
     }
     let mut child = command.spawn()?;
     // Reap it if it ever exits while the window is open, so no zombie is left behind.

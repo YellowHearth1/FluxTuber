@@ -7,9 +7,8 @@
 //! 1 a button, 2 an axis, with 0x80 added for the state sent on opening) and the number (1).
 //! Axis 0 is the left stick across, axis 1 up and down.
 
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::{ErrorKind, Read};
-use std::os::unix::fs::OpenOptionsExt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -28,8 +27,6 @@ const FILES: u8 = 16;
 const DEAD: f32 = 0.15;
 /// A move smaller than this is not sent.
 const STEP: f32 = 0.01;
-/// Opens without waiting (`O_NONBLOCK` on Linux), so reading never stops the thread.
-const NONBLOCK: i32 = 0o4000;
 
 /// One axis moved: its number and value.
 pub fn axis(event: [u8; 8]) -> Option<(u8, i16)> {
@@ -63,14 +60,26 @@ pub fn watch(state: Arc<AppState>, person: String) -> Watch {
     Watch::new(stop)
 }
 
+#[cfg(target_os = "linux")]
 fn open() -> Option<File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    /// Opens without waiting (`O_NONBLOCK`), so reading never stops the thread.
+    const NONBLOCK: i32 = 0o4000;
     (0..FILES).find_map(|n| {
-        OpenOptions::new()
+        std::fs::OpenOptions::new()
             .read(true)
             .custom_flags(NONBLOCK)
             .open(format!("/dev/input/js{n}"))
             .ok()
     })
+}
+
+/// Other systems have no joystick files, so no gamepad is found there yet (Windows would read
+/// XInput: docs/PLAN-PNGTUBER.md, Stage I).
+#[cfg(not(target_os = "linux"))]
+fn open() -> Option<File> {
+    let _ = FILES;
+    None
 }
 
 fn run(state: &AppState, person: &str, stop: &AtomicBool) {
