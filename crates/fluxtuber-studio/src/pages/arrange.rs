@@ -505,11 +505,12 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
         pixel_art: a.fx.pixel_art,
         vision: a.vision,
         light: a.light_now(),
-        outline: a.fx.outline.as_ref().and_then(|o| {
-            let hex = o.color.strip_prefix('#')?;
-            let byte = |i: usize| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok();
-            Some((o.width_px, [byte(0)?, byte(2)?, byte(4)?]))
-        }),
+        outline: a
+            .fx
+            .outline
+            .as_ref()
+            .and_then(|o| Some((o.width_px, rgb(&o.color)?))),
+        glows: glows(&a.fx),
     })
     .width(Length::Fill)
     .height(Length::Fixed(CANVAS_HEIGHT));
@@ -582,6 +583,44 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
         .spacing(size::M),
         c,
     )
+}
+
+/// `#rrggbb` as three bytes.
+fn rgb(colour: &str) -> Option<[u8; 3]> {
+    let hex = colour.strip_prefix('#')?;
+    let byte = |i: usize| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok();
+    Some([byte(0)?, byte(2)?, byte(4)?])
+}
+
+/// The shadow and the aura as the window draws them, lowest first. The overlay's shadow falls
+/// from the outline too; here it falls from the pictures, which is close enough to judge it.
+fn glows(fx: &fluxtuber_format::Effects) -> Vec<super::points::Glow> {
+    let mut out = Vec::new();
+    if let Some(s) = &fx.shadow
+        && let Some(colour) = rgb(&s.color)
+    {
+        out.push(super::points::Glow {
+            shift: (s.x_px, s.y_px),
+            grow_px: 0.0,
+            blur_px: s.blur_px,
+            rgb: colour,
+            strength: s.opacity,
+        });
+    }
+    if let Some(g) = &fx.aura
+        && let Some(colour) = rgb(&g.color)
+    {
+        // The overlay's glow at its brightest: a drop shadow reaching `size_px`, which fades
+        // over about that far.
+        out.push(super::points::Glow {
+            shift: (0.0, 0.0),
+            grow_px: g.size_px / 4.0,
+            blur_px: g.size_px,
+            rgb: colour,
+            strength: 1.0,
+        });
+    }
+    out
 }
 
 #[cfg(test)]

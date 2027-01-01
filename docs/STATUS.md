@@ -241,8 +241,9 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   ropes bend, sag and wag in OBS (the window shows the curl, sag and wag too). Since 2026-12-31 parts
   can lean back and forth from the bottom up and be lit by a light through their normal maps
   (the window's preview shows the light, not the lean), and the whole avatar can have an outline,
-  which the window draws too, and a soft shadow under it, in OBS only; since 2027-01-01 also a
-flickering glow round it (an aura, in OBS only), which PNGTuber Remix's aura becomes, and an old
+  which the window draws too, and a soft shadow under it; since 2027-01-01 also a
+flickering glow round it (an aura; the window draws the shadow and the aura too, the aura
+without its flicker), which PNGTuber Remix's aura becomes, and an old
 screen it can sit on (lines, colours apart and a rolling band, in OBS only), which Remix's CRT
 screen becomes, and hatching across it, which Remix's hatches become. The placing page can show the avatar as people with no red, green or blue cones, or
   with no colour at all, would see it. Since 2027-01-01 the live preview can also talk with the voice from the

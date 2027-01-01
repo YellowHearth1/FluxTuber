@@ -75,7 +75,7 @@ pub use join::JoinMsg;
 pub use links::LinksMsg;
 pub use local_mic::LocalMicMsg;
 pub use options::Options;
-pub use outline::grown as grown_outline;
+pub use outline::{grown as grown_outline, soft as soft_shape};
 pub use picture::Picture;
 pub use picture::pixel_size;
 pub use points::{Points, PointsMsg, Spot};

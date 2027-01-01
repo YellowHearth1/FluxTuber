@@ -62,8 +62,8 @@ down, and appendages with a closed loop or a repeated picture are drawn more sim
 whole model (Remix's model effect "outline") comes along, and so does its aura, as a flickering
 glow in the effect's colour (Remix's moving flames of colour become one colour), and its CRT
 screen, as lines and colours a little apart on the model's own shape (without the screen's
-noise, grille and curve), and its hatches, as slanted lines across the model; its "hyper"
-effect does not. The light and the sprites'
+noise, grille and curve), its hatches, as slanted lines across the model, and its "hyper"
+effect, as a wider aura that flickers fully. The light and the sprites'
 normal maps come along too: parts near the light brighten (or darken, or take its colour) and
 parts with a normal map only where they face it, in OBS and in the window. Sprites with the wiggle shader lean from side to side as in Remix, in OBS; the
 window's preview shows them still.

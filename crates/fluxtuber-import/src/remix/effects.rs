@@ -93,8 +93,7 @@ fn model_effect(state: &Variant, kind: i64) -> Option<(f32, String)> {
 }
 
 /// Remix's outline round the whole model (`model_effects.effect_type` 1), in `effect_color`,
-/// `effect_size` pixels thick. Of its other whole-model effects the aura, the CRT screen and
-/// the hatches come along (below); the "hyper" one is left out.
+/// `effect_size` pixels thick. Its other whole-model effects come along too (below).
 fn outline(state: &Variant) -> Option<fluxtuber_format::manifest::Outline> {
     let (size, color) = model_effect(state, 1)?;
     let px = fluxtuber_format::manifest::OUTLINE_PX;
@@ -106,14 +105,17 @@ fn outline(state: &Variant) -> Option<fluxtuber_format::manifest::Outline> {
 
 /// Remix's aura (`effect_type` 2): flames of colour rising round the model. It comes along as
 /// FluxTuber's own aura, a flickering glow in `effect_color`, reaching about four times
-/// `effect_size`; Remix's moving colour gradient is not kept.
+/// `effect_size`; Remix's moving colour gradient is not kept. Its "hyper" effect (5) is the same
+/// flames over the model too: it comes along as a wider aura that flickers fully.
 fn aura(state: &Variant) -> Option<fluxtuber_format::manifest::Aura> {
-    let (size, color) = model_effect(state, 2)?;
+    let (reach, flicker, (size, color)) = model_effect(state, 2)
+        .map(|found| (4.0, 0.7, found))
+        .or_else(|| model_effect(state, 5).map(|found| (6.0, 1.0, found)))?;
     let px = fluxtuber_format::manifest::AURA_PX;
     Some(fluxtuber_format::manifest::Aura {
         color,
-        size_px: (size * 4.0).clamp(*px.start(), *px.end()),
-        flicker: 0.7,
+        size_px: (size * reach).clamp(*px.start(), *px.end()),
+        flicker,
     })
 }
 
@@ -239,5 +241,7 @@ mod tests {
         let lines = hatch(&state(4)).expect("the hatches");
         assert_eq!(lines.color, "#ff8000");
         assert!(lines.is_valid() && hatch(&state(3)).is_none());
+        let hyper = aura(&state(5)).expect("hyper");
+        assert_eq!((hyper.size_px, hyper.flicker), (30.0, 1.0));
     }
 }

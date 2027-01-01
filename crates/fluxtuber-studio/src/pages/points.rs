@@ -245,8 +245,22 @@ pub(super) struct Pictures<'a> {
     pub(super) vision: crate::app::Vision,
     /// The avatar's outline: how thick in canvas pixels, and its colour.
     pub(super) outline: Option<(f32, [u8; 3])>,
+    /// Soft shapes under the avatar, lowest first: its shadow and its aura, as the overlay
+    /// draws them (without the aura's flicker).
+    pub(super) glows: Vec<Glow>,
     /// The light shining on the avatar now, if any.
     pub(super) light: Option<fluxtuber_format::manifest::Light>,
+}
+
+/// A soft copy of the avatar's shape under it, in canvas pixels: how far moved, grown and
+/// blurred, its colour and how strong.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Glow {
+    pub shift: (f32, f32),
+    pub grow_px: f32,
+    pub blur_px: f32,
+    pub rgb: [u8; 3],
+    pub strength: f32,
 }
 
 impl canvas::Program<Message> for Pictures<'_> {
@@ -318,6 +332,43 @@ impl canvas::Program<Message> for Pictures<'_> {
                     Some((placed, drawn, area, per_px))
                 })
                 .collect();
+            // The shadow and the aura under everything: every picture's soft shape, moved.
+            for glow in &self.glows {
+                for (placed, drawn, (left, top, w, h), per_px) in &drawn {
+                    let scale = placed.scale.abs().max(0.01) * per_px.max(0.0001);
+                    let grow = (glow.grow_px / scale).round().max(0.0) as u32;
+                    let blur = (glow.blur_px / scale).round().max(0.0) as u32;
+                    let Some(shape) =
+                        crate::app::soft_shape(drawn, grow, blur, glow.rgb, glow.strength)
+                    else {
+                        continue;
+                    };
+                    let pad = (grow + blur) as f32 * per_px;
+                    f.with_save(|f| {
+                        f.translate(Vector::new(
+                            placed.x + glow.shift.0,
+                            placed.y + glow.shift.1,
+                        ));
+                        f.rotate(placed.angle_deg.to_radians());
+                        f.scale(placed.scale);
+                        if placed.stretch != (1.0, 1.0) {
+                            f.scale_nonuniform(Vector::new(placed.stretch.0, placed.stretch.1));
+                        }
+                        f.draw_image(
+                            Rectangle::new(
+                                iced::Point::new(
+                                    left - pad - placed.pivot_x,
+                                    top - pad - placed.pivot_y,
+                                ),
+                                Size::new(w + 2.0 * pad, h + 2.0 * pad),
+                            ),
+                            canvas::Image::new(self.vision.apply(&shape))
+                                .opacity(placed.opacity)
+                                .filter_method(FilterMethod::Linear),
+                        );
+                    });
+                }
+            }
             // The outline goes under the whole avatar: every picture's grown shape first.
             if let Some((width, rgb)) = self.outline {
                 for (placed, drawn, (left, top, w, h), per_px) in &drawn {
@@ -460,6 +511,7 @@ pub fn view<'a>(points: &'a Points, app: &'a App) -> Element<'a, Message> {
             .is_some_and(|m| m.effects.pixel_art),
         vision: crate::app::Vision::Usual,
         outline: None,
+        glows: Vec::new(),
         light: None,
     })
     .width(Length::Fill)
