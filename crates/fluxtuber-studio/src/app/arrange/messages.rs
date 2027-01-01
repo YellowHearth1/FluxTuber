@@ -75,6 +75,11 @@ pub enum ArrangeMsg {
     /// Whether the chosen part keeps turning, and how fast, in degrees per second.
     Spin(bool),
     SpinSpeed(f32),
+    /// Whether the chosen part rocks about its pivot, how far each way (degrees) and how long
+    /// one rock there and back takes (seconds).
+    Rock(bool),
+    RockDeg(f32),
+    RockPeriod(f32),
     /// Whether the chosen part's picture leans from side to side, how far its top turns
     /// (degrees) and how long one swing takes (seconds).
     Twist(bool),

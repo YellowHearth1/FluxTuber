@@ -78,6 +78,9 @@ pub(super) fn validate_rig(rig: &Rig) -> Result<()> {
         {
             return bad(format!("part {:?} has a broken spin", part.id));
         }
+        if part.rock.is_some_and(|r| !r.is_valid()) {
+            return bad(format!("part {:?} has a broken rock", part.id));
+        }
         if part.twist.is_some_and(|t| !t.is_valid()) {
             return bad(format!("part {:?} has a broken twist", part.id));
         }

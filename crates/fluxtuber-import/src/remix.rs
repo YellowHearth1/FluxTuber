@@ -37,6 +37,7 @@ mod lips;
 mod look;
 mod rainbow;
 mod read;
+mod rock;
 mod sheet;
 mod spin;
 mod states;
@@ -366,6 +367,7 @@ impl Builder<'_, '_> {
             wobble: self.wobble(st),
             hop: None,
             spin: spin::of(st),
+            rock: rock::of(st, self.ticks_per_second()),
             breathe: None,
             drag: drag::of(st),
             clip: parent.as_ref().is_some_and(|p| p.clips),

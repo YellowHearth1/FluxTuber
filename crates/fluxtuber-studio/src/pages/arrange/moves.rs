@@ -1,9 +1,9 @@
-//! How the chosen part moves on its own: swaying like hair, turning, breathing, and hopping when
+//! How the chosen part moves on its own: swaying like hair, turning, rocking, breathing, and hopping when
 //! speech starts; and whether it stays put while the whole avatar jumps.
 
 use fluxtuber_format::Part;
 use fluxtuber_format::manifest::{
-    BREATH_MS, DRAG_MS, MAX_DRAG_SPRING, MAX_HIT_TURN, MAX_SQUASH, TWIST_MS,
+    BREATH_MS, DRAG_MS, MAX_DRAG_SPRING, MAX_HIT_TURN, MAX_ROCK_DEG, MAX_SQUASH, ROCK_MS, TWIST_MS,
 };
 use iced::Element;
 use iced::widget::{checkbox, column, slider};
@@ -117,6 +117,40 @@ pub(super) fn spin<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
         ))
         .step(5.0_f32)
         .on_release(msg(ArrangeMsg::SlideEnd)),
+    ]
+    .spacing(size::XS)
+    .into()
+}
+
+/// Whether the chosen part rocks about its pivot, how far and how slowly.
+pub(super) fn rock<'a>(part: &Part, c: Colors) -> Element<'a, Message> {
+    let toggle = checkbox(part.rock.is_some())
+        .label(t!("arrange-rock"))
+        .on_toggle(|on| msg(ArrangeMsg::Rock(on)));
+    let Some(r) = part.rock else {
+        return toggle.into();
+    };
+    let seconds = r.period_ms as f32 / 1000.0;
+    let (shortest, longest) = (
+        *ROCK_MS.start() as f32 / 1000.0,
+        (*ROCK_MS.end() as f32 / 1000.0).min(10.0),
+    );
+    let release = msg(ArrangeMsg::SlideEnd);
+    column![
+        toggle,
+        widgets::muted(t!("arrange-rock-hint"), c),
+        widgets::muted(t!("arrange-rock-deg", deg = format!("{:.0}", r.deg)), c),
+        slider(-MAX_ROCK_DEG..=MAX_ROCK_DEG, r.deg, |v| msg(
+            ArrangeMsg::RockDeg(v)
+        ))
+        .step(1.0_f32)
+        .on_release(release.clone()),
+        widgets::muted(t!("arrange-rock-period", s = format!("{seconds:.1}")), c),
+        slider(shortest..=longest, seconds.clamp(shortest, longest), |v| {
+            msg(ArrangeMsg::RockPeriod(v))
+        })
+        .step(0.1_f32)
+        .on_release(release),
     ]
     .spacing(size::XS)
     .into()

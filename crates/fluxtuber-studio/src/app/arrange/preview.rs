@@ -16,13 +16,14 @@ const PREVIEW_CALM_TICK_MS: u64 = 150;
 impl Arrange {
     /// How often the live preview needs the clock now: often only while the avatar jumps.
     pub fn preview_tick(&self) -> Duration {
-        // Swaying, turning and breathing parts, a jump and hopping parts move every frame.
+        // Swaying, turning, rocking and breathing parts, a jump and hopping parts move every frame.
         let hopping = self.preview
             && self.speech().talking(self.clock_ms)
             && self.parts.iter().any(|p| p.hop.is_some());
         let always = self.parts.iter().any(|p| {
             p.wobble.is_some()
                 || p.spin.is_some()
+                || p.rock.is_some()
                 || p.breathe.is_some()
                 || p.rainbow_ms.is_some()
                 || p.sheet.is_some_and(|s| s.fps > 0.0)

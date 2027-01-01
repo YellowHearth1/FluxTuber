@@ -364,6 +364,7 @@ impl<'s> Builder<'s, '_> {
             wobble: wobble(sprite),
             hop: None,
             spin: None,
+            rock: None,
             breathe: None,
             drag: crate::drag::with_limits(
                 crate::drag::of(

@@ -113,7 +113,7 @@ function buildView(participant, manifest) {
       // A rainbow only changes colour: frames keep coming, but the picture needs no layer.
       if (img && img.ftRainbowMs) view.moving = true;
       if (img && img.ftShade && img.ftShade.twists) view.moving = true;
-      if (chain.some((p) => p.wobble || p.spin || p.breathe)) {
+      if (chain.some((p) => p.wobble || p.spin || p.rock || p.breathe)) {
         view.moving = true;
         // Moves every frame: its own compositor layer saves repainting the avatar.
         if (img) img.style.willChange = "transform";

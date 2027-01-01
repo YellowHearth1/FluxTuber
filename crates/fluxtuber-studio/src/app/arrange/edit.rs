@@ -9,7 +9,7 @@ use fluxtuber_format::manifest::{
     BREATH_MS, DRAG_MS, MAX_BREATHE, MAX_DRAG_SPRING, MAX_DRAG_STRETCH, MAX_DRAG_TURN, MAX_SPIN,
     MAX_SQUASH, MAX_SQUISH, RAINBOW_MS,
 };
-use fluxtuber_format::manifest::{MAX_TWIST_DEG, TWIST_MS, Twist};
+use fluxtuber_format::manifest::{MAX_ROCK_DEG, MAX_TWIST_DEG, ROCK_MS, Rock, TWIST_MS, Twist};
 use fluxtuber_format::{Bounce, Breathe, Spin};
 
 use std::time::Instant;
@@ -175,6 +175,18 @@ pub(super) fn edit(a: &mut Arrange, message: ArrangeMsg) {
         ArrangeMsg::SpinSpeed(deg) => a.slide(|p| {
             if let Some(s) = p.spin.as_mut() {
                 s.deg_per_s = deg.clamp(-MAX_SPIN, MAX_SPIN);
+            }
+        }),
+        ArrangeMsg::Rock(on) => a.toggle(|p| p.rock = on.then(Rock::default)),
+        ArrangeMsg::RockDeg(deg) => a.slide(|p| {
+            if let Some(r) = p.rock.as_mut() {
+                r.deg = deg.clamp(-MAX_ROCK_DEG, MAX_ROCK_DEG);
+            }
+        }),
+        ArrangeMsg::RockPeriod(seconds) => a.slide(|p| {
+            if let Some(r) = p.rock.as_mut() {
+                let ms = (seconds * 1000.0).round() as u32;
+                r.period_ms = ms.clamp(*ROCK_MS.start(), *ROCK_MS.end());
             }
         }),
         ArrangeMsg::Twist(on) => a.toggle(|p| {

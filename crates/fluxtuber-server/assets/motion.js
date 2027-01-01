@@ -1,4 +1,4 @@
-// How a part moves on its own in the overlay: breathing, hopping with its squash, and mirroring
+// How a part moves on its own in the overlay: breathing, rocking, hopping with its squash, and mirroring
 // about its own centre. Loaded before overlay.js; pure functions, also run in node checks.
 "use strict";
 
@@ -7,6 +7,12 @@ const ftMotion = (() => {
   function breath(b, seconds) {
     if (!b || !b.amount) return 1;
     return 1 + b.amount * Math.sin((2 * Math.PI * seconds * 1000) / (b.period_ms || 3000));
+  }
+
+  // How far a rocking part is turned at this moment, in degrees: a sine of its `deg`.
+  function rockAt(r, seconds) {
+    if (!r || !r.deg) return 0;
+    return r.deg * Math.sin((2 * Math.PI * seconds * 1000) / (r.period_ms || 2000));
   }
 
   // How far through its arc a hop is, 0 to 1 and back to 0, `ms` after speech started.
@@ -114,7 +120,7 @@ const ftMotion = (() => {
     return k === 0 ? "" : ` scale(${1 - k / 2}, ${1 + k})`;
   }
 
-  return { breath, hopAt, squash, mirror, follow, swing, stretchAt, turnAt, trail, stretch };
+  return { breath, rockAt, hopAt, squash, mirror, follow, swing, stretchAt, turnAt, trail, stretch };
 })();
 
 if (typeof module !== "undefined") module.exports = ftMotion;

@@ -103,7 +103,7 @@ no domain.
 - An OBS overlay with bounce, dimming, blinking and wobbling, sharp pixel art, parts that stay
   put while the avatar jumps, a jump when the expression changes, a squash on every blink,
   sprite sheets, tints, parts that go round the rainbow, parts that trail behind like hair, tails
-  that bend, swing and wag, parts that lean from side to side like a plant, parts lit by a light
+  that bend, swing and wag, parts that lean from side to side like a plant, parts that rock like a pendulum, parts lit by a light
   through their normal maps, parts clipped to the picture under them, and the whole avatar with
   an outline, a soft shadow, a flickering aura, an old screen or hatching. The link can put the
   avatars at the left, in the middle or at the right, or each person in a place of their own

@@ -40,7 +40,7 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
 - PNGTuber Remix import, checked the same day against Remix's own source and its demo models:
   the turn limits, `ignore_bounce` (the bounce leaves a sprite's trailing alone) and following
   the mouse the other way (`pos_invert_x`, `pos_invert_y`) and the delay with which a sprite
-  follows (`mouse_delay`, as `look.follow_ms`) come along now. Not brought over: a rotating sway that no demo model uses. Since
+  follows (`mouse_delay`, as `look.follow_ms`) come along now. Since 2027-01-01 the rotating sway (`rot_frq`, `rot_degree`, held inside the turn limits) comes along as a part that rocks (`rock`), though no demo model uses it. Since
   2026-12-31 the wiggle shader comes along as a part that leans (`twist`, drawn on a canvas in
   rows that turn round one point; checked in node and headless Chromium 124 on a made-up avatar,
   as no Remix demo model uses it); the window's preview shows such parts still.

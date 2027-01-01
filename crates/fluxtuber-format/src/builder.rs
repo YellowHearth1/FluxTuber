@@ -402,6 +402,7 @@ fn layers(
             wobble: layer.wobble.then_some(wobble),
             hop: None,
             spin: None,
+            rock: None,
             breathe: None,
             drag: None,
             flip_x: false,

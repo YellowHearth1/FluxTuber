@@ -181,10 +181,11 @@ files" card, press "Place the parts" next to the avatar.
    stay the same in every expression, and showing a toggle changes nothing in the file.
 4. Under the picture is everything about the chosen part: its name, "Replace picture…" for a
    redrawn picture (the part keeps its place, and "Undo" brings the old one back), when it shows, swaying,
-   hopping, turning, breathing, leaning from side to side like a plant in the wind (the bottom
+   hopping, turning, rocking about the pivot like a pendulum (put the pivot above the picture
+   and the part hangs from it, like an earring), breathing, leaning from side to side like a plant in the wind (the bottom
    stays put and the top swings, in OBS and in "Live preview"), "Opacity", "How it mixes with the parts under it" (normal,
    multiply for shading, screen and add for light and glow, overlay), mirroring, turn and size.
-   In «Просто» (Simple) turning, breathing, leaning, bending, being knocked back, looking and
+   In «Просто» (Simple) turning, rocking, breathing, leaning, bending, being knocked back, looking and
    sprite sheets show only for a part that already has them; «Вручну» (Manual) shows them all.
    Blending shows in OBS; the window draws the part normally. "Tint" multiplies the picture by a
    colour, in OBS and in the window: draw such a part light (white or grey) and colour it here.

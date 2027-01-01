@@ -177,6 +177,7 @@ impl Layered {
             wobble: None,
             hop: None,
             spin: None,
+            rock: None,
             breathe: None,
             drag: None,
             flip_x: false,

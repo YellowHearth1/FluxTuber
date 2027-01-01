@@ -227,6 +227,9 @@ impl World {
             if let Some(s) = part.spin {
                 turn += (s.deg_per_s * c.seconds) % 360.0;
             }
+            if let Some(r) = part.rock {
+                turn += r.deg_at(f64::from(c.seconds));
+            }
             if let Some(b) = part.breathe {
                 size *= breath_at(b, c.seconds);
             }

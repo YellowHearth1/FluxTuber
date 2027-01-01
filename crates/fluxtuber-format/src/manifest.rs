@@ -21,6 +21,7 @@ mod light;
 mod look;
 mod rainbow;
 mod rig_check;
+mod rock;
 mod sheet;
 mod twist;
 pub use bend::{BEND_SEGMENTS, BEND_STIFFNESS, Bend, MAX_BEND_DEG, WAG_MS, Wag};
@@ -41,6 +42,7 @@ pub use look::{Look, MAX_LOOK_TURN};
 pub use rainbow::{RAINBOW_MS, rainbow_at};
 pub use rig_check::MAX_CLIP_TO;
 use rig_check::validate_rig;
+pub use rock::{MAX_ROCK_DEG, ROCK_MS, Rock};
 pub use sheet::{MAX_SHEET_FPS, MAX_SHEET_FRAMES, MAX_SHEET_SIDE, Sheet};
 pub use twist::{MAX_TWIST_DEG, TWIST_MS, Twist};
 
@@ -215,6 +217,10 @@ pub struct Part {
     /// with the part.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spin: Option<Spin>,
+    /// Rocking back and forth about the pivot, like a pendulum. Optional; children rock with
+    /// the part.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rock: Option<Rock>,
     /// Growing and shrinking a little all the time, like breathing. Optional; children
     /// follow.
     #[serde(default, skip_serializing_if = "Option::is_none")]

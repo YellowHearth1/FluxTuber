@@ -289,6 +289,35 @@ fn spins_and_breaths_are_set_and_move_the_live_preview() {
 }
 
 #[test]
+fn a_rocking_part_rocks_in_the_live_preview() {
+    let mut a = opened();
+    edit(&mut a, ArrangeMsg::GrabLayer("body".into()));
+    edit(&mut a, ArrangeMsg::Rock(true));
+    edit(&mut a, ArrangeMsg::RockDeg(30.0));
+    edit(&mut a, ArrangeMsg::RockPeriod(4.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    edit(&mut a, ArrangeMsg::RockDeg(500.0));
+    edit(&mut a, ArrangeMsg::SlideEnd);
+    let rock = a.chosen_part().expect("body").rock.expect("rocks");
+    assert_eq!(
+        (rock.deg, rock.period_ms),
+        (90.0, 4_000),
+        "held inside the limit"
+    );
+    edit(&mut a, ArrangeMsg::Undo);
+    a.preview = true;
+    // A quarter of the way through: turned all the way.
+    a.clock_ms = 1_000;
+    let turned = a.pose()[0].angle_deg;
+    assert!((turned - 30.0).abs() < 0.5, "{turned}");
+    a.clock_ms = 3_000;
+    let back = a.pose()[0].angle_deg;
+    assert!((back + 30.0).abs() < 0.5, "then the other way: {back}");
+    edit(&mut a, ArrangeMsg::Rock(false));
+    assert!(a.chosen_part().expect("body").rock.is_none());
+}
+
+#[test]
 fn opacity_and_blend_change_the_chosen_part_and_undo() {
     let mut a = opened();
     edit(&mut a, ArrangeMsg::GrabLayer("body".into()));

@@ -133,6 +133,7 @@ fn chosen<'a>(
             .push(moves::sway(part, side, c))
             .push(moves::hop(part, side, c))
             .push(more(part.spin.is_some()).then(|| moves::spin(part, c)))
+            .push(more(part.rock.is_some()).then(|| moves::rock(part, c)))
             .push(more(part.breathe.is_some()).then(|| moves::breathe(part, c)))
             .push(more(part.twist.is_some()).then(|| moves::twist(part, c)))
             .push(moves::trail(part, c))

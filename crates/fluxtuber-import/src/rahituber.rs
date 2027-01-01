@@ -347,6 +347,7 @@ pub fn import(
                 wobble: sway,
                 hop: None,
                 spin,
+                rock: None,
                 breathe,
                 drag,
                 flip_x: false,
