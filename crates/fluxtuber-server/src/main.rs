@@ -150,7 +150,11 @@ async fn serve(args: Args) -> Result<(), String> {
             .map_err(|e| format!("cannot read the settings of collabs by key: {e}"))?,
     });
     fluxtuber_server::redeems::start(&state);
-    fluxtuber_server::local_mic::apply(&state);
+    // Opening the microphone can take seconds (or not answer at all); the rest starts meanwhile.
+    let mic_state = state.clone();
+    drop(tokio::task::spawn_blocking(move || {
+        fluxtuber_server::local_mic::apply(&mic_state);
+    }));
     fluxtuber_server::face::apply(&state).await;
     fluxtuber_server::member_link::resume(&state);
     fluxtuber_server::p2p::start(&state).await;

@@ -217,7 +217,10 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   the «Мікрофон» page, vowels, with the streamer's own stored the same way as on the page), which was tried only with an ALSA test
   device that plays a file. Both have «Виміряти тишу» since 2026-12-29: tried in the program
   with an ALSA device fed room noise in real time through a pipe, and on the page with a
-  Chromium whose fake microphone played room noise.
+  Chromium whose fake microphone played room noise. With PipeWire 1.0.5 and pipewire-alsa but
+  no session manager (2027-01-02), the program saw PipeWire's ALSA devices, but the default one
+  never opened: FluxTuber then waited for ever, at start too. Now it gives up after 5 seconds and
+  says so on the «Мікрофон» page, and starting no longer waits for the microphone.
 - **Expressions:** expressions, toggles, rewards that switch them, Remix states, PNGTuber Plus
   costumes and control by HTTP from hotkeys or a Stream Deck ([guide](guide/control.md)) are
   in, and RahiTuber states come along as toggles and expressions. A rule can also play by itself

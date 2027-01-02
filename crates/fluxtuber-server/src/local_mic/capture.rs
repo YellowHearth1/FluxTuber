@@ -14,6 +14,10 @@ use super::Window;
 /// How much sound one loudness value covers.
 const WINDOW_MS: u32 = 20;
 
+/// How long opening a microphone may take. A sound server with no session manager can keep
+/// an ALSA device from opening for ever; the streamer then hears why instead of waiting.
+const OPEN_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// A microphone the system offers.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Device {
@@ -68,9 +72,12 @@ pub fn start(
             }
         })
         .map_err(|e| e.to_string())?;
-    let name = opened
-        .recv()
-        .map_err(|_| "the microphone thread stopped".to_owned())??;
+    let name = opened.recv_timeout(OPEN_WAIT).map_err(|e| match e {
+        std_mpsc::RecvTimeoutError::Timeout => {
+            "the microphone did not open within 5 seconds; is the sound server running?".to_owned()
+        }
+        std_mpsc::RecvTimeoutError::Disconnected => "the microphone thread stopped".to_owned(),
+    })??;
     Ok((Listening { _stop: stop }, name))
 }
 
