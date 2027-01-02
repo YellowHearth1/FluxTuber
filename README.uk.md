@@ -187,7 +187,7 @@ cargo run --release -p fluxtuber-server
 ## Плани
 
 Версія для Windows, щоб ті, хто користується там PNGTuber Plus, могли перейти (обидві програми
-вже збираються для Windows, але там їх ще не запускали), кілька серверів Fluxer одночасно й
+вже збираються для Windows і запускаються у Wine, але на справжній Windows їх ще не пробували), кілька серверів Fluxer одночасно й
 AppImage. Подробиці (англійською): [план](docs/PLAN-PNGTUBER.md), [стан](docs/STATUS.md),
 [вимоги](docs/REQUIREMENTS.md), [архітектура](docs/ARCHITECTURE.md).
 

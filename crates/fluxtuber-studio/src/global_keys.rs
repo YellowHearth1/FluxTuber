@@ -6,7 +6,12 @@
 //!
 //! Wayland lets no program read keys meant for another window; there the desktop's
 //! GlobalShortcuts portal is asked (portal_keys.rs), and the desktop's own hotkeys run the
-//! commands of docs/guide/control.md where it has none.
+//! commands of docs/guide/control.md where it has none. Windows registers the same
+//! combinations with the system instead (win_keys.rs).
+
+// On Windows only the shared parts are used (Heard, goes_far, the key names); the X11 grab is
+// built there too but never started.
+#![cfg_attr(windows, allow(dead_code))]
 
 use std::time::Duration;
 
@@ -34,9 +39,12 @@ pub enum Heard {
     NoPortal,
 }
 
-/// The session lets this program grab keys: X11, not Wayland (where an X11 connection reaches
-/// only the XWayland windows).
+/// The session lets this program hear keys meant for another window: X11, not Wayland (where an
+/// X11 connection reaches only the XWayland windows), or Windows (win_keys.rs).
 pub fn available() -> bool {
+    if cfg!(windows) {
+        return true;
+    }
     let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
         || std::env::var("XDG_SESSION_TYPE").is_ok_and(|v| v.eq_ignore_ascii_case("wayland"));
     let x11 = std::env::var_os("DISPLAY").is_some_and(|v| !v.is_empty());

@@ -44,7 +44,7 @@ impl App {
                 _ => None,
             },
         )];
-        // The pult's combinations while another window is in front, on X11. Waiting for a new
+        // The pult's combinations while another window is in front, on X11 and Windows. Waiting for a new
         // combination lets every grab go, so the window hears the keys being pressed.
         if self.prefs.keys_everywhere
             && self.deck.listening.is_none()
@@ -58,12 +58,25 @@ impl App {
                 .map(|b| b.combo.clone())
                 .filter(crate::global_keys::goes_far)
                 .collect();
+            #[cfg(windows)]
+            let listen = crate::win_keys::listen;
+            #[cfg(not(windows))]
+            let listen = crate::global_keys::listen;
+            #[cfg(windows)]
+            if combos.is_empty() {
+                crate::win_keys::sync(&[]);
+            }
             if !combos.is_empty() {
                 subs.push(
-                    Subscription::run_with(combos, crate::global_keys::listen)
+                    Subscription::run_with(combos, listen)
                         .map(|h| Message::Deck(DeckMsg::Heard(h))),
                 );
             }
+        } else {
+            // Windows keeps a registered combination from every other program until it is let
+            // go, so it is let go as soon as the window no longer listens.
+            #[cfg(windows)]
+            crate::win_keys::sync(&[]);
         }
         // Gamepads and MIDI controllers, on any desktop, also while a tile waits for its input.
         if self.prefs.controllers {

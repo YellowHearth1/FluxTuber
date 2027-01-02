@@ -166,8 +166,14 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
 ## Windows
 
 The server and the settings window build for Windows (x86_64, MinGW) since 2027-01-01, and
-`scripts/check.sh` keeps them building when that target is installed. They were not run on
-Windows or in Wine yet. On Windows the keys work only while the window is in front, and
+`scripts/check.sh` keeps them building when that target is installed. On 2027-01-02 they ran
+in Wine 9.0 on Linux, not yet on a real Windows: the server answered, took a PNGTuber Plus and
+a Remix avatar, and its overlay and control page passed six of the browser checks (rocking,
+bending, one part moved by an effect, outline, sprite sheets, the pages); the window drew its
+pages in Ukrainian, started the server by itself when none answered, and «Додати себе» worked.
+Wine has no real PowerShell, so the file windows were not tried. On Windows the pult's combinations are registered with the system since 2027-01-02, so they
+should work while a game is in front too (in Wine a combination reached its tile with the
+window in front; Wine itself passes them no further), and
 gamepads, MIDI controllers, the camera and the mouse-following are not there yet; the file
 choosers are Windows' own, shown through PowerShell, and web addresses open through Windows' own handler (both written and built, not tried on Windows) ([PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), Stage I). `scripts/package-windows.sh` builds a zip
 of both programs from Linux, each with FluxTuber's icon for Explorer; none has been published.

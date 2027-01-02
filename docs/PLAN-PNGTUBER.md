@@ -355,11 +355,11 @@ For streamers who use PNGTuber Plus on Windows today and want to move: their `.s
 already open in FluxTuber ([bringing an avatar over](guide/bring-avatar.md)), so the work is
 the program itself. What stands in the way, read from the code on 2026-12-30:
 
-- **Builds for Windows (2027-01-01, not run yet):** the server and the window build and link for
+- **Builds for Windows (2027-01-01, run in Wine 2027-01-02):** the server and the window build and link for
   `x86_64-pc-windows-gnu` with MinGW, with the local microphone (`cpal`'s WASAPI backend) and
   the face models; `scripts/check.sh` runs clippy for Windows whenever that target and MinGW are
-  installed, so it keeps building. Running them was not tried: Wine would not start in the
-  container where this was done. What changed for it: the data folder is
+  installed, so it keeps building. On 2027-01-02 both ran in Wine 9.0 (STATUS.md, Windows);
+  a real Windows is still to try. What changed for it: the data folder is
   `%LOCALAPPDATA%\FluxTuber` and the window's settings `%APPDATA%\FluxTuber\studio.json`
   (both readable only by the user and the system, so the secrets in them need no Unix file
   modes); the window starts `fluxtuber.exe` from beside itself in a process group of its own
@@ -367,11 +367,13 @@ the program itself. What stands in the way, read from the code on 2026-12-30:
   Windows (nothing is found), each waiting for its Windows way below.
 - **Linux-only now, each needs a Windows way:**
   - Key combinations while another window is in front: an X11 key grab (`global_keys.rs`) and
-    the Wayland portal (`portal_keys.rs`). Windows: `RegisterHotKey`. Tried on 2027-01-01 and
-    put back: calling it directly needs `unsafe` code, which the workspace forbids, so the way
-    is a safe crate (for example `global-hotkey`, which also reports the key coming up for
-    «Тримати, щоб говорити»). It wants the window's own event loop on the main thread, so it
-    waits until it can be tried on a real Windows.
+    the Wayland portal (`portal_keys.rs`). Windows: `RegisterHotKey`, done 2027-01-02 through
+    the `global-hotkey` crate (Apache-2.0 OR MIT, Windows builds only), which also reports the
+    key coming up for «Тримати, щоб говорити» (`win_keys.rs`). The combinations are registered
+    on the window's own thread, whose event loop delivers them, and let go when the window stops
+    listening. Its tests ran in Wine; in the window a combination reached its tile there, but
+    Wine passes registered combinations only while one of its own windows is in front, so the
+    "another window in front" part waits for a real Windows.
   - Gamepad and MIDI: read from Linux's device files (`controllers.rs`). Windows: XInput or
     Windows.Gaming.Input for gamepads, the Windows MIDI API.
   - Parts that follow the mouse and W A S D: read from X11 (`face/pointer.rs`, `face/keys.rs`).

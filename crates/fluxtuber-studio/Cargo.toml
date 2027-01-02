@@ -42,5 +42,11 @@ x11rb = { version = "=0.13.2", default-features = false }
 # GlobalShortcuts portal, over D-Bus. Pure Rust, on the tokio the window already runs.
 zbus = { version = "=5.19.0", default-features = false, features = ["tokio"] }
 
+# The pult's key combinations while another window is in front, on Windows: the system's
+# RegisterHotKey, with the key's release too, for «Тримати, щоб говорити». Apache-2.0 OR MIT,
+# from the Tauri project; Windows only, so Linux builds take nothing new.
+[target.'cfg(windows)'.dependencies]
+global-hotkey = { version = "=0.11.0", default-features = false }
+
 [lints]
 workspace = true

@@ -18,7 +18,8 @@ at once: 1 shows the avatar as drawn, 2 to 9 and 0 the expressions in order, lik
 PNGTuber Plus.
 
 Combinations are kept by the place of the key, so they work in any keyboard layout, on X11 and
-on Wayland alike. In the FluxTuber window they all work. On X11, combinations with Ctrl, Alt or
+on Wayland alike. In the FluxTuber window they all work. On X11, and on Windows (where Super is the Windows
+key; not yet tried on a real Windows), combinations with Ctrl, Alt or
 Super, and F1 to F24 and the number pad keys, also work while a game or OBS is in front (the
 "Keys work outside the FluxTuber window too" box under the tiles). A plain letter without Ctrl,
 Alt or Super stays in the window, so typing elsewhere is never in the way. When another program

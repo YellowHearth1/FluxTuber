@@ -183,7 +183,7 @@ headless Chromium on another test machine (6.3 % → 3.4 % of the page's thread)
 ## Plans
 
 A version for Windows, so that people who use PNGTuber Plus there can move over (both programs
-already build for Windows, but they have not been run there yet), several Fluxer servers at once
+already build for Windows and run in Wine, but not yet on a real Windows), several Fluxer servers at once
 and an AppImage. Details: [plan](docs/PLAN-PNGTUBER.md), [status](docs/STATUS.md),
 [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md).
 

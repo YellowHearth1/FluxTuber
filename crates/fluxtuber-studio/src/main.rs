@@ -26,6 +26,8 @@ mod server;
 mod shot;
 mod theme;
 mod widgets;
+#[cfg(windows)]
+mod win_keys;
 
 /// Reverse-DNS id shared by the desktop file, the icon and the Wayland window.
 pub const APP_ID: &str = "io.github.yellowhearth1.FluxTuber";
