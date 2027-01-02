@@ -49,6 +49,10 @@ it brings (**zvariant**, **zbus_names**, **zcheapstr**, **endi**, **memoffset** 
 **serde_repr**, **uuid**, **hex**, **async-trait** and **async-recursion**: MIT or Apache-2.0)
 on 2026-12-27, 21 new crate versions, all from crates.io and checked by hand; no version
 already in `Cargo.lock` changed.
+Key combinations outside the window on Windows added **global-hotkey** 0.11.0 (MIT or
+Apache-2.0, from the Tauri project) and the crates it brings (**crossbeam-channel**,
+**keyboard-types** and **windows-sys** 0.59: MIT or Apache-2.0) on 2027-01-02, for Windows builds
+only, all from crates.io and checked by hand; no version already in `Cargo.lock` changed.
 FluxTuber has no binary releases yet; a release that ships binaries will carry the full licence
 text of every Rust dependency it links.
 **aws-lc-rs** carries ISC, Apache-2.0, MIT and BSD-3-Clause notices, and the trusted
