@@ -129,6 +129,13 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
 
 ## Not checked yet
 
+To check much of this on a real computer in one go, run `bash scripts/pc-test.sh` in the project
+folder. It builds FluxTuber there, starts it with a temporary data folder on another port (your own
+settings and avatars stay as they are), and checks the pages, the microphone, the window, 10
+minutes under the load of 5 overlays, a restart and a crash. Everything goes into
+`pc-test-result.txt` beside it, with user and computer names and addresses taken out; git ignores
+that file.
+
 - **A real voice.** Vowels were heard only from made-up voices (a buzz through textbook
   formants); a real microphone and a real voice were never tried.
 - **Real services.** Twitch and SyrnykCast redeems were tested only against imitations of both

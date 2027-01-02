@@ -5,3 +5,6 @@
 /CLAUDE.local.md
 /HANDOFF.md
 /.claude/
+
+# What scripts/pc-test.sh writes; it is sent in a chat, never committed.
+/pc-test-result*.txt

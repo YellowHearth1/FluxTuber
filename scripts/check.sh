@@ -16,6 +16,9 @@ echo "== import fixtures are reproducible (independent Python encoder)"
 python3 -I tools/import/make_import_fixtures.py "$tmp/import"
 diff -r "$tmp/import" crates/fluxtuber-import/tests/fixtures
 
+echo "== shell scripts parse"
+for f in scripts/*.sh; do bash -n "$f"; done
+
 echo "== cargo fmt"
 cargo fmt --all -- --check
 echo "== cargo clippy"
