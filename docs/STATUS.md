@@ -146,7 +146,9 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   MIDI controller.
 - **Real OBS** and Firefox.
 - **The ways in for friends.** The Caddy, WireGuard, SSH tunnel and Cloudflare Tunnel setups in
-  the guides follow the tools' own documentation but were never run on a real VPS or domain;
+  the guides follow the tools' own documentation but were never run on a real VPS or domain
+  (on 2027-01-02 Caddy 2.6.2 found the room guide's Caddyfile valid, and with `localhost` and
+  its own certificate it passed HTTPS on to the public door on one machine);
   the new tunnel services were checked for syntax only.
 - **RahiTuber import** on a real RahiTuber save (only own test files so far). PNGTuber Plus
   import was run on real saves, which had no nested sprites; nested ones only on own test files.
@@ -159,7 +161,7 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   of its own; fixed 2027-01-01). Every package name it uses was found on packages.artixlinux.org on 2027-01-01: gcc-libs,
   glibc, ca-certificates, alsa-lib, libxkbcommon, libxkbcommon-x11, wayland,
   hicolor-icon-theme, libx11, libxcb, libxcursor, libxi, zenity, kdialog, and rust, which
-  provides cargo. The dinit and OpenRC services are checked for syntax
+  provides cargo; pipewire-alsa and pulseaudio-alsa (both in world) on 2027-01-02. The dinit and OpenRC services are checked for syntax
   only, and the systemd units for their sections (the one for FluxTuber itself with systemd-analyze). The container image was built and run again on 2026-12-27, with the camera in (it had
   stopped building when the built-in effects were added, as their files were not copied in); a
   camera passed into a container was not tried.

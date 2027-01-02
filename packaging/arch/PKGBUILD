@@ -37,6 +37,9 @@ check() {
 package_fluxtuber() {
   pkgdesc='Self-hosted PNGTuber suite with Fluxer voice chat integration (server and overlay)'
   depends=('gcc-libs' 'glibc' 'ca-certificates' 'alsa-lib')
+  # The microphone inside the program listens through ALSA; a sound server needs its ALSA part.
+  optdepends=('pipewire-alsa: the microphone inside the program with PipeWire'
+              'pulseaudio-alsa: the microphone inside the program with PulseAudio')
   local root
   root="$(_root)"
   install -Dm755 "$srcdir/target/release/fluxtuber" "$pkgdir/usr/bin/fluxtuber"
