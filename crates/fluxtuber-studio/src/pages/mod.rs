@@ -132,7 +132,9 @@ pub fn menu_label(page: Page) -> String {
 pub fn error_text(error: &ApiError) -> String {
     let id = format!("error-{}", error.code.replace('_', "-"));
     if i18n::LOADER.has(&id) {
-        i18n::LOADER.get(&id)
+        // A message may name what went wrong with `{ $detail }`; the others leave it out.
+        let args = std::collections::HashMap::from([("detail", error.detail.clone())]);
+        i18n::LOADER.get_args(&id, args)
     } else {
         t!("error-other", detail = error.detail.clone())
     }
