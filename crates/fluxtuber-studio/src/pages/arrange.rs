@@ -27,6 +27,7 @@ mod moves;
 mod problems;
 mod role;
 mod sheet;
+mod whole_look;
 
 use board::Board;
 pub(crate) use role::vowel_letter;
@@ -367,11 +368,11 @@ pub fn view<'a>(a: &'a Arrange, app: &'a App) -> Element<'a, Message> {
             jump::squish(a.fx.squish_on_blink, c),
             jump::scream(a.fx.scream, &a.parts, c),
             jump::pixel_art(a.fx.pixel_art, c),
-            jump::outline(a.fx.outline.as_ref(), c),
-            jump::shadow(a.fx.shadow.as_ref(), a.canvas_side(), c),
-            jump::aura(a.fx.aura.as_ref(), a.canvas_side(), c),
-            jump::screen(a.fx.screen.as_ref(), c),
-            jump::hatch(a.fx.hatch.as_ref(), a.canvas_side(), c),
+            whole_look::outline(a.fx.outline.as_ref(), c),
+            whole_look::shadow(a.fx.shadow.as_ref(), a.canvas_side(), c),
+            whole_look::aura(a.fx.aura.as_ref(), a.canvas_side(), c),
+            whole_look::screen(a.fx.screen.as_ref(), c),
+            whole_look::hatch(a.fx.hatch.as_ref(), a.canvas_side(), c),
             widgets::actions(vec![
                 widgets::primary(t!("arrange-save"), save.then_some(msg(ArrangeMsg::Save)), c),
                 widgets::secondary(

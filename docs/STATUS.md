@@ -231,7 +231,7 @@ The stages of [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), in order:
   head, the eyes, the mouse pointer or W A S D and the arrows on X11, or a gamepad's left stick
   on X11 and Wayland alike
   (tried with a made-up device file, not a real gamepad); the Remix demo that follows the mouse was tried that way in Chromium on Xvfb.
-- **Animation:** jumps, screaming, sway, hop, spin, breathing, blend modes, pixel art and parts
+- **Animation:** jumps, screaming, sway, hop, spin, rocking like a pendulum (since 2027-01-01, in OBS and the live preview), breathing, blend modes, pixel art and parts
   that stay put are in, and an effect can fade the avatar or one part. Parts can also be
   tinted or go round the rainbow, and sprite sheets play, from the start each time a part appears if wanted (PNGTuber Remix, PNGTuber Plus and RahiTuber sheets come along).
   Parts trail behind, stretch, turn and spring, and mouths can be drawn for the vowels a, i, u,
