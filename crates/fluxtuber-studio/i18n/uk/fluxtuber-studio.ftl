@@ -463,8 +463,8 @@ pc-obs-ok = відкривається
 pc-obs-off = не відкривається
 pc-mic = Мікрофон у програмі
 pc-mic-not-built = програму зібрано без нього; є сторінка мікрофона в браузері
-pc-mic-error = не працює: { $detail }
-pc-mic-none = мікрофонів не знайдено
+pc-mic-error = не працює: { $detail }. На Linux з PipeWire потрібен пакунок pipewire-alsa, з PulseAudio пакунок pulseaudio-alsa
+pc-mic-none = мікрофонів не знайдено; на Linux з PipeWire потрібен пакунок pipewire-alsa, з PulseAudio пакунок pulseaudio-alsa
 pc-mic-ok = { $n ->
     [one] знайдено { $n } мікрофон
     [few] знайдено { $n } мікрофони
@@ -1254,7 +1254,7 @@ mic-device = Який мікрофон
 mic-device-default = Як у системі
 mic-enabled = Слухати мікрофон
 mic-listening = Слухаю: { $device }
-mic-error = Мікрофон не відкрився: { $detail }
+mic-error = Мікрофон не відкрився: { $detail }. На Linux з PipeWire потрібен пакунок pipewire-alsa, з PulseAudio пакунок pulseaudio-alsa.
 mic-level = Гучність зараз
 mic-threshold = З якої гучності говориш: { $pct }%
 mic-quiet = Виміряти тишу

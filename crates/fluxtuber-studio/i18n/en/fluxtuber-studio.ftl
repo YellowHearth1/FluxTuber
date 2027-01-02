@@ -461,8 +461,8 @@ pc-obs-ok = opens
 pc-obs-off = does not open
 pc-mic = Microphone in the program
 pc-mic-not-built = the program was built without it; the browser microphone page works
-pc-mic-error = does not work: { $detail }
-pc-mic-none = no microphone found
+pc-mic-error = does not work: { $detail }. On Linux with PipeWire the pipewire-alsa package is needed, with PulseAudio pulseaudio-alsa
+pc-mic-none = no microphone found; on Linux with PipeWire the pipewire-alsa package is needed, with PulseAudio pulseaudio-alsa
 pc-mic-ok = { $n ->
     [one] { $n } microphone found
    *[other] { $n } microphones found
@@ -1249,7 +1249,7 @@ mic-device = Which microphone
 mic-device-default = As the system has it
 mic-enabled = Listen to the microphone
 mic-listening = Listening: { $device }
-mic-error = The microphone did not open: { $detail }
+mic-error = The microphone did not open: { $detail }. On Linux with PipeWire the pipewire-alsa package is needed, with PulseAudio pulseaudio-alsa.
 mic-level = Loudness now
 mic-threshold = Loudness that counts as talking: { $pct }%
 mic-quiet = Measure the quiet

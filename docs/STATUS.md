@@ -296,8 +296,11 @@ the systemd units for it and for the tunnels are checked only for their shape.
 ## Still missing for shared overlays
 
 - Friends keep their own avatars: a friend uploads once and every streamer who has them sees
-  the update.
-- Per-stream overrides of a friend's picture or effects.
+  the update. A friend with FluxTuber already does, as a guest in the room (their page sends
+  their avatar) or through a collab by key (their own room sends theirs, with every change);
+  only a friend without FluxTuber still needs the streamer to keep their avatar.
+- Per-stream overrides of a friend's effects. A friend from a linked room can already be shown
+  with one of the streamer's own avatars, on that stream only.
 
 Already done: only people in voice are shown, muted people are marked and can have their own
 pictures, people who are not on the list show their Fluxer profile picture, and the link can
