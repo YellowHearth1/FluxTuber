@@ -45,7 +45,7 @@ General knowledge (marked **[gk]** below) was not re-checked.
 | Follow mouse / keyboard / gamepad | ◐ (part `look` follows the mouse pointer on X11, the head or the eyes; W A S D and the arrow keys on X11, or a gamepad's left stick on X11 and Wayland alike, since 2026-12-28; Remix parts that follow the mouse, the tracker, the left stick, W A S D or the arrows come along) |
 | Face tracking (OpenSeeFace) | ◐ (OpenSeeFace over UDP, or FluxTuber itself with OpenSeeFace's models on a V4L2 camera: blink, mouth, lean and tilt, and the eyes' look for own tracking; any camera, also OBS's virtual camera; not yet tried with a real camera) |
 | Normal-map light, meshes | ✘ |
-| Thrown objects hitting the avatar with physics | ◐ (tomato, bonk as drawn effects; parts marked `hit` are knocked back, also from Remix `can_be_hit`; no real physics) |
+| Thrown objects hitting the avatar with physics | ◐ (tomato, bonk as drawn effects; parts marked `hit` are knocked back, also from Remix `can_be_hit`; since 2027-01-02 a thing that bounces off or falls flies under gravity and bounces on the bottom edge of the stage; it does not collide with the avatar's parts or other things) |
 | Move/scale/shake one **part** from outside | ✔ (an effect can move, turn, scale, shake or fade one part, and plays from a reward or the local API) |
 | Local API for Stream Deck / bots | ◐ (speaking, expression, toggles, effects; [guide](guide/control.md)) |
 | MIDI / gamepad triggers | ◐ (gamepad buttons, sticks and d-pads, MIDI notes and knobs work the pult's tiles, read from Linux's own device files with no library; tried with made-up device files, not a real controller) |

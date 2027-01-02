@@ -282,7 +282,7 @@ if printf '%s' "$BODY" | grep -q '"available":true'; then
                 printf '%s' "$BODY" | grep -q '"speaking":\[[^]]*"1"' && spoke=1
                 sleep 0.25
             done
-            line "  найгучніше за 8 с: $max (0 = тиша, 1 = найгучніше)"
+            line "  найгучніше за 8 с: $(awk -v m="$max" 'BEGIN{printf "%.2f", m}') (0 = тиша, 1 = найгучніше)"
             if [ "$spoke" = 1 ]; then ok "аватар заговорив від голосу"; else bad "аватар так і не заговорив"; fi
         else
             bad "мікрофон не відкрився: ${err:-причина невідома}"

@@ -271,9 +271,10 @@ The effect ends when every one-shot layer has ended. One-shot part of an effect:
   (between 0.1 and 0.35 box widths beyond its edge, on the far side from the start, chosen with
   the seed), so the miss is visible as a near miss.
 - `projectile_on_hit.kind`: `squash` (flattens and fades, today's tomato), `vanish`, `stick`
-  (stays on the avatar `ms`, attached, then fades), `bounce_off` (falls away with gravity).
-- `projectile_on_miss.kind`: `fly_past` (keeps flying off the screen), `fall` (drops to the
-  bottom edge and fades), `land_beside` (stops next to the avatar, fades after `ms`).
+  (stays on the avatar `ms`, attached, then fades), `bounce_off` (springs up and back towards the thrower, falls with gravity, bounces on the
+  bottom edge of the stage and fades).
+- `projectile_on_miss.kind`: `fly_past` (keeps flying off the screen), `fall` (drops with
+  gravity to the bottom edge, bounces on it and fades), `land_beside` (stops next to the avatar, fades after `ms`).
 - `on_hit` / `on_miss`: 0–16 nested layers of any kind except `throw`; their `at_ms` counts
   from the impact; `impact` anchor and `mirror: "flight"` work only here. Typical `on_hit`:
   splat sprite stuck at the impact, a direction-aware knockback motion, a sound, a short

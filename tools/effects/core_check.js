@@ -127,4 +127,29 @@ assert.ok(fading.keyframes.every((k) => k.opacity === undefined), "the movement 
 assert.deepStrictEqual(fading.fade, [{ offset: 0, opacity: 1 }, { offset: 0.25, opacity: 0 }, { offset: 1, opacity: 0.5 }]);
 assert.strictEqual(core.plan(builtin("shake"), ctx()).actions[0].fade, null);
 
+// After a hit that bounces off, the thing springs up and back towards the thrower, lands on the
+// stage's bottom edge, bounces there and fades; a miss that falls only drops, on the way it flew.
+const after = (kind, hit) => {
+  const e = builtin("tomato");
+  e.layers[0].projectile_on_hit = { kind: "bounce_off" };
+  e.layers[0].projectile_on_miss = { kind };
+  const sprite = core.plan(e, ctx({ hits: { 0: [hit] } })).actions.find((a) => a.kind === "sprite" && a.image === "builtin:tomato");
+  const impact = sprite.keyframes.findIndex((k) => /translate\(0px, 0px\)/.test(k.transform));
+  const frames = sprite.keyframes.slice(impact + 1);
+  const floor = 1080 - 300 - (sprite.top + sprite.h / 2) - sprite.h / 2;
+  const dir = move(sprite.keyframes[0].transform)[0] < 0 ? 1 : -1;
+  return { sprite, frames, floor, dir, ys: frames.map((k) => move(k.transform)[1]), xs: frames.map((k) => move(k.transform)[0]) };
+};
+const off = after("fall", true);
+assert.ok(off.ys[0] < 0 && Math.min(...off.ys) < -off.floor * 0.2, "a bounce off goes up first");
+assert.ok(Math.sign(off.xs.at(-1)) === -off.dir, "and back towards the thrower");
+close(Math.max(...off.ys), off.floor, "lands on the bottom edge");
+assert.ok(off.ys.some((y, i) => i > 0 && off.ys[i - 1] === off.floor && y < off.floor), "bounces on it");
+assert.strictEqual(off.frames.at(-1).opacity, 0);
+assert.strictEqual(off.frames.at(-1).offset, 1);
+const drop = after("fall", false);
+assert.ok(drop.ys.every((y) => y >= 0), "a fall never goes up from where it missed");
+assert.ok(Math.sign(drop.xs.at(-1)) === drop.dir, "a miss drifts on the way it flew");
+close(Math.max(...drop.ys), drop.floor, "a fall lands on the bottom edge");
+
 console.log("effects core: all checks passed");

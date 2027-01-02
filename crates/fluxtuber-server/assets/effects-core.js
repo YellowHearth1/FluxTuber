@@ -274,8 +274,7 @@ const ftFxCore = (() => {
     else if (outcome.kind === "vanish") frames.push({ offset: 1, transform: `translate(0px, 0px) ${spun} scale(0.2)`, opacity: 0 });
     else if (outcome.kind === "stick") frames.push({ offset: round(share + (1 - share) * 0.8), transform: `translate(0px, 0px) ${spun}`, opacity: 1 }, { offset: 1, transform: `translate(0px, 0px) ${spun}`, opacity: 0 });
     else if (outcome.kind === "bounce_off" || outcome.kind === "fall") {
-      const down = ctx.stage.h - ctx.box.top - end.y + size.h;
-      frames.push({ offset: 1, transform: `translate(${round(dir * size.w * 1.5)}px, ${round(down)}px) rotate(${round(spin * 2)}deg)`, opacity: 0 });
+      frames.push(...falling(outcome.kind === "bounce_off", share, end, size, dir, spin, ctx));
     } else if (outcome.kind === "land_beside") {
       frames.push({ offset: round(share + (1 - share) * 0.7), transform: `translate(0px, ${round(size.h / 2)}px) ${spun}`, opacity: 1 }, { offset: 1, transform: `translate(0px, ${round(size.h / 2)}px) ${spun}`, opacity: 0 });
     } else {
@@ -294,6 +293,44 @@ const ftFxCore = (() => {
       keyframes: frames,
       options: { duration: total, easing: layer.easing || "linear", fill: "both" },
     };
+  }
+
+  // After the impact (or a miss) under gravity: a bounce off springs up and back first, a fall
+  // only drops. Either lands on the bottom edge of the stage, bounces on it and fades. All in
+  // keyframes, so it costs the overlay nothing; the time after the impact stays as long as the
+  // flight.
+  function falling(kicked, share, end, size, dir, spin, ctx) {
+    const floor = Math.max(size.h, ctx.stage.h - ctx.box.top - end.y - size.h / 2);
+    // A bounce off rises `up` pixels (a third of the avatar's height) and lands at `land` of the
+    // time after the impact. With y = v·t + g·t²/2 and v = −√(2·g·up), √g follows from a square
+    // equation: √g = (√(2·up) + √(2·up + 2·floor)) / land.
+    const land = kicked ? 0.55 : 0.45;
+    const up = kicked ? ctx.box.h / 3 : 0;
+    const gravity = ((Math.sqrt(2 * up) + Math.sqrt(2 * up + 2 * floor)) / land) ** 2;
+    const rise = -Math.sqrt(2 * gravity * up);
+    // It springs back towards the thrower; a miss drifts on the way it flew.
+    const away = (kicked ? -dir : dir) * size.w * (kicked ? 1.5 : 0.4);
+    const bounce = kicked ? 0.4 : 0.3;
+    const STEPS = 16;
+    const frames = [];
+    let y = 0, v = rise, prev = 0;
+    for (let s = 1; s <= STEPS; s++) {
+      const u = s / STEPS;
+      const dt = u - prev;
+      prev = u;
+      v += gravity * dt;
+      y += v * dt - (gravity * dt * dt) / 2;
+      if (y > floor) {
+        y = floor;
+        v = -Math.abs(v) * bounce;
+      }
+      frames.push({
+        offset: round(share + (1 - share) * u),
+        transform: `translate(${round(away * u)}px, ${round(y)}px) rotate(${round(spin * (1 + u))}deg)`,
+        opacity: u <= 0.75 ? 1 : round((1 - u) / 0.25),
+      });
+    }
+    return frames;
   }
 
   function text(layer, at, num, ctx, impact) {
