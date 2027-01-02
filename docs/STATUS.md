@@ -134,10 +134,20 @@ folder. It builds FluxTuber there, starts it with a temporary data folder on ano
 settings and avatars stay as they are), and checks the pages, the microphone, the window, 10
 minutes under the load of 5 overlays, a restart and a crash. Everything goes into
 `pc-test-result.txt` beside it, with user and computer names and addresses taken out; git ignores
-that file.
+that file. It can also ask you to open the overlay in OBS or a browser and say what you saw.
+
+Its first run on a real Linux computer (2027-01-02, a Wayland session with PipeWire) passed
+every step: the build, the pages, the microphone inside the program with a real microphone and a
+real voice, the window, 10 minutes with 5 overlays, a restart and a crash, with no warnings in either
+log. It also showed three things that are fixed since: the microphone list had 20 entries, most of
+them ALSA plugins and the same card several times (now only PipeWire, PulseAudio and each card's
+input); the window read everything from the server again on every «talks / stops talking» (now
+at most every 3 seconds for such events, which took its processor use from about 4 % to about 1 %
+while someone talks); and the result file hid a package version as if it were an address.
 
 - **A real voice.** Vowels were heard only from made-up voices (a buzz through textbook
-  formants); a real microphone and a real voice were never tried.
+  formants). A real microphone and a real voice were tried once, for loudness and talking only
+  (the test script above), not for vowels.
 - **Real services.** Twitch and SyrnykCast redeems were tested only against imitations of both
   services, and Twitch chat commands (`!hat`) only against messages shaped as Twitch documents
   them. Sign-in with Fluxer was tested only against a stand-in API built from Fluxer's

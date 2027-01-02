@@ -22,6 +22,7 @@ pub mod quiet;
 
 #[cfg(feature = "local-mic")]
 mod capture;
+mod choices;
 mod mine;
 pub mod vowel;
 pub use mine::VowelView;
@@ -230,9 +231,23 @@ impl LocalMic {
         f32::from_bits(self.level.load(Ordering::Relaxed))
     }
 
-    /// The microphones the system offers.
+    /// The microphones the system offers, without ALSA's plugins and repeats (see
+    /// [`choices::tidy`]); the saved one always among them.
     pub fn devices(&self) -> Vec<Device> {
-        capture::devices()
+        let listed = capture::devices()
+            .into_iter()
+            .map(|d| choices::Listed {
+                id: d.id,
+                name: d.name,
+            })
+            .collect();
+        choices::tidy(listed, self.settings().device.as_deref())
+            .into_iter()
+            .map(|d| Device {
+                id: d.id,
+                name: d.name,
+            })
+            .collect()
     }
 
     /// Saves new choices. Call [`apply`] after it to listen with them.

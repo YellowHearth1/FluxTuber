@@ -162,7 +162,26 @@ impl App {
     }
 }
 
-/// The server's event socket. Any event means "read again"; the socket reconnects by itself.
+/// How often events that come many times a second (talking, loudness, the camera) may make
+/// the window read everything again. Each read redraws the whole window, which costs a few
+/// percent of a processor when it happens twice a second; the window shows none of these
+/// live (the «Мікрофон» page reads its loudness bar by itself), so every 3 seconds is plenty.
+const LIVE_EVERY: Duration = Duration::from_secs(3);
+
+/// Events that change many times a second and that the window shows only as a side note.
+fn is_live(event: &str) -> bool {
+    let kind = serde_json::from_str::<serde_json::Value>(event)
+        .ok()
+        .and_then(|v| v.get("t").and_then(|t| t.as_str()).map(str::to_owned));
+    matches!(
+        kind.as_deref(),
+        Some("speaking" | "level" | "vowel" | "face" | "look")
+    )
+}
+
+/// The server's event socket. An event means "read again": at once for most, at most once a
+/// [`LIVE_EVERY`] for live ones, and always once more after the last of them, so the window
+/// ends up right. The socket reconnects by itself.
 #[expect(
     clippy::ptr_arg,
     reason = "Subscription::run_with hands the data over as &String"
@@ -172,8 +191,39 @@ fn server_events(url: &String) -> impl futures_util::Stream<Item = Message> + us
     iced::stream::channel(8, async move |mut out| {
         loop {
             if let Ok((mut socket, _)) = tokio_tungstenite::connect_async(url.as_str()).await {
-                while let Some(Ok(message)) = socket.next().await {
-                    if message.is_text() && out.send(Message::ServerEvent).await.is_err() {
+                let mut last: Option<Instant> = None;
+                let mut waiting = false;
+                loop {
+                    let next = if waiting {
+                        let at = last.map_or_else(Instant::now, |l| l + LIVE_EVERY);
+                        match tokio::time::timeout_at(at.into(), socket.next()).await {
+                            Ok(next) => next,
+                            Err(_) => {
+                                waiting = false;
+                                last = Some(Instant::now());
+                                if out.send(Message::ServerEvent).await.is_err() {
+                                    return;
+                                }
+                                continue;
+                            }
+                        }
+                    } else {
+                        socket.next().await
+                    };
+                    let Some(Ok(message)) = next else { break };
+                    if !message.is_text() {
+                        continue;
+                    }
+                    let Ok(text) = message.to_text() else {
+                        continue;
+                    };
+                    if is_live(text) && last.is_some_and(|l| l.elapsed() < LIVE_EVERY) {
+                        waiting = true;
+                        continue;
+                    }
+                    waiting = false;
+                    last = Some(Instant::now());
+                    if out.send(Message::ServerEvent).await.is_err() {
                         return;
                     }
                 }
@@ -181,4 +231,21 @@ fn server_events(url: &String) -> impl futures_util::Stream<Item = Message> + us
             tokio::time::sleep(Duration::from_secs(2)).await;
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_live;
+
+    #[test]
+    fn talking_and_loudness_are_live_and_changes_are_not() {
+        assert!(is_live(
+            r#"{"t":"speaking","fluxer_user_id":"1","speaking":true}"#
+        ));
+        assert!(is_live(r#"{"t":"level","fluxer_user_id":"1","level":0.5}"#));
+        assert!(is_live(r#"{"t":"look","fluxer_user_id":"1","x":0,"y":0}"#));
+        assert!(!is_live(r#"{"t":"roster"}"#));
+        assert!(!is_live(r#"{"t":"mood","fluxer_user_id":"1"}"#));
+        assert!(!is_live("not json"));
+    }
 }

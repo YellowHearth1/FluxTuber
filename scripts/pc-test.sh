@@ -13,7 +13,7 @@
 #   bash scripts/pc-test.sh --no-window   without the FluxTuber window
 set -u
 
-VERSION=1
+VERSION=2
 MINUTES=10
 ASK=1
 WINDOW=1
@@ -60,7 +60,9 @@ clean() {
     # A name of one or two letters would hide too many ordinary words.
     [ ${#user} -lt 3 ] && user=""
     [ ${#host} -lt 3 ] && host=""
+    # Package versions such as 1.2.15.3 look like addresses; those lines hold nothing private.
     sed -E \
+        -e '/^  пакунок: /b' \
         -e "s#${WORK}#<тимчасова-тека>#g" \
         -e "s#${ROOT}#<тека-проєкту>#g" \
         -e "s#${HOME:-/nonexistent}#~#g" \
@@ -314,7 +316,34 @@ else
     line "  пропущено (без вікна або немає графічного сеансу)"
 fi
 
-title "7. Навантаження: $MINUTES хв"
+title "7. OBS і браузер"
+if [ "$ASK" = 1 ]; then
+    ask "Перевірити оверлей в OBS або в Firefox своїми очима? Це 1–2 хвилини (т/н)"
+    case "$ANSWER" in т | так | y | yes | Т | Так)
+        echo
+        echo "Додай в OBS джерело «Браузер» (Browser Source) з адресою нижче, або відкрий її у Firefox:"
+        echo
+        echo "    http://127.0.0.1:$PORT/overlay"
+        echo
+        echo "Півхвилини аватар «говоритиме» сам: раз на секунду рот відкривається й закривається."
+        ask "Натисни Enter, коли адреса відкрита:"
+        for i in $(seq 1 30); do
+            api POST /api/speaking "{\"fluxer_user_id\":\"1\",\"speaking\":$([ $((i % 2)) = 1 ] && echo true || echo false)}"
+            sleep 1
+        done
+        api POST /api/speaking '{"fluxer_user_id":"1","speaking":false}'
+        ask "Де ти дивився (OBS чи Firefox, яка версія, якщо знаєш)?"
+        ask "Чи був аватар видно, а фон прозорим, без зеленого чи чорного? (т/н)"
+        ask "Чи відкривався й закривався рот раз на секунду, без затримок і смикань? (т/н)"
+        echo "Джерело в OBS можна видалити: ця адреса зникне, щойно скінчиться перевірка."
+        ;;
+    *) line "  пропущено" ;;
+    esac
+else
+    line "  пропущено (без питань)"
+fi
+
+title "8. Навантаження: $MINUTES хв"
 echo "Тепер FluxTuber $MINUTES хв працює так, ніби до нього під'єднано 5 оверлеїв OBS, а аватар"
 echo "говорить і міняє вирази. Кожні 30 с з'являється рядок; комп'ютером можна користуватися далі."
 for n in 1 2 3 4 5; do
@@ -376,7 +405,7 @@ sleep 2
 api GET /api/health
 if [ "$CODE" = 200 ]; then ok "після того, як оверлеї раптово відпали, сервер працює далі"; else bad "після того, як оверлеї відпали, сервер не відповідає"; fi
 
-title "8. Перезапуск і аварійна зупинка"
+title "9. Перезапуск і аварійна зупинка"
 t0=$(date +%s%N)
 kill "$SERVER_PID"
 for _ in $(seq 1 100); do kill -0 "$SERVER_PID" 2> /dev/null || break; sleep 0.1; done
@@ -406,7 +435,7 @@ if [ -n "$STUDIO_PID" ]; then
     fi
 fi
 
-title "9. Помилки в журналах"
+title "10. Помилки в журналах"
 for log in server studio; do
     f="$WORK/$log.log"
     [ -f "$f" ] || continue
