@@ -451,6 +451,7 @@ pc-keys = Pult keys outside the window
 pc-keys-portal = work through the desktop's portal (version { $version }); the desktop itself asks which keys to give
 pc-keys-no-portal = the desktop's portal does not answer: the pult has a command for the desktop's own hotkeys
 pc-keys-x11 = work (X11)
+pc-keys-windows = work (Windows registers the combinations for FluxTuber)
 pc-keys-none = will not work: neither X11 nor a portal; tiles are clicked in the window
 pc-controllers = Gamepad and MIDI for the pult
 pc-controllers-none = none found (only needed to put tiles on their buttons)

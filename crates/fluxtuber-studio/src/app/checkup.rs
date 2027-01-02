@@ -88,6 +88,9 @@ pub async fn look(client: Client) -> Found {
 }
 
 fn session_kind() -> String {
+    if cfg!(windows) {
+        return "windows".into();
+    }
     let said = std::env::var("XDG_SESSION_TYPE")
         .unwrap_or_default()
         .to_ascii_lowercase();
@@ -121,6 +124,7 @@ pub fn lines(found: &Found, data: Option<&Snapshot>) -> Vec<Line> {
     let name = match found.session.as_str() {
         "x11" => "X11".to_owned(),
         "wayland" => "Wayland".to_owned(),
+        "windows" => "Windows".to_owned(),
         _ => t!("pc-session-unknown"),
     };
     let session = if found.desktop.is_empty() {
@@ -166,6 +170,9 @@ fn keys(found: &Found) -> Line {
             Some(v) => line(what, Tone::Good, t!("pc-keys-portal", version = v)),
             None => line(what, Tone::Wait, t!("pc-keys-no-portal")),
         };
+    }
+    if found.session == "windows" {
+        return line(what, Tone::Good, t!("pc-keys-windows"));
     }
     if found.x11 {
         line(what, Tone::Good, t!("pc-keys-x11"))

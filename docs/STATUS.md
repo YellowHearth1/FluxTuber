@@ -150,7 +150,11 @@ the full PNGTuber program is in [PLAN-PNGTUBER.md](PLAN-PNGTUBER.md), the effect
   the new tunnel services were checked for syntax only.
 - **RahiTuber import** on a real RahiTuber save (only own test files so far). PNGTuber Plus
   import was run on real saves, which had no nested sprites; nested ones only on own test files.
-- **Packages.** The PKGBUILD was never built with `makepkg`; `scripts/check-packaging.sh` runs
+- **Packages.** The PKGBUILD was built with `makepkg` on 2027-01-02, but not on Artix or Arch:
+  pacman 6.0.2's makepkg on Ubuntu, without its dependency check and `check()`, made both
+  packages, with the files, dependencies and services they should have, and the packaged
+  server started and answered; it links only what its `depends` name. Installing them with
+  pacman and the services under dinit are still to try. `scripts/check-packaging.sh` runs
   its steps for both packages (it had stopped working when the settings window got a package
   of its own; fixed 2027-01-01). Every package name it uses was found on packages.artixlinux.org on 2027-01-01: gcc-libs,
   glibc, ca-certificates, alsa-lib, libxkbcommon, libxkbcommon-x11, wayland,
